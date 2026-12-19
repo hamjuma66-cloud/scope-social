@@ -166,7 +166,143 @@ function renderMembers(){const box=$('memberDirectory');if(!allMembers.length){b
 function filterMembers(){const q=($('memberSearch')?.value||'').toLowerCase();document.querySelectorAll('#memberDirectory .member-card').forEach(c=>c.classList.toggle('hidden',!c.textContent.toLowerCase().includes(q)))}
 async function toggleFollow(id,button){button.disabled=true;try{if(followingIds.has(id)){const {error}=await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);if(error)throw error;followingIds.delete(id);notify('You unfollowed this member.')}else{const {error}=await db.from('follows').insert({follower_id:currentUser.id,following_id:id});if(error)throw error;followingIds.add(id);notify('You are now following this member.')}renderMembers();await loadMyFollowCounts()}catch(e){notify(e.message,true)}finally{button.disabled=false}}
 async function createPost(){if(!currentUser)return;const content=$('postContent').value.trim(),file=$('postImage').files[0];if(!content&&!file){notify('Write something or attach an image.',true);return}const b=$('publishPost');b.disabled=true;try{let image_url=null;if(file){if(file.size>5*1024*1024)throw Error('Image must be 5 MB or smaller.');if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type))throw Error('Use JPG, PNG, WEBP or GIF.');const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}const {error}=await db.from('posts').insert({user_id:currentUser.id,content,image_url});if(error)throw error;$('postContent').value='';$('postImage').value='';notify('Your post has been published.');await loadFeed()}catch(e){notify(e.message||'Could not publish post.',true)}finally{b.disabled=false}}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     async function loadFeed(){if(!currentUser)return;const box=$('feedList');box.innerHTML='<div class="empty">Loading posts...</div>';const {data:posts,error}=await db.from('scope_feed_posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Unable to load posts. Check posts SELECT policy.</div>';return}if(!posts?.length){box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';return}const ids=[...new Set(posts.map(p=>p.user_id))];const [{data:profiles}, {data:reactions},{data:comments},{data:raceRows}]=await Promise.all([db.from('profiles').select('id,display_name').in('id',ids),db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',posts.map(p=>p.id)),db.from('post_comments').select('id,post_id,user_id,content,created_at').in('post_id',posts.map(p=>p.id)).order('created_at'),db.from('scope_member_recognition').select('user_id,verified_referrals,visibility_score,is_top_community_builder').in('user_id',ids)]);const rx=reactions||[],cm=comments||[];const visibility=new Map((raceRows||[]).map(x=>[x.user_id,x.verified_referrals||0]));const scoreMap=new Map((raceRows||[]).map(x=>[x.user_id,x.visibility_score||0]));const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));const engagement=new Map();for(const p of posts){const score=(rx.filter(r=>r.post_id===p.id).length*2)+cm.filter(c=>c.post_id===p.id).length;engagement.set(p.user_id,(engagement.get(p.user_id)||0)+score)}const visibilityScore=id=>(scoreMap.get(id)||0)+Math.min(engagement.get(id)||0,40);posts.sort((a,b)=>visibilityScore(b.user_id)-visibilityScore(a.user_id)||new Date(b.created_at)-new Date(a.created_at));const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||'SCOPE Member']));box.innerHTML=posts.map(p=>{const mine=rx.find(r=>r.post_id===p.id&&r.user_id===currentUser.id);const count=rx.filter(r=>r.post_id===p.id).length;const postComments=cm.filter(c=>c.post_id===p.id);return `<article class="feed-card"><div class="split"><strong>${esc(names.get(p.user_id)||'SCOPE Member')}</strong>${topBuilders.has(p.user_id)?'<span class="recognition">🏆 Top Community Builder · Featured reach</span>':(visibility.get(p.user_id)||0)>0?'<span class="recognition">🏅 Community Builder · Featured reach</span>':''}<span class="small muted">${new Date(p.created_at).toLocaleString()}</span></div><p>${esc(p.content||'')}</p>${p.image_url?`<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">`:''}<div class="post-actions"><button class="btn secondary" onclick="toggleReaction('${p.id}',${!!mine})">${mine?'♥ Liked':'♡ Like'} · ${count}</button><button class="btn secondary" onclick="toggleComments('${p.id}')">Comments · ${postComments.length}</button><button class="btn danger" onclick="reportContent('post','${p.id}')">Report</button>${p.user_id===currentUser.id?`<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>`:''}</div><div id="comments-${p.id}" class="hidden">${postComments.map(c=>`<div class="comment"><b>${esc(names.get(c.user_id)||'Member')}:</b> ${esc(c.content)}</div>`).join('')}<div class="inline"><input id="comment-${p.id}" placeholder="Write a comment..."><button class="btn" onclick="addComment('${p.id}')">Send</button></div></div></article>`}).join('')}
+ 
+async function loadFeed(){
+  if(!currentUser)return;
+  const box=$('feedList');
+  box.innerHTML='<div class="empty">Loading posts...</div>';
+
+  const {data:posts,error}=await db.from('scope_feed_posts')
+    .select('id,user_id,content,image_url,created_at')
+    .order('created_at',{ascending:false}).limit(50);
+
+  if(error){
+    box.innerHTML='<div class="empty">Unable to load posts. Check posts SELECT policy.</div>';
+    return;
+  }
+  if(!posts?.length){
+    box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';
+    return;
+  }
+
+  const postIds=posts.map(p=>p.id);
+
+  const [{data:reactions},{data:comments},{data:raceRows}]=await Promise.all([
+    db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',postIds),
+    db.from('post_comments').select('id,post_id,user_id,content,created_at').in('post_id',postIds).order('created_at'),
+    db.from('scope_member_recognition')
+      .select('user_id,verified_referrals,visibility_score,is_top_community_builder')
+      .in('user_id',[...new Set(posts.map(p=>p.user_id))])
+  ]);
+
+  const rx=reactions||[];
+  const cm=comments||[];
+
+  // Retrieve names of authors, commenters and people who liked posts.
+  const profileIds=[...new Set([
+    ...posts.map(p=>p.user_id),
+    ...cm.map(c=>c.user_id),
+    ...rx.map(r=>r.user_id)
+  ].filter(Boolean))];
+
+  const {data:profiles,error:profileError}=await db.from('profiles')
+    .select('id,display_name,username')
+    .in('id',profileIds);
+
+  const names=new Map((profiles||[]).map(p=>[
+    p.id,p.display_name||p.username||'SCOPE Member'
+  ]));
+
+  const memberName=id=>names.get(id)||'SCOPE Member';
+
+  const visibility=new Map((raceRows||[]).map(x=>[x.user_id,x.verified_referrals||0]));
+  const scoreMap=new Map((raceRows||[]).map(x=>[x.user_id,x.visibility_score||0]));
+  const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));
+
+  const engagement=new Map();
+
+  for(const p of posts){
+    const score=(rx.filter(r=>r.post_id===p.id).length*2)+cm.filter(c=>c.post_id===p.id).length;
+    engagement.set(p.user_id,(engagement.get(p.user_id)||0)+score);
+  }
+
+  const visibilityScore=id=>(scoreMap.get(id)||0)+Math.min(engagement.get(id)||0,40);
+
+  posts.sort((a,b)=>
+    visibilityScore(b.user_id)-visibilityScore(a.user_id)||
+    new Date(b.created_at)-new Date(a.created_at)
+  );
+
+  box.innerHTML=posts.map(p=>{
+    const mine=rx.find(r=>r.post_id===p.id&&r.user_id===currentUser.id);
+    const postLikes=rx.filter(r=>r.post_id===p.id);
+    const postComments=cm.filter(c=>c.post_id===p.id);
+
+    return `<article class="feed-card">
+      <div class="split">
+        <strong>${esc(memberName(p.user_id))}</strong>
+        ${topBuilders.has(p.user_id)
+          ?'<span class="recognition">🏆 Top Community Builder · Featured reach</span>'
+          :(visibility.get(p.user_id)||0)>0
+            ?'<span class="recognition">🏅 Community Builder · Featured reach</span>':''}
+        <span class="small muted">${new Date(p.created_at).toLocaleString()}</span>
+      </div>
+
+      <p>${esc(p.content||'')}</p>
+
+      ${p.image_url
+        ?`<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">`
+        :''}
+
+      <div class="post-actions">
+        <button class="btn secondary" onclick="toggleReaction('${p.id}',${!!mine})">
+          ${mine?'♥ Liked':'♡ Like'} · ${postLikes.length}
+        </button>
+        <button class="btn secondary" onclick="toggleLikes('${p.id}')">
+          See who liked
+        </button>
+        <button class="btn secondary" onclick="toggleComments('${p.id}')">
+          Comments · ${postComments.length}
+        </button>
+        <button class="btn danger" onclick="reportContent('post','${p.id}')">Report</button>
+        ${p.user_id===currentUser.id
+          ?`<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>`
+          :''}
+      </div>
+
+      <div id="likes-${p.id}" class="hidden">
+        ${postLikes.length
+          ?postLikes.map(r=>`<div class="comment">♥ ${esc(memberName(r.user_id))}</div>`).join('')
+          :'<div class="comment">No likes yet.</div>'}
+      </div>
+
+      <div id="comments-${p.id}" class="hidden">
+        ${postComments.length
+          ?postComments.map(c=>`
+            <div class="comment">
+              <b>${esc(memberName(c.user_id))}</b>
+              <span class="small muted">${new Date(c.created_at).toLocaleString()}</span>
+              <div>${esc(c.content)}</div>
+            </div>`).join('')
+          :'<div class="comment">No comments yet.</div>'}
+
+        <div class="inline">
+          <input id="comment-${p.id}" placeholder="Write a comment...">
+          <button class="btn" onclick="addComment('${p.id}')">Send</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+
+  if(profileError){
+    notify('Some member names could not be loaded. Check profile visibility permissions.',true);
+  }
+}
+
+function toggleLikes(id){
+  $('likes-'+id)?.classList.toggle('hidden');
+}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    async function loadFeed(){if(!currentUser)return;const box=$('feedList');box.innerHTML='<div class="empty">Loading posts...</div>';const {data:posts,error}=await db.from('scope_feed_posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Unable to load posts. Check posts SELECT policy.</div>';return}if(!posts?.length){box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';return}const ids=[...new Set(posts.map(p=>p.user_id))];const [{data:profiles}, {data:reactions},{data:comments},{data:raceRows}]=await Promise.all([db.from('profiles').select('id,display_name').in('id',ids),db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',posts.map(p=>p.id)),db.from('post_comments').select('id,post_id,user_id,content,created_at').in('post_id',posts.map(p=>p.id)).order('created_at'),db.from('scope_member_recognition').select('user_id,verified_referrals,visibility_score,is_top_community_builder').in('user_id',ids)]);const rx=reactions||[],cm=comments||[];const visibility=new Map((raceRows||[]).map(x=>[x.user_id,x.verified_referrals||0]));const scoreMap=new Map((raceRows||[]).map(x=>[x.user_id,x.visibility_score||0]));const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));const engagement=new Map();for(const p of posts){const score=(rx.filter(r=>r.post_id===p.id).length*2)+cm.filter(c=>c.post_id===p.id).length;engagement.set(p.user_id,(engagement.get(p.user_id)||0)+score)}const visibilityScore=id=>(scoreMap.get(id)||0)+Math.min(engagement.get(id)||0,40);posts.sort((a,b)=>visibilityScore(b.user_id)-visibilityScore(a.user_id)||new Date(b.created_at)-new Date(a.created_at));const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||'SCOPE Member']));box.innerHTML=posts.map(p=>{const mine=rx.find(r=>r.post_id===p.id&&r.user_id===currentUser.id);const count=rx.filter(r=>r.post_id===p.id).length;const postComments=cm.filter(c=>c.post_id===p.id);return `<article class="feed-card"><div class="split"><strong>${esc(names.get(p.user_id)||'SCOPE Member')}</strong>${topBuilders.has(p.user_id)?'<span class="recognition">🏆 Top Community Builder · Featured reach</span>':(visibility.get(p.user_id)||0)>0?'<span class="recognition">🏅 Community Builder · Featured reach</span>':''}<span class="small muted">${new Date(p.created_at).toLocaleString()}</span></div><p>${esc(p.content||'')}</p>${p.image_url?`<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">`:''}<div class="post-actions"><button class="btn secondary" onclick="toggleReaction('${p.id}',${!!mine})">${mine?'♥ Liked':'♡ Like'} · ${count}</button><button class="btn secondary" onclick="toggleComments('${p.id}')">Comments · ${postComments.length}</button><button class="btn danger" onclick="reportContent('post','${p.id}')">Report</button>${p.user_id===currentUser.id?`<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>`:''}</div><div id="comments-${p.id}" class="hidden">${postComments.map(c=>`<div class="comment"><b>${esc(names.get(c.user_id)||'Member')}:</b> ${esc(c.content)}</div>`).join('')}<div class="inline"><input id="comment-${p.id}" placeholder="Write a comment..."><button class="btn" onclick="addComment('${p.id}')">Send</button></div></div></article>`}).join('')}
 async function toggleReaction(postId,liked){try{let result;if(liked)result=await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id);else result=await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction:'like'},{onConflict:'post_id,user_id'});if(result.error)throw result.error;await loadFeed()}catch(e){notify(e.message,true)}}function toggleComments(id){$('comments-'+id).classList.toggle('hidden')}async function addComment(id){const input=$('comment-'+id),content=input.value.trim();if(!content)return;const {error}=await db.from('post_comments').insert({post_id:id,user_id:currentUser.id,content});if(error){notify(error.message,true);return}await loadFeed();$('comments-'+id)?.classList.remove('hidden')}async function deletePost(id){if(!confirm('Delete this post?'))return;const {error}=await db.from('posts').delete().eq('id',id).eq('user_id',currentUser.id);if(error)notify(error.message,true);else{notify('Post deleted.');loadFeed()}}
 async function submitOpportunity(){const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),description=$('oppDescription').value.trim(),country=$('oppCountry').value.trim();if(!title||!organization||!description||!country){notify('Complete title, organization, country and description.',true);return}const url=$('oppUrl').value.trim();if(url&&!/^https:\/\//i.test(url)){notify('Use a secure https:// application link.',true);return}const {error}=await db.from('opportunities').insert({created_by:currentUser.id,title,organization,description,category:$('oppCategory').value,opportunity_type:$('oppType').value.trim()||null,country,city:$('oppCity').value.trim()||null,application_url:url||null,deadline:$('oppDeadline').value?new Date($('oppDeadline').value+'T23:59:59').toISOString():null,is_verified:false});if(error){notify(error.message,true);return}notify('Opportunity submitted. It is currently unverified.');['oppTitle','oppOrg','oppDescription','oppCountry','oppType','oppCity','oppUrl','oppDeadline'].forEach(id=>$(id).value='');await loadOpportunities()}
 async function loadOpportunities(){if(!currentUser)return;const box=$('opportunityList');box.innerHTML='<div class="empty">Loading opportunities...</div>';const {data,error}=await db.from('opportunities').select('id,title,organization,description,category,opportunity_type,country,city,application_url,deadline,is_verified,created_at').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML='<div class="empty">Unable to load opportunities.</div>';return}const q=($('oppFilterSearch')?.value||'').trim().toLowerCase(),cat=$('oppFilterCategory')?.value||'',country=($('oppFilterCountry')?.value||'').trim().toLowerCase();const filtered=(data||[]).filter(o=>(!cat||o.category===cat)&&(!country||String(o.country||'').toLowerCase().includes(country))&&(!q||[o.title,o.organization,o.description,o.category,o.country,o.city].some(v=>String(v||'').toLowerCase().includes(q))));if(!filtered.length){box.innerHTML='<div class="empty">No opportunities match these filters.</div>';return}box.innerHTML=filtered.map(o=>`<article class="feed-card"><div class="split"><span class="badge">${esc(o.category)}</span><span class="pill">${o.is_verified?'Verified':'Unverified submission'}</span></div><h3>${esc(o.title)}</h3><p><b>${esc(o.organization)}</b> · ${esc([o.city,o.country].filter(Boolean).join(', '))}</p><p>${esc(o.description)}</p><p class="small muted">${esc(o.opportunity_type||'')} ${o.deadline?' · Deadline: '+new Date(o.deadline).toLocaleDateString():''}</p><div class="post-actions">${o.application_url?`<a class="btn" href="${esc(o.application_url)}" target="_blank" rel="noopener">Application link ↗</a>`:''}<button class="btn secondary" onclick="saveOpportunity('${o.id}')">Save</button><button class="btn danger" onclick="reportContent('opportunity','${o.id}')">Report</button></div></article>`).join('')}
