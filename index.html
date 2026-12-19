@@ -504,20 +504,6 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
         </div>
       </div>
 
-      <!-- DEDICATED UPLOADED STATUSES SECTION -->
-      <div class="status-uploaded-section" id="uploadedStatusesSection">
-        <div class="split">
-          <strong class="small gold">Uploaded Statuses (Last 24h)</strong>
-          <div style="display:flex;gap:6px">
-            <button class="btn secondary small" onclick="navigateScope('statuses')">View all statuses</button>
-            <button class="btn secondary small" onclick="openStatusCreator()">＋ Add Status</button>
-          </div>
-        </div>
-        <div id="uploadedStatusesGrid" class="status-uploaded-grid">
-          <div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, MP4 video, writing, or song.</div>
-        </div>
-      </div>
-
       <!-- POST COMPOSER -->
       <div class="composer">
         <div class="composer-top">
@@ -1220,7 +1206,6 @@ document.addEventListener('click', function(e) {
     );
     if (button) {
         e.preventDefault();
-        e.stopPropagation();
     }
 }, true);
 
