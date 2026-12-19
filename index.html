@@ -43,18 +43,24 @@ header.topbar{
 .topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);white-space:nowrap}
 .top-search{
-  width:230px;max-width:34vw;background:#0b1322;border:1px solid var(--line);
+  width:220px;max-width:34vw;background:#0b1322;border:1px solid var(--line);
   border-radius:999px;padding:7px 14px;color:var(--white);margin:0;font-size:13px;
 }
 .top-nav{display:none;align-items:center;gap:4px;height:100%}
 body.scope-app .top-nav{display:flex}
 .top-nav button{
-  height:100%;padding:0 15px;background:transparent;border:0;border-bottom:3px solid transparent;
+  height:100%;padding:0 14px;background:transparent;border:0;border-bottom:3px solid transparent;
   color:var(--muted);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap;
 }
 .top-nav button:hover{background:var(--surface2);color:var(--white)}
 .top-nav button.active{color:var(--gold);border-bottom-color:var(--gold)}
 .topbar-right{display:flex;align-items:center;gap:8px}
+.msg-top-btn{
+  display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface2);color:var(--white);font-size:12px;font-weight:700;
+}
+body.scope-app .msg-top-btn{display:inline-flex}
+.msg-top-btn:hover{background:var(--hover);color:var(--gold);border-color:var(--gold)}
 .icon-btn{
   width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
   background:var(--surface2);color:var(--white);display:none;place-items:center;position:relative;font-size:16px;
@@ -144,6 +150,14 @@ label{font-size:12px;color:var(--muted);font-weight:600}
   display:inline-grid;place-items:center;font-weight:800;flex-shrink:0;overflow:hidden;
 }
 .avatar img{width:100%;height:100%;object-fit:cover}
+.cover-banner{
+  width:100%;height:160px;border-radius:12px;background:linear-gradient(120deg,#182d4b,#142139);
+  background-size:cover;background-position:center;border:1px solid var(--line);position:relative;margin-bottom:44px;
+}
+.cover-avatar{
+  position:absolute;left:18px;bottom:-34px;width:76px;height:76px;font-size:26px;
+  border:4px solid var(--surface);box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
 .post-media{width:100%;max-height:460px;object-fit:cover;border-radius:10px;margin-top:10px;background:#000}
 .comment{border-top:1px solid var(--line);padding:8px 0;font-size:13px}
 .member-number{font-size:22px;color:var(--gold);font-weight:900;overflow-wrap:anywhere}
@@ -220,7 +234,7 @@ body.scope-app .app-shell{display:grid;grid-template-columns:255px minmax(0,680p
   border-radius:14px;display:flex;flex-direction:column;overflow:hidden;
 }
 .modal-card{
-  width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);
+  width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);
   border-radius:16px;padding:22px;max-height:88vh;overflow-y:auto;
 }
 .modal-head{
@@ -238,6 +252,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 @media(max-width:860px){
   .top-nav{display:none!important}
   .top-search{display:none}
+  .msg-top-btn .msg-label{display:none}
   body.scope-app .menu-btn{display:block}
   body.scope-app .app-shell{grid-template-columns:1fr;padding:12px 10px 92px}
   .sidebar-left{
@@ -283,7 +298,9 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 
   <div class="topbar-right">
     <span id="topWelcome" class="small muted">Discover. Connect. Create. Grow.</span>
-    <button class="icon-btn" title="Messages" onclick="navigateScope('messages')">✉</button>
+    <button class="msg-top-btn" title="Private Messages" onclick="navigateScope('messages')">
+      <span>💬</span><span class="msg-label">Messages</span>
+    </button>
     <button class="icon-btn" title="Notifications" onclick="navigateScope('notifications')">
       🔔<span id="topNotifBadge" class="badge-dot hidden">0</span>
     </button>
@@ -364,7 +381,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <button class="side-btn active" data-view="feed" onclick="navigateScope('feed')"><span class="ico">⌂</span> Home feed</button>
     <button class="side-btn" data-view="search" onclick="navigateScope('search')"><span class="ico">⌕</span> Search (In & Out)</button>
     <button class="side-btn" data-view="communities" onclick="navigateScope('communities')"><span class="ico">◉</span> Communities</button>
-    <button class="side-btn" data-view="messages" onclick="navigateScope('messages')"><span class="ico">✉</span> Messages</button>
+    <button class="side-btn" data-view="messages" onclick="navigateScope('messages')"><span class="ico">💬</span> Messages</button>
     <button class="side-btn" data-view="notifications" onclick="navigateScope('notifications')"><span class="ico">🔔</span> Notifications <span id="notificationBadge" class="badge-count hidden">0</span></button>
 
     <div class="nav-group-label">Discover</div>
@@ -375,7 +392,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <button class="side-btn" data-view="research" onclick="navigateScope('research')"><span class="ico">📚</span> Academics & Books</button>
 
     <div class="nav-group-label">Your SCOPE</div>
-    <button class="side-btn" data-view="profile" onclick="navigateScope('profile')"><span class="ico">👤</span> My profile & interests</button>
+    <button class="side-btn" data-view="profile" onclick="navigateScope('profile')"><span class="ico">👤</span> My profile & CV</button>
     <button class="side-btn" data-view="invitations" onclick="navigateScope('invitations')"><span class="ico">🏆</span> SCOPE RACE</button>
     <button class="side-btn" data-view="founders" onclick="navigateScope('founders')"><span class="ico">★</span> Founding Wall</button>
     <button class="side-btn" data-view="saved" onclick="navigateScope('saved')"><span class="ico">♡</span> Saved opportunities</button>
@@ -429,7 +446,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="feedList"><div class="empty">Loading community feed...</div></div>
     </section>
 
-    <!-- UNIFIED SEARCH (IN SCOPE + OUTSIDE SCOPE) -->
+    <!-- UNIFIED SEARCH -->
     <section class="scope-view" id="search">
       <div class="card">
         <h2 class="section-title">Search</h2>
@@ -456,19 +473,52 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="memberDirectory"><div class="empty">Loading members...</div></div>
     </section>
 
-    <!-- MY PROFILE & INTERESTS -->
+    <!-- MY PROFILE, COVER, AVATAR, CV & PROFESSIONAL BACKGROUND -->
     <section class="scope-view" id="profile">
       <div class="card">
+        <div class="cover-banner" id="myCoverPreview">
+          <div class="avatar cover-avatar" id="myAvatarPreview">S</div>
+        </div>
         <h2 class="section-title">Optimize My Profile</h2>
-        <p class="sub">Complete your profile so members can discover you.</p>
+        <p class="sub">Upload your cover photo, profile photo, CV/resume, and write your professional background.</p>
+
+        <div class="grid-2" style="margin-bottom:8px">
+          <div>
+            <label>Profile photo</label>
+            <input id="profAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadProfileImage('avatar',this)">
+          </div>
+          <div>
+            <label>Cover photo</label>
+            <input id="profCoverFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadProfileImage('cover',this)">
+          </div>
+        </div>
+
         <div class="grid-2">
           <div><label>Full name</label><input id="profDisplayName" placeholder="Your full name"></div>
           <div><label>Username</label><input id="profUsername" placeholder="unique_username"></div>
           <div><label>Location / Nation</label><input id="profLocation" placeholder="e.g. Nairobi, Kenya"></div>
           <div><label>Occupation / Role</label><input id="profOccupation" placeholder="e.g. Student, Teacher, Artist"></div>
         </div>
-        <label>Biography</label>
+
+        <label>Short Biography</label>
         <textarea id="profBio" placeholder="Tell the SCOPE community about yourself..."></textarea>
+
+        <label>Professional Background (Education, Experience, Skills)</label>
+        <textarea id="profBackground" style="min-height:110px" placeholder="Write about your education, roles, certifications, projects, and career goals..."></textarea>
+
+        <div class="card" style="background:#0e182a;margin:8px 0 14px">
+          <div class="split">
+            <div>
+              <label style="color:var(--gold)">CV / Resume (PDF, DOC, DOCX — max 10 MB)</label>
+              <div id="myCvStatus" class="small muted">No CV uploaded yet.</div>
+            </div>
+            <label class="btn secondary small" style="margin:0;cursor:pointer">
+              📎 Upload CV
+              <input id="profCvFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" onchange="uploadCvFile(this)">
+            </label>
+          </div>
+        </div>
+
         <button class="btn" onclick="saveMyProfile()">Save profile</button>
       </div>
 
@@ -480,7 +530,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       </div>
     </section>
 
-    <!-- COMMUNITIES (BY NATION + SEARCH) -->
+    <!-- COMMUNITIES -->
     <section class="scope-view" id="communities">
       <div class="card">
         <div class="split">
@@ -529,7 +579,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       </div>
     </section>
 
-    <!-- OPPORTUNITIES (CATEGORISED + HOUSEHOLD JOBS) -->
+    <!-- OPPORTUNITIES -->
     <section class="scope-view" id="opportunities">
       <div class="card">
         <div class="split">
@@ -582,10 +632,10 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <!-- MESSAGES -->
     <section class="scope-view" id="messages">
       <div class="card">
-        <h2 class="section-title">Private messages</h2>
-        <p class="sub">Start a conversation with a member.</p>
+        <h2 class="section-title">Private Messages</h2>
+        <p class="sub">Send a direct message to any SCOPE member.</p>
         <label>Recipient member ID</label>
-        <input id="messageRecipient" placeholder="Paste the recipient's user ID">
+        <input id="messageRecipient" placeholder="Select a member from Directory or paste their user ID">
         <label>Message</label>
         <textarea id="messageText" maxlength="4000" placeholder="Write a private message..."></textarea>
         <button class="btn" onclick="sendMessage()">Send message</button>
@@ -604,7 +654,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="notificationList"><div class="empty">Loading notifications...</div></div>
     </section>
 
-    <!-- INVITATIONS / SCOPE RACE -->
+    <!-- INVITATIONS -->
     <section class="scope-view" id="invitations">
       <div class="card">
         <div class="split">
@@ -675,36 +725,12 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
         <p class="sub">Free textbooks, literature, and open-access books — open inside SCOPE or in a new tab.</p>
       </div>
       <div class="grid-3" style="margin-top:12px">
-        <article class="card">
-          <div class="symbol">📘</div><h3>OpenStax</h3>
-          <p>Free peer-reviewed college & university textbooks.</p>
-          <div class="actions"><button class="btn small" onclick="openInAppSite('OpenStax','https://openstax.org/')">Open inside</button><a class="btn secondary small" href="https://openstax.org/" target="_blank" rel="noopener">↗</a></div>
-        </article>
-        <article class="card">
-          <div class="symbol">📚</div><h3>Open Library</h3>
-          <p>Borrow and read millions of free books online.</p>
-          <div class="actions"><button class="btn small" onclick="openInAppSite('Open Library','https://openlibrary.org/')">Open inside</button><a class="btn secondary small" href="https://openlibrary.org/" target="_blank" rel="noopener">↗</a></div>
-        </article>
-        <article class="card">
-          <div class="symbol">📕</div><h3>Project Gutenberg</h3>
-          <p>70,000+ free classic & educational eBooks.</p>
-          <div class="actions"><button class="btn small" onclick="openInAppSite('Project Gutenberg','https://www.gutenberg.org/')">Open inside</button><a class="btn secondary small" href="https://www.gutenberg.org/" target="_blank" rel="noopener">↗</a></div>
-        </article>
-        <article class="card">
-          <div class="symbol">📖</div><h3>PubMed</h3>
-          <p>Peer-reviewed biomedical & health research.</p>
-          <div class="actions"><button class="btn small" onclick="openInAppSite('PubMed','https://pubmed.ncbi.nlm.nih.gov/')">Open inside</button><a class="btn secondary small" href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">↗</a></div>
-        </article>
-        <article class="card">
-          <div class="symbol">🌐</div><h3>DOAJ</h3>
-          <p>Open-access scholarly journals & repositories.</p>
-          <div class="actions"><button class="btn small" onclick="openInAppSite('DOAJ','https://doaj.org/')">Open inside</button><a class="btn secondary small" href="https://doaj.org/" target="_blank" rel="noopener">↗</a></div>
-        </article>
-        <article class="card">
-          <div class="symbol">✍️</div><h3>Cochrane</h3>
-          <p>Evidence-based reviews & research methodology.</p>
-          <div class="actions"><button class="btn small" onclick="openInAppSite('Cochrane','https://www.cochrane.org/')">Open inside</button><a class="btn secondary small" href="https://www.cochrane.org/" target="_blank" rel="noopener">↗</a></div>
-        </article>
+        <article class="card"><div class="symbol">📘</div><h3>OpenStax</h3><p>Free peer-reviewed college & university textbooks.</p><div class="actions"><button class="btn small" onclick="openInAppSite('OpenStax','https://openstax.org/')">Open inside</button><a class="btn secondary small" href="https://openstax.org/" target="_blank" rel="noopener">↗</a></div></article>
+        <article class="card"><div class="symbol">📚</div><h3>Open Library</h3><p>Borrow and read millions of free books online.</p><div class="actions"><button class="btn small" onclick="openInAppSite('Open Library','https://openlibrary.org/')">Open inside</button><a class="btn secondary small" href="https://openlibrary.org/" target="_blank" rel="noopener">↗</a></div></article>
+        <article class="card"><div class="symbol">📕</div><h3>Project Gutenberg</h3><p>70,000+ free classic & educational eBooks.</p><div class="actions"><button class="btn small" onclick="openInAppSite('Project Gutenberg','https://www.gutenberg.org/')">Open inside</button><a class="btn secondary small" href="https://www.gutenberg.org/" target="_blank" rel="noopener">↗</a></div></article>
+        <article class="card"><div class="symbol">📖</div><h3>PubMed</h3><p>Peer-reviewed biomedical & health research.</p><div class="actions"><button class="btn small" onclick="openInAppSite('PubMed','https://pubmed.ncbi.nlm.nih.gov/')">Open inside</button><a class="btn secondary small" href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">↗</a></div></article>
+        <article class="card"><div class="symbol">🌐</div><h3>DOAJ</h3><p>Open-access scholarly journals & repositories.</p><div class="actions"><button class="btn small" onclick="openInAppSite('DOAJ','https://doaj.org/')">Open inside</button><a class="btn secondary small" href="https://doaj.org/" target="_blank" rel="noopener">↗</a></div></article>
+        <article class="card"><div class="symbol">✍️</div><h3>Cochrane</h3><p>Evidence-based reviews & research methodology.</p><div class="actions"><button class="btn small" onclick="openInAppSite('Cochrane','https://www.cochrane.org/')">Open inside</button><a class="btn secondary small" href="https://www.cochrane.org/" target="_blank" rel="noopener">↗</a></div></article>
       </div>
     </section>
 
@@ -714,7 +740,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="founderWallList" class="wall" style="margin-top:12px"><div class="empty">Loading real membership order…</div></div>
     </section>
 
-    <!-- PRIVACY SETTINGS -->
+    <!-- PRIVACY -->
     <section class="scope-view" id="privacyPanel">
       <div class="card">
         <h2 class="section-title">Privacy controls</h2>
@@ -773,7 +799,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <a class="quick-link" href="#search" onclick="navigateScope('search');return false"><span>⌕ Search In & Out</span><span>›</span></a>
       <a class="quick-link" href="#research" onclick="navigateScope('research');return false"><span>📚 Books & Academics</span><span>›</span></a>
       <a class="quick-link" href="#invitations" onclick="navigateScope('invitations');return false"><span>🏆 SCOPE RACE</span><span>›</span></a>
-      <a class="quick-link" href="#profile" onclick="navigateScope('profile');return false"><span>👤 Optimize Profile</span><span>›</span></a>
+      <a class="quick-link" href="#profile" onclick="navigateScope('profile');return false"><span>👤 Profile & CV</span><span>›</span></a>
     </div>
 
     <div class="widget">
@@ -788,12 +814,12 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <nav class="mobile-dock" id="mobileDock">
   <button data-view="feed" onclick="navigateScope('feed')" class="active"><span>⌂</span><span>Feed</span></button>
   <button data-view="search" onclick="navigateScope('search')"><span>⌕</span><span>Search</span></button>
+  <button data-view="messages" onclick="navigateScope('messages')"><span>💬</span><span>Messages</span></button>
   <button data-view="opportunities" onclick="navigateScope('opportunities')"><span>▣</span><span>Opps</span></button>
-  <button data-view="communities" onclick="navigateScope('communities')"><span>◉</span><span>Groups</span></button>
   <button onclick="toggleDrawer()"><span>☰</span><span>More</span></button>
 </nav>
 
-<!-- WELCOME INVITE PROMPT MODAL (Immediately after signup) -->
+<!-- WELCOME INVITE PROMPT MODAL -->
 <div class="modal-overlay" id="invitePromptModal" onclick="if(event.target===this)closeInvitePrompt()">
   <div class="modal-card" style="text-align:center">
     <div style="font-size:40px;margin-bottom:8px">🏆</div>
@@ -813,7 +839,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <strong class="gold">Member Profile</strong>
       <button class="btn danger small" onclick="closeProfileModal()">✕</button>
     </div>
-    <div id="profileModalBody" style="margin-top:14px"></div>
+    <div id="profileModalBody" style="margin-top:12px"></div>
   </div>
 </div>
 
@@ -854,6 +880,7 @@ const ALL_INTERESTS=['Science & Lab','Art & Poetry','Education','Jobs & Careers'
 
 let authMode='signup',accountType='member',currentUser=null,allMembers=[],allCommunities=[],followingIds=new Set(),scopeMembership=null,previewMode=false;
 let feedFilter='all',searchScope='in',oppTabFilter='';
+let memberNameCache=new Map();
 let myInterests=new Set(JSON.parse(localStorage.getItem('scope_interests')||'["Science & Lab","Education","Jobs & Careers"]'));
 
 const referralFromUrl=new URLSearchParams(location.search).get('ref');
@@ -863,7 +890,7 @@ if(referralFromUrl&&$('referralCode'))$('referralCode').value=referralFromUrl.to
 
 function notify(msg,error=false){
   const t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.style.display='block';
-  clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',3600);
+  clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',3800);
 }
 function toggleDrawer(force){
   const sb=$('appSidebar'),bd=$('mobileBackdrop');
@@ -877,7 +904,32 @@ function showInvitePrompt(){$('invitePromptModal').classList.add('open')}
 function closeInvitePrompt(){$('invitePromptModal').classList.remove('open')}
 function closeProfileModal(){$('profileModal').classList.remove('open')}
 
-/* Simple AI-text heuristic detector */
+/* Resolve member names reliably using both profiles & scope_member_directory */
+async function resolveMemberNames(ids){
+  const unique=[...new Set((ids||[]).filter(Boolean))];
+  if(!unique.length)return memberNameCache;
+  try{
+    const {data:dirRows}=await db.from('scope_member_directory').select('id,display_name,username').in('id',unique);
+    (dirRows||[]).forEach(p=>{
+      const n=p.display_name||p.username;
+      if(n)memberNameCache.set(p.id,n);
+    });
+  }catch(_){}
+  const missing=unique.filter(id=>!memberNameCache.has(id));
+  if(missing.length){
+    try{
+      const {data:profRows}=await db.from('profiles').select('id,display_name,username').in('id',missing);
+      (profRows||[]).forEach(p=>{
+        const n=p.display_name||p.username;
+        if(n)memberNameCache.set(p.id,n);
+      });
+    }catch(_){}
+  }
+  return memberNameCache;
+}
+function getMemberName(id){return memberNameCache.get(id)||'SCOPE Member'}
+
+/* AI-text heuristic detector */
 function detectAiLikelihood(text){
   if(!text||text.length<80)return null;
   const phrases=['delve into','in conclusion','it is important to note','tapestry','testament to','furthermore','moreover','navigating the complexities','ever-evolving'];
@@ -887,13 +939,13 @@ function detectAiLikelihood(text){
 }
 function isVideoUrl(url){return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url||'')}
 
-/* Interests UI */
+/* Interests */
 function renderInterestChips(){
   const box=$('interestChips');if(!box)return;
   box.innerHTML=ALL_INTERESTS.map(i=>`<span class="chip ${myInterests.has(i)?'selected':''}" onclick="toggleInterest('${i}')">${myInterests.has(i)?'✓ ':''}${esc(i)}</span>`).join('');
 }
 function toggleInterest(i){if(myInterests.has(i))myInterests.delete(i);else myInterests.add(i);renderInterestChips()}
-function saveInterests(){localStorage.setItem('scope_interests',JSON.stringify([...myInterests]));notify('Interests saved! Your feed is updated.')}
+function saveInterests(){localStorage.setItem('scope_interests',JSON.stringify([...myInterests]));notify('Interests saved!')}
 function setFeedFilter(f,btn){
   feedFilter=f;
   document.querySelectorAll('#feedFilterTabs .tab').forEach(b=>b.classList.remove('active'));
@@ -901,7 +953,7 @@ function setFeedFilter(f,btn){
   loadFeed();
 }
 
-/* Search (In SCOPE + Outside SCOPE) */
+/* Search (In SCOPE & Outside SCOPE) */
 function runGlobalSearch(){
   const q=($('globalSearch').value||'').trim();if(!q)return;
   navigateScope('search');$('unifiedSearchInput').value=q;executeUnifiedSearch();
@@ -929,7 +981,7 @@ async function executeUnifiedSearch(){
         html+='<h3 style="margin-top:16px">Posts</h3>'+posts.map(p=>`<div class="feed-card"><p>${esc(p.content)}</p><span class="small muted">${new Date(p.created_at).toLocaleDateString()}</span></div>`).join('');
       }
     }
-    box.innerHTML=html||'<div class="empty">No matches found inside SCOPE. Try switching to <b>Outside SCOPE</b>.</div>';
+    box.innerHTML=html||'<div class="empty">No matches inside SCOPE. Try <b>Outside SCOPE</b>.</div>';
   }else{
     try{
       const [bookRes,paperRes]=await Promise.all([
@@ -938,27 +990,71 @@ async function executeUnifiedSearch(){
       ]);
       const books=(bookRes.docs||[]).map(b=>`<div class="feed-card"><span class="badge">BOOK</span><h3>${esc(b.title)}</h3><p class="small muted">${esc((b.author_name||[]).slice(0,2).join(', '))} ${b.first_publish_year?'· '+b.first_publish_year:''}</p>${b.key?`<div class="actions"><a class="btn secondary small" href="https://openlibrary.org${esc(b.key)}" target="_blank" rel="noopener">Read / View ↗</a></div>`:''}</div>`).join('');
       const papers=(paperRes.message?.items||[]).map(p=>`<div class="feed-card"><span class="badge">RESEARCH</span><h3>${esc((p.title||['Untitled'])[0])}</h3><p class="small muted">${esc((p['container-title']||[''])[0])}</p>${p.URL?`<div class="actions"><a class="btn secondary small" href="${esc(p.URL)}" target="_blank" rel="noopener">Open paper ↗</a></div>`:''}</div>`).join('');
-      box.innerHTML=(books||papers)?(books+papers):'<div class="empty">No external books or papers found for that query.</div>';
+      box.innerHTML=(books||papers)?(books+papers):'<div class="empty">No external results found.</div>';
     }catch(e){
       box.innerHTML='<div class="empty">Could not reach external sources right now.</div>';
     }
   }
 }
 
-/* Member Profile Modal */
-function openMemberProfile(id){
-  const m=allMembers.find(x=>x.id===id);
+/* Profile Photo, Cover Photo & CV Uploads */
+async function uploadProfileImage(kind,input){
+  if(!currentUser||!input.files?.[0])return;
+  const file=input.files[0];
+  if(file.size>6*1024*1024){notify('Image must be 6 MB or smaller.',true);return}
+  const ext=file.name.split('.').pop().toLowerCase();
+  const path=`${currentUser.id}/${kind}-${crypto.randomUUID()}.${ext}`;
+  notify(`Uploading ${kind} photo...`);
+  const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
+  if(upErr){notify(upErr.message,true);return}
+  const publicUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+  const payload=kind==='avatar'?{avatar_url:publicUrl}:{cover_url:publicUrl};
+  const {error}=await db.from('profiles').update(payload).eq('id',currentUser.id);
+  if(error){notify(error.message,true);return}
+  if(kind==='avatar'){
+    [$('myAvatarPreview'),$('sideAvatar'),$('composerAvatar')].forEach(el=>{if(el)el.innerHTML=`<img src="${esc(publicUrl)}" alt="Avatar">`});
+  }else{
+    $('myCoverPreview').style.backgroundImage=`url('${publicUrl}')`;
+  }
+  notify(`${kind==='avatar'?'Profile':'Cover'} photo updated!`);
+}
+
+async function uploadCvFile(input){
+  if(!currentUser||!input.files?.[0])return;
+  const file=input.files[0];
+  if(file.size>10*1024*1024){notify('CV must be 10 MB or smaller.',true);return}
+  const ext=file.name.split('.').pop().toLowerCase();
+  const path=`${currentUser.id}/cv-${crypto.randomUUID()}.${ext}`;
+  notify('Uploading CV...');
+  const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
+  if(upErr){notify(upErr.message,true);return}
+  const publicUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+  const {error}=await db.from('profiles').update({cv_url:publicUrl}).eq('id',currentUser.id);
+  if(error){notify(error.message,true);return}
+  $('myCvStatus').innerHTML=`<a class="gold" href="${esc(publicUrl)}" target="_blank" rel="noopener">View uploaded CV ↗</a>`;
+  notify('CV uploaded!');
+}
+
+/* Member Profile Modal (Shows cover, avatar, background, CV) */
+async function openMemberProfile(id){
+  let m=allMembers.find(x=>x.id===id);
+  if(!m){
+    const {data}=await db.from('profiles').select('id,display_name,username,bio,avatar_url,cover_url,cv_url,professional_background,location,occupation').eq('id',id).maybeSingle();
+    if(data)m=data;
+  }
   if(!m){notify('Profile details unavailable.',true);return}
   const initial=((m.display_name||m.username||'S')[0]).toUpperCase();
+  const coverStyle=m.cover_url?`background-image:url('${esc(m.cover_url)}')`:'';
   $('profileModalBody').innerHTML=`
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-      <div class="avatar" style="width:56px;height:56px;font-size:20px">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="">`:initial}</div>
-      <div>
-        <h3 style="margin:0">${esc(m.display_name||m.username||'SCOPE Member')}</h3>
-        <div class="small muted">@${esc(m.username||'member')} ${m.location?'· '+esc(m.location):''}</div>
-      </div>
+    <div class="cover-banner" style="height:120px;margin-bottom:38px;${coverStyle}">
+      <div class="avatar cover-avatar" style="width:64px;height:64px;font-size:22px">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="">`:initial}</div>
     </div>
-    <p>${esc(m.bio||m.occupation||'SCOPE community member.')}</p>
+    <h3 style="margin:0">${esc(m.display_name||m.username||'SCOPE Member')}</h3>
+    <div class="small muted" style="margin-bottom:10px">@${esc(m.username||'member')} ${m.location?'· '+esc(m.location):''}</div>
+    ${m.occupation?`<p class="small"><b>Role:</b> ${esc(m.occupation)}</p>`:''}
+    <p>${esc(m.bio||'SCOPE community member.')}</p>
+    ${m.professional_background?`<div class="notice"><b>Professional Background</b><br>${esc(m.professional_background)}</div>`:''}
+    ${m.cv_url?`<p><a class="btn secondary small" href="${esc(m.cv_url)}" target="_blank" rel="noopener">📎 View CV / Resume ↗</a></p>`:''}
     <div class="actions">
       <button class="btn small ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this);closeProfileModal()">${followingIds.has(m.id)?'Following':'Follow'}</button>
       <button class="btn secondary small" onclick="closeProfileModal();startMessage('${m.id}')">Message</button>
@@ -972,7 +1068,7 @@ function enterPreviewMode(){
   $('topWelcome').textContent='Preview Mode';$('sideName').textContent='Preview User';
   $('dashName').textContent='Preview Mode';$('dashNumber').textContent='DEMO';
   renderInterestChips();
-  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong>SCOPE Community</strong><span class="recognition">🏆 Top Community Builder</span></div><p>Preview of the Facebook-style layout with the 5 reactions, comments, member search, and Outside-SCOPE search.</p><div class="react-bar">${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} 0</button>`).join('')}</div></article>`;
+  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong>SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of the updated layout with cover/profile photos, CV uploads, clearer Messages button, 5 reactions, and member name fixes.</p><div class="react-bar">${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} 0</button>`).join('')}</div></article>`;
   navigateScope('feed');showInvitePrompt();
 }
 function setAccountType(type){
@@ -1018,17 +1114,26 @@ async function showDashboard(user){
   previewMode=false;currentUser=user;
   const meta=user.user_metadata||{};
   let name=meta.display_name||meta.organization_name||'SCOPE Member';
-  const {data:profile}=await db.from('profiles').select('display_name,username,bio,location,occupation').eq('id',user.id).maybeSingle();
+  const {data:profile}=await db.from('profiles').select('display_name,username,bio,location,occupation,avatar_url,cover_url,cv_url,professional_background').eq('id',user.id).maybeSingle();
   if(profile){
     if(profile.display_name)name=profile.display_name;
+    memberNameCache.set(user.id,name);
     if($('profDisplayName'))$('profDisplayName').value=profile.display_name||'';
     if($('profUsername'))$('profUsername').value=profile.username||'';
     if($('profLocation'))$('profLocation').value=profile.location||'';
     if($('profOccupation'))$('profOccupation').value=profile.occupation||'';
     if($('profBio'))$('profBio').value=profile.bio||'';
+    if($('profBackground'))$('profBackground').value=profile.professional_background||'';
+    if(profile.cover_url)$('myCoverPreview').style.backgroundImage=`url('${profile.cover_url}')`;
+    if(profile.avatar_url){
+      [$('myAvatarPreview'),$('sideAvatar'),$('composerAvatar')].forEach(el=>{if(el)el.innerHTML=`<img src="${esc(profile.avatar_url)}" alt="Avatar">`});
+    }
+    if(profile.cv_url)$('myCvStatus').innerHTML=`<a class="gold" href="${esc(profile.cv_url)}" target="_blank" rel="noopener">View uploaded CV ↗</a>`;
   }
-  const initial=(name[0]||'S').toUpperCase();
-  $('sideAvatar').textContent=initial;$('composerAvatar').textContent=initial;
+  if(!profile?.avatar_url){
+    const initial=(name[0]||'S').toUpperCase();
+    [$('sideAvatar'),$('composerAvatar'),$('myAvatarPreview')].forEach(el=>{if(el)el.textContent=initial});
+  }
   $('sideName').textContent=name;$('dashName').textContent=name;
   $('dashEmail').textContent=user.email||'';$('topWelcome').textContent=name;
   const org=meta.account_type==='organization';
@@ -1051,10 +1156,20 @@ async function saveMyProfile(){
     username:$('profUsername').value.trim().replace(/^@/,''),
     location:$('profLocation').value.trim(),
     occupation:$('profOccupation').value.trim(),
-    bio:$('profBio').value.trim()
+    bio:$('profBio').value.trim(),
+    professional_background:$('profBackground').value.trim()
   };
   const {error}=await db.from('profiles').update(updates).eq('id',currentUser.id);
-  if(error)notify(error.message,true);else{notify('Profile saved!');$('sideName').textContent=updates.display_name||$('sideName').textContent}
+  if(error)notify(error.message,true);
+  else{
+    notify('Profile saved!');
+    if(updates.display_name){
+      memberNameCache.set(currentUser.id,updates.display_name);
+      $('sideName').textContent=updates.display_name;
+      $('dashName').textContent=updates.display_name;
+      $('topWelcome').textContent=updates.display_name;
+    }
+  }
 }
 async function logout(){
   if(previewMode){previewMode=false;document.body.classList.remove('scope-app');$('topLogout').style.display='none';return}
@@ -1094,6 +1209,7 @@ async function loadMembers(){
   const {data,error}=await db.from('scope_member_directory').select('id,display_name,username,bio,avatar_url,location,occupation').order('display_name').limit(100);
   if(error){box.innerHTML='<div class="empty">Unable to load member directory.</div>';return}
   allMembers=(data||[]).filter(x=>x.id!==currentUser.id);
+  allMembers.forEach(m=>{if(m.display_name||m.username)memberNameCache.set(m.id,m.display_name||m.username)});
   const [{data:follows},{data:rankings}]=await Promise.all([
     db.from('follows').select('following_id').eq('follower_id',currentUser.id),
     db.from('scope_member_recognition').select('user_id,visibility_score,verified_referrals,is_top_community_builder').order('visibility_score',{ascending:false}).limit(200)
@@ -1141,7 +1257,7 @@ async function toggleFollow(id,button){
   }catch(e){notify(e.message,true)}finally{button.disabled=false}
 }
 
-/* POSTS: Pictures & Videos */
+/* POSTS */
 async function createPost(){
   if(!currentUser){notify('Log in to publish posts.',true);return}
   let content=$('postContent').value.trim();
@@ -1168,7 +1284,6 @@ async function createPost(){
   }catch(e){notify(e.message||'Could not publish post.',true)}finally{b.disabled=false}
 }
 
-/* FEED with fallback to `posts` table + 5 Reactions + Comments + AI detector */
 async function loadFeed(){
   if(!currentUser)return;
   const box=$('feedList');box.innerHTML='<div class="empty">Loading posts...</div>';
@@ -1196,9 +1311,7 @@ async function loadFeed(){
     db.from('scope_member_recognition').select('user_id,verified_referrals,visibility_score,is_top_community_builder').in('user_id',[...new Set(posts.map(p=>p.user_id))])
   ]);
   const rx=reactions||[],cm=comments||[];
-  const profileIds=[...new Set([...posts.map(p=>p.user_id),...cm.map(c=>c.user_id),...rx.map(r=>r.user_id)])];
-  const {data:profiles}=await db.from('profiles').select('id,display_name,username').in('id',profileIds);
-  const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||'SCOPE Member']));
+  await resolveMemberNames([...posts.map(p=>p.user_id),...cm.map(c=>c.user_id),...rx.map(r=>r.user_id)]);
   const visibility=new Map((raceRows||[]).map(x=>[x.user_id,x.verified_referrals||0]));
   const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));
 
@@ -1206,12 +1319,12 @@ async function loadFeed(){
     const postReactions=rx.filter(r=>r.post_id===p.id);
     const mine=postReactions.find(r=>r.user_id===currentUser.id);
     const postComments=cm.filter(c=>c.post_id===p.id);
-    const likerList=postReactions.length?postReactions.map(r=>`${esc(names.get(r.user_id)||'Member')} (${r.reaction})`).join(', '):'No reactions yet.';
+    const likerList=postReactions.length?postReactions.map(r=>`${esc(getMemberName(r.user_id))} (${r.reaction})`).join(', '):'No reactions yet.';
     const aiFlag=detectAiLikelihood(p.content);
     const mediaHtml=p.image_url?(isVideoUrl(p.image_url)?`<video class="post-media" src="${esc(p.image_url)}" controls playsinline preload="metadata"></video>`:`<img class="post-media" src="${esc(p.image_url)}" alt="Post media" loading="lazy">`):'';
     return `<article class="feed-card">
       <div class="split">
-        <strong style="cursor:pointer" onclick="openMemberProfile('${p.user_id}')">${esc(names.get(p.user_id)||'SCOPE Member')}</strong>
+        <strong style="cursor:pointer" onclick="openMemberProfile('${p.user_id}')">${esc(getMemberName(p.user_id))}</strong>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           ${topBuilders.has(p.user_id)?'<span class="recognition">🏆 Top Builder</span>':(visibility.get(p.user_id)||0)>0?'<span class="recognition">🏅 Builder</span>':''}
           ${aiFlag?`<span class="ai-badge">🤖 ${aiFlag}</span>`:''}
@@ -1233,7 +1346,7 @@ async function loadFeed(){
       </div>
       <div id="likers-${p.id}" class="hidden comment"><b>Reactions:</b> ${likerList}</div>
       <div id="comments-${p.id}" class="hidden" style="margin-top:8px">
-        ${postComments.map(c=>`<div class="comment"><b>${esc(names.get(c.user_id)||'SCOPE Member')}:</b> ${esc(c.content)}</div>`).join('')}
+        ${postComments.map(c=>`<div class="comment"><b>${esc(getMemberName(c.user_id))}:</b> ${esc(c.content)}</div>`).join('')}
         <div class="inline" style="margin-top:8px">
           <input id="comment-${p.id}" placeholder="Write a comment...">
           <button class="btn small" onclick="addComment('${p.id}')">Send</button>
@@ -1302,7 +1415,7 @@ async function loadSaved(){
 }
 async function unsaveOpportunity(id){await db.from('saved_opportunities').delete().eq('id',id).eq('user_id',currentUser.id);notify('Removed.');loadSaved()}
 
-/* MESSAGES */
+/* MESSAGES (With resolved member names) */
 function startMessage(id){navigateScope('messages');$('messageRecipient').value=id}
 async function sendMessage(){
   const recipient_id=$('messageRecipient').value.trim(),content=$('messageText').value.trim();
@@ -1313,10 +1426,12 @@ async function sendMessage(){
 async function loadMessages(){
   if(!currentUser)return;const box=$('messageList');
   const {data}=await db.from('direct_messages').select('sender_id,recipient_id,content,created_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(50);
-  box.innerHTML=data?.length?data.map(m=>`<div class="feed-card"><div class="split"><b>${m.sender_id===currentUser.id?'You → '+esc(m.recipient_id):'From '+esc(m.sender_id)}</b><span class="small muted">${new Date(m.created_at).toLocaleString()}</span></div><p>${esc(m.content)}</p></div>`).join(''):'<div class="empty">No messages yet.</div>';
+  if(!data?.length){box.innerHTML='<div class="empty">No messages yet.</div>';return}
+  await resolveMemberNames(data.flatMap(m=>[m.sender_id,m.recipient_id]));
+  box.innerHTML=data.map(m=>`<div class="feed-card"><div class="split"><b>${m.sender_id===currentUser.id?'You → '+esc(getMemberName(m.recipient_id)):'From '+esc(getMemberName(m.sender_id))}</b><span class="small muted">${new Date(m.created_at).toLocaleString()}</span></div><p>${esc(m.content)}</p></div>`).join('');
 }
 
-/* COMMUNITIES (Search + Nation filter) */
+/* COMMUNITIES */
 async function loadCommunities(){
   if(!currentUser)return;const box=$('communityList');
   const {data,error}=await db.from('communities').select('id,name,description,created_by,created_at').order('created_at',{ascending:false}).limit(60);
@@ -1370,7 +1485,8 @@ async function createCommunityPost(){
 async function loadCommunityPosts(id){
   const box=$('communityPostList');
   const {data}=await db.from('scope_community_posts').select('user_id,content,created_at').eq('community_id',id).order('created_at',{ascending:false}).limit(50);
-  box.innerHTML=data?.length?data.map(p=>`<article class="feed-card"><div class="small muted">${p.user_id===currentUser.id?'You':'Member'} · ${new Date(p.created_at).toLocaleString()}</div><p>${esc(p.content)}</p></article>`).join(''):'<div class="empty">No posts yet.</div>';
+  if(data?.length)await resolveMemberNames(data.map(p=>p.user_id));
+  box.innerHTML=data?.length?data.map(p=>`<article class="feed-card"><div class="small muted"><b>${esc(p.user_id===currentUser.id?'You':getMemberName(p.user_id))}</b> · ${new Date(p.created_at).toLocaleString()}</div><p>${esc(p.content)}</p></article>`).join(''):'<div class="empty">No posts yet.</div>';
 }
 async function loadCommunityInvites(){
   const box=$('communityInviteList');if(!box||!currentUser)return;
@@ -1386,7 +1502,8 @@ async function loadCommunityRequests(id){
   const {data:mine}=await db.from('communities').select('created_by').eq('id',id).maybeSingle();
   if(mine?.created_by!==currentUser.id){box.innerHTML='';return}
   const {data}=await db.from('join_requests').select('id,user_id').eq('community_id',id).eq('status','pending');
-  box.innerHTML=data?.length?'<h3>Pending join requests</h3>'+data.map(r=>`<div class="member-card split"><span>${esc(r.user_id.slice(0,8))}…</span><div><button class="btn small" onclick="reviewCommunityJoin('${r.id}','${id}',true)">Approve</button> <button class="btn secondary small" onclick="reviewCommunityJoin('${r.id}','${id}',false)">Decline</button></div></div>`).join(''):'';
+  if(data?.length)await resolveMemberNames(data.map(r=>r.user_id));
+  box.innerHTML=data?.length?'<h3>Pending join requests</h3>'+data.map(r=>`<div class="member-card split"><span>${esc(getMemberName(r.user_id))}</span><div><button class="btn small" onclick="reviewCommunityJoin('${r.id}','${id}',true)">Approve</button> <button class="btn secondary small" onclick="reviewCommunityJoin('${r.id}','${id}',false)">Decline</button></div></div>`).join(''):'';
 }
 async function reviewCommunityJoin(requestId,communityId,approve){
   const {error}=await db.rpc('scope_review_community_join_request',{p_request_id:requestId,p_approve:approve});
@@ -1395,7 +1512,8 @@ async function reviewCommunityJoin(requestId,communityId,approve){
 async function loadCommunityMessages(id){
   const box=$('communityMessages');
   const {data}=await db.from('community_messages').select('sender_id,message,created_at').eq('community_id',id).order('created_at',{ascending:true}).limit(100);
-  box.innerHTML=data?.length?data.map(m=>`<div class="comment"><b>${esc(m.sender_id===currentUser.id?'You':m.sender_id.slice(0,8))}</b> · ${new Date(m.created_at).toLocaleString()}<p style="margin:4px 0">${esc(m.message)}</p></div>`).join(''):'<div class="empty">No messages yet.</div>';
+  if(data?.length)await resolveMemberNames(data.map(m=>m.sender_id));
+  box.innerHTML=data?.length?data.map(m=>`<div class="comment"><b>${esc(m.sender_id===currentUser.id?'You':getMemberName(m.sender_id))}</b> · ${new Date(m.created_at).toLocaleString()}<p style="margin:4px 0">${esc(m.message)}</p></div>`).join(''):'<div class="empty">No messages yet.</div>';
 }
 async function sendCommunityMessage(){
   const id=$('activeCommunityId').value,msg=$('communityMessage').value.trim();
@@ -1482,9 +1600,8 @@ async function loadFoundingWall(){
   const box=$('founderWallList');
   const {data}=await db.from('scope_founding_wall_visible').select('membership_number,user_id,registration_order').order('registration_order',{ascending:true}).limit(20);
   const ids=(data||[]).map(x=>x.user_id);
-  const {data:profiles}=ids.length?await db.from('scope_member_directory').select('id,display_name,username').in('id',ids):{data:[]};
-  const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||'SCOPE Member']));
-  box.innerHTML=data?.length?data.map((m,i)=>`<div class="wall-item"><strong>${esc(m.membership_number)}</strong>${esc(names.get(m.user_id)||'SCOPE Member')}<div class="small muted">#${i+1}</div></div>`).join(''):'<div class="empty">No founding records yet.</div>';
+  if(ids.length)await resolveMemberNames(ids);
+  box.innerHTML=data?.length?data.map((m,i)=>`<div class="wall-item"><strong>${esc(m.membership_number)}</strong>${esc(getMemberName(m.user_id))}<div class="small muted">#${i+1}</div></div>`).join(''):'<div class="empty">No founding records yet.</div>';
 }
 
 window.addEventListener('DOMContentLoaded',async()=>{
