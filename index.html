@@ -151,9 +151,13 @@ label{font-size:12px;color:var(--muted);font-weight:600}
 .inline input{margin:0}
 .avatar{
   width:40px;height:40px;border-radius:50%;background:#2b3e5c;color:var(--gold);
-  display:inline-grid;place-items:center;font-weight:800;flex-shrink:0;overflow:hidden;
+  display:inline-grid;place-items:center;font-weight:800;flex-shrink:0;overflow:hidden;position:relative;
 }
 .avatar img{width:100%;height:100%;object-fit:cover}
+.online-dot{
+  position:absolute;right:1px;bottom:1px;width:10px;height:10px;border-radius:50%;
+  background:var(--green);border:2px solid var(--surface);
+}
 .cover-banner{
   width:100%;height:160px;border-radius:12px;background:linear-gradient(120deg,#182d4b,#142139);
   background-size:cover;background-position:center;border:1px solid var(--line);position:relative;margin-bottom:44px;
@@ -177,7 +181,7 @@ label{font-size:12px;color:var(--muted);font-weight:600}
 .chat-bubble audio{width:100%;max-width:260px;height:36px;margin-top:6px}
 .chat-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 
-/* Now-Playing Song Card (Auto-plays when unmuted) */
+/* Now-Playing Song Card */
 .song-player-card{
   margin-top:10px;padding:12px 14px;border-radius:12px;
   background:linear-gradient(135deg,#192b47,#121c2e);
@@ -231,6 +235,16 @@ label{font-size:12px;color:var(--muted);font-weight:600}
 }
 .status-mini-card img{width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer}
 
+/* Who's In Strip */
+.whos-in-strip{
+  display:flex;gap:10px;overflow-x:auto;padding:6px 2px 4px;
+}
+.whos-in-pill{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;
+  background:#0e182a;border:1px solid var(--line);border-radius:999px;cursor:pointer;
+}
+.whos-in-pill:hover{border-color:var(--gold)}
+
 /* Reaction Bar */
 .react-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .react-btn{
@@ -240,9 +254,13 @@ label{font-size:12px;color:var(--muted);font-weight:600}
 .react-btn:hover{background:var(--hover);border-color:var(--gold)}
 .react-btn.active{background:var(--gold-soft);border-color:var(--gold);color:var(--gold);font-weight:800}
 
-/* Clickable member name */
+/* Clickable member name & stat buttons */
 .member-link{cursor:pointer;color:var(--gold);font-weight:700}
 .member-link:hover{text-decoration:underline}
+.stat-btn{
+  background:transparent;border:0;color:var(--white);font-weight:800;padding:2px 6px;border-radius:6px;
+}
+.stat-btn:hover{background:var(--surface2);color:var(--gold)}
 
 /* 3-Column App Shell */
 .app-shell{display:none;max-width:1440px;margin:0 auto;padding:14px 14px 86px;gap:18px}
@@ -277,7 +295,7 @@ body.scope-app .app-shell{display:grid;grid-template-columns:255px minmax(0,680p
 /* Right Sidebar Widgets */
 .widget{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .widget h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--gold)}
-.widget-stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.widget-stat{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
 .widget-stat:last-child{border-bottom:0}
 .quick-link{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;background:var(--surface2);margin-top:6px;font-size:13px}
 .quick-link:hover{background:var(--hover);color:var(--gold)}
@@ -359,6 +377,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 
   <nav class="top-nav" aria-label="Primary navigation">
     <button data-view="feed" onclick="navigateScope('feed')" class="active">⌂ Feed</button>
+    <button data-view="statuses" onclick="navigateScope('statuses')">✨ Statuses</button>
     <button data-view="communities" onclick="navigateScope('communities')">◉ Groups</button>
     <button data-view="opportunities" onclick="navigateScope('opportunities')">▣ Opportunities</button>
     <button data-view="members" onclick="navigateScope('members')">◎ Members</button>
@@ -449,13 +468,14 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 
     <div class="nav-group-label">Workspace</div>
     <button class="side-btn active" data-view="feed" onclick="navigateScope('feed')"><span class="ico">⌂</span> Home feed</button>
+    <button class="side-btn" data-view="statuses" onclick="navigateScope('statuses')"><span class="ico">✨</span> Status updates</button>
     <button class="side-btn" data-view="search" onclick="navigateScope('search')"><span class="ico">⌕</span> Search (In & Out)</button>
     <button class="side-btn" data-view="communities" onclick="navigateScope('communities')"><span class="ico">◉</span> Communities</button>
     <button class="side-btn" data-view="messages" onclick="navigateScope('messages')"><span class="ico">💬</span> Chat & Call Rooms</button>
     <button class="side-btn" data-view="notifications" onclick="navigateScope('notifications')"><span class="ico">🔔</span> Notifications <span id="notificationBadge" class="badge-count hidden">0</span></button>
 
     <div class="nav-group-label">Discover</div>
-    <button class="side-btn" data-view="members" onclick="navigateScope('members')"><span class="ico">◎</span> Members</button>
+    <button class="side-btn" data-view="members" onclick="navigateScope('members')"><span class="ico">◎</span> Members (Who's In)</button>
     <button class="side-btn" data-view="opportunities" onclick="navigateScope('opportunities')"><span class="ico">▣</span> Opportunities</button>
     <button class="side-btn" data-view="organizations" onclick="navigateScope('organizations')"><span class="ico">▤</span> Organizations</button>
     <button class="side-btn" data-view="projects" onclick="navigateScope('projects')"><span class="ico">✧</span> Projects</button>
@@ -488,7 +508,10 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div class="status-uploaded-section" id="uploadedStatusesSection">
         <div class="split">
           <strong class="small gold">Uploaded Statuses (Last 24h)</strong>
-          <button class="btn secondary small" onclick="openStatusCreator()">＋ Add Status</button>
+          <div style="display:flex;gap:6px">
+            <button class="btn secondary small" onclick="navigateScope('statuses')">View all statuses</button>
+            <button class="btn secondary small" onclick="openStatusCreator()">＋ Add Status</button>
+          </div>
         </div>
         <div id="uploadedStatusesGrid" class="status-uploaded-grid">
           <div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>
@@ -537,6 +560,31 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="feedList"><div class="empty">Loading community feed...</div></div>
     </section>
 
+    <!-- DEDICATED STATUS UPDATES HUB (FROM ALL MEMBERS) -->
+    <section class="scope-view" id="statuses">
+      <div class="card">
+        <div class="split">
+          <div>
+            <h2 class="section-title">Status Updates (All Members)</h2>
+            <p class="sub">See pictures, writings, and songs shared by everyone in SCOPE over the last 24 hours.</p>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn secondary small" onclick="loadStatuses()">Refresh</button>
+            <button class="btn small" onclick="openStatusCreator()">＋ Add Status</button>
+          </div>
+        </div>
+        <div class="tabs" id="statusFilterTabs">
+          <button class="tab active" onclick="setStatusFilter('all',this)">All</button>
+          <button class="tab" onclick="setStatusFilter('text',this)">✍️ Writings</button>
+          <button class="tab" onclick="setStatusFilter('image',this)">🖼 Pictures</button>
+          <button class="tab" onclick="setStatusFilter('audio',this)">🎵 Songs</button>
+        </div>
+      </div>
+      <div id="allStatusesHub" class="status-uploaded-grid" style="margin-top:12px">
+        <div class="empty">Loading status updates from all members...</div>
+      </div>
+    </section>
+
     <!-- UNIFIED SEARCH (BOOKS, RESEARCH, JOBS, PROJECTS, MUSIC) -->
     <section class="scope-view" id="search">
       <div class="card">
@@ -562,12 +610,18 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="unifiedSearchResults"><div class="empty">Type a keyword above and press Search.</div></div>
     </section>
 
-    <!-- MEMBERS -->
+    <!-- MEMBERS (WHO'S IN) -->
     <section class="scope-view" id="members">
       <div class="card">
-        <h2 class="section-title">Discover SCOPE members</h2>
-        <p class="sub">Click any member name or <b>Profile</b> button to view their full profile.</p>
-        <input id="memberSearch" placeholder="Search by name or @username..." oninput="filterMembers()" style="margin-bottom:0">
+        <div class="split">
+          <div>
+            <h2 class="section-title">Who's In SCOPE</h2>
+            <p class="sub">See all members in the community, view their profiles, and check their followers.</p>
+          </div>
+          <span class="badge" id="totalMembersBadge">0 members</span>
+        </div>
+        <div id="whosInStrip" class="whos-in-strip"></div>
+        <input id="memberSearch" placeholder="Search by name or @username..." oninput="filterMembers()" style="margin-top:10px;margin-bottom:0">
       </div>
       <div id="memberDirectory"><div class="empty">Loading members...</div></div>
     </section>
@@ -578,8 +632,16 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
         <div class="cover-banner" id="myCoverPreview">
           <div class="avatar cover-avatar" id="myAvatarPreview">S</div>
         </div>
-        <h2 class="section-title">Optimize My Profile</h2>
-        <p class="sub">Upload your cover photo, profile photo, CV/resume, and write your professional background.</p>
+        <div class="split" style="margin-bottom:10px">
+          <div>
+            <h2 class="section-title" style="margin:0">Optimize My Profile</h2>
+            <p class="sub" style="margin:0">Upload your cover photo, profile photo, CV/resume, and write your professional background.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn secondary small" onclick="openConnectionsModal(currentUser?.id,'followers')">👥 <span id="profFollowersCount">0 Followers</span></button>
+            <button class="btn secondary small" onclick="openConnectionsModal(currentUser?.id,'following')">➕ <span id="profFollowingCount">0 Following</span></button>
+          </div>
+        </div>
 
         <div class="grid-2" style="margin-bottom:8px">
           <div>
@@ -962,23 +1024,32 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="dashEmail" class="small muted" style="margin-bottom:8px"></div>
       <span class="badge" id="accountBadge">MEMBER</span>
       <div class="widget-stat" style="margin-top:8px"><span>Membership #</span><strong class="gold" id="dashNumber">—</strong></div>
-      <div class="widget-stat"><span>Followers</span><strong id="myFollowers">0 Followers</strong></div>
-      <div class="widget-stat"><span>Following</span><strong id="myFollowing">0 Following</strong></div>
+      <div class="widget-stat">
+        <span>Followers</span>
+        <button class="stat-btn" id="myFollowers" onclick="openConnectionsModal(currentUser?.id,'followers')">0 Followers</button>
+      </div>
+      <div class="widget-stat">
+        <span>Following</span>
+        <button class="stat-btn" id="myFollowing" onclick="openConnectionsModal(currentUser?.id,'following')">0 Following</button>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="split" style="margin-bottom:6px">
+        <h4 style="margin:0">Who's In SCOPE</h4>
+        <a href="#members" class="small gold" onclick="navigateScope('members');return false">See all</a>
+      </div>
+      <div id="sidebarMembersPreview" class="small muted">Loading members...</div>
     </div>
 
     <div class="widget">
       <h4>Quick Access</h4>
+      <a class="quick-link" href="#statuses" onclick="navigateScope('statuses');return false"><span>✨ Status updates</span><span>›</span></a>
       <a class="quick-link" href="#search" onclick="navigateScope('search');return false"><span>⌕ Search In & Out</span><span>›</span></a>
       <a class="quick-link" href="#messages" onclick="navigateScope('messages');return false"><span>💬 Chat & Call Rooms</span><span>›</span></a>
       <a class="quick-link" href="#research" onclick="navigateScope('research');return false"><span>📚 Books & Academics</span><span>›</span></a>
       <a class="quick-link" href="#invitations" onclick="navigateScope('invitations');return false"><span>🏆 SCOPE RACE</span><span>›</span></a>
       <a class="quick-link" href="#profile" onclick="navigateScope('profile');return false"><span>👤 Profile & CV</span><span>›</span></a>
-    </div>
-
-    <div class="widget">
-      <h4>Boost Your Profile</h4>
-      <p class="small muted" style="margin:0 0 10px">Invite friends to earn your Community Builder badge and higher reach.</p>
-      <button class="btn small" style="width:100%" onclick="navigateScope('invitations')">Invite Friends</button>
     </div>
   </aside>
 </div>
@@ -986,9 +1057,9 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <!-- MOBILE DOCK -->
 <nav class="mobile-dock" id="mobileDock">
   <button data-view="feed" onclick="navigateScope('feed')" class="active"><span>⌂</span><span>Feed</span></button>
+  <button data-view="statuses" onclick="navigateScope('statuses')"><span>✨</span><span>Statuses</span></button>
   <button data-view="members" onclick="navigateScope('members')"><span>◎</span><span>Members</span></button>
   <button data-view="messages" onclick="navigateScope('messages')"><span>💬</span><span>Chat</span></button>
-  <button data-view="profile" onclick="navigateScope('profile')"><span>👤</span><span>Profile</span></button>
   <button onclick="toggleDrawer()"><span>☰</span><span>More</span></button>
 </nav>
 
@@ -1074,6 +1145,19 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
   </div>
 </div>
 
+<!-- FOLLOWERS / FOLLOWING MODAL -->
+<div class="modal-overlay" id="connectionsModal" onclick="if(event.target===this)closeConnectionsModal()">
+  <div class="modal-card">
+    <div class="split">
+      <strong class="gold" id="connectionsModalTitle">Followers</strong>
+      <button class="btn danger small" onclick="closeConnectionsModal()">✕</button>
+    </div>
+    <div id="connectionsModalBody" style="margin-top:12px">
+      <div class="empty">Loading...</div>
+    </div>
+  </div>
+</div>
+
 <!-- IN-APP SITE / CALL ROOM VIEWER -->
 <div class="modal-overlay" id="siteModal" onclick="if(event.target===this)closeSiteModal()">
   <div class="modal-box">
@@ -1110,7 +1194,7 @@ const REACTIONS=[
 const ALL_INTERESTS=['Science & Lab','Art & Poetry','Education','Jobs & Careers','Tech','Social Impact','Environment','Health','Music'];
 
 let authMode='signup',accountType='member',currentUser=null,allMembers=[],allCommunities=[],followingIds=new Set(),scopeMembership=null,previewMode=false;
-let feedFilter='all',searchScope='in',extCategory='all',oppTabFilter='';
+let feedFilter='all',searchScope='in',extCategory='all',oppTabFilter='',statusTypeFilter='all';
 let memberNameCache=new Map();
 let myInterests=new Set(JSON.parse(localStorage.getItem('scope_interests')||'["Science & Lab","Education","Jobs & Careers"]'));
 let allStatuses=[];
@@ -1174,6 +1258,7 @@ function showSelectedFile(input){$('selectedFileLabel').textContent=input.files?
 function openInAppSite(title,url){$('siteModalTitle').textContent=title;$('siteModalExternal').href=url;$('siteModalFrame').src=url;$('siteModal').classList.add('open')}
 function closeSiteModal(){$('siteModal').classList.remove('open');$('siteModalFrame').src='about:blank'}
 function closeProfileModal(){$('profileModal').classList.remove('open')}
+function closeConnectionsModal(){$('connectionsModal').classList.remove('open')}
 
 /* Post Share Button */
 async function sharePost(text){
@@ -1183,6 +1268,55 @@ async function sharePost(text){
   }
   try{await navigator.clipboard.writeText(`${clean}\n\n${location.href}`);notify('Post copied to clipboard — ready to share!')}
   catch(_){notify('Share text: '+clean)}
+}
+
+/* ====== FOLLOWERS / FOLLOWING MODAL ====== */
+async function openConnectionsModal(userId, mode='followers'){
+  if(!userId){notify('Log in to view followers.',true);return}
+  const modal=$('connectionsModal'), title=$('connectionsModalTitle'), body=$('connectionsModalBody');
+  const isFollowers=mode==='followers';
+  title.textContent=(userId===currentUser?.id?'Your ':getMemberName(userId)+"'s ")+(isFollowers?'Followers':'Following');
+  body.innerHTML='<div class="empty">Loading list...</div>';
+  modal.classList.add('open');
+  try{
+    const {data:rows,error}=await db.from('follows')
+      .select(isFollowers?'follower_id':'following_id')
+      .eq(isFollowers?'following_id':'follower_id',userId)
+      .limit(200);
+    if(error)throw error;
+    const ids=(rows||[]).map(r=>isFollowers?r.follower_id:r.following_id).filter(Boolean);
+    if(!ids.length){
+      body.innerHTML=`<div class="empty">No ${isFollowers?'followers':'following'} yet.</div>`;
+      return;
+    }
+    await resolveMemberNames(ids);
+    const {data:dirRows}=await db.from('scope_member_directory').select('id,display_name,username,avatar_url,location,occupation').in('id',ids);
+    const infoMap=new Map((dirRows||[]).map(m=>[m.id,m]));
+    body.innerHTML=ids.map(id=>{
+      const m=infoMap.get(id)||{id,display_name:getMemberName(id),username:'member'};
+      const name=esc(m.display_name||m.username||'SCOPE Member');
+      const initial=(name[0]||'S').toUpperCase();
+      const isMe=id===currentUser?.id;
+      const isFollowing=followingIds.has(id);
+      return `<div class="member-card" style="margin-top:8px;padding:10px">
+        <div class="split">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer" onclick="closeConnectionsModal();openMemberProfile('${id}')">
+            <div class="avatar">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="">`:initial}</div>
+            <div style="min-width:0">
+              <strong class="member-link" style="display:block">${name}</strong>
+              <span class="small muted">@${esc(m.username||'member')} ${m.location?'· '+esc(m.location):''}</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn secondary small" onclick="closeConnectionsModal();openMemberProfile('${id}')">Profile</button>
+            ${!isMe?`<button class="btn small ${isFollowing?'secondary':''}" onclick="toggleFollow('${id}',this)">${isFollowing?'Following':'Follow'}</button>`:''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){
+    body.innerHTML=`<div class="empty">Could not load list: ${esc(e.message)}</div>`;
+  }
 }
 
 /* ====== NOTIFICATIONS (All Activities + Local Fallback) ====== */
@@ -1197,7 +1331,6 @@ async function sendNotification(recipientId,type,title,message,link=null){
   try{
     const {error}=await db.from('notifications').insert({recipient_id:recipientId,type,title,message,link});
     if(error){
-      console.warn('Notification DB insert fallback:',error.message);
       localNotifications.unshift(item);
       localStorage.setItem('scope_local_notifications',JSON.stringify(localNotifications.slice(0,40)));
     }
@@ -1366,9 +1499,15 @@ function setFeedFilter(f,btn){
   if(btn)btn.classList.add('active');loadFeed();
 }
 
-/* ====== STATUSES ====== */
+/* ====== STATUSES (Feed Strip + Dedicated All-Members Statuses Hub) ====== */
 function openStatusCreator(){$('statusCreatorModal').classList.add('open');toggleStatusInputs()}
 function closeStatusCreator(){$('statusCreatorModal').classList.remove('open')}
+function setStatusFilter(f,btn){
+  statusTypeFilter=f;
+  document.querySelectorAll('#statusFilterTabs .tab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderStatuses();
+}
 function toggleStatusInputs(){
   const t=$('statusType').value;
   $('statusTextWrap').classList.remove('hidden');
@@ -1419,7 +1558,7 @@ async function loadStatuses(){
   const since=new Date(Date.now()-24*60*60*1000).toISOString();
   let remote=[];
   try{
-    const {data}=await db.from('scope_statuses').select('id,user_id,type,text_content,media_url,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(30);
+    const {data}=await db.from('scope_statuses').select('id,user_id,type,text_content,media_url,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(50);
     remote=data||[];
   }catch(_){}
   const localList=JSON.parse(localStorage.getItem('scope_local_statuses')||'[]');
@@ -1428,8 +1567,31 @@ async function loadStatuses(){
   await resolveMemberNames(allStatuses.map(s=>s.user_id));
   renderStatuses();
 }
+function statusCardHtml(s){
+  const rx=statusReactions[s.id]||{};
+  const totalRx=Object.values(rx).reduce((a,b)=>a+b,0);
+  const author=esc(getMemberName(s.user_id));
+  const body=s.type==='image'
+    ? `<img src="${esc(s.media_url)}" alt="Status" onclick="openStatusViewer('${s.id}')">${s.text_content?`<div class="small">${esc(s.text_content)}</div>`:''}`
+    : s.type==='audio'
+      ? renderSongCardHtml(s.media_url,s.text_content||'Playing Song')
+      : `<div class="small" style="color:var(--gold);padding:8px 0;cursor:pointer" onclick="openStatusViewer('${s.id}')">"${esc(s.text_content||'')}"</div>`;
+  return `<div class="status-mini-card">
+    <div>
+      <div class="split" style="margin-bottom:4px">
+        <strong class="small member-link" onclick="openMemberProfile('${s.user_id}')">${author}</strong>
+        <span class="small muted">${new Date(s.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
+      </div>
+      ${body}
+    </div>
+    <div class="react-bar" style="margin-top:6px;padding-top:6px">
+      ${totalRx?`<span class="total-react-pill" style="padding:2px 7px;font-size:11px">${totalRx}</span>`:''}
+      ${REACTIONS.map(r=>`<button class="react-btn" style="padding:3px 7px;font-size:11px" onclick="reactToStatus('${s.id}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('')}
+    </div>
+  </div>`;
+}
 function renderStatuses(){
-  const strip=$('statusStrip'),grid=$('uploadedStatusesGrid');
+  const strip=$('statusStrip'),grid=$('uploadedStatusesGrid'),hub=$('allStatusesHub');
   if(strip){
     strip.innerHTML=`<div class="status-bubble" onclick="openStatusCreator()"><div class="status-ring add"><div class="status-inner">＋</div></div><span>Add Status</span></div>`+
       allStatuses.map(s=>{
@@ -1438,14 +1600,15 @@ function renderStatuses(){
       }).join('');
   }
   if(grid){
-    if(!allStatuses.length){grid.innerHTML='<div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>';return}
-    grid.innerHTML=allStatuses.map(s=>{
-      const rx=statusReactions[s.id]||{};
-      const totalRx=Object.values(rx).reduce((a,b)=>a+b,0);
-      const author=esc(getMemberName(s.user_id));
-      const body=s.type==='image'?`<img src="${esc(s.media_url)}" alt="Status" onclick="openStatusViewer('${s.id}')">${s.text_content?`<div class="small">${esc(s.text_content)}</div>`:''}`:s.type==='audio'?renderSongCardHtml(s.media_url,s.text_content||'Playing Song'):`<div class="small" style="color:var(--gold);padding:8px 0;cursor:pointer" onclick="openStatusViewer('${s.id}')">"${esc(s.text_content||'')}"</div>`;
-      return `<div class="status-mini-card"><div><div class="split" style="margin-bottom:4px"><strong class="small member-link" onclick="openMemberProfile('${s.user_id}')">${author}</strong><span class="small muted">${new Date(s.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>${body}</div><div class="react-bar" style="margin-top:6px;padding-top:6px">${totalRx?`<span class="total-react-pill" style="padding:2px 7px;font-size:11px">${totalRx}</span>`:''}${REACTIONS.map(r=>`<button class="react-btn" style="padding:3px 7px;font-size:11px" onclick="reactToStatus('${s.id}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('')}</div></div>`;
-    }).join('');
+    grid.innerHTML=allStatuses.length
+      ? allStatuses.slice(0,6).map(statusCardHtml).join('')
+      : '<div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>';
+  }
+  if(hub){
+    const filtered=statusTypeFilter==='all'?allStatuses:allStatuses.filter(s=>s.type===statusTypeFilter);
+    hub.innerHTML=filtered.length
+      ? filtered.map(statusCardHtml).join('')
+      : '<div class="empty">No status updates in this category yet. Be the first to post one!</div>';
   }
 }
 function openStatusViewer(id){
@@ -1550,7 +1713,7 @@ async function uploadCvFile(input){
   notify('CV uploaded!');
 }
 
-/* ====== MEMBER PROFILE MODAL (Enabled reliably for all members) ====== */
+/* ====== MEMBER PROFILE MODAL (With Clickable Followers & Following) ====== */
 async function openMemberProfile(id){
   if(!id)return;
   if(currentUser&&id===currentUser.id){navigateScope('profile');return}
@@ -1566,6 +1729,10 @@ async function openMemberProfile(id){
     }catch(_){}
   }
   if(!m)m={id,display_name:getMemberName(id),username:'member',bio:'SCOPE community member.'};
+  const [{count:fCount},{count:ingCount}]=await Promise.all([
+    db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',id),
+    db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',id)
+  ]);
   const initial=((m.display_name||m.username||'S')[0]).toUpperCase();
   const coverStyle=m.cover_url?`background-image:url('${esc(m.cover_url)}')`:'';
   const showCareer=currentUser&&(m.id===currentUser.id||m.cv_visibility==='public');
@@ -1576,6 +1743,10 @@ async function openMemberProfile(id){
     </div>
     <h3 style="margin:0">${esc(m.display_name||m.username||'SCOPE Member')}</h3>
     <div class="small muted" style="margin-bottom:10px">@${esc(m.username||'member')} ${m.location?'· '+esc(m.location):''}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn secondary small" onclick="closeProfileModal();openConnectionsModal('${m.id}','followers')">👥 ${fCount||0} Followers</button>
+      <button class="btn secondary small" onclick="closeProfileModal();openConnectionsModal('${m.id}','following')">➕ ${ingCount||0} Following</button>
+    </div>
     ${m.occupation?`<p class="small"><b>Role:</b> ${esc(m.occupation)}</p>`:''}
     <p>${esc(m.bio||'SCOPE community member.')}</p>
     ${showCareer&&m.professional_background?`<div class="notice"><b>Professional Background</b><br>${esc(m.professional_background)}</div>`:''}
@@ -1595,7 +1766,7 @@ function enterPreviewMode(){
   $('topWelcome').textContent='Preview Mode';$('sideName').textContent='Preview User';
   $('dashName').textContent='Preview Mode';$('dashNumber').textContent='DEMO';
   renderInterestChips();renderFeedPrefs();renderStatuses();
-  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong class="member-link">SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of SCOPE with External Search (Books, Research, Jobs, Projects, Music), Total Reaction Count, Member Profiles, All-Activity Notifications, and Chat Rooms with Audio/Video Calls & Voice Notes.</p><div class="react-bar"><span class="total-react-pill">3 reactions</span>${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} ${r.key==='love'?2:r.key==='like'?1:''}</button>`).join('')}<button class="react-btn" onclick="sharePost('Check out SCOPE!')">↗ Share</button></div></article>`;
+  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong class="member-link">SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of SCOPE with Who's In Members View, Clickable Followers/Following Lists, Dedicated Status Updates Hub, External Search, Total Reaction Count, and Chat & Call Rooms.</p><div class="react-bar"><span class="total-react-pill">3 reactions</span>${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} ${r.key==='love'?2:r.key==='like'?1:''}</button>`).join('')}<button class="react-btn" onclick="sharePost('Check out SCOPE!')">↗ Share</button></div></article>`;
   navigateScope('feed');
 }
 function setAccountType(type){
@@ -1655,7 +1826,7 @@ async function showDashboard(user){
   document.body.classList.add('scope-app');
   renderInterestChips();renderFeedPrefs();syncSoundButtons();
   await Promise.allSettled([
-    loadMyFollowCounts(),loadMembers(),loadFeed(),loadOpportunities(),loadSaved(),
+    loadMyFollowCounts(),loadMembers(),loadFeed(),loadStatuses(),loadOpportunities(),loadSaved(),
     loadMessages(),loadNotifications(),loadPrivacy(),loadScopeInvitationCentre(),
     loadCommunities(),loadCommunityInvites(),loadOrganizationProfiles(),loadProjects(),loadMyAdProposals()
   ]);
@@ -1711,7 +1882,7 @@ function navigateScope(id){
   document.querySelectorAll('.scope-view').forEach(x=>x.classList.toggle('active',x.id===id));
   document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));
   if(currentUser){
-    const actions={feed:loadFeed,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),members:loadMembers,opportunities:loadOpportunities,saved:loadSaved,messages:()=>{populateRecipientDropdown();return loadMessages()},notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,projects:loadProjects,founders:loadFoundingWall,privacyPanel:loadPrivacy,ads:loadMyAdProposals,profile:()=>{renderInterestChips();renderFeedPrefs()}};
+    const actions={feed:loadFeed,statuses:loadStatuses,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),members:loadMembers,opportunities:loadOpportunities,saved:loadSaved,messages:()=>{populateRecipientDropdown();return loadMessages()},notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,projects:loadProjects,founders:loadFoundingWall,privacyPanel:loadPrivacy,ads:loadMyAdProposals,profile:()=>{renderInterestChips();renderFeedPrefs();loadMyFollowCounts()}};
     if(actions[id])Promise.resolve(actions[id]()).catch(e=>notify(e.message||'Could not load section.',true));
   }
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1719,11 +1890,15 @@ function navigateScope(id){
 async function loadMyFollowCounts(){
   if(!currentUser)return;
   const [a,b]=await Promise.all([db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',currentUser.id),db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',currentUser.id)]);
-  $('myFollowers').textContent=(a.count||0)+' Followers';$('myFollowing').textContent=(b.count||0)+' Following';
+  const fc=(a.count||0)+' Followers', ing=(b.count||0)+' Following';
+  if($('myFollowers'))$('myFollowers').textContent=fc;
+  if($('myFollowing'))$('myFollowing').textContent=ing;
+  if($('profFollowersCount'))$('profFollowersCount').textContent=fc;
+  if($('profFollowingCount'))$('profFollowingCount').textContent=ing;
 }
 async function loadMembers(){
   if(!currentUser)return;const box=$('memberDirectory');
-  const {data,error}=await db.from('scope_member_directory').select('id,display_name,username,bio,avatar_url,location,occupation').order('display_name').limit(100);
+  const {data,error}=await db.from('scope_member_directory').select('id,display_name,username,bio,avatar_url,location,occupation').order('display_name').limit(200);
   if(error){box.innerHTML='<div class="empty">Unable to load member directory.</div>';return}
   allMembers=(data||[]).filter(x=>x.id!==currentUser.id);
   allMembers.forEach(m=>{if(m.display_name||m.username)memberNameCache.set(m.id,m.display_name||m.username)});
@@ -1738,14 +1913,49 @@ async function loadMembers(){
   renderMembers();populateRecipientDropdown();
 }
 function renderMembers(){
-  const box=$('memberDirectory');if(!allMembers.length){box.innerHTML='<div class="empty">No other members are available yet.</div>';return}
+  const box=$('memberDirectory'), badge=$('totalMembersBadge'), strip=$('whosInStrip'), sidePrev=$('sidebarMembersPreview');
+  if(badge)badge.textContent=`${allMembers.length+1} members`;
+  if(strip){
+    strip.innerHTML=allMembers.map(m=>{
+      const name=esc(m.display_name||m.username||'SCOPE Member');
+      const initial=(name[0]||'S').toUpperCase();
+      return `<div class="whos-in-pill" onclick="openMemberProfile('${m.id}')">
+        <div class="avatar" style="width:28px;height:28px;font-size:12px">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="">`:initial}<span class="online-dot"></span></div>
+        <span class="small"><b>${name.split(' ')[0]}</b></span>
+      </div>`;
+    }).join('')||'<span class="small muted">No other members yet.</span>';
+  }
+  if(sidePrev){
+    sidePrev.innerHTML=allMembers.slice(0,6).map(m=>{
+      const name=esc(m.display_name||m.username||'SCOPE Member');
+      const initial=(name[0]||'S').toUpperCase();
+      return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer" onclick="openMemberProfile('${m.id}')">
+        <div class="avatar" style="width:30px;height:30px;font-size:12px">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="">`:initial}<span class="online-dot"></span></div>
+        <div style="min-width:0;flex:1">
+          <div class="small" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</div>
+          <div class="small muted" style="font-size:10px">${esc(m.location||'In SCOPE')}</div>
+        </div>
+      </div>`;
+    }).join('')||'No other members yet.';
+  }
+  if(!allMembers.length){box.innerHTML='<div class="empty">No other members are available yet.</div>';return}
   box.innerHTML='<div class="grid-2">'+allMembers.map(m=>`
     <div class="member-card" data-search="${esc((m.display_name||'')+' '+(m.username||'')+' '+(m.location||'')).toLowerCase()}">
-      <div class="split"><h3 class="member-link" onclick="openMemberProfile('${m.id}')">${esc(m.display_name||m.username||'SCOPE Member')}</h3><span class="pill">${esc(m.location||'')}</span></div>
-      <p class="small muted">@${esc(m.username||'member')} · ${esc(m.occupation||m.bio||'SCOPE member')}</p>
+      <div class="split">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <div class="avatar">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="">`:(m.display_name||m.username||'S')[0].toUpperCase()}<span class="online-dot"></span></div>
+          <div style="min-width:0">
+            <h3 class="member-link" style="margin:0" onclick="openMemberProfile('${m.id}')">${esc(m.display_name||m.username||'SCOPE Member')}</h3>
+            <span class="small muted">@${esc(m.username||'member')}</span>
+          </div>
+        </div>
+        <span class="pill">${esc(m.location||'')}</span>
+      </div>
+      <p class="small muted" style="margin:8px 0 4px">${esc(m.occupation||m.bio||'SCOPE member')}</p>
       ${m._scopeScore?.is_top_community_builder?'<span class="recognition">🏆 Top Builder</span>':m._scopeScore?.verified_referrals>0?'<span class="recognition">🏅 Builder</span>':''}
       <div class="actions">
         <button class="btn secondary small" onclick="openMemberProfile('${m.id}')">Profile</button>
+        <button class="btn secondary small" onclick="openConnectionsModal('${m.id}','followers')">Followers</button>
         <button class="btn small ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this)">${followingIds.has(m.id)?'Following':'Follow'}</button>
         <button class="btn secondary small" onclick="startMessage('${m.id}')">Chat</button>
       </div>
