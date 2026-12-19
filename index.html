@@ -11,6 +11,80 @@
 /* SCOPE organised app shell */
 :root{--sidebar:238px}
 .app-sidebar,.mobile-dock{display:none}
+  
+<script>
+(() => {
+  const feed = document.getElementById('feed');
+  const feedList = document.getElementById('feedList');
+  if (!feed || !feedList || feed.querySelector('.feed-side-panel')) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    body.scope-app main{width:auto;max-width:none;margin-left:var(--sidebar);padding:26px clamp(16px,2.4vw,38px) 42px}
+    body.scope-app #dashboard{width:100%;max-width:none}
+    body.scope-app #dashboard #feed.active{display:grid!important;grid-template-columns:minmax(0,680px) 276px;justify-content:center;align-items:start;gap:22px;width:100%;max-width:1080px;margin:0 auto}
+    body.scope-app #feed.active>.split,body.scope-app #feed.active>#feedList,body.scope-app #feed.active>.card{grid-column:1;min-width:0}
+    body.scope-app #feed.active>.split{grid-row:1}
+    body.scope-app #feed.active>.card{grid-row:2}
+    body.scope-app #feed.active>#feedList{grid-row:3}
+    body.scope-app #feed.active>.feed-side-panel{grid-column:2;grid-row:1 / span 3;position:sticky;top:86px;display:grid;gap:14px;align-self:start}
+    .feed-side-panel .card{margin:0;padding:17px;background:#142139;border:1px solid var(--line);border-radius:15px}
+    .feed-side-panel h3{font-size:14px;margin:0 0 10px;color:var(--white)}
+    .feed-side-panel p{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
+    .feed-side-panel .side-links{display:grid;gap:7px}
+    .feed-side-panel .side-links button{width:100%;text-align:left;border:1px solid #2b3b54;background:#101d31;color:#dce5f2;border-radius:9px;padding:10px 11px;font-size:12px;font-weight:650;cursor:pointer}
+    .feed-side-panel .side-links button:hover{border-color:var(--gold);color:var(--gold)}
+    .feed-side-panel .side-note{border-left:3px solid var(--gold);padding-left:10px}
+    @media(max-width:1050px){body.scope-app #feed.active{grid-template-columns:minmax(0,650px) 245px;gap:16px}}
+    @media(max-width:850px){
+      body.scope-app main{margin-left:0;padding:16px 14px 92px}
+      body.scope-app #feed.active{grid-template-columns:minmax(0,1fr);max-width:700px}
+      body.scope-app #feed.active>.split,body.scope-app #feed.active>.card,body.scope-app #feed.active>#feedList,body.scope-app #feed.active>.feed-side-panel{grid-column:1;grid-row:auto}
+      body.scope-app #feed.active>.feed-side-panel{position:static;grid-template-columns:1fr 1fr;margin-top:4px}
+    }
+    @media(max-width:560px){
+      body.scope-app main{padding:12px 10px 88px}
+      body.scope-app #feed.active{gap:12px}
+      body.scope-app #feed.active>.feed-side-panel{grid-template-columns:1fr}
+      .feed-side-panel .card{padding:14px}
+    }
+  `;
+  document.head.appendChild(style);
+
+  const panel = document.createElement('aside');
+  panel.className = 'feed-side-panel';
+  panel.setAttribute('aria-label', 'SCOPE quick links');
+  panel.innerHTML = `
+    <section class="card">
+      <h3>Explore SCOPE</h3>
+      <div class="side-links">
+        <button type="button" data-scope-view="communities">◉ &nbsp; Find communities</button>
+        <button type="button" data-scope-view="members">◎ &nbsp; Discover members</button>
+        <button type="button" data-scope-view="opportunities">▣ &nbsp; Explore opportunities</button>
+        <button type="button" data-scope-view="research">⌕ &nbsp; Research &amp; learning</button>
+      </div>
+    </section>
+    <section class="card">
+      <h3>What belongs here?</h3>
+      <p>Share thoughtful ideas, creative work, learning, useful opportunities and updates from your community.</p>
+    </section>
+    <section class="card">
+      <h3>Build a healthy community</h3>
+      <p class="side-note">Respect other members, share reliable information and report content that appears harmful, misleading or inappropriate.</p>
+    </section>`;
+
+  panel.querySelectorAll('[data-scope-view]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (typeof window.navigateScope === 'function') {
+        window.navigateScope(button.dataset.scopeView);
+      }
+    });
+  });
+
+  feed.appendChild(panel);
+})();
+</script>
+
 body.scope-app{background:#09111f}
 body.scope-app header{position:sticky;top:0;padding:10px 22px;min-height:64px}
 body.scope-app .app-sidebar{display:block;position:fixed;left:0;top:64px;bottom:0;width:var(--sidebar);padding:18px 12px;background:#0e1a2d;border-right:1px solid var(--line);overflow:auto;z-index:15}
