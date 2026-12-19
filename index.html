@@ -1,536 +1,59 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101b32">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b32">
 <title>SCOPE | Discover Beyond the Ordinary</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-:root {
-  --bg:#0b1220; --panel:#142139; --panel2:#1b2b45;
-  --gold:#e9b94e; --white:#f5f7fc; --muted:#a8b4c8;
-  --green:#47d6a0; --line:#2b3b54;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,sans-serif;line-height:1.6}
-button,input{font:inherit}
-button{cursor:pointer}
-a{color:inherit;text-decoration:none}
-header{position:sticky;top:0;z-index:10;background:#101b32ed;border-bottom:1px solid var(--line);padding:13px 5%;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:26px;font-weight:900;letter-spacing:4px;color:var(--gold)}
-nav{display:flex;gap:17px;align-items:center}
-nav a{font-size:13px;color:var(--muted)}
-.menu{display:none;background:none;color:white;border:0;font-size:24px}
-main{max-width:1100px;margin:auto;padding:25px 18px}
-.hero{padding:55px 25px;text-align:center;border-radius:22px;background:linear-gradient(140deg,#172b49,#10182c 65%,#26354d);border:1px solid #344761}
-.eyebrow{color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:3px}
-h1{font-size:clamp(38px,8vw,68px);line-height:1.08;margin:15px 0}
-h1 span{color:var(--gold)}
-.hero p{max-width:620px;margin:15px auto;color:#c3cddd}
-.btn{border:0;border-radius:9px;padding:12px 19px;background:var(--gold);color:#182033;font-weight:800}
-.btn.secondary{background:var(--panel2);color:white;border:1px solid var(--line)}
-.btn.green{background:var(--green);color:#10251e}
-.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
-.section{margin-top:45px}
-.section-title{font-size:25px;margin-bottom:5px}
-.sub{color:var(--muted);font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:19px}
-.card h3{margin:7px 0}
-.card p{font-size:13px;color:var(--muted)}
-.symbol{font-size:28px}
-.gold{color:var(--gold)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:17px}
-input{width:100%;padding:13px;border-radius:9px;border:1px solid var(--line);background:#0d1728;color:white;margin:7px 0 13px}
-label{font-size:13px;color:var(--muted)}
-.panel-title{font-weight:bold;font-size:18px;margin-bottom:10px}
-.member-number{font-size:28px;color:var(--gold);font-weight:900;letter-spacing:2px;overflow-wrap:anywhere}
-.badge{display:inline-block;background:#3a3020;color:var(--gold);border:1px solid #8c6c32;border-radius:30px;padding:5px 11px;font-size:11px;font-weight:bold}
-.notice{font-size:12px;color:var(--muted);padding:12px;background:#101d31;border-radius:9px}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
-.tab{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white}
-.tab.active{background:var(--gold);color:#172033}
-.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.wall-item{text-align:center;background:#192941;border:1px solid var(--line);border-radius:12px;padding:15px 5px}
-.wall-item strong{display:block;color:var(--gold)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--gold)}
-footer{text-align:center;padding:35px 15px;color:var(--muted);border-top:1px solid var(--line);margin-top:50px}
-.hidden{display:none!important}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:#10251e;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:bold;display:none;z-index:30;max-width:90%;text-align:center}
-button:disabled{opacity:.5;cursor:not-allowed}
-.member-card{background:#101d31;border:1px solid var(--line);padding:15px;border-radius:12px;margin-top:10px}
-.member-card h3{margin:0;color:var(--gold)}
-.member-stats{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}
-.directory-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.search-input{margin:12px 0}
-@media(max-width:700px){
- nav{display:none;position:absolute;top:58px;left:0;width:100%;background:#101b32;padding:20px;flex-direction:column}
- nav.open{display:flex}
- .menu{display:block}
- .grid{grid-template-columns:1fr 1fr}
- .two{grid-template-columns:1fr}
- .hero{padding:42px 17px}
- .directory-grid{grid-template-columns:1fr}
-}
-@media(max-width:430px){
- .grid{grid-template-columns:1fr}
- .wall{grid-template-columns:repeat(2,1fr)}
-}
-</style>
-</head>
-
+:root{--bg:#0b1220;--panel:#142139;--panel2:#1b2b45;--gold:#e9b94e;--white:#f5f7fc;--muted:#a8b4c8;--green:#47d6a0;--line:#2b3b54;--red:#ff8585}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.6 Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}header{position:sticky;top:0;z-index:20;background:#101b32f2;border-bottom:1px solid var(--line);padding:12px 5%;display:flex;justify-content:space-between;align-items:center}.logo{font-size:25px;font-weight:900;letter-spacing:4px;color:var(--gold)}nav{display:flex;gap:15px;align-items:center}nav a{font-size:13px;color:var(--muted)}.menu{display:none;background:none;color:white;border:0;font-size:24px}main{max-width:1160px;margin:auto;padding:24px 17px}.hero{padding:52px 22px;text-align:center;border-radius:22px;background:linear-gradient(140deg,#172b49,#10182c 65%,#26354d);border:1px solid #344761}.eyebrow{color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:3px}h1{font-size:clamp(38px,8vw,66px);line-height:1.1;margin:15px 0}h1 span,.gold{color:var(--gold)}.hero p{max-width:680px;margin:15px auto;color:#c3cddd}.btn{border:0;border-radius:9px;padding:11px 17px;background:var(--gold);color:#182033;font-weight:800}.btn.secondary{background:var(--panel2);color:white;border:1px solid var(--line)}.btn.green{background:var(--green);color:#10251e}.btn.danger{background:#512b35;color:#ffdce0;border:1px solid #884552}.btn:disabled{opacity:.5;cursor:not-allowed}.actions,.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:16px}.section{margin-top:42px}.section-title{font-size:25px;margin:0 0 5px}.sub,.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:15px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;min-width:0}.card h3{margin:5px 0}.card p{color:var(--muted);font-size:13px}.symbol{font-size:27px}.badge{display:inline-block;background:#3a3020;color:var(--gold);border:1px solid #8c6c32;border-radius:30px;padding:4px 10px;font-size:10px;font-weight:bold}.notice{font-size:12px;color:var(--muted);padding:11px;background:#101d31;border-radius:9px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.tab{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white}.tab.active{background:var(--gold);color:#172033}input,textarea,select{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d1728;color:white;margin:5px 0 12px}textarea{min-height:95px;resize:vertical}label{font-size:12px;color:var(--muted)}.field{margin:8px 0}.hidden{display:none!important}.member-number{font-size:25px;color:var(--gold);font-weight:900;overflow-wrap:anywhere}.directory-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.member-card,.feed-card{background:#101d31;border:1px solid var(--line);padding:14px;border-radius:12px;margin-top:10px}.member-card h3{color:var(--gold);margin:0}.feed-card h3{margin:4px 0}.feed-card img,.post-image{width:100%;max-height:430px;object-fit:cover;border-radius:10px;margin-top:9px}.stats{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px}.split{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.small{font-size:12px}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 8px;font-size:11px;color:var(--muted)}.empty{padding:18px;text-align:center;color:var(--muted);background:#101d31;border-radius:10px;font-size:13px}.post-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.post-actions button{font-size:12px;padding:7px 10px}.comment{border-top:1px solid var(--line);padding:8px 0;font-size:12px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#10251e;padding:11px 17px;border-radius:9px;font-size:13px;font-weight:bold;display:none;z-index:50;max-width:92%;text-align:center}.toast.error{background:#ffb3b3;color:#3b1111}footer{text-align:center;padding:32px 15px;color:var(--muted);border-top:1px solid var(--line);margin-top:45px}.authbox{max-width:570px;margin:auto}.avatar{width:40px;height:40px;border-radius:50%;background:#344761;display:inline-grid;place-items:center;color:var(--gold);font-weight:bold;margin-right:8px}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.wall-item{text-align:center;background:#192941;border:1px solid var(--line);border-radius:12px;padding:14px}.wall-item strong{display:block;color:var(--gold)}.hr{border:0;border-top:1px solid var(--line);margin:14px 0}.inline{display:flex;gap:8px;align-items:center}.inline input{margin:0}.right{margin-left:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--gold)}
+@media(max-width:760px){nav{display:none;position:absolute;top:56px;left:0;width:100%;background:#101b32;padding:18px;flex-direction:column}nav.open{display:flex}.menu{display:block}.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.hero{padding:38px 15px}.wall{grid-template-columns:repeat(2,1fr)}}@media(max-width:450px){.grid,.directory-grid,.two-col{grid-template-columns:1fr}.logo{font-size:22px}}
+</style></head>
 <body>
-<header>
- <a href="#" class="logo">SCOPE.</a>
- <button class="menu" onclick="toggleMenu()">☰</button>
- <nav id="nav">
-  <a href="#discover">Discover</a>
-  <a href="#community">Members</a>
-  <a href="#race">SCOPE RACE</a>
-  <a href="#founders">Founding Wall</a>
-  <a href="#join">Join SCOPE</a>
- </nav>
-</header>
-
+<header><a class="logo" href="#home">SCOPE.</a><button class="menu" onclick="toggleMenu()" aria-label="Open menu">☰</button><nav id="nav"><a href="#discover">Discover</a><a href="#feed">Community</a><a href="#opportunities">Opportunities</a><a href="#research">Research</a><a href="#race">SCOPE RACE</a><a href="#join">Account</a></nav></header>
 <main>
-<section class="hero">
- <div class="eyebrow">A NEW WAY TO DISCOVER THE WORLD</div>
- <h1>Discover <span>Beyond</span><br>the Ordinary.</h1>
- <p>A community where discovery meets opportunity. Explore knowledge, creativity, entertainment, professional connections and ideas that matter.</p>
- <div class="actions">
-  <a href="#join"><button class="btn">Become a Founding Member</button></a>
-  <a href="#discover"><button class="btn secondary">Explore SCOPE</button></a>
- </div>
- <p class="gold"><b>DISCOVER. CONNECT. CREATE. GROW.</b></p>
+<section class="hero" id="home"><div class="eyebrow">A NEW WAY TO DISCOVER THE WORLD</div><h1>Discover <span>Beyond</span><br>the Ordinary.</h1><p>A community where discovery meets opportunity. Explore knowledge, creativity, research, professional connections and ideas that matter.</p><div class="actions" style="justify-content:center"><a href="#join"><button class="btn">Join SCOPE</button></a><a href="#discover"><button class="btn secondary">Explore SCOPE</button></a></div><p class="gold"><b>DISCOVER. CONNECT. CREATE. GROW.</b></p></section>
+<section class="section" id="discover"><h2 class="section-title">One world. Different interests.</h2><p class="sub">A platform for people, organizations, ideas and opportunities.</p><div class="grid"><article class="card"><div class="symbol">🎨</div><h3>Art & Creativity</h3><p>Discover artists, illustration, photography, writing and creative communities.</p></article><article class="card"><div class="symbol">📚</div><h3>Education & Learning</h3><p>Academic discussions, learning resources and knowledge sharing.</p></article><article class="card"><div class="symbol">💼</div><h3>Opportunities</h3><p>Explore jobs, scholarships, internships, fellowships and training.</p></article><article class="card"><div class="symbol">🔬</div><h3>Research</h3><p>Research skills, scientific ideas, collaboration and discovery.</p></article><article class="card"><div class="symbol">🤝</div><h3>Organizations</h3><p>Organizations can create accounts, build a presence and share opportunities.</p></article><article class="card"><div class="symbol">🌍</div><h3>Social Impact</h3><p>Connect around community initiatives, campaigns and meaningful conversations.</p></article></div></section>
+<section class="section" id="join"><h2 class="section-title">Be part of the beginning.</h2><p class="sub">Create a member or organization account.</p><div class="card authbox" id="authCard"><div class="tabs"><button class="tab active" id="memberType" onclick="setAccountType('member')">Individual member</button><button class="tab" id="orgType" onclick="setAccountType('organization')">Organization</button></div><div class="field" id="nameField"><label id="nameLabel">Your name</label><input id="username" maxlength="70" placeholder="Enter your name" autocomplete="name"></div><div class="field"><label>Email address</label><input id="email" type="email" placeholder="Enter your email" autocomplete="email"></div><div class="field"><label>Password (minimum 8 characters)</label><input id="password" type="password" minlength="8" autocomplete="new-password"></div><div class="field hidden" id="orgExtra"><label>Organization website (optional)</label><input id="orgWebsite" type="url" placeholder="https://"><label>Country</label><input id="orgCountry" placeholder="Country"></div><button class="btn" id="authButton" style="width:100%" onclick="handleAuth()">Create account</button><p class="small" style="text-align:center"><span id="switchText">Already have an account?</span> <button class="small" id="switchButton" onclick="toggleAuthMode()" style="background:none;border:0;color:var(--gold);font-weight:bold">Log in</button></p><p class="notice" id="authMessage">Your account is created securely through Supabase. Organizations register like other members; organization status is self-declared and is not a verification badge.</p></div></section>
+<section class="section hidden" id="dashboard"><div class="split"><div><h2 class="section-title">Your SCOPE dashboard</h2><p class="sub">Your membership and activity centre.</p></div><button class="btn secondary" onclick="logout()">Log out</button></div><div class="two"><div class="card"><span class="badge" id="accountBadge">MEMBER</span><h2 id="dashName">Welcome!</h2><div class="member-number" id="dashNumber">SCOPE MEMBER</div><div class="stats"><span id="myFollowers">0 Followers</span><span id="myFollowing">0 Following</span></div><p id="dashEmail" class="sub"></p></div><div class="card"><h3>Account type</h3><p id="accountTypeText">Individual member</p><p class="notice">Never share your password. SCOPE will not ask you to send it to another member.</p><button class="btn secondary" onclick="showPrivacy()">Privacy settings</button></div></div>
+<div class="section" id="feed"><div class="split"><div><h2 class="section-title">Community feed</h2><p class="sub">Share ideas, updates and creative work.</p></div><button class="btn secondary" onclick="loadFeed()">Refresh feed</button></div><div class="card"><label for="postContent">Write a post</label><textarea id="postContent" maxlength="5000" placeholder="What would you like to share with the SCOPE community?"></textarea><label>Attach an image (optional)</label><input id="postImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn" id="publishPost" onclick="createPost()">Publish post</button></div><div id="feedList"><div class="empty">Sign in to view the community feed.</div></div></div>
+<div class="section" id="members"><h2 class="section-title">Discover SCOPE members</h2><p class="sub">Find people and build meaningful connections.</p><input id="memberSearch" placeholder="Search members by name..." oninput="filterMembers()"><div id="memberDirectory"><div class="empty">Loading members...</div></div></div>
+<div class="section" id="opportunities"><div class="split"><div><h2 class="section-title">Opportunities</h2><p class="sub">Listings submitted by the community. Check details before applying.</p></div><button class="btn secondary" onclick="loadOpportunities()">Refresh</button></div><div class="card"><h3>Share an opportunity</h3><div class="two-col"><div><label>Title</label><input id="oppTitle" placeholder="e.g. Research internship"></div><div><label>Organization</label><input id="oppOrg" placeholder="Organization name"></div><div><label>Category</label><select id="oppCategory"><option>Scholarship</option><option>Job</option><option>Internship</option><option>Fellowship</option><option>Grant</option><option>Competition</option><option>Training</option><option>Volunteering</option><option>Other</option></select></div><div><label>Opportunity type (optional)</label><input id="oppType" placeholder="Paid, remote, part-time..."></div><div><label>Country</label><input id="oppCountry" placeholder="Country"></div><div><label>City / region (optional)</label><input id="oppCity" placeholder="City or region"></div><div><label>Application link (optional)</label><input id="oppUrl" type="url" placeholder="https://"></div><div><label>Deadline (optional)</label><input id="oppDeadline" type="date"></div></div><label>Description</label><textarea id="oppDescription" placeholder="Eligibility, benefits, requirements and how to apply"></textarea><button class="btn" onclick="submitOpportunity()">Submit opportunity</button><p class="notice">New submissions are marked unverified until an authorized review process is implemented. Do not treat a listing as endorsed by SCOPE.</p></div><div id="opportunityList"><div class="empty">Loading opportunities...</div></div></div>
+<div class="section" id="saved"><h2 class="section-title">Saved opportunities</h2><p class="sub">Your personal shortlist.</p><div id="savedList"><div class="empty">Loading saved opportunities...</div></div></div>
+<div class="section" id="messages"><h2 class="section-title">Private messages</h2><p class="sub">Start a conversation with a member using their profile ID.</p><div class="card"><label>Recipient member ID</label><input id="messageRecipient" placeholder="Paste the recipient's user ID"><label>Message</label><textarea id="messageText" maxlength="4000" placeholder="Write a private message..."></textarea><button class="btn" onclick="sendMessage()">Send message</button></div><div id="messageList"><div class="empty">Your conversations will appear here.</div></div></div>
+<div class="section" id="notifications"><div class="split"><div><h2 class="section-title">Notifications</h2><p class="sub">Updates addressed to your account.</p></div><button class="btn secondary" onclick="loadNotifications()">Refresh</button></div><div id="notificationList"><div class="empty">Loading notifications...</div></div></div>
+<div class="section" id="privacyPanel"><h2 class="section-title">Privacy controls</h2><p class="sub">Manage profile visibility and activity preferences.</p><div class="card"><label>Profile visibility</label><select id="privacyVisibility"><option value="members_only">Members only</option><option value="public">Public</option><option value="private">Private</option></select><label class="inline"><input type="checkbox" id="privacyEmail" style="width:auto"> Show my email on my profile (not recommended)</label><label class="inline"><input type="checkbox" id="privacyActivity" style="width:auto"> Show my activity</label><button class="btn" onclick="savePrivacy()">Save privacy settings</button><p class="notice">These preferences are stored in your profile privacy table. Actual enforcement also depends on your Supabase row-level security policies and profile queries.</p></div></div>
 </section>
-
-<section class="section" id="discover">
- <h2 class="section-title">One world. Different interests.</h2>
- <p class="sub">Explore the areas that matter to you.</p>
- <div class="grid">
-  <div class="card"><div class="symbol">🎨</div><h3>Art & Creativity</h3><p>Discover artists, illustrations, photography and creative communities.</p></div>
-  <div class="card"><div class="symbol">📚</div><h3>Education</h3><p>Learning resources, academic discussions and knowledge sharing.</p></div>
-  <div class="card"><div class="symbol">💼</div><h3>Opportunities</h3><p>Discover jobs, scholarships, internships and genuine opportunities.</p></div>
-  <div class="card"><div class="symbol">🔬</div><h3>Research</h3><p>Connect with researchers, scientific ideas and discoveries.</p></div>
-  <div class="card"><div class="symbol">🎬</div><h3>Entertainment</h3><p>Explore videos, stories, music and cultural experiences.</p></div>
-  <div class="card"><div class="symbol">🌍</div><h3>Social Impact</h3><p>Engage with communities, initiatives and meaningful conversations.</p></div>
- </div>
-</section>
-
-<section class="section">
- <h2 class="section-title">Your experience. Your choice.</h2>
- <p class="sub">A more user-controlled social experience.</p>
- <div class="grid">
-  <div class="card"><div class="symbol">🎯</div><h3>Choose Your Feed</h3><p>Personalise the topics and interests you want to discover.</p></div>
-  <div class="card"><div class="symbol">🛡️</div><h3>Trust & Verification</h3><p>Build a community with clear verification of people and opportunities.</p></div>
-  <div class="card"><div class="symbol">🤖</div><h3>Content Preferences</h3><p>Future controls for AI-generated and non-AI content.</p></div>
- </div>
-</section>
-
-<section class="section" id="join">
- <h2 class="section-title">Be part of the beginning.</h2>
- <p class="sub">Join the founding community and help shape SCOPE.</p>
- <div class="two">
-  <div class="card">
-   <span class="badge">EARLY ACCESS</span>
-   <h2>You were here before the world discovered us.</h2>
-   <p>You're becoming part of a growing journey built around discovery, connection and opportunity.</p>
-   <div class="member-number" id="memberNumber">SC-NEW MEMBER</div>
-   <p class="gold">FOUNDING MEMBER</p>
-   <p id="welcomeMessage">Your journey starts here.</p>
-  </div>
-  <div class="card">
-   <div class="panel-title" id="formTitle">Become a member</div>
-   <div id="signupFields">
-    <label for="username">Your name</label>
-    <input id="username" placeholder="Enter your name" maxlength="40" autocomplete="name">
-   </div>
-   <label for="email">Email address</label>
-   <input id="email" type="email" placeholder="Enter your email" autocomplete="email">
-   <label for="password">Password</label>
-   <input id="password" type="password" placeholder="At least 8 characters" minlength="8">
-   <button class="btn" id="authButton" style="width:100%" onclick="handleAuth()">Create account</button>
-   <p style="font-size:13px;color:var(--muted);text-align:center">
-    <span id="switchText">Already have an account?</span>
-    <button onclick="toggleAuthMode()" id="switchButton" style="background:none;border:0;color:var(--gold);font-weight:bold">Log in</button>
-   </p>
-   <p class="notice" id="authMessage">Create your secure SCOPE account.</p>
-  </div>
- </div>
-</section>
-
-<section class="section hidden" id="dashboard">
- <h2 class="section-title">Your SCOPE dashboard</h2>
- <p class="sub">Your membership centre.</p>
- <div class="two">
-  <div class="card">
-   <span class="badge">MEMBER</span>
-   <h2 id="dashName">Welcome!</h2>
-   <div class="member-number" id="dashNumber">SCOPE MEMBER</div>
-   <p>Your place in the SCOPE journey.</p>
-   <div class="member-stats">
-    <span id="myFollowers">0 Followers</span>
-    <span id="myFollowing">0 Following</span>
-   </div>
-  </div>
-  <div class="card">
-   <div class="panel-title">Your account</div>
-   <p id="dashEmail"></p>
-   <button class="btn secondary" onclick="logout()">Log out</button>
-  </div>
- </div>
-
- <div class="card" style="margin-top:15px" id="community">
-  <h3>Discover SCOPE Members</h3>
-  <p class="sub">Find people and build meaningful connections.</p>
-  <input class="search-input" id="memberSearch" placeholder="Search members by name..." oninput="filterMembers()">
-  <div id="memberDirectory">
-   <p class="notice">Loading members...</p>
-  </div>
- </div>
-
- <div class="card" style="margin-top:15px">
-  <h3>Your SCOPE journey</h3>
-  <p class="notice">Your account is connected to Supabase. More community features are being developed.</p>
- </div>
-</section>
-
-<section class="section" id="race">
- <h2 class="section-title">🏆 SCOPE RACE</h2>
- <p class="sub">THE COMMUNITY GROWTH CHALLENGE</p>
- <div class="card">
-  <h2>Help SCOPE grow. Make your mark.</h2>
-  <p>Invite genuine members, reach milestones and earn recognition.</p>
-  <div class="grid">
-   <div class="card"><div class="symbol">🥉</div><h3>Connector</h3><p>3 genuine referrals</p></div>
-   <div class="card"><div class="symbol">🤝</div><h3>Community Builder</h3><p>10 genuine referrals</p></div>
-   <div class="card"><div class="symbol">🌟</div><h3>SCOPE Ambassador</h3><p>25 genuine referrals</p></div>
-   <div class="card"><div class="symbol">🏅</div><h3>Growth Champion</h3><p>50 genuine referrals</p></div>
-   <div class="card"><div class="symbol">👑</div><h3>Pioneer Elite</h3><p>100 genuine referrals</p></div>
-   <div class="card"><div class="symbol">🚀</div><h3>Growth Pioneer</h3><p>Help build the movement.</p></div>
-  </div>
- </div>
- <div class="card" style="margin-top:15px">
-  <div class="panel-title">Competition categories</div>
-  <div class="tabs">
-   <button class="tab active" onclick="setRace('weekly',this)">Weekly</button>
-   <button class="tab" onclick="setRace('monthly',this)">Monthly</button>
-   <button class="tab" onclick="setRace('alltime',this)">All-time</button>
-  </div>
-  <h3 id="raceHeading">Weekly Growth Leaders</h3>
-  <p class="notice">Sample leaderboard preview. These are not real participants or live referral results.</p>
-  <table>
-   <thead><tr><th>Position</th><th>Member</th><th>Referrals</th></tr></thead>
-   <tbody>
-    <tr><td>🥇 1</td><td>Demo Pioneer</td><td>56</td></tr>
-    <tr><td>🥈 2</td><td>Demo Builder</td><td>38</td></tr>
-    <tr><td>🥉 3</td><td>Demo Connector</td><td>29</td></tr>
-   </tbody>
-  </table>
-  <p class="sub">Competition rewards will be announced through official SCOPE rules.</p>
- </div>
-</section>
-
-<section class="section" id="founders">
- <h2 class="section-title">The SCOPE Founding Wall</h2>
- <p class="sub">Celebrating the people who started the journey.</p>
- <div class="wall">
-  <div class="wall-item"><div class="symbol">👑</div><strong>#001</strong><small>First Pioneer</small></div>
-  <div class="wall-item"><div class="symbol">⭐</div><strong>#002</strong><small>Early Voice</small></div>
-  <div class="wall-item"><div class="symbol">🎨</div><strong>#003</strong><small>Early Creator</small></div>
-  <div class="wall-item"><div class="symbol">🔬</div><strong>#004</strong><small>Early Explorer</small></div>
-  <div class="wall-item"><div class="symbol">🌍</div><strong>#005</strong><small>Community Pioneer</small></div>
-  <div class="wall-item"><div class="symbol">🚀</div><strong>#006</strong><small>Growth Pioneer</small></div>
- </div>
- <p class="notice">These are illustrative positions, not live member rankings.</p>
-</section>
-</main>
-
-<footer>
- <div class="logo">SCOPE.</div>
- <p>Discover Beyond the Ordinary.</p>
- <p>Discover. Connect. Create. Grow.</p>
- <small>© 2026 SCOPE. An independent community platform in development.</small>
-</footer>
-
-<div id="toast"></div>
-
+<section class="section" id="research"><h2 class="section-title">Research & learning</h2><p class="sub">A starting desk for evidence, academic skills and collaboration.</p><div class="grid"><article class="card"><div class="symbol">📖</div><h3>Literature discovery</h3><p>Find peer-reviewed research and original publications.</p><a class="gold" href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">Explore PubMed ↗</a></article><article class="card"><div class="symbol">🌐</div><h3>Open research</h3><p>Search open-access scholarly articles and repositories.</p><a class="gold" href="https://doaj.org/" target="_blank" rel="noopener">Explore DOAJ ↗</a></article><article class="card"><div class="symbol">✍️</div><h3>Academic writing</h3><p>Learn research design, referencing and responsible writing.</p><a class="gold" href="https://www.cochrane.org/" target="_blank" rel="noopener">Evidence resources ↗</a></article></div><p class="notice">External research links are provided for discovery; SCOPE does not claim ownership of their content.</p></section>
+<section class="section" id="race"><h2 class="section-title">🏆 SCOPE RACE</h2><p class="sub">THE COMMUNITY GROWTH CHALLENGE</p><div class="card"><h3>Help SCOPE grow. Make your mark.</h3><p>Invite genuine members and build the community. Referral tracking and rankings are not yet activated, so no live leaderboard is displayed.</p><div class="empty">Live SCOPE RACE standings will appear when verified referral tracking is connected.</div></div></section>
+<section class="section" id="founders"><h2 class="section-title">The SCOPE Founding Wall</h2><p class="sub">Celebrating the people who started the journey.</p><div class="empty">Founding member positions will appear here once real registration-order records are connected. No sample members are shown.</div></section>
+<section class="section" id="support"><div class="card"><h2 class="section-title">Partnerships & support</h2><p>For partnerships, advertising proposals and platform enquiries, contact the founder through WhatsApp.</p><a class="btn green" href="https://wa.me/254796993138" target="_blank" rel="noopener">WhatsApp the Founder</a></div></section>
+</main><footer><div class="logo">SCOPE.</div><p>Discover Beyond the Ordinary.</p><p>Discover. Connect. Create. Grow.</p><small>© 2026 SCOPE. Independent community platform.</small></footer><div id="toast" class="toast"></div>
 <script>
-const SUPABASE_URL = "https://djhatdgbqfxtzwposail.supabase.co";
-const SUPABASE_KEY = "sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let authMode = "signup";
-let currentUser = null;
-let allMembers = [];
-
-function toggleMenu(){
- document.getElementById("nav").classList.toggle("open");
-}
-
-function notify(message){
- const toast = document.getElementById("toast");
- toast.textContent = message;
- toast.style.display = "block";
- setTimeout(()=>toast.style.display="none",3500);
-}
-
-function toggleAuthMode(){
- authMode = authMode === "signup" ? "login" : "signup";
- document.getElementById("formTitle").textContent =
-  authMode === "signup" ? "Become a member" : "Welcome back";
- document.getElementById("authButton").textContent =
-  authMode === "signup" ? "Create account" : "Log in";
- document.getElementById("signupFields").classList.toggle("hidden",authMode === "login");
- document.getElementById("switchText").textContent =
-  authMode === "signup" ? "Already have an account?" : "New to SCOPE?";
- document.getElementById("switchButton").textContent =
-  authMode === "signup" ? "Log in" : "Create account";
- document.getElementById("password").setAttribute(
-  "autocomplete",authMode === "signup" ? "new-password" : "current-password"
- );
- document.getElementById("authMessage").textContent =
-  authMode === "signup" ? "Create your secure SCOPE account." : "Enter your registered email and password.";
-}
-
-async function handleAuth(){
- const button = document.getElementById("authButton");
- const email = document.getElementById("email").value.trim();
- const password = document.getElementById("password").value;
- const name = document.getElementById("username").value.trim();
-
- if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  notify("Please enter a valid email address."); return;
- }
- if(password.length < 8){
-  notify("Your password must contain at least 8 characters."); return;
- }
- if(authMode === "signup" && !name){
-  notify("Please enter your name."); return;
- }
-
- button.disabled = true;
- button.textContent = "Please wait...";
-
- try{
-  if(authMode === "signup"){
-   const {data,error} = await db.auth.signUp({
-    email,password,options:{data:{display_name:name}}
-   });
-   if(error) throw error;
-   if(data.session){
-    currentUser = data.user;
-    await showDashboard(currentUser);
-    notify("Welcome to SCOPE, "+name+"!");
-   }else{
-    document.getElementById("authMessage").textContent =
-     "Registration received. Check your email to confirm your account.";
-    notify("Check your email to confirm your account.");
-   }
-  }else{
-   const {data,error} = await db.auth.signInWithPassword({email,password});
-   if(error) throw error;
-   currentUser = data.user;
-   await showDashboard(currentUser);
-   notify("Welcome back!");
-  }
- }catch(error){
-  notify(error.message || "Something went wrong.");
- }finally{
-  button.disabled = false;
-  button.textContent = authMode === "signup" ? "Create account" : "Log in";
- }
-}
-
-async function showDashboard(user){
- if(!user) return;
- currentUser = user;
-
- let displayName = user.user_metadata?.display_name || "SCOPE Member";
- const {data:profile,error} = await db.from("profiles")
-  .select("display_name").eq("id",user.id).maybeSingle();
-
- if(!error && profile?.display_name) displayName = profile.display_name;
-
- document.getElementById("dashName").textContent = "Welcome, "+displayName+"!";
- document.getElementById("dashEmail").textContent = user.email || "";
- document.getElementById("dashNumber").textContent = "SCOPE MEMBER";
- document.getElementById("memberNumber").textContent = "WELCOME";
- document.getElementById("welcomeMessage").textContent = "Your SCOPE account is active, "+displayName+"!";
- document.getElementById("dashboard").classList.remove("hidden");
- document.getElementById("join").classList.add("hidden");
-
- await loadMyFollowCounts();
- await loadMembers();
- document.getElementById("dashboard").scrollIntoView({behavior:"smooth"});
-}
-
-async function loadMyFollowCounts(){
- if(!currentUser) return;
-
- const [followers,following] = await Promise.all([
-  db.from("follows").select("id",{count:"exact",head:true}).eq("following_id",currentUser.id),
-  db.from("follows").select("id",{count:"exact",head:true}).eq("follower_id",currentUser.id)
- ]);
-
- if(followers.error || following.error){
-  notify("Could not load connection counts.");
-  return;
- }
-
- document.getElementById("myFollowers").textContent = (followers.count || 0)+" Followers";
- document.getElementById("myFollowing").textContent = (following.count || 0)+" Following";
-}
-
-async function loadMembers(){
- const directory = document.getElementById("memberDirectory");
- if(!currentUser) return;
-
- directory.innerHTML = '<p class="notice">Loading members...</p>';
-
- const {data:profiles,error} = await db.from("profiles")
-  .select("id,display_name")
-  .order("display_name",{ascending:true})
-  .limit(100);
-
- if(error){
-  directory.innerHTML = '<p class="notice">Unable to load members. Check profile visibility permissions in Supabase.</p>';
-  return;
- }
-
- allMembers = (profiles || []).filter(member=>member.id !== currentUser.id);
-
- const {data:myFollows,error:followError} = await db.from("follows")
-  .select("following_id")
-  .eq("follower_id",currentUser.id);
-
- if(followError){
-  directory.innerHTML = '<p class="notice">Unable to load follow information.</p>';
-  return;
- }
-
- const followingIds = new Set((myFollows || []).map(item=>item.following_id));
- renderMembers(followingIds);
-}
-
-function renderMembers(followingIds){
- const directory = document.getElementById("memberDirectory");
-
- if(!allMembers.length){
-  directory.innerHTML = '<p class="notice">No other members are available yet.</p>';
-  return;
- }
-
- directory.innerHTML = '<div class="directory-grid" id="directoryGrid"></div>';
- const grid = document.getElementById("directoryGrid");
-
- allMembers.forEach(member=>{
-  const name = member.display_name || "SCOPE Member";
-  const isFollowing = followingIds.has(member.id);
-  const card = document.createElement("div");
-  card.className = "member-card";
-
-  const heading = document.createElement("h3");
-  heading.textContent = name;
-
-  const description = document.createElement("p");
-  description.textContent = "SCOPE community member";
-
-  const button = document.createElement("button");
-  button.className = isFollowing ? "btn secondary" : "btn";
-  button.textContent = isFollowing ? "Following" : "Follow";
-  button.onclick = ()=>toggleFollow(member.id,button);
-
-  card.append(heading,description,button);
-  grid.appendChild(card);
- });
-}
-
-function filterMembers(){
- const term = document.getElementById("memberSearch").value.toLowerCase();
- const cards = document.querySelectorAll(".member-card");
-
- cards.forEach(card=>{
-  card.classList.toggle("hidden",!card.textContent.toLowerCase().includes(term));
- });
-}
-
-async function toggleFollow(targetId,button){
- if(!currentUser){
-  notify("Please log in first."); return;
- }
- button.disabled = true;
-
- try{
-  const {data:existing,error:checkError} = await db.from("follows")
-   .select("id").eq("follower_id",currentUser.id)
-   .eq("following_id",targetId).maybeSingle();
-
-  if(checkError) throw checkError;
-
-  if(existing){
-   const {error} = await db.from("follows")
-    .delete().eq("id",existing.id);
-   if(error) throw error;
-   notify("You unfollowed this member.");
-  }else{
-   const {error} = await db.from("follows")
-    .insert({follower_id:currentUser.id,following_id:targetId});
-   if(error) throw error;
-   notify("You are now following this member.");
-  }
-
-  await loadMembers();
-  await loadMyFollowCounts();
- }catch(error){
-  notify(error.message || "Unable to update your connection.");
- }finally{
-  button.disabled = false;
- }
-}
-
-async function logout(){
- const {error} = await db.auth.signOut();
- if(error){notify(error.message);return;}
-
- currentUser = null;
- allMembers = [];
- document.getElementById("dashboard").classList.add("hidden");
- document.getElementById("join").classList.remove("hidden");
- document.getElementById("email").value = "";
- document.getElementById("password").value = "";
- document.getElementById("username").value = "";
- if(authMode === "login") toggleAuthMode();
- notify("You have logged out.");
- window.scrollTo({top:0,behavior:"smooth"});
-}
-
-function setRace(type,button){
- document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
- button.classList.add("active");
- const names = {
-  weekly:"Weekly Growth Leaders",
-  monthly:"Monthly Growth Leaders",
-  alltime:"All-time Growth Leaders"
- };
- document.getElementById("raceHeading").textContent = names[type];
-}
-
-window.addEventListener("DOMContentLoaded",async()=>{
- const {data,error} = await db.auth.getSession();
- if(error){notify("Unable to check your login session.");return;}
- if(data.session) await showDashboard(data.session.user);
-});
-
-db.auth.onAuthStateChange((event,session)=>{
- if(event === "SIGNED_OUT") currentUser = null;
-});
-</script>
-</body>
-</html>
+const SUPABASE_URL='https://djhatdgbqfxtzwposail.supabase.co';
+const SUPABASE_KEY='sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let authMode='signup',accountType='member',currentUser=null,allMembers=[],followingIds=new Set(),privacyLoaded=false;
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toggleMenu(){$('nav').classList.toggle('open')}function notify(msg,error=false){const t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.style.display='block';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',3800)}
+function setAccountType(type){accountType=type;$('memberType').classList.toggle('active',type==='member');$('orgType').classList.toggle('active',type==='organization');$('nameLabel').textContent=type==='organization'?'Organization name':'Your name';$('username').placeholder=type==='organization'?'Enter registered organization name':'Enter your name';$('orgExtra').classList.toggle('hidden',type!=='organization')}
+function toggleAuthMode(){authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in';$('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account';$('password').autocomplete=authMode==='signup'?'new-password':'current-password'}
+async function handleAuth(){const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return}if(password.length<8){notify('Password must contain at least 8 characters.',true);return}if(authMode==='signup'&&!name){notify('Enter your name or organization name.',true);return}b.disabled=true;b.textContent='Please wait...';try{if(authMode==='signup'){const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:accountType==='organization'?$('orgWebsite').value.trim():null,organization_country:accountType==='organization'?$('orgCountry').value.trim():null};const {data,error}=await db.auth.signUp({email,password,options:{data:metadata}});if(error)throw error;if(data.session){currentUser=data.user;await showDashboard(currentUser);notify('Welcome to SCOPE!')}else{$('authMessage').textContent='Registration received. Check your email to confirm your account.';notify('Check your email to confirm your account.')}}else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await showDashboard(currentUser);notify('Welcome back!')}}catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'}}
+async function showDashboard(user){if(!user)return;currentUser=user;const meta=user.user_metadata||{};let name=meta.display_name||meta.organization_name||'SCOPE Member';const {data:profile}=await db.from('profiles').select('display_name').eq('id',user.id).maybeSingle();if(profile?.display_name)name=profile.display_name;$('dashName').textContent='Welcome, '+name+'!';$('dashEmail').textContent=user.email||'';$('dashNumber').textContent='SCOPE MEMBER';const org=meta.account_type==='organization';$('accountBadge').textContent=org?'ORGANIZATION':'MEMBER';$('accountTypeText').textContent=org?'Organization account':'Individual member';$('dashboard').classList.remove('hidden');$('authCard').classList.add('hidden');await Promise.allSettled([loadMyFollowCounts(),loadMembers(),loadFeed(),loadOpportunities(),loadSaved(),loadMessages(),loadNotifications(),loadPrivacy()]);$('dashboard').scrollIntoView({behavior:'smooth'})}
+async function logout(){const {error}=await db.auth.signOut();if(error){notify(error.message,true);return}currentUser=null;allMembers=[];$('dashboard').classList.add('hidden');$('authCard').classList.remove('hidden');$('email').value='';$('password').value='';$('username').value='';if(authMode==='login')toggleAuthMode();notify('You have logged out.');window.scrollTo({top:0,behavior:'smooth'})}
+async function loadMyFollowCounts(){if(!currentUser)return;const [a,b]=await Promise.all([db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',currentUser.id),db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',currentUser.id)]);$('myFollowers').textContent=(a.count||0)+' Followers';$('myFollowing').textContent=(b.count||0)+' Following'}
+async function loadMembers(){if(!currentUser)return;const box=$('memberDirectory');const {data,error}=await db.from('profiles').select('id,display_name,username,bio,avatar_url,location,occupation').order('display_name').limit(100);if(error){box.innerHTML='<div class="empty">Unable to load member directory. Check profiles SELECT permissions.</div>';return}allMembers=(data||[]).filter(x=>x.id!==currentUser.id);const {data:follows,error:fe}=await db.from('follows').select('following_id').eq('follower_id',currentUser.id);if(fe){box.innerHTML='<div class="empty">Could not load connections.</div>';return}followingIds=new Set((follows||[]).map(x=>x.following_id));renderMembers()}
+function renderMembers(){const box=$('memberDirectory');if(!allMembers.length){box.innerHTML='<div class="empty">No other members are available yet.</div>';return}box.innerHTML='<div class="directory-grid">'+allMembers.map(m=>`<div class="member-card"><div class="split"><h3>${esc(m.display_name||m.username||'SCOPE Member')}</h3><span class="pill">${esc(m.location||'')}</span></div><p>${esc(m.occupation||m.bio||'SCOPE community member')}</p><button class="btn ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this)">${followingIds.has(m.id)?'Following':'Follow'}</button><button class="btn secondary small" onclick="startMessage('${m.id}')">Message</button></div>`).join('')+'</div>';filterMembers()}
+function filterMembers(){const q=($('memberSearch')?.value||'').toLowerCase();document.querySelectorAll('.member-card').forEach(c=>c.classList.toggle('hidden',!c.textContent.toLowerCase().includes(q)))}
+async function toggleFollow(id,button){button.disabled=true;try{if(followingIds.has(id)){const {error}=await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);if(error)throw error;followingIds.delete(id);notify('You unfollowed this member.')}else{const {error}=await db.from('follows').insert({follower_id:currentUser.id,following_id:id});if(error)throw error;followingIds.add(id);notify('You are now following this member.')}renderMembers();await loadMyFollowCounts()}catch(e){notify(e.message,true)}finally{button.disabled=false}}
+async function createPost(){if(!currentUser)return;const content=$('postContent').value.trim(),file=$('postImage').files[0];if(!content&&!file){notify('Write something or attach an image.',true);return}const b=$('publishPost');b.disabled=true;try{let image_url=null;if(file){if(file.size>5*1024*1024)throw Error('Image must be 5 MB or smaller.');if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type))throw Error('Use JPG, PNG, WEBP or GIF.');const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}const {error}=await db.from('posts').insert({user_id:currentUser.id,content,image_url});if(error)throw error;$('postContent').value='';$('postImage').value='';notify('Your post has been published.');await loadFeed()}catch(e){notify(e.message||'Could not publish post.',true)}finally{b.disabled=false}}
+async function loadFeed(){if(!currentUser)return;const box=$('feedList');box.innerHTML='<div class="empty">Loading posts...</div>';const {data:posts,error}=await db.from('posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Unable to load posts. Check posts SELECT policy.</div>';return}if(!posts?.length){box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';return}const ids=[...new Set(posts.map(p=>p.user_id))];const [{data:profiles}, {data:reactions},{data:comments}]=await Promise.all([db.from('profiles').select('id,display_name').in('id',ids),db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',posts.map(p=>p.id)),db.from('post_comments').select('id,post_id,user_id,content,created_at').in('post_id',posts.map(p=>p.id)).order('created_at')]);const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||'SCOPE Member']));const rx=reactions||[],cm=comments||[];box.innerHTML=posts.map(p=>{const mine=rx.find(r=>r.post_id===p.id&&r.user_id===currentUser.id);const count=rx.filter(r=>r.post_id===p.id).length;const postComments=cm.filter(c=>c.post_id===p.id);return `<article class="feed-card"><div class="split"><strong>${esc(names.get(p.user_id)||'SCOPE Member')}</strong><span class="small muted">${new Date(p.created_at).toLocaleString()}</span></div><p>${esc(p.content||'')}</p>${p.image_url?`<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">`:''}<div class="post-actions"><button class="btn secondary" onclick="toggleReaction('${p.id}',${!!mine})">${mine?'♥ Liked':'♡ Like'} · ${count}</button><button class="btn secondary" onclick="toggleComments('${p.id}')">Comments · ${postComments.length}</button><button class="btn danger" onclick="reportContent('post','${p.id}')">Report</button>${p.user_id===currentUser.id?`<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>`:''}</div><div id="comments-${p.id}" class="hidden">${postComments.map(c=>`<div class="comment"><b>${esc(names.get(c.user_id)||'Member')}:</b> ${esc(c.content)}</div>`).join('')}<div class="inline"><input id="comment-${p.id}" placeholder="Write a comment..."><button class="btn" onclick="addComment('${p.id}')">Send</button></div></div></article>`}).join('')}
+async function toggleReaction(postId,liked){try{let result;if(liked)result=await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id);else result=await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction:'like'},{onConflict:'post_id,user_id'});if(result.error)throw result.error;await loadFeed()}catch(e){notify(e.message,true)}}function toggleComments(id){$('comments-'+id).classList.toggle('hidden')}async function addComment(id){const input=$('comment-'+id),content=input.value.trim();if(!content)return;const {error}=await db.from('post_comments').insert({post_id:id,user_id:currentUser.id,content});if(error){notify(error.message,true);return}await loadFeed();$('comments-'+id)?.classList.remove('hidden')}async function deletePost(id){if(!confirm('Delete this post?'))return;const {error}=await db.from('posts').delete().eq('id',id).eq('user_id',currentUser.id);if(error)notify(error.message,true);else{notify('Post deleted.');loadFeed()}}
+async function submitOpportunity(){const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),description=$('oppDescription').value.trim(),country=$('oppCountry').value.trim();if(!title||!organization||!description||!country){notify('Complete title, organization, country and description.',true);return}const url=$('oppUrl').value.trim();if(url&&!/^https:\/\//i.test(url)){notify('Use a secure https:// application link.',true);return}const {error}=await db.from('opportunities').insert({created_by:currentUser.id,title,organization,description,category:$('oppCategory').value,opportunity_type:$('oppType').value.trim()||null,country,city:$('oppCity').value.trim()||null,application_url:url||null,deadline:$('oppDeadline').value?new Date($('oppDeadline').value+'T23:59:59').toISOString():null,is_verified:false});if(error){notify(error.message,true);return}notify('Opportunity submitted. It is currently unverified.');['oppTitle','oppOrg','oppDescription','oppCountry','oppType','oppCity','oppUrl','oppDeadline'].forEach(id=>$(id).value='');await loadOpportunities()}
+async function loadOpportunities(){if(!currentUser)return;const box=$('opportunityList');box.innerHTML='<div class="empty">Loading opportunities...</div>';const {data,error}=await db.from('opportunities').select('id,title,organization,description,category,opportunity_type,country,city,application_url,deadline,is_verified,created_at').order('created_at',{ascending:false}).limit(60);if(error){box.innerHTML='<div class="empty">Unable to load opportunities.</div>';return}if(!data?.length){box.innerHTML='<div class="empty">No opportunities have been submitted yet.</div>';return}box.innerHTML=data.map(o=>`<article class="feed-card"><div class="split"><span class="badge">${esc(o.category)}</span><span class="pill">${o.is_verified?'Verified':'Unverified submission'}</span></div><h3>${esc(o.title)}</h3><p><b>${esc(o.organization)}</b> · ${esc([o.city,o.country].filter(Boolean).join(', '))}</p><p>${esc(o.description)}</p><p class="small muted">${esc(o.opportunity_type||'')} ${o.deadline?' · Deadline: '+new Date(o.deadline).toLocaleDateString():''}</p><div class="post-actions">${o.application_url?`<a class="btn" href="${esc(o.application_url)}" target="_blank" rel="noopener">Application link ↗</a>`:''}<button class="btn secondary" onclick="saveOpportunity('${o.id}')">Save</button><button class="btn danger" onclick="reportContent('opportunity','${o.id}')">Report</button></div></article>`).join('')}
+async function saveOpportunity(id){const {error}=await db.from('saved_opportunities').insert({user_id:currentUser.id,opportunity_id:id});if(error){notify(error.code==='23505'?'Already saved.':error.message,true);return}notify('Opportunity saved.');loadSaved()}async function loadSaved(){if(!currentUser)return;const box=$('savedList');const {data,error}=await db.from('saved_opportunities').select('id,opportunity_id,saved_at').eq('user_id',currentUser.id).order('saved_at',{ascending:false});if(error){box.innerHTML='<div class="empty">Unable to load saved opportunities.</div>';return}if(!data?.length){box.innerHTML='<div class="empty">You have not saved any opportunities yet.</div>';return}const {data:opps}=await db.from('opportunities').select('id,title,organization,category,country,application_url').in('id',data.map(x=>x.opportunity_id));const map=new Map((opps||[]).map(x=>[x.id,x]));box.innerHTML=data.map(s=>{const o=map.get(s.opportunity_id);if(!o)return '';return `<div class="feed-card"><h3>${esc(o.title)}</h3><p>${esc(o.organization)} · ${esc(o.category)} · ${esc(o.country)}</p><div class="post-actions">${o.application_url?`<a class="btn" href="${esc(o.application_url)}" target="_blank" rel="noopener">Apply ↗</a>`:''}<button class="btn danger" onclick="unsaveOpportunity('${s.id}')">Remove</button></div></div>`}).join('')||'<div class="empty">Saved listings are no longer available.</div>'}async function unsaveOpportunity(id){const {error}=await db.from('saved_opportunities').delete().eq('id',id).eq('user_id',currentUser.id);if(error)notify(error.message,true);else{notify('Removed from saved opportunities.');loadSaved()}}
+function startMessage(id){$('messageRecipient').value=id;$('messages').scrollIntoView({behavior:'smooth'})}async function sendMessage(){const recipient_id=$('messageRecipient').value.trim(),content=$('messageText').value.trim();if(!recipient_id||!content){notify('Enter a recipient ID and message.',true);return}if(recipient_id===currentUser.id){notify('You cannot message yourself.',true);return}const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id,content});if(error){notify(error.message,true);return}$('messageText').value='';notify('Message sent.');loadMessages()}async function loadMessages(){if(!currentUser)return;const box=$('messageList');const {data,error}=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Unable to load messages. Check direct-message policies.</div>';return}if(!data?.length){box.innerHTML='<div class="empty">No messages yet. Find a member and choose Message.</div>';return}box.innerHTML=data.map(m=>`<div class="feed-card"><div class="split"><b>${m.sender_id===currentUser.id?'You → '+esc(m.recipient_id):'From '+esc(m.sender_id)}</b><span class="small muted">${new Date(m.created_at).toLocaleString()}</span></div><p>${esc(m.content)}</p></div>`).join('')}
+async function loadNotifications(){if(!currentUser)return;const box=$('notificationList');const {data,error}=await db.from('notifications').select('id,type,title,message,link,read_at,created_at').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(40);if(error){box.innerHTML='<div class="empty">Unable to load notifications.</div>';return}if(!data?.length){box.innerHTML='<div class="empty">You have no notifications.</div>';return}box.innerHTML=data.map(n=>`<div class="feed-card"><div class="split"><b>${esc(n.title)}</b><span class="pill">${n.read_at?'Read':'New'}</span></div><p>${esc(n.message||n.type)}</p><span class="small muted">${new Date(n.created_at).toLocaleString()}</span>${n.link?`<p><a class="gold" href="${esc(n.link)}">Open ↗</a></p>`:''}${!n.read_at?`<button class="btn secondary small" onclick="markNotification('${n.id}')">Mark as read</button>`:''}</div>`).join('')}async function markNotification(id){const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',currentUser.id);if(error)notify(error.message,true);else loadNotifications()}
+async function reportContent(type,id){const reason=prompt('Briefly explain why you are reporting this content:');if(!reason?.trim())return;const {error}=await db.from('content_reports').insert({reporter_id:currentUser.id,target_type:type,target_id:id,reason:reason.trim()});if(error){notify(error.message,true);return}notify('Report submitted. Thank you.')}
+async function loadPrivacy(){if(!currentUser)return;const {data,error}=await db.from('profile_privacy').select('profile_visibility,show_email,show_activity').eq('user_id',currentUser.id).maybeSingle();if(error){notify('Privacy settings could not be loaded.',true);return}if(data){$('privacyVisibility').value=data.profile_visibility;$('privacyEmail').checked=data.show_email;$('privacyActivity').checked=data.show_activity;privacyLoaded=true}else{privacyLoaded=false;$('privacyVisibility').value='members_only';$('privacyEmail').checked=false;$('privacyActivity').checked=true}}async function savePrivacy(){const values={user_id:currentUser.id,profile_visibility:$('privacyVisibility').value,show_email:$('privacyEmail').checked,show_activity:$('privacyActivity').checked,updated_at:new Date().toISOString()};const {error}=await db.from('profile_privacy').upsert(values,{onConflict:'user_id'});if(error){notify(error.message,true);return}notify('Privacy preferences saved.')}function showPrivacy(){$('privacyPanel').scrollIntoView({behavior:'smooth'})}
+window.addEventListener('DOMContentLoaded',async()=>{const {data,error}=await db.auth.getSession();if(error){notify('Unable to check login session.',true);return}if(data.session)await showDashboard(data.session.user)});db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')currentUser=null});
+</script></body></html>
