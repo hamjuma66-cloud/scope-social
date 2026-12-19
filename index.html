@@ -1,346 +1,1262 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b32">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b32">
 <title>SCOPE | Discover Beyond the Ordinary</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#0b1220;--panel:#142139;--panel2:#1b2b45;--gold:#e9b94e;--white:#f5f7fc;--muted:#a8b4c8;--green:#47d6a0;--line:#2b3b54;--red:#ff8585}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.6 Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}header{position:sticky;top:0;z-index:20;background:#101b32f2;border-bottom:1px solid var(--line);padding:12px 5%;display:flex;justify-content:space-between;align-items:center}.logo{font-size:25px;font-weight:900;letter-spacing:4px;color:var(--gold)}nav{display:flex;gap:15px;align-items:center}nav a{font-size:13px;color:var(--muted)}.menu{display:none;background:none;color:white;border:0;font-size:24px}main{max-width:1160px;margin:auto;padding:24px 17px}.hero{padding:52px 22px;text-align:center;border-radius:22px;background:linear-gradient(140deg,#172b49,#10182c 65%,#26354d);border:1px solid #344761}.eyebrow{color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:3px}h1{font-size:clamp(38px,8vw,66px);line-height:1.1;margin:15px 0}h1 span,.gold{color:var(--gold)}.hero p{max-width:680px;margin:15px auto;color:#c3cddd}.btn{border:0;border-radius:9px;padding:11px 17px;background:var(--gold);color:#182033;font-weight:800}.btn.secondary{background:var(--panel2);color:white;border:1px solid var(--line)}.btn.green{background:var(--green);color:#10251e}.btn.danger{background:#512b35;color:#ffdce0;border:1px solid #884552}.btn:disabled{opacity:.5;cursor:not-allowed}.actions,.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:16px}.section{margin-top:42px}.section-title{font-size:25px;margin:0 0 5px}.sub,.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:15px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;min-width:0}.card h3{margin:5px 0}.card p{color:var(--muted);font-size:13px}.symbol{font-size:27px}.badge{display:inline-block;background:#3a3020;color:var(--gold);border:1px solid #8c6c32;border-radius:30px;padding:4px 10px;font-size:10px;font-weight:bold}.notice{font-size:12px;color:var(--muted);padding:11px;background:#101d31;border-radius:9px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.tab{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white}.tab.active{background:var(--gold);color:#172033}input,textarea,select{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d1728;color:white;margin:5px 0 12px}textarea{min-height:95px;resize:vertical}label{font-size:12px;color:var(--muted)}.field{margin:8px 0}.hidden{display:none!important}.member-number{font-size:25px;color:var(--gold);font-weight:900;overflow-wrap:anywhere}.directory-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.member-card,.feed-card{background:#101d31;border:1px solid var(--line);padding:14px;border-radius:12px;margin-top:10px}.member-card h3{color:var(--gold);margin:0}.feed-card h3{margin:4px 0}.feed-card img,.post-image{width:100%;max-height:430px;object-fit:cover;border-radius:10px;margin-top:9px}.stats{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px}.split{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.small{font-size:12px}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 8px;font-size:11px;color:var(--muted)}.empty{padding:18px;text-align:center;color:var(--muted);background:#101d31;border-radius:10px;font-size:13px}.post-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.post-actions button{font-size:12px;padding:7px 10px}.comment{border-top:1px solid var(--line);padding:8px 0;font-size:12px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#10251e;padding:11px 17px;border-radius:9px;font-size:13px;font-weight:bold;display:none;z-index:50;max-width:92%;text-align:center}.toast.error{background:#ffb3b3;color:#3b1111}footer{text-align:center;padding:32px 15px;color:var(--muted);border-top:1px solid var(--line);margin-top:45px}.authbox{max-width:570px;margin:auto}.avatar{width:40px;height:40px;border-radius:50%;background:#344761;display:inline-grid;place-items:center;color:var(--gold);font-weight:bold;margin-right:8px}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.wall-item{text-align:center;background:#192941;border:1px solid var(--line);border-radius:12px;padding:14px}.wall-item strong{display:block;color:var(--gold)}.hr{border:0;border-top:1px solid var(--line);margin:14px 0}.inline{display:flex;gap:8px;align-items:center}.inline input{margin:0}.right{margin-left:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--gold)}
-@media(max-width:760px){nav{display:none;position:absolute;top:56px;left:0;width:100%;background:#101b32;padding:18px;flex-direction:column}nav.open{display:flex}.menu{display:block}.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.hero{padding:38px 15px}.wall{grid-template-columns:repeat(2,1fr)}}@media(max-width:450px){.grid,.directory-grid,.two-col{grid-template-columns:1fr}.logo{font-size:22px}}
+:root{
+  --bg:#0a101d;
+  --surface:#121c2e;
+  --surface2:#19263d;
+  --hover:#20304c;
+  --gold:#e9b94e;
+  --gold-soft:#3a3020;
+  --white:#f2f5fa;
+  --muted:#9aa8be;
+  --green:#47d6a0;
+  --line:#24344d;
+  --red:#ff8585;
+  --topbar-h:58px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--white);font:15px/1.55 Arial,Helvetica,sans-serif;overflow-x:hidden}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.hidden{display:none!important}
+.gold{color:var(--gold)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
-/* SCOPE organised app shell */
-:root{--sidebar:238px}
-.app-sidebar,.mobile-dock{display:none}
-  
-<script>
-(() => {
-  const feed = document.getElementById('feed');
-  const feedList = document.getElementById('feedList');
-  if (!feed || !feedList || feed.querySelector('.feed-side-panel')) return;
+/* Top Bar (FB Style) */
+header.topbar{
+  position:sticky;top:0;z-index:40;height:var(--topbar-h);
+  background:#101a2df5;backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);white-space:nowrap}
+.top-search{
+  width:210px;max-width:34vw;background:#0b1322;border:1px solid var(--line);
+  border-radius:999px;padding:7px 14px;color:var(--white);margin:0;font-size:13px;
+}
+.top-nav{display:none;align-items:center;gap:4px;height:100%}
+body.scope-app .top-nav{display:flex}
+.top-nav button{
+  height:100%;padding:0 18px;background:transparent;border:0;border-bottom:3px solid transparent;
+  color:var(--muted);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap;
+}
+.top-nav button:hover{background:var(--surface2);color:var(--white)}
+.top-nav button.active{color:var(--gold);border-bottom-color:var(--gold)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
+  background:var(--surface2);color:var(--white);display:none;place-items:center;position:relative;font-size:16px;
+}
+body.scope-app .icon-btn{display:grid}
+.icon-btn:hover{background:var(--hover);color:var(--gold)}
+.badge-dot{
+  position:absolute;top:-3px;right:-3px;background:#d94a4a;color:#fff;
+  border-radius:999px;font-size:10px;font-weight:800;padding:1px 5px;min-width:17px;text-align:center;
+}
+.menu-btn{display:none;background:none;color:var(--white);border:0;font-size:22px;padding:4px 8px}
 
-  const style = document.createElement('style');
-  style.textContent = `
-    body.scope-app main{width:auto;max-width:none;margin-left:var(--sidebar);padding:26px clamp(16px,2.4vw,38px) 42px}
-    body.scope-app #dashboard{width:100%;max-width:none}
-    body.scope-app #dashboard #feed.active{display:grid!important;grid-template-columns:minmax(0,680px) 276px;justify-content:center;align-items:start;gap:22px;width:100%;max-width:1080px;margin:0 auto}
-    body.scope-app #feed.active>.split,body.scope-app #feed.active>#feedList,body.scope-app #feed.active>.card{grid-column:1;min-width:0}
-    body.scope-app #feed.active>.split{grid-row:1}
-    body.scope-app #feed.active>.card{grid-row:2}
-    body.scope-app #feed.active>#feedList{grid-row:3}
-    body.scope-app #feed.active>.feed-side-panel{grid-column:2;grid-row:1 / span 3;position:sticky;top:86px;display:grid;gap:14px;align-self:start}
-    .feed-side-panel .card{margin:0;padding:17px;background:#142139;border:1px solid var(--line);border-radius:15px}
-    .feed-side-panel h3{font-size:14px;margin:0 0 10px;color:var(--white)}
-    .feed-side-panel p{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
-    .feed-side-panel .side-links{display:grid;gap:7px}
-    .feed-side-panel .side-links button{width:100%;text-align:left;border:1px solid #2b3b54;background:#101d31;color:#dce5f2;border-radius:9px;padding:10px 11px;font-size:12px;font-weight:650;cursor:pointer}
-    .feed-side-panel .side-links button:hover{border-color:var(--gold);color:var(--gold)}
-    .feed-side-panel .side-note{border-left:3px solid var(--gold);padding-left:10px}
-    @media(max-width:1050px){body.scope-app #feed.active{grid-template-columns:minmax(0,650px) 245px;gap:16px}}
-    @media(max-width:850px){
-      body.scope-app main{margin-left:0;padding:16px 14px 92px}
-      body.scope-app #feed.active{grid-template-columns:minmax(0,1fr);max-width:700px}
-      body.scope-app #feed.active>.split,body.scope-app #feed.active>.card,body.scope-app #feed.active>#feedList,body.scope-app #feed.active>.feed-side-panel{grid-column:1;grid-row:auto}
-      body.scope-app #feed.active>.feed-side-panel{position:static;grid-template-columns:1fr 1fr;margin-top:4px}
-    }
-    @media(max-width:560px){
-      body.scope-app main{padding:12px 10px 88px}
-      body.scope-app #feed.active{gap:12px}
-      body.scope-app #feed.active>.feed-side-panel{grid-template-columns:1fr}
-      .feed-side-panel .card{padding:14px}
-    }
-  `;
-  document.head.appendChild(style);
+/* Landing / Auth Page */
+.landing-wrap{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
+body.scope-app .landing-wrap{display:none!important}
+.hero{
+  padding:48px 24px;text-align:center;border-radius:20px;
+  background:linear-gradient(140deg,#172b49,#10182c 65%,#26354d);
+  border:1px solid #344761;
+}
+.eyebrow{color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:3px}
+h1{font-size:clamp(34px,7vw,58px);line-height:1.1;margin:14px 0}
+h1 span{color:var(--gold)}
+.hero p{max-width:650px;margin:12px auto;color:#c3cddd}
+.section{margin-top:30px}
+.section-title{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 
-  const panel = document.createElement('aside');
-  panel.className = 'feed-side-panel';
-  panel.setAttribute('aria-label', 'SCOPE quick links');
-  panel.innerHTML = `
-    <section class="card">
-      <h3>Explore SCOPE</h3>
-      <div class="side-links">
-        <button type="button" data-scope-view="communities">◉ &nbsp; Find communities</button>
-        <button type="button" data-scope-view="members">◎ &nbsp; Discover members</button>
-        <button type="button" data-scope-view="opportunities">▣ &nbsp; Explore opportunities</button>
-        <button type="button" data-scope-view="research">⌕ &nbsp; Research &amp; learning</button>
+/* Cards & Buttons */
+.card,.feed-card,.member-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;
+}
+.feed-card,.member-card{margin-top:12px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.card h3,.feed-card h3,.member-card h3{margin:4px 0 6px}
+.card p{color:var(--muted);font-size:13px;margin:6px 0}
+.symbol{font-size:24px}
+.btn{
+  border:0;border-radius:9px;padding:9px 15px;background:var(--gold);color:#182033;
+  font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn:hover{filter:brightness(1.06)}
+.btn.secondary{background:var(--surface2);color:var(--white);border:1px solid var(--line)}
+.btn.secondary:hover{background:var(--hover)}
+.btn.green{background:var(--green);color:#0f261e}
+.btn.danger{background:#4f2631;color:#ffdce0;border:1px solid #884552}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions,.toolbar,.section-toolbar,.post-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.post-actions button{font-size:12px;padding:7px 11px;flex:1 1 auto}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tab{flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--white);font-weight:700}
+.tab.active{background:var(--gold);color:#172033;border-color:var(--gold)}
+input,textarea,select{
+  width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);
+  background:#0c1525;color:var(--white);margin:4px 0 11px;
+}
+textarea{min-height:84px;resize:vertical}
+label{font-size:12px;color:var(--muted);font-weight:600}
+.badge{
+  display:inline-block;background:var(--gold-soft);color:var(--gold);
+  border:1px solid #8c6c32;border-radius:999px;padding:3px 9px;font-size:10px;font-weight:800;
+}
+.recognition{
+  display:inline-flex;align-items:center;gap:4px;background:#30291d;border:1px solid #8c6c32;
+  color:#f3cf7a;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;
+}
+.pill{
+  display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:11px;color:var(--muted);
+}
+.notice{font-size:12px;color:var(--muted);padding:10px 12px;background:#0e182a;border:1px solid var(--line);border-radius:9px;margin:10px 0}
+.empty{padding:18px;text-align:center;color:var(--muted);background:#0f192b;border:1px dashed var(--line);border-radius:11px;font-size:13px;margin-top:10px}
+.split{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input{margin:0}
+.avatar{
+  width:40px;height:40px;border-radius:50%;background:#2b3e5c;color:var(--gold);
+  display:inline-grid;place-items:center;font-weight:800;flex-shrink:0;
+}
+.post-image{width:100%;max-height:460px;object-fit:cover;border-radius:10px;margin-top:10px}
+.comment{border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+.member-number{font-size:22px;color:var(--gold);font-weight:900;overflow-wrap:anywhere}
+.stats{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:4px}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wall-item{text-align:center;background:#16243b;border:1px solid var(--line);border-radius:12px;padding:12px}
+.wall-item strong{display:block;color:var(--gold)}
+
+/* 3-Column Facebook-Style App Shell */
+.app-shell{display:none;max-width:1440px;margin:0 auto;padding:14px 14px 86px;gap:18px}
+body.scope-app .app-shell{display:grid;grid-template-columns:255px minmax(0,680px) 280px;justify-content:center;align-items:start}
+
+.sidebar-left,.sidebar-right{
+  position:sticky;top:calc(var(--topbar-h) + 14px);
+  max-height:calc(100vh - var(--topbar-h) - 28px);overflow-y:auto;padding-bottom:16px;
+}
+.nav-group-label{font-size:10px;letter-spacing:1.6px;color:#73849e;padding:12px 12px 4px;text-transform:uppercase;font-weight:800}
+.side-btn{
+  width:100%;display:flex;align-items:center;gap:11px;padding:10px 12px;border:0;border-radius:10px;
+  background:transparent;color:#c7d3e3;text-align:left;font-weight:600;font-size:13.5px;
+}
+.side-btn:hover{background:var(--surface2);color:var(--white)}
+.side-btn.active{background:var(--surface2);color:var(--gold)}
+.side-btn .ico{width:24px;text-align:center;font-size:16px}
+.side-btn .badge-count{margin-left:auto;background:#d94a4a;color:#fff;font-size:10px;padding:1px 6px;border-radius:999px;font-weight:800}
+
+.mini-profile{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--surface);border:1px solid var(--line);margin-bottom:8px}
+.mini-profile strong{display:block;font-size:14px;color:var(--white)}
+.mini-profile span{font-size:11px;color:var(--gold)}
+
+.center-stage{min-width:0}
+.scope-view{display:none}
+.scope-view.active{display:block}
+.composer{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.composer-top{display:flex;gap:10px;align-items:flex-start}
+.composer-top textarea{min-height:60px;margin:0;border-radius:16px;background:#0c1525}
+.composer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* Right Sidebar Widgets */
+.widget{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.widget h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--gold)}
+.widget-stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.widget-stat:last-child{border-bottom:0}
+.quick-link{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;background:var(--surface2);margin-top:6px;font-size:13px}
+.quick-link:hover{background:var(--hover);color:var(--gold)}
+
+/* Mobile Bottom Dock */
+.mobile-dock{display:none}
+.mobile-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:45}
+.mobile-backdrop.open{display:block}
+
+/* In-app Toast & Modal */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--green);color:#0f261e;padding:11px 18px;border-radius:10px;
+  font-size:13px;font-weight:800;display:none;z-index:80;max-width:92%;text-align:center;
+}
+.toast.error{background:#ffb3b3;color:#3b1111}
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(5,10,18,.8);z-index:90;
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-overlay.open{display:flex}
+.modal-box{
+  width:100%;max-width:920px;height:82vh;background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;display:flex;flex-direction:column;overflow:hidden;
+}
+.modal-head{
+  padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.modal-box iframe{flex:1;width:100%;border:0;background:#fff}
+
+footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px solid var(--line);margin-top:32px;font-size:13px}
+
+/* Responsive Breakpoints */
+@media(max-width:1120px){
+  body.scope-app .app-shell{grid-template-columns:230px minmax(0,1fr)}
+  .sidebar-right{display:none}
+}
+@media(max-width:860px){
+  .top-nav{display:none!important}
+  .top-search{display:none}
+  body.scope-app .menu-btn{display:block}
+  body.scope-app .app-shell{grid-template-columns:1fr;padding:12px 10px 92px}
+  .sidebar-left{
+    display:none;position:fixed;top:0;left:0;bottom:0;width:270px;max-height:100vh;
+    background:#0d1729;border-right:1px solid var(--line);padding:16px 12px 84px;z-index:50;
+  }
+  .sidebar-left.open{display:block}
+  body.scope-app .mobile-dock{
+    display:flex;position:fixed;bottom:0;left:0;right:0;z-index:42;
+    background:#0e182bf5;border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;
+  }
+  .mobile-dock button{
+    flex:1;background:transparent;border:0;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:10px;font-weight:700;
+  }
+  .mobile-dock button span:first-child{font-size:18px}
+  .mobile-dock button.active{color:var(--gold)}
+  .grid-3,.grid-2,.wall{grid-template-columns:1fr 1fr}
+}
+@media(max-width:520px){
+  .grid-3,.grid-2,.wall{grid-template-columns:1fr}
+  .logo{font-size:20px;letter-spacing:2px}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP NAVIGATION BAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="logo" href="#home" onclick="navigateScope('feed');return false">SCOPE.</a>
+    <input class="top-search" id="globalSearch" placeholder="Search members or opportunities..." onkeydown="if(event.key==='Enter')runGlobalSearch()">
+  </div>
+
+  <nav class="top-nav" aria-label="Primary navigation">
+    <button data-view="feed" onclick="navigateScope('feed')" class="active">⌂ Feed</button>
+    <button data-view="communities" onclick="navigateScope('communities')">◉ Groups</button>
+    <button data-view="opportunities" onclick="navigateScope('opportunities')">▣ Opportunities</button>
+    <button data-view="projects" onclick="navigateScope('projects')">✧ Projects</button>
+    <button data-view="members" onclick="navigateScope('members')">◎ Members</button>
+  </nav>
+
+  <div class="topbar-right">
+    <span id="topWelcome" class="small muted">Discover. Connect. Create. Grow.</span>
+    <button class="icon-btn" title="Messages" onclick="navigateScope('messages')">✉</button>
+    <button class="icon-btn" title="Notifications" onclick="navigateScope('notifications')">
+      🔔<span id="topNotifBadge" class="badge-dot hidden">0</span>
+    </button>
+    <button class="btn secondary small" id="topLogout" style="display:none" onclick="logout()">Log out</button>
+    <button class="menu-btn" onclick="toggleDrawer()" aria-label="Open menu">☰</button>
+  </div>
+</header>
+
+<div class="mobile-backdrop" id="mobileBackdrop" onclick="toggleDrawer(false)"></div>
+
+<!-- LANDING & AUTH -->
+<div class="landing-wrap">
+  <section class="hero" id="home">
+    <div class="eyebrow">A NEW WAY TO DISCOVER THE WORLD</div>
+    <h1>Discover <span>Beyond</span><br>the Ordinary.</h1>
+    <p>A community where discovery meets opportunity. Explore knowledge, creativity, research, professional connections and ideas that matter.</p>
+    <div class="actions" style="justify-content:center">
+      <a href="#join" class="btn">Join SCOPE</a>
+      <button class="btn secondary" onclick="enterPreviewMode()">Preview Layout</button>
+    </div>
+    <p class="gold small" style="margin-top:14px"><b>DISCOVER. CONNECT. CREATE. GROW.</b></p>
+  </section>
+
+  <section class="section" id="discover">
+    <h2 class="section-title">One world. Different interests.</h2>
+    <p class="sub">A platform for people, organizations, ideas and opportunities.</p>
+    <div class="grid-3">
+      <article class="card"><div class="symbol">🎨</div><h3>Art & Creativity</h3><p>Discover artists, illustration, photography, writing and creative communities.</p></article>
+      <article class="card"><div class="symbol">📚</div><h3>Education & Learning</h3><p>Academic discussions, learning resources and knowledge sharing.</p></article>
+      <article class="card"><div class="symbol">💼</div><h3>Opportunities</h3><p>Explore jobs, scholarships, internships, fellowships and training.</p></article>
+      <article class="card"><div class="symbol">🔬</div><h3>Research</h3><p>Research skills, scientific ideas, collaboration and discovery.</p></article>
+      <article class="card"><div class="symbol">🤝</div><h3>Organizations</h3><p>Organizations can create accounts, build a presence and share opportunities.</p></article>
+      <article class="card"><div class="symbol">🌍</div><h3>Social Impact</h3><p>Connect around community initiatives, campaigns and meaningful conversations.</p></article>
+    </div>
+  </section>
+
+  <section class="section" id="join">
+    <div class="card" id="authCard" style="max-width:560px;margin:0 auto">
+      <h2 class="section-title" style="text-align:center">Be part of the beginning.</h2>
+      <p class="sub" style="text-align:center">Create a member or organization account.</p>
+      <div class="tabs">
+        <button class="tab active" id="memberType" onclick="setAccountType('member')">Individual member</button>
+        <button class="tab" id="orgType" onclick="setAccountType('organization')">Organization</button>
+      </div>
+      <div id="nameField">
+        <label id="nameLabel">Your name</label>
+        <input id="username" maxlength="70" placeholder="Enter your name" autocomplete="name">
+      </div>
+      <div>
+        <label>Email address</label>
+        <input id="email" type="email" placeholder="Enter your email" autocomplete="email">
+      </div>
+      <div>
+        <label>Password (minimum 8 characters)</label>
+        <input id="password" type="password" minlength="8" autocomplete="new-password">
+      </div>
+      <div>
+        <label>Invitation code (optional)</label>
+        <input id="referralCode" maxlength="20" placeholder="Optional invitation code">
+      </div>
+      <div class="hidden" id="orgExtra">
+        <label>Organization website (optional)</label>
+        <input id="orgWebsite" type="url" placeholder="https://">
+        <label>Country</label>
+        <input id="orgCountry" placeholder="Country">
+      </div>
+      <button class="btn" id="authButton" style="width:100%" onclick="handleAuth()">Create account</button>
+      <p class="small" style="text-align:center;margin:10px 0 0">
+        <span id="switchText">Already have an account?</span>
+        <button class="small" id="switchButton" onclick="toggleAuthMode()" style="background:none;border:0;color:var(--gold);font-weight:bold">Log in</button>
+      </p>
+      <p class="notice" id="authMessage">Your account is created securely through Supabase. Organizations register like other members; organization status is self-declared and is not a verification badge.</p>
+    </div>
+  </section>
+</div>
+
+<!-- 3-COLUMN FACEBOOK-STYLE WORKSPACE -->
+<div class="app-shell" id="appShell">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar-left" id="appSidebar">
+    <div class="mini-profile">
+      <div class="avatar" id="sideAvatar">S</div>
+      <div style="min-width:0">
+        <strong id="sideName">SCOPE Member</strong>
+        <span id="sideNumber">MEMBER</span>
+      </div>
+    </div>
+
+    <div class="nav-group-label">Workspace</div>
+    <button class="side-btn active" data-view="feed" onclick="navigateScope('feed')"><span class="ico">⌂</span> Home feed</button>
+    <button class="side-btn" data-view="communities" onclick="navigateScope('communities')"><span class="ico">◉</span> Communities</button>
+    <button class="side-btn" data-view="messages" onclick="navigateScope('messages')"><span class="ico">✉</span> Messages</button>
+    <button class="side-btn" data-view="notifications" onclick="navigateScope('notifications')"><span class="ico">🔔</span> Notifications <span id="notificationBadge" class="badge-count hidden">0</span></button>
+
+    <div class="nav-group-label">Discover</div>
+    <button class="side-btn" data-view="members" onclick="navigateScope('members')"><span class="ico">◎</span> Members</button>
+    <button class="side-btn" data-view="opportunities" onclick="navigateScope('opportunities')"><span class="ico">▣</span> Opportunities</button>
+    <button class="side-btn" data-view="organizations" onclick="navigateScope('organizations')"><span class="ico">▤</span> Organizations</button>
+    <button class="side-btn" data-view="projects" onclick="navigateScope('projects')"><span class="ico">✧</span> Projects</button>
+    <button class="side-btn" data-view="research" onclick="navigateScope('research')"><span class="ico">🔬</span> Research & learning</button>
+
+    <div class="nav-group-label">Your SCOPE</div>
+    <button class="side-btn" data-view="invitations" onclick="navigateScope('invitations')"><span class="ico">🏆</span> SCOPE RACE</button>
+    <button class="side-btn" data-view="founders" onclick="navigateScope('founders')"><span class="ico">★</span> Founding Wall</button>
+    <button class="side-btn" data-view="saved" onclick="navigateScope('saved')"><span class="ico">♡</span> Saved opportunities</button>
+    <button class="side-btn" data-view="privacyPanel" onclick="navigateScope('privacyPanel')"><span class="ico">⚙</span> Settings & privacy</button>
+    <button class="side-btn" data-view="ads" onclick="navigateScope('ads')"><span class="ico">🤝</span> Partnerships & ads</button>
+    <button class="side-btn" data-view="support" onclick="navigateScope('support')"><span class="ico">☏</span> Founder support</button>
+  </aside>
+
+  <!-- CENTER FEED & ACTIVE VIEWS -->
+  <main class="center-stage">
+
+    <!-- FEED -->
+    <section class="scope-view active" id="feed">
+      <div class="composer">
+        <div class="composer-top">
+          <div class="avatar" id="composerAvatar">S</div>
+          <textarea id="postContent" maxlength="5000" placeholder="What would you like to share with the SCOPE community?"></textarea>
+        </div>
+        <div class="composer-bar">
+          <label class="btn secondary small" style="margin:0;cursor:pointer">
+            🖼 Add image
+            <input id="postImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="showSelectedFile(this)">
+          </label>
+          <span id="selectedFileLabel" class="small muted"></span>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <button class="btn secondary small" onclick="loadFeed()">Refresh</button>
+            <button class="btn small" id="publishPost" onclick="createPost()">Publish post</button>
+          </div>
+        </div>
+      </div>
+      <div id="feedList"><div class="empty">Loading community feed...</div></div>
+    </section>
+
+    <!-- MEMBERS -->
+    <section class="scope-view" id="members">
+      <div class="card">
+        <h2 class="section-title">Discover SCOPE members</h2>
+        <p class="sub">Find people and build meaningful connections.</p>
+        <input id="memberSearch" placeholder="Search members by name..." oninput="filterMembers()" style="margin-bottom:0">
+      </div>
+      <div id="memberDirectory"><div class="empty">Loading members...</div></div>
+    </section>
+
+    <!-- COMMUNITIES -->
+    <section class="scope-view" id="communities">
+      <div class="card">
+        <div class="split">
+          <div><h2 class="section-title">Communities</h2><p class="sub">Find your people, join discussions and build together.</p></div>
+          <button class="btn small" onclick="createCommunity()">＋ Create community</button>
+        </div>
+        <div class="grid-2">
+          <div><label>Community name</label><input id="communityName" placeholder="e.g. Young Researchers Network"></div>
+          <div><label>Short description</label><input id="communityDescription" placeholder="What is this community about?"></div>
+        </div>
+      </div>
+      <div id="communityList" class="grid-2" style="margin-top:12px"><div class="empty">Loading communities…</div></div>
+      <div class="card" style="margin-top:12px">
+        <h3>Community discussion</h3>
+        <label>Selected community ID</label>
+        <input id="activeCommunityId" placeholder="Choose a community above" readonly>
+        <div class="grid-2">
+          <div>
+            <label>Invite member by username</label>
+            <input id="communityInviteUsername" placeholder="SCOPE username">
+            <button class="btn secondary small" onclick="inviteCommunityMember()">Invite member</button>
+          </div>
+          <div>
+            <label>Post to this community</label>
+            <textarea id="communityPostText" placeholder="Share an update with community members…"></textarea>
+            <button class="btn small" onclick="createCommunityPost()">Publish post</button>
+          </div>
+        </div>
+        <div id="communityInviteList"></div>
+        <div id="communityJoinRequests"></div>
+        <h3 style="margin-top:16px">Community posts</h3>
+        <div id="communityPostList" class="empty">Select a community to view posts.</div>
+        <label style="display:block;margin-top:12px">Write a discussion message</label>
+        <textarea id="communityMessage" placeholder="Share a thought with this community…"></textarea>
+        <button class="btn small" onclick="sendCommunityMessage()">Send message</button>
+        <div id="communityMessages" class="empty">Select a community to view its discussion.</div>
       </div>
     </section>
-    <section class="card">
-      <h3>What belongs here?</h3>
-      <p>Share thoughtful ideas, creative work, learning, useful opportunities and updates from your community.</p>
+
+    <!-- OPPORTUNITIES -->
+    <section class="scope-view" id="opportunities">
+      <div class="card">
+        <div class="split">
+          <div><h2 class="section-title">Opportunities</h2><p class="sub">Listings submitted by the community. Verify details before applying.</p></div>
+          <button class="btn secondary small" onclick="loadOpportunities()">Refresh</button>
+        </div>
+        <div class="grid-2">
+          <div><label>Title</label><input id="oppTitle" placeholder="e.g. Research internship"></div>
+          <div><label>Organization</label><input id="oppOrg" placeholder="Organization name"></div>
+          <div><label>Category</label><select id="oppCategory"><option>Scholarship</option><option>Job</option><option>Internship</option><option>Fellowship</option><option>Grant</option><option>Competition</option><option>Training</option><option>Volunteering</option><option>Other</option></select></div>
+          <div><label>Type (optional)</label><input id="oppType" placeholder="Paid, remote, part-time..."></div>
+          <div><label>Country</label><input id="oppCountry" placeholder="Country"></div>
+          <div><label>City / region (optional)</label><input id="oppCity" placeholder="City or region"></div>
+          <div><label>Application link (optional)</label><input id="oppUrl" type="url" placeholder="https://"></div>
+          <div><label>Deadline (optional)</label><input id="oppDeadline" type="date"></div>
+        </div>
+        <label>Description</label>
+        <textarea id="oppDescription" placeholder="Eligibility, benefits, requirements and how to apply"></textarea>
+        <button class="btn" onclick="submitOpportunity()">Submit opportunity</button>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="grid-3">
+          <input id="oppFilterSearch" placeholder="Search opportunities…" oninput="loadOpportunities()" style="margin:0">
+          <select id="oppFilterCategory" onchange="loadOpportunities()" style="margin:0"><option value="">All categories</option><option>Scholarship</option><option>Job</option><option>Internship</option><option>Fellowship</option><option>Grant</option><option>Competition</option><option>Training</option><option>Volunteering</option></select>
+          <input id="oppFilterCountry" placeholder="Filter by country" oninput="loadOpportunities()" style="margin:0">
+        </div>
+      </div>
+      <div id="opportunityList"><div class="empty">Loading opportunities...</div></div>
     </section>
-    <section class="card">
-      <h3>Build a healthy community</h3>
-      <p class="side-note">Respect other members, share reliable information and report content that appears harmful, misleading or inappropriate.</p>
-    </section>`;
 
-  panel.querySelectorAll('[data-scope-view]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (typeof window.navigateScope === 'function') {
-        window.navigateScope(button.dataset.scopeView);
-      }
-    });
-  });
+    <!-- SAVED -->
+    <section class="scope-view" id="saved">
+      <div class="card"><h2 class="section-title">Saved opportunities</h2><p class="sub">Your personal shortlist.</p></div>
+      <div id="savedList"><div class="empty">Loading saved opportunities...</div></div>
+    </section>
 
-  feed.appendChild(panel);
-})();
-</script>
+    <!-- MESSAGES -->
+    <section class="scope-view" id="messages">
+      <div class="card">
+        <h2 class="section-title">Private messages</h2>
+        <p class="sub">Start a conversation with a member using their profile ID.</p>
+        <label>Recipient member ID</label>
+        <input id="messageRecipient" placeholder="Paste the recipient's user ID">
+        <label>Message</label>
+        <textarea id="messageText" maxlength="4000" placeholder="Write a private message..."></textarea>
+        <button class="btn" onclick="sendMessage()">Send message</button>
+      </div>
+      <div id="messageList"><div class="empty">Your conversations will appear here.</div></div>
+    </section>
 
-body.scope-app{background:#09111f}
-body.scope-app header{position:sticky;top:0;padding:10px 22px;min-height:64px}
-body.scope-app .app-sidebar{display:block;position:fixed;left:0;top:64px;bottom:0;width:var(--sidebar);padding:18px 12px;background:#0e1a2d;border-right:1px solid var(--line);overflow:auto;z-index:15}
-.app-sidebar .nav-label{font-size:10px;letter-spacing:1.7px;color:#74849c;padding:13px 12px 5px;text-transform:uppercase}
-.app-sidebar button,.mobile-dock button{width:100%;display:flex;align-items:center;gap:12px;padding:11px 13px;border:0;border-radius:10px;background:transparent;color:#bdc9d9;text-align:left;font-weight:600;font-size:13px}
-.app-sidebar button.active,.app-sidebar button:hover,.mobile-dock button.active{background:#1b2d48;color:var(--gold)}
-body.scope-app main{max-width:none;margin-left:var(--sidebar);padding:24px clamp(14px,3vw,42px);max-width:1180px}
-body.scope-app .section{margin-top:0}
-body.scope-app #dashboard>.section.scope-view,body.scope-app main>section.scope-view{display:none}
-body.scope-app #dashboard>.section.scope-view.active,body.scope-app main>section.scope-view.active{display:block}
-body.scope-app #dashboard>.two{margin-bottom:18px}
-body.scope-app .hero,body.scope-app #discover,body.scope-app #join{display:none!important}
-body.scope-app #dashboard{display:block!important}
-body.scope-app .workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
-body.scope-app .workspace-head h2{margin:0}
-body.scope-app .feed-card,body.scope-app .member-card{box-shadow:0 8px 24px #0002}
-.mobile-dock{display:none}
-.profile-hero{display:flex;align-items:center;gap:14px;padding:18px;background:linear-gradient(120deg,#182d4b,#142139);border:1px solid var(--line);border-radius:16px;margin-bottom:18px}
-.profile-hero .avatar{width:54px;height:54px;font-size:18px;flex-shrink:0}
-.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
-.metric{background:#101d31;border:1px solid var(--line);padding:13px;border-radius:12px}
-.metric strong{display:block;color:var(--gold);font-size:22px}
-.recognition{display:inline-flex;align-items:center;gap:5px;background:#30291d;border:1px solid #8c6c32;color:#f3cf7a;padding:4px 9px;border-radius:30px;font-size:10px;font-weight:800}
-.community-grid,.org-grid,.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.feed-card .byline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
-.section-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}
-body.scope-app .authbox{margin:30px auto}
-@media(max-width:850px){:root{--sidebar:0px}body.scope-app .app-sidebar{display:none}body.scope-app main{margin-left:0;padding:16px 12px 90px}body.scope-app .mobile-dock{position:fixed;display:flex;justify-content:space-around;gap:2px;bottom:0;left:0;right:0;background:#0e1a2df5;border-top:1px solid var(--line);padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:30}.mobile-dock button{width:auto;flex:1;flex-direction:column;gap:2px;padding:7px 3px;font-size:10px;text-align:center}.mobile-dock button span:first-child{font-size:18px}}
-@media(max-width:560px){.community-grid,.org-grid,.project-grid,.metric-grid{grid-template-columns:1fr}.profile-hero{align-items:flex-start}}
+    <!-- NOTIFICATIONS -->
+    <section class="scope-view" id="notifications">
+      <div class="card">
+        <div class="split">
+          <div><h2 class="section-title">Notifications</h2><p class="sub">Updates addressed to your account.</p></div>
+          <button class="btn secondary small" onclick="loadNotifications()">Refresh</button>
+        </div>
+      </div>
+      <div id="notificationList"><div class="empty">Loading notifications...</div></div>
+    </section>
 
+    <!-- INVITATIONS / SCOPE RACE -->
+    <section class="scope-view" id="invitations">
+      <div class="card">
+        <div class="split">
+          <div><span class="badge">SCOPE RACE</span><h2 class="section-title">Your Invitation Centre</h2><p class="sub">Invite genuine members. Grow the community. Earn recognition.</p></div>
+          <strong class="gold">🏆 Community Builder</strong>
+        </div>
+        <div class="grid-2">
+          <div><label>Permanent membership number</label><div class="member-number" id="scopeMembershipNumber">Loading…</div></div>
+          <div><label>Personal invitation code</label><div class="member-number" id="scopeInvitationCode">Loading…</div></div>
+        </div>
+        <label>Personal invitation link</label>
+        <input id="scopeInvitationLink" readonly>
+        <div class="toolbar">
+          <button class="btn" onclick="copyInvitationLink()">Copy link</button>
+          <button class="btn secondary" onclick="copyInvitationCode()">Copy code</button>
+          <button class="btn green" onclick="shareInvitationWhatsApp()">Share on WhatsApp</button>
+        </div>
+        <hr class="hr">
+        <div class="grid-2">
+          <div class="card"><div class="sub">Verified invitations</div><div class="member-number" id="scopeVerifiedReferrals">0</div></div>
+          <div class="card"><div class="sub">Pending email verification</div><div class="member-number" id="scopePendingReferrals">0</div></div>
+        </div>
+        <h3 style="margin-top:16px">My invitation activity</h3>
+        <div id="scopeReferralHistory" class="empty">Loading invitation activity…</div>
+        <h3 style="margin-top:16px">SCOPE RACE leaderboard</h3>
+        <div id="scopeRaceLeaderboard" class="empty">Loading rankings…</div>
+      </div>
+    </section>
 
-/* SCOPE responsive refinements — preserves the existing app and Supabase logic */
-body.scope-app header {
-  gap: 12px;
-  padding-left: clamp(12px, 3vw, 28px);
-  padding-right: clamp(12px, 3vw, 28px);
-}
+    <!-- ORGANIZATIONS -->
+    <section class="scope-view" id="organizations">
+      <div class="card">
+        <h2 class="section-title">Organizations</h2>
+        <p class="sub">Discover organizations, initiatives and opportunities.</p>
+        <div class="grid-2">
+          <div><label>Organization name</label><input id="orgProfileName" placeholder="Organization name"></div>
+          <div><label>Website</label><input id="orgProfileWebsite" type="url" placeholder="https://"></div>
+          <div><label>Country</label><input id="orgProfileCountry" placeholder="Country"></div>
+          <div><label>Contact email</label><input id="orgProfileEmail" type="email" placeholder="Official contact email"></div>
+        </div>
+        <label>About the organization</label>
+        <textarea id="orgProfileAbout" placeholder="Mission, work and who you serve"></textarea>
+        <button class="btn" onclick="saveOrganizationProfile()">Save organization profile</button>
+      </div>
+      <div id="organizationDirectory" class="grid-2" style="margin-top:12px"><div class="empty">Organization profiles will appear here.</div></div>
+    </section>
 
-body.scope-app header > .split {
-  min-width: 0;
-  gap: 10px;
-}
-  <section class="section hidden" id="dashboard"><div class="split"><div><h2 class="section-title">Your SCOPE dashboard</h2><p class="sub">Your membership and activity centre.</p></div><button class="btn secondary" onclick="logout()">Log out</button></div><section class="section" id="invitations"><div class="card"><div class="split"><div><span class="badge">SCOPE RACE</span><h2 class="section-title">Your Invitation Centre</h2><p class="sub">Invite genuine members. Grow the community. Earn recognition.</p></div><strong class="gold">🏆 Community Builder</strong></div><div class="two"><div><label>Your permanent membership number</label><div class="member-number" id="scopeMembershipNumber">Loading…</div></div><div><label>Your personal invitation code</label><div class="member-number" id="scopeInvitationCode">Loading…</div></div></div><label>Your personal invitation link</label><input id="scopeInvitationLink" readonly><div class="toolbar"><button class="btn" onclick="copyInvitationLink()">Copy invitation link</button><button class="btn secondary" onclick="copyInvitationCode()">Copy code</button><button class="btn green" onclick="shareInvitationWhatsApp()">Share on WhatsApp</button></div><hr class="hr"><div class="two"><div class="card"><div class="sub">Successful verified invitations</div><div class="member-number" id="scopeVerifiedReferrals">0</div></div><div class="card"><div class="sub">Pending email verification</div><div class="member-number" id="scopePendingReferrals">0</div></div></div><p class="notice">Members who lead in verified invitations and contribute positively can receive greater profile visibility, wider post exposure and more opportunities to attract followers. Visibility is earned, not guaranteed.</p><h3>My invitation activity</h3><div id="scopeReferralHistory" class="empty">Loading invitation activity…</div><h3>SCOPE RACE leaderboard</h3><div id="scopeRaceLeaderboard" class="empty">Loading rankings…</div></div></section><div class="two"><div class="card"><span class="badge" id="accountBadge">MEMBER</span><h2 id="dashName">Welcome!</h2><div class="member-number" id="dashNumber">SCOPE MEMBER</div><div class="stats"><span id="myFollowers">0 Followers</span><span id="myFollowing">0 Following</span></div><p id="dashEmail" class="sub"></p></div><div class="card"><h3>Account type</h3><p id="accountTypeText">Individual member</p><p class="notice">Never share your password. SCOPE will not ask you to send it to another member.</p><button class="btn secondary" onclick="showPrivacy()">Privacy settings</button></div></div>
-<div class="section scope-view" id="feed"><div class="split"><div><h2 class="section-title">Community feed</h2><p class="sub">Share ideas, updates and creative work.</p></div><button class="btn secondary" onclick="loadFeed()">Refresh feed</button></div><div class="card"><label for="postContent">Write a post</label><textarea id="postContent" maxlength="5000" placeholder="What would you like to share with the SCOPE community?"></textarea><label>Attach an image (optional)</label><input id="postImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn" id="publishPost" onclick="createPost()">Publish post</button></div><div id="feedList"><div class="empty">Sign in to view the community feed.</div></div></div>
-<div class="section scope-view" id="members"><h2 class="section-title">Discover SCOPE members</h2><p class="sub">Find people and build meaningful connections.</p><input id="memberSearch" placeholder="Search members by name..." oninput="filterMembers()"><div id="memberDirectory"><div class="empty">Loading members...</div></div></div>
-<div class="section scope-view" id="opportunities"><div class="split"><div><h2 class="section-title">Opportunities</h2><p class="sub">Listings submitted by the community. Check details before applying.</p></div><button class="btn secondary" onclick="loadOpportunities()">Refresh</button></div><div class="card"><h3>Share an opportunity</h3><div class="two-col"><div><label>Title</label><input id="oppTitle" placeholder="e.g. Research internship"></div><div><label>Organization</label><input id="oppOrg" placeholder="Organization name"></div><div><label>Category</label><select id="oppCategory"><option>Scholarship</option><option>Job</option><option>Internship</option><option>Fellowship</option><option>Grant</option><option>Competition</option><option>Training</option><option>Volunteering</option><option>Other</option></select></div><div><label>Opportunity type (optional)</label><input id="oppType" placeholder="Paid, remote, part-time..."></div><div><label>Country</label><input id="oppCountry" placeholder="Country"></div><div><label>City / region (optional)</label><input id="oppCity" placeholder="City or region"></div><div><label>Application link (optional)</label><input id="oppUrl" type="url" placeholder="https://"></div><div><label>Deadline (optional)</label><input id="oppDeadline" type="date"></div></div><label>Description</label><textarea id="oppDescription" placeholder="Eligibility, benefits, requirements and how to apply"></textarea><button class="btn" onclick="submitOpportunity()">Submit opportunity</button><p class="notice">New submissions are marked unverified until an authorized review process is implemented. Do not treat a listing as endorsed by SCOPE.</p></div><div class="section-toolbar"><input id="oppFilterSearch" placeholder="Search opportunities…" oninput="loadOpportunities()"><select id="oppFilterCategory" onchange="loadOpportunities()"><option value="">All categories</option><option>Scholarship</option><option>Job</option><option>Internship</option><option>Fellowship</option><option>Grant</option><option>Competition</option><option>Training</option><option>Volunteering</option></select><input id="oppFilterCountry" placeholder="Filter by country" oninput="loadOpportunities()"></div><div id="opportunityList"><div class="empty">Loading opportunities...</div></div></div>
-<div class="section scope-view" id="saved"><h2 class="section-title">Saved opportunities</h2><p class="sub">Your personal shortlist.</p><div id="savedList"><div class="empty">Loading saved opportunities...</div></div></div>
-<div class="section scope-view" id="messages"><h2 class="section-title">Private messages</h2><p class="sub">Start a conversation with a member using their profile ID.</p><div class="card"><label>Recipient member ID</label><input id="messageRecipient" placeholder="Paste the recipient's user ID"><label>Message</label><textarea id="messageText" maxlength="4000" placeholder="Write a private message..."></textarea><button class="btn" onclick="sendMessage()">Send message</button></div><div id="messageList"><div class="empty">Your conversations will appear here.</div></div></div>
-<div class="section scope-view" id="notifications"><div class="split"><div><h2 class="section-title">Notifications</h2><p class="sub">Updates addressed to your account.</p></div><button class="btn secondary" onclick="loadNotifications()">Refresh</button></div><div id="notificationList"><div class="empty">Loading notifications...</div></div></div>
-<div class="section scope-view" id="privacyPanel"><h2 class="section-title">Privacy controls</h2><p class="sub">Manage profile visibility and activity preferences.</p><div class="card"><label>Profile visibility</label><select id="privacyVisibility"><option value="members_only">Members only</option><option value="public">Public</option><option value="private">Private</option></select><label class="inline"><input type="checkbox" id="privacyEmail" style="width:auto"> Show my email on my profile (not recommended)</label><label class="inline"><input type="checkbox" id="privacyActivity" style="width:auto"> Show my activity</label><button class="btn" onclick="savePrivacy()">Save privacy settings</button><p class="notice">These preferences are stored in your profile privacy table. Actual enforcement also depends on your Supabase row-level security policies and profile queries.</p></div></div>
-  <div class="section scope-view" id="communities"><div class="workspace-head"><div><h2 class="section-title">Communities</h2><p class="sub">Find your people, join discussions and build together.</p></div><button class="btn" onclick="createCommunity()">＋ Create community</button></div><div class="card"><div class="two-col"><div><label>Community name</label><input id="communityName" placeholder="e.g. Young Researchers Network"></div><div><label>Short description</label><input id="communityDescription" placeholder="What is this community about?"></div></div><p class="notice">Create a focused space for learning, collaboration, creativity or social impact. Community membership and discussions use your SCOPE account.</p></div><div id="communityList" class="community-grid"><div class="empty">Loading communities…</div></div><div class="card" style="margin-top:14px"><h3>Community discussion</h3><label>Selected community ID</label><input id="activeCommunityId" placeholder="Choose a community above" readonly><div class="two-col"><div><label>Invite an existing member by username</label><input id="communityInviteUsername" placeholder="SCOPE username"><button class="btn secondary" onclick="inviteCommunityMember()">Invite member</button></div><div><label>Post to this community</label><textarea id="communityPostText" placeholder="Share an update with community members…"></textarea><button class="btn" onclick="createCommunityPost()">Publish community post</button></div></div><div id="communityInviteList"></div><div id="communityJoinRequests"></div><h3>Community posts</h3><div id="communityPostList" class="empty">Select a community to view posts.</div><label>Write a discussion message</label><textarea id="communityMessage" placeholder="Share a thought with this community…"></textarea><button class="btn" onclick="sendCommunityMessage()">Send message</button><div id="communityMessages" class="empty">Select a community to view its discussion.</div></div></div>
-<div class="section scope-view" id="organizations"><div class="workspace-head"><div><h2 class="section-title">Organizations</h2><p class="sub">Discover organizations, initiatives and opportunities.</p></div></div><div class="card"><h3>Organization profile</h3><div class="two-col"><div><label>Organization name</label><input id="orgProfileName" placeholder="Organization name"></div><div><label>Website</label><input id="orgProfileWebsite" type="url" placeholder="https://"></div><div><label>Country</label><input id="orgProfileCountry" placeholder="Country"></div><div><label>Contact email</label><input id="orgProfileEmail" type="email" placeholder="Official contact email"></div></div><label>About the organization</label><textarea id="orgProfileAbout" placeholder="Mission, work and who you serve"></textarea><button class="btn" onclick="saveOrganizationProfile()">Save organization profile</button><p class="notice">A submitted profile is not automatically verified. Verification must be reviewed by SCOPE administrators.</p></div><div id="organizationDirectory" class="org-grid"><div class="empty">Organization profiles will appear here.</div></div></div>
-<div class="section scope-view" id="projects"><div class="workspace-head"><div><h2 class="section-title">Projects & collaboration</h2><p class="sub">Find collaborators and share initiatives.</p></div></div><div class="card"><h3>Share a project</h3><div class="two-col"><div><label>Project title</label><input id="projectTitle" placeholder="Project or initiative name"></div><div><label>Area</label><select id="projectArea"><option>Research</option><option>Education</option><option>Technology</option><option>Creative arts</option><option>Community development</option><option>Health</option><option>Environment</option><option>Other</option></select></div></div><label>Description</label><textarea id="projectDescription" placeholder="What are you building and who do you need?"></textarea><label>Collaboration link (optional)</label><input id="projectLink" type="url" placeholder="https://"><button class="btn" onclick="submitProject()">Publish project</button></div><div id="projectList" class="project-grid"><div class="empty">Loading projects…</div></div></div>
-<div class="section scope-view" id="ads"><div class="workspace-head"><div><h2 class="section-title">Advertising & partnerships</h2><p class="sub">Organizations can propose campaigns, sponsorships and collaborations.</p></div></div><div class="card"><h3>Submit a proposal</h3><div class="two-col"><div><label>Organization / business</label><input id="adOrganization" placeholder="Name"></div><div><label>Contact person</label><input id="adContact" placeholder="Contact person"></div><div><label>Contact email</label><input id="adEmail" type="email" placeholder="name@organization.org"></div><div><label>Proposal type</label><select id="adType"><option>Advertising</option><option>Partnership</option><option>Sponsorship</option><option>Campaign</option><option>Other</option></select></div><div><label>Target audience</label><input id="adAudience" placeholder="Who should this reach?"></div><div><label>Website or campaign link</label><input id="adLink" type="url" placeholder="https://"></div></div><label>Proposal details</label><textarea id="adDetails" placeholder="Describe the proposal, duration and budget if known"></textarea><button class="btn" onclick="submitAdProposal()">Send proposal</button><p class="notice">Submitting a proposal does not guarantee publication or partnership. SCOPE will review it.</p></div><div id="myAdProposals"></div></div>
+    <!-- PROJECTS -->
+    <section class="scope-view" id="projects">
+      <div class="card">
+        <h2 class="section-title">Projects & collaboration</h2>
+        <p class="sub">Find collaborators and share initiatives.</p>
+        <div class="grid-2">
+          <div><label>Project title</label><input id="projectTitle" placeholder="Project or initiative name"></div>
+          <div><label>Area</label><select id="projectArea"><option>Research</option><option>Education</option><option>Technology</option><option>Creative arts</option><option>Community development</option><option>Health</option><option>Environment</option><option>Other</option></select></div>
+        </div>
+        <label>Description</label>
+        <textarea id="projectDescription" placeholder="What are you building and who do you need?"></textarea>
+        <label>Collaboration link (optional)</label>
+        <input id="projectLink" type="url" placeholder="https://">
+        <button class="btn" onclick="submitProject()">Publish project</button>
+      </div>
+      <div id="projectList" class="grid-2" style="margin-top:12px"><div class="empty">Loading projects…</div></div>
+    </section>
 
-</section>
-<section class="section scope-view" id="research"><h2 class="section-title">Research & learning</h2><p class="sub">A starting desk for evidence, academic skills and collaboration.</p><div class="grid"><article class="card"><div class="symbol">📖</div><h3>Literature discovery</h3><p>Find peer-reviewed research and original publications.</p><a class="gold" href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">Explore PubMed ↗</a></article><article class="card"><div class="symbol">🌐</div><h3>Open research</h3><p>Search open-access scholarly articles and repositories.</p><a class="gold" href="https://doaj.org/" target="_blank" rel="noopener">Explore DOAJ ↗</a></article><article class="card"><div class="symbol">✍️</div><h3>Academic writing</h3><p>Learn research design, referencing and responsible writing.</p><a class="gold" href="https://www.cochrane.org/" target="_blank" rel="noopener">Evidence resources ↗</a></article></div><p class="notice">External research links are provided for discovery; SCOPE does not claim ownership of their content.</p></section>
-<section class="section scope-view" id="race"><h2 class="section-title">🏆 SCOPE RACE</h2><p class="sub">THE COMMUNITY GROWTH CHALLENGE</p><div class="card"><h3>Help SCOPE grow. Make your mark.</h3><p>Invite genuine members and build the community. Verified invitations power the live SCOPE RACE leaderboard. Community builders can earn increased profile discovery and wider post exposure.</p><p>Verified invitations and positive contributions help determine who receives greater discovery and post visibility.</p><button class="btn" onclick="navigateScope('invitations')">Open Invitation Centre</button><div id="raceLeaderboardPublic" class="empty">Loading verified standings…</div></div></section>
-<section class="section scope-view" id="founders"><h2 class="section-title">The SCOPE Founding Wall</h2><p class="sub">Celebrating the people who started the journey.</p><div id="founderWallList" class="wall"><div class="empty">Loading real membership order…</div></div></section>
-<section class="section scope-view" id="support"><div class="card"><h2 class="section-title">Partnerships & support</h2><p>For partnerships, advertising proposals and platform enquiries, contact the founder through WhatsApp.</p><a class="btn green" href="https://wa.me/254796993138" target="_blank" rel="noopener">WhatsApp the Founder</a></div></section>
-</main><footer><div class="logo">SCOPE.</div><p>Discover Beyond the Ordinary.</p><p>Discover. Connect. Create. Grow.</p><small>© 2026 SCOPE. Independent community platform.</small></footer><div id="toast" class="toast"></div>
+    <!-- RESEARCH & LEARNING (Opens inside modal or new tab) -->
+    <section class="scope-view" id="research">
+      <div class="card">
+        <h2 class="section-title">Research & learning</h2>
+        <p class="sub">Open trusted scholarly platforms inside SCOPE or in a new tab.</p>
+      </div>
+      <div class="grid-3" style="margin-top:12px">
+        <article class="card">
+          <div class="symbol">📖</div>
+          <h3>PubMed</h3>
+          <p>Peer-reviewed biomedical research and literature discovery.</p>
+          <div class="actions">
+            <button class="btn small" onclick="openInAppSite('PubMed','https://pubmed.ncbi.nlm.nih.gov/')">Open inside</button>
+            <a class="btn secondary small" href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">New tab ↗</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="symbol">🌐</div>
+          <h3>DOAJ</h3>
+          <p>Search open-access scholarly journals and repositories.</p>
+          <div class="actions">
+            <button class="btn small" onclick="openInAppSite('DOAJ','https://doaj.org/')">Open inside</button>
+            <a class="btn secondary small" href="https://doaj.org/" target="_blank" rel="noopener">New tab ↗</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="symbol">✍️</div>
+          <h3>Cochrane</h3>
+          <p>Evidence-based research design, reviews and academic writing.</p>
+          <div class="actions">
+            <button class="btn small" onclick="openInAppSite('Cochrane','https://www.cochrane.org/')">Open inside</button>
+            <a class="btn secondary small" href="https://www.cochrane.org/" target="_blank" rel="noopener">New tab ↗</a>
+          </div>
+        </article>
+      </div>
+      <p class="notice">Note: Some external websites block embedded frames for security. If an inside view appears blank, click <b>Open in new tab ↗</b> in the viewer header.</p>
+    </section>
+
+    <!-- FOUNDING WALL -->
+    <section class="scope-view" id="founders">
+      <div class="card"><h2 class="section-title">The SCOPE Founding Wall</h2><p class="sub">Celebrating the people who started the journey.</p></div>
+      <div id="founderWallList" class="wall" style="margin-top:12px"><div class="empty">Loading real membership order…</div></div>
+    </section>
+
+    <!-- PRIVACY SETTINGS -->
+    <section class="scope-view" id="privacyPanel">
+      <div class="card">
+        <h2 class="section-title">Privacy controls</h2>
+        <p class="sub">Manage profile visibility and activity preferences.</p>
+        <label>Profile visibility</label>
+        <select id="privacyVisibility">
+          <option value="members_only">Members only</option>
+          <option value="public">Public</option>
+          <option value="private">Private</option>
+        </select>
+        <label class="inline" style="margin:8px 0"><input type="checkbox" id="privacyEmail" style="width:auto"> Show my email on my profile (not recommended)</label>
+        <label class="inline" style="margin:8px 0 14px"><input type="checkbox" id="privacyActivity" style="width:auto"> Show my activity</label>
+        <button class="btn" onclick="savePrivacy()">Save privacy settings</button>
+      </div>
+    </section>
+
+    <!-- ADS & PARTNERSHIPS -->
+    <section class="scope-view" id="ads">
+      <div class="card">
+        <h2 class="section-title">Advertising & partnerships</h2>
+        <p class="sub">Organizations can propose campaigns, sponsorships and collaborations.</p>
+        <div class="grid-2">
+          <div><label>Organization / business</label><input id="adOrganization" placeholder="Name"></div>
+          <div><label>Contact person</label><input id="adContact" placeholder="Contact person"></div>
+          <div><label>Contact email</label><input id="adEmail" type="email" placeholder="name@organization.org"></div>
+          <div><label>Proposal type</label><select id="adType"><option>Advertising</option><option>Partnership</option><option>Sponsorship</option><option>Campaign</option><option>Other</option></select></div>
+          <div><label>Target audience</label><input id="adAudience" placeholder="Who should this reach?"></div>
+          <div><label>Website or campaign link</label><input id="adLink" type="url" placeholder="https://"></div>
+        </div>
+        <label>Proposal details</label>
+        <textarea id="adDetails" placeholder="Describe the proposal, duration and budget if known"></textarea>
+        <button class="btn" onclick="submitAdProposal()">Send proposal</button>
+      </div>
+      <div id="myAdProposals"></div>
+    </section>
+
+    <!-- SUPPORT -->
+    <section class="scope-view" id="support">
+      <div class="card">
+        <h2 class="section-title">Partnerships & support</h2>
+        <p>For partnerships, advertising proposals and platform enquiries, contact the founder directly through WhatsApp.</p>
+        <a class="btn green" href="https://wa.me/254796993138" target="_blank" rel="noopener">WhatsApp the Founder</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- RIGHT SIDEBAR WIDGETS -->
+  <aside class="sidebar-right">
+    <div class="widget">
+      <h4>Your Account</h4>
+      <div id="dashName" style="font-weight:800;font-size:15px">Welcome!</div>
+      <div id="dashEmail" class="small muted" style="margin-bottom:8px"></div>
+      <span class="badge" id="accountBadge">MEMBER</span>
+      <div class="widget-stat" style="margin-top:8px"><span>Membership #</span><strong class="gold" id="dashNumber">—</strong></div>
+      <div class="widget-stat"><span>Followers</span><strong id="myFollowers">0 Followers</strong></div>
+      <div class="widget-stat"><span>Following</span><strong id="myFollowing">0 Following</strong></div>
+    </div>
+
+    <div class="widget">
+      <h4>Quick Access</h4>
+      <a class="quick-link" href="#research" onclick="navigateScope('research');return false"><span>🔬 Research Desk</span><span>›</span></a>
+      <a class="quick-link" href="#invitations" onclick="navigateScope('invitations');return false"><span>🏆 SCOPE RACE</span><span>›</span></a>
+      <a class="quick-link" href="#saved" onclick="navigateScope('saved');return false"><span>♡ Saved Opportunities</span><span>›</span></a>
+      <a class="quick-link" href="#privacy" onclick="navigateScope('privacyPanel');return false"><span>⚙ Privacy Settings</span><span>›</span></a>
+    </div>
+
+    <div class="widget">
+      <h4>Founder Support</h4>
+      <p class="small muted" style="margin:0 0 10px">Need help or want to partner with SCOPE?</p>
+      <a class="btn green small" style="width:100%" href="https://wa.me/254796993138" target="_blank" rel="noopener">Chat on WhatsApp</a>
+    </div>
+  </aside>
+</div>
+
+<!-- MOBILE BOTTOM DOCK -->
+<nav class="mobile-dock" id="mobileDock">
+  <button data-view="feed" onclick="navigateScope('feed')" class="active"><span>⌂</span><span>Feed</span></button>
+  <button data-view="communities" onclick="navigateScope('communities')"><span>◉</span><span>Groups</span></button>
+  <button data-view="opportunities" onclick="navigateScope('opportunities')"><span>▣</span><span>Opps</span></button>
+  <button data-view="messages" onclick="navigateScope('messages')"><span>✉</span><span>Chat</span></button>
+  <button onclick="toggleDrawer()"><span>☰</span><span>More</span></button>
+</nav>
+
+<!-- IN-APP SITE VIEWER MODAL -->
+<div class="modal-overlay" id="siteModal" onclick="if(event.target===this)closeSiteModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <strong id="siteModalTitle" class="gold">Viewer</strong>
+      <div style="display:flex;gap:8px;align-items:center">
+        <a id="siteModalExternal" class="btn secondary small" href="#" target="_blank" rel="noopener">Open in new tab ↗</a>
+        <button class="btn danger small" onclick="closeSiteModal()">Close ✕</button>
+      </div>
+    </div>
+    <iframe id="siteModalFrame" title="In-app site viewer" referrerpolicy="no-referrer"></iframe>
+  </div>
+</div>
+
+<footer>
+  <div class="logo" style="font-size:18px">SCOPE.</div>
+  <p style="margin:6px 0">Discover Beyond the Ordinary · © 2026 SCOPE</p>
+</footer>
+
+<div id="toast" class="toast"></div>
+
 <script>
 const SUPABASE_URL='https://djhatdgbqfxtzwposail.supabase.co';
 const SUPABASE_KEY='sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let authMode='signup',accountType='member',currentUser=null,allMembers=[],followingIds=new Set(),privacyLoaded=false,scopeMembership=null;
+
+let authMode='signup',accountType='member',currentUser=null,allMembers=[],followingIds=new Set(),scopeMembership=null,previewMode=false;
 const referralFromUrl=new URLSearchParams(location.search).get('ref');
-if(referralFromUrl&&document.getElementById('referralCode'))document.getElementById('referralCode').value=referralFromUrl.toUpperCase();
-const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toggleMenu(){toggleMoreMenu()}function notify(msg,error=false){const t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.style.display='block';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',3800)}
-  function setAccountType(type){accountType=type;$('memberType').classList.toggle('active',type==='member');$('orgType').classList.toggle('active',type==='organization');$('nameLabel').textContent=type==='organization'?'Organization name':'Your name';$('username').placeholder=type==='organization'?'Enter registered organization name':'Enter your name';$('orgExtra').classList.toggle('hidden',type!=='organization')}
-function toggleAuthMode(){authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in';$('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account';$('password').autocomplete=authMode==='signup'?'new-password':'current-password'}
-async function handleAuth(){const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return}if(password.length<8){notify('Password must contain at least 8 characters.',true);return}if(authMode==='signup'&&!name){notify('Enter your name or organization name.',true);return}b.disabled=true;b.textContent='Please wait...';try{if(authMode==='signup'){const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:accountType==='organization'?$('orgWebsite').value.trim():null,organization_country:accountType==='organization'?$('orgCountry').value.trim():null,referral_code:$('referralCode').value.trim().toUpperCase()||null};const {data,error}=await db.auth.signUp({email,password,options:{data:metadata}});if(error)throw error;if(data.session){currentUser=data.user;await showDashboard(currentUser);notify('Welcome to SCOPE!')}else{$('authMessage').textContent='Registration received. Check your email to confirm your account.';notify('Check your email to confirm your account.')}}else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await showDashboard(currentUser);notify('Welcome back!')}}catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'}}
-async function showDashboard(user){if(!user)return;currentUser=user;const meta=user.user_metadata||{};let name=meta.display_name||meta.organization_name||'SCOPE Member';const {data:profile}=await db.from('profiles').select('display_name').eq('id',user.id).maybeSingle();if(profile?.display_name)name=profile.display_name;$('dashName').textContent='Welcome, '+name+'!';$('dashEmail').textContent=user.email||'';$('dashNumber').textContent='Loading membership…';const org=meta.account_type==='organization';$('accountBadge').textContent=org?'ORGANIZATION':'MEMBER';$('accountTypeText').textContent=org?'Organization account':'Individual member';$('dashboard').classList.remove('hidden');$('authCard').classList.add('hidden');document.body.classList.add('scope-app');$('topLogout').style.display='inline-flex';$('topWelcome').textContent=name;await Promise.allSettled([loadMyFollowCounts(),loadMembers(),loadFeed(),loadOpportunities(),loadSaved(),loadMessages(),loadNotifications(),loadPrivacy(),loadScopeInvitationCentre(),loadCommunities(),loadCommunityInvites(),loadOrganizationProfiles(),loadProjects(),loadMyAdProposals()]);navigateScope('feed')}
-async function logout(){const {error}=await db.auth.signOut();if(error){notify(error.message,true);return}currentUser=null;allMembers=[];document.body.classList.remove('scope-app');$('topLogout').style.display='none';$('dashboard').classList.add('hidden');$('authCard').classList.remove('hidden');$('email').value='';$('password').value='';$('username').value='';if(authMode==='login')toggleAuthMode();notify('You have logged out.');window.scrollTo({top:0,behavior:'smooth'})}
-async function loadMyFollowCounts(){if(!currentUser)return;const [a,b]=await Promise.all([db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',currentUser.id),db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',currentUser.id)]);$('myFollowers').textContent=(a.count||0)+' Followers';$('myFollowing').textContent=(b.count||0)+' Following'}
-async function loadMembers(){if(!currentUser)return;const box=$('memberDirectory');const {data,error}=await db.from('scope_member_directory').select('id,display_name,username,bio,avatar_url,location,occupation').order('display_name').limit(100);if(error){box.innerHTML='<div class="empty">Unable to load member directory. Check profiles SELECT permissions.</div>';return}allMembers=(data||[]).filter(x=>x.id!==currentUser.id);const [{data:follows,error:fe},{data:rankings}]=await Promise.all([db.from('follows').select('following_id').eq('follower_id',currentUser.id),db.from('scope_member_recognition').select('user_id,visibility_score,verified_referrals,visibility_rank,is_top_community_builder').order('visibility_score',{ascending:false}).limit(200)]);const scoreMap=new Map((rankings||[]).map(x=>[x.user_id,x]));allMembers.sort((a,b)=>(scoreMap.get(b.id)?.visibility_score||0)-(scoreMap.get(a.id)?.visibility_score||0));allMembers.forEach(m=>m._scopeScore=scoreMap.get(m.id)||{});if(fe){box.innerHTML='<div class="empty">Could not load connections.</div>';return}followingIds=new Set((follows||[]).map(x=>x.following_id));renderMembers()}
-function renderMembers(){const box=$('memberDirectory');if(!allMembers.length){box.innerHTML='<div class="empty">No other members are available yet.</div>';return}box.innerHTML='<div class="directory-grid">'+allMembers.map(m=>`<div class="member-card"><div class="split"><h3>${esc(m.display_name||m.username||'SCOPE Member')}</h3><span class="pill">${esc(m.location||'')}</span></div><p>${esc(m.occupation||m.bio||'SCOPE community member')}</p>${m._scopeScore?.is_top_community_builder?'<span class="recognition">🏆 Top Community Builder</span>':m._scopeScore?.verified_referrals>0?'<span class="recognition">🏅 Community Builder</span>':''}<button class="btn ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this)">${followingIds.has(m.id)?'Following':'Follow'}</button><button class="btn secondary small" onclick="startMessage('${m.id}')">Message</button></div>`).join('')+'</div>';filterMembers()}
-function filterMembers(){const q=($('memberSearch')?.value||'').toLowerCase();document.querySelectorAll('#memberDirectory .member-card').forEach(c=>c.classList.toggle('hidden',!c.textContent.toLowerCase().includes(q)))}
-async function toggleFollow(id,button){button.disabled=true;try{if(followingIds.has(id)){const {error}=await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);if(error)throw error;followingIds.delete(id);notify('You unfollowed this member.')}else{const {error}=await db.from('follows').insert({follower_id:currentUser.id,following_id:id});if(error)throw error;followingIds.add(id);notify('You are now following this member.')}renderMembers();await loadMyFollowCounts()}catch(e){notify(e.message,true)}finally{button.disabled=false}}
-async function createPost(){if(!currentUser)return;const content=$('postContent').value.trim(),file=$('postImage').files[0];if(!content&&!file){notify('Write something or attach an image.',true);return}const b=$('publishPost');b.disabled=true;try{let image_url=null;if(file){if(file.size>5*1024*1024)throw Error('Image must be 5 MB or smaller.');if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type))throw Error('Use JPG, PNG, WEBP or GIF.');const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}const {error}=await db.from('posts').insert({user_id:currentUser.id,content,image_url});if(error)throw error;$('postContent').value='';$('postImage').value='';notify('Your post has been published.');await loadFeed()}catch(e){notify(e.message||'Could not publish post.',true)}finally{b.disabled=false}}
- 
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(referralFromUrl&&$('referralCode'))$('referralCode').value=referralFromUrl.toUpperCase();
+
+function notify(msg,error=false){
+  const t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.style.display='block';
+  clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',3600);
+}
+function toggleDrawer(force){
+  const sb=$('appSidebar'),bd=$('mobileBackdrop');
+  const open=typeof force==='boolean'?force:!sb.classList.contains('open');
+  sb.classList.toggle('open',open);bd.classList.toggle('open',open);
+}
+function showSelectedFile(input){
+  $('selectedFileLabel').textContent=input.files?.[0]?input.files[0].name:'';
+}
+function openInAppSite(title,url){
+  $('siteModalTitle').textContent=title;
+  $('siteModalExternal').href=url;
+  $('siteModalFrame').src=url;
+  $('siteModal').classList.add('open');
+}
+function closeSiteModal(){
+  $('siteModal').classList.remove('open');
+  $('siteModalFrame').src='about:blank';
+}
+function runGlobalSearch(){
+  const q=($('globalSearch').value||'').trim();
+  if(!q)return;
+  navigateScope('members');
+  $('memberSearch').value=q;
+  filterMembers();
+}
+function enterPreviewMode(){
+  previewMode=true;
+  document.body.classList.add('scope-app');
+  $('topLogout').style.display='inline-flex';
+  $('topLogout').textContent='Exit preview';
+  $('topWelcome').textContent='Preview Mode';
+  $('sideName').textContent='Preview User';
+  $('dashName').textContent='Preview Mode';
+  $('dashNumber').textContent='DEMO';
+  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong>SCOPE Community</strong><span class="recognition">🏆 Top Community Builder</span></div><p>This is a live preview of your Facebook-style 3-column layout. Click any tab in the top bar, left sidebar, or mobile bottom dock to test navigation.</p></article>`;
+  navigateScope('feed');
+}
+function setAccountType(type){
+  accountType=type;
+  $('memberType').classList.toggle('active',type==='member');
+  $('orgType').classList.toggle('active',type==='organization');
+  $('nameLabel').textContent=type==='organization'?'Organization name':'Your name';
+  $('username').placeholder=type==='organization'?'Enter registered organization name':'Enter your name';
+  $('orgExtra').classList.toggle('hidden',type!=='organization');
+}
+function toggleAuthMode(){
+  authMode=authMode==='signup'?'login':'signup';
+  $('authButton').textContent=authMode==='signup'?'Create account':'Log in';
+  $('nameField').classList.toggle('hidden',authMode==='login');
+  $('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');
+  $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';
+  $('switchButton').textContent=authMode==='signup'?'Log in':'Create account';
+  $('password').autocomplete=authMode==='signup'?'new-password':'current-password';
+}
+async function handleAuth(){
+  const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return}
+  if(password.length<8){notify('Password must contain at least 8 characters.',true);return}
+  if(authMode==='signup'&&!name){notify('Enter your name or organization name.',true);return}
+  b.disabled=true;b.textContent='Please wait...';
+  try{
+    if(authMode==='signup'){
+      const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:accountType==='organization'?$('orgWebsite').value.trim():null,organization_country:accountType==='organization'?$('orgCountry').value.trim():null,referral_code:$('referralCode').value.trim().toUpperCase()||null};
+      const {data,error}=await db.auth.signUp({email,password,options:{data:metadata}});
+      if(error)throw error;
+      if(data.session){currentUser=data.user;await showDashboard(currentUser);notify('Welcome to SCOPE!')}
+      else{$('authMessage').textContent='Registration received. Check your email to confirm your account.';notify('Check your email to confirm your account.')}
+    }else{
+      const {data,error}=await db.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      currentUser=data.user;await showDashboard(currentUser);notify('Welcome back!');
+    }
+  }catch(e){notify(e.message||'Authentication failed.',true)}
+  finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'}
+}
+async function showDashboard(user){
+  if(!user)return;
+  previewMode=false;currentUser=user;
+  const meta=user.user_metadata||{};
+  let name=meta.display_name||meta.organization_name||'SCOPE Member';
+  const {data:profile}=await db.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+  if(profile?.display_name)name=profile.display_name;
+  const initial=(name[0]||'S').toUpperCase();
+  $('sideAvatar').textContent=initial;$('composerAvatar').textContent=initial;
+  $('sideName').textContent=name;$('dashName').textContent=name;
+  $('dashEmail').textContent=user.email||'';$('topWelcome').textContent=name;
+  const org=meta.account_type==='organization';
+  $('accountBadge').textContent=org?'ORGANIZATION':'MEMBER';
+  $('sideNumber').textContent=org?'ORGANIZATION':'MEMBER';
+  $('topLogout').style.display='inline-flex';$('topLogout').textContent='Log out';
+  document.body.classList.add('scope-app');
+  await Promise.allSettled([
+    loadMyFollowCounts(),loadMembers(),loadFeed(),loadOpportunities(),loadSaved(),
+    loadMessages(),loadNotifications(),loadPrivacy(),loadScopeInvitationCentre(),
+    loadCommunities(),loadCommunityInvites(),loadOrganizationProfiles(),loadProjects(),loadMyAdProposals()
+  ]);
+  navigateScope('feed');
+}
+async function logout(){
+  if(previewMode){previewMode=false;document.body.classList.remove('scope-app');$('topLogout').style.display='none';$('topWelcome').textContent='Discover. Connect. Create. Grow.';return}
+  const {error}=await db.auth.signOut();
+  if(error){notify(error.message,true);return}
+  currentUser=null;allMembers=[];
+  document.body.classList.remove('scope-app');$('topLogout').style.display='none';
+  $('topWelcome').textContent='Discover. Connect. Create. Grow.';
+  notify('You have logged out.');window.scrollTo({top:0,behavior:'smooth'});
+}
+function navigateScope(id){
+  toggleDrawer(false);
+  document.querySelectorAll('.scope-view').forEach(x=>x.classList.toggle('active',x.id===id));
+  document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));
+  if(currentUser){
+    const actions={
+      feed:loadFeed,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),
+      members:loadMembers,opportunities:loadOpportunities,saved:loadSaved,messages:loadMessages,
+      notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,
+      projects:loadProjects,founders:loadFoundingWall,privacyPanel:loadPrivacy,ads:loadMyAdProposals
+    };
+    if(actions[id])Promise.resolve(actions[id]()).catch(e=>notify(e.message||'Could not load section.',true));
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+async function loadMyFollowCounts(){
+  if(!currentUser)return;
+  const [a,b]=await Promise.all([
+    db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',currentUser.id),
+    db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',currentUser.id)
+  ]);
+  $('myFollowers').textContent=(a.count||0)+' Followers';
+  $('myFollowing').textContent=(b.count||0)+' Following';
+}
+async function loadMembers(){
+  if(!currentUser)return;
+  const box=$('memberDirectory');
+  const {data,error}=await db.from('scope_member_directory').select('id,display_name,username,bio,avatar_url,location,occupation').order('display_name').limit(100);
+  if(error){box.innerHTML='<div class="empty">Unable to load member directory.</div>';return}
+  allMembers=(data||[]).filter(x=>x.id!==currentUser.id);
+  const [{data:follows},{data:rankings}]=await Promise.all([
+    db.from('follows').select('following_id').eq('follower_id',currentUser.id),
+    db.from('scope_member_recognition').select('user_id,visibility_score,verified_referrals,is_top_community_builder').order('visibility_score',{ascending:false}).limit(200)
+  ]);
+  const scoreMap=new Map((rankings||[]).map(x=>[x.user_id,x]));
+  allMembers.sort((a,b)=>(scoreMap.get(b.id)?.visibility_score||0)-(scoreMap.get(a.id)?.visibility_score||0));
+  allMembers.forEach(m=>m._scopeScore=scoreMap.get(m.id)||{});
+  followingIds=new Set((follows||[]).map(x=>x.following_id));
+  renderMembers();
+}
+function renderMembers(){
+  const box=$('memberDirectory');
+  if(!allMembers.length){box.innerHTML='<div class="empty">No other members are available yet.</div>';return}
+  box.innerHTML='<div class="grid-2">'+allMembers.map(m=>`
+    <div class="member-card">
+      <div class="split"><h3>${esc(m.display_name||m.username||'SCOPE Member')}</h3><span class="pill">${esc(m.location||'')}</span></div>
+      <p>${esc(m.occupation||m.bio||'SCOPE community member')}</p>
+      ${m._scopeScore?.is_top_community_builder?'<span class="recognition">🏆 Top Community Builder</span>':m._scopeScore?.verified_referrals>0?'<span class="recognition">🏅 Community Builder</span>':''}
+      <div class="actions">
+        <button class="btn small ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this)">${followingIds.has(m.id)?'Following':'Follow'}</button>
+        <button class="btn secondary small" onclick="startMessage('${m.id}')">Message</button>
+      </div>
+    </div>`).join('')+'</div>';
+  filterMembers();
+}
+function filterMembers(){
+  const q=($('memberSearch')?.value||'').toLowerCase();
+  document.querySelectorAll('#memberDirectory .member-card').forEach(c=>c.classList.toggle('hidden',!c.textContent.toLowerCase().includes(q)));
+}
+async function toggleFollow(id,button){
+  button.disabled=true;
+  try{
+    if(followingIds.has(id)){
+      const {error}=await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);
+      if(error)throw error;followingIds.delete(id);notify('Unfollowed.');
+    }else{
+      const {error}=await db.from('follows').insert({follower_id:currentUser.id,following_id:id});
+      if(error)throw error;followingIds.add(id);notify('Now following.');
+    }
+    renderMembers();await loadMyFollowCounts();
+  }catch(e){notify(e.message,true)}finally{button.disabled=false}
+}
+async function createPost(){
+  if(!currentUser){notify('Log in to publish posts.',true);return}
+  const content=$('postContent').value.trim(),file=$('postImage').files[0];
+  if(!content&&!file){notify('Write something or attach an image.',true);return}
+  const b=$('publishPost');b.disabled=true;
+  try{
+    let image_url=null;
+    if(file){
+      if(file.size>5*1024*1024)throw Error('Image must be 5 MB or smaller.');
+      if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type))throw Error('Use JPG, PNG, WEBP or GIF.');
+      const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
+      const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
+      if(upErr)throw upErr;
+      image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+    }
+    const {error}=await db.from('posts').insert({user_id:currentUser.id,content,image_url});
+    if(error)throw error;
+    $('postContent').value='';$('postImage').value='';$('selectedFileLabel').textContent='';
+    notify('Post published.');await loadFeed();
+  }catch(e){notify(e.message||'Could not publish post.',true)}finally{b.disabled=false}
+}
 async function loadFeed(){
   if(!currentUser)return;
-  const box=$('feedList');
-  box.innerHTML='<div class="empty">Loading posts...</div>';
-
-  const {data:posts,error}=await db.from('scope_feed_posts')
-    .select('id,user_id,content,image_url,created_at')
-    .order('created_at',{ascending:false}).limit(50);
-
-  if(error){
-    box.innerHTML='<div class="empty">Unable to load posts. Check posts SELECT policy.</div>';
-    return;
-  }
-  if(!posts?.length){
-    box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';
-    return;
-  }
-
+  const box=$('feedList');box.innerHTML='<div class="empty">Loading posts...</div>';
+  const {data:posts,error}=await db.from('scope_feed_posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);
+  if(error){box.innerHTML='<div class="empty">Unable to load posts. Check posts SELECT policy.</div>';return}
+  if(!posts?.length){box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';return}
   const postIds=posts.map(p=>p.id);
-
   const [{data:reactions},{data:comments},{data:raceRows}]=await Promise.all([
     db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',postIds),
     db.from('post_comments').select('id,post_id,user_id,content,created_at').in('post_id',postIds).order('created_at'),
-    db.from('scope_member_recognition')
-      .select('user_id,verified_referrals,visibility_score,is_top_community_builder')
-      .in('user_id',[...new Set(posts.map(p=>p.user_id))])
+    db.from('scope_member_recognition').select('user_id,verified_referrals,visibility_score,is_top_community_builder').in('user_id',[...new Set(posts.map(p=>p.user_id))])
   ]);
-
-  const rx=reactions||[];
-  const cm=comments||[];
-
-  // Retrieve names of authors, commenters and people who liked posts.
-  const profileIds=[...new Set([
-    ...posts.map(p=>p.user_id),
-    ...cm.map(c=>c.user_id),
-    ...rx.map(r=>r.user_id)
-  ].filter(Boolean))];
-
-  const {data:profiles,error:profileError}=await db.from('profiles')
-    .select('id,display_name,username')
-    .in('id',profileIds);
-
-  const names=new Map((profiles||[]).map(p=>[
-    p.id,p.display_name||p.username||'SCOPE Member'
-  ]));
-
-  const memberName=id=>names.get(id)||'SCOPE Member';
-
+  const rx=reactions||[],cm=comments||[];
+  const profileIds=[...new Set([...posts.map(p=>p.user_id),...cm.map(c=>c.user_id),...rx.map(r=>r.user_id)])];
+  const {data:profiles,error:profileError}=await db.from('profiles').select('id,display_name,username').in('id',profileIds);
+  const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||'SCOPE Member']));
   const visibility=new Map((raceRows||[]).map(x=>[x.user_id,x.verified_referrals||0]));
   const scoreMap=new Map((raceRows||[]).map(x=>[x.user_id,x.visibility_score||0]));
   const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));
-
   const engagement=new Map();
-
   for(const p of posts){
-    const score=(rx.filter(r=>r.post_id===p.id).length*2)+cm.filter(c=>c.post_id===p.id).length;
+    const score=rx.filter(r=>r.post_id===p.id).length*2+cm.filter(c=>c.post_id===p.id).length;
     engagement.set(p.user_id,(engagement.get(p.user_id)||0)+score);
   }
-
   const visibilityScore=id=>(scoreMap.get(id)||0)+Math.min(engagement.get(id)||0,40);
-
-  posts.sort((a,b)=>
-    visibilityScore(b.user_id)-visibilityScore(a.user_id)||
-    new Date(b.created_at)-new Date(a.created_at)
-  );
-
+  posts.sort((a,b)=>visibilityScore(b.user_id)-visibilityScore(a.user_id)||new Date(b.created_at)-new Date(a.created_at));
   box.innerHTML=posts.map(p=>{
     const mine=rx.find(r=>r.post_id===p.id&&r.user_id===currentUser.id);
-    const postLikes=rx.filter(r=>r.post_id===p.id);
+    const postReactions=rx.filter(r=>r.post_id===p.id);
     const postComments=cm.filter(c=>c.post_id===p.id);
-
+    const likers=postReactions.map(r=>names.get(r.user_id)||'SCOPE Member');
+    const likerList=likers.length?likers.map(n=>`<span>${esc(n)}</span>`).join(', '):'No likes yet.';
     return `<article class="feed-card">
       <div class="split">
-        <strong>${esc(memberName(p.user_id))}</strong>
-        ${topBuilders.has(p.user_id)
-          ?'<span class="recognition">🏆 Top Community Builder · Featured reach</span>'
-          :(visibility.get(p.user_id)||0)>0
-            ?'<span class="recognition">🏅 Community Builder · Featured reach</span>':''}
+        <strong>${esc(names.get(p.user_id)||'SCOPE Member')}</strong>
+        ${topBuilders.has(p.user_id)?'<span class="recognition">🏆 Top Community Builder</span>':(visibility.get(p.user_id)||0)>0?'<span class="recognition">🏅 Community Builder</span>':''}
         <span class="small muted">${new Date(p.created_at).toLocaleString()}</span>
       </div>
-
-      <p>${esc(p.content||'')}</p>
-
-      ${p.image_url
-        ?`<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">`
-        :''}
-
+      <p style="margin:10px 0">${esc(p.content||'')}</p>
+      ${p.image_url?`<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">`:''}
       <div class="post-actions">
-        <button class="btn secondary" onclick="toggleReaction('${p.id}',${!!mine})">
-          ${mine?'♥ Liked':'♡ Like'} · ${postLikes.length}
-        </button>
-        <button class="btn secondary" onclick="toggleLikes('${p.id}')">
-          See who liked
-        </button>
-        <button class="btn secondary" onclick="toggleComments('${p.id}')">
-          Comments · ${postComments.length}
-        </button>
+        <button class="btn secondary" onclick="toggleReaction('${p.id}',${!!mine})">${mine?'♥ Liked':'♡ Like'} · ${postReactions.length}</button>
+        <button class="btn secondary" onclick="toggleComments('${p.id}')">💬 Comment · ${postComments.length}</button>
+        <button class="btn secondary" onclick="toggleLikes('${p.id}')">Who liked</button>
         <button class="btn danger" onclick="reportContent('post','${p.id}')">Report</button>
-        ${p.user_id===currentUser.id
-          ?`<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>`
-          :''}
+        ${p.user_id===currentUser.id?`<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>`:''}
       </div>
-
-      <div id="likes-${p.id}" class="hidden">
-        ${postLikes.length
-          ?postLikes.map(r=>`<div class="comment">♥ ${esc(memberName(r.user_id))}</div>`).join('')
-          :'<div class="comment">No likes yet.</div>'}
-      </div>
-
-      <div id="comments-${p.id}" class="hidden">
-        ${postComments.length
-          ?postComments.map(c=>`
-            <div class="comment">
-              <b>${esc(memberName(c.user_id))}</b>
-              <span class="small muted">${new Date(c.created_at).toLocaleString()}</span>
-              <div>${esc(c.content)}</div>
-            </div>`).join('')
-          :'<div class="comment">No comments yet.</div>'}
-
-        <div class="inline">
+      <div id="likers-${p.id}" class="hidden comment"><b>Liked by:</b> ${likerList}</div>
+      <div id="comments-${p.id}" class="hidden" style="margin-top:8px">
+        ${postComments.map(c=>`<div class="comment"><b>${esc(names.get(c.user_id)||'SCOPE Member')}:</b> ${esc(c.content)}</div>`).join('')}
+        <div class="inline" style="margin-top:8px">
           <input id="comment-${p.id}" placeholder="Write a comment...">
-          <button class="btn" onclick="addComment('${p.id}')">Send</button>
+          <button class="btn small" onclick="addComment('${p.id}')">Send</button>
         </div>
       </div>
     </article>`;
   }).join('');
+  if(profileError)console.warn('Some member names could not be loaded:',profileError.message);
+}
+function toggleLikes(id){$('likers-'+id)?.classList.toggle('hidden')}
+function toggleComments(id){$('comments-'+id)?.classList.toggle('hidden')}
+async function toggleReaction(postId,liked){
+  try{
+    const res=liked
+      ? await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id)
+      : await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction:'like'},{onConflict:'post_id,user_id'});
+    if(res.error)throw res.error;await loadFeed();
+  }catch(e){notify(e.message,true)}
+}
+async function addComment(id){
+  const input=$('comment-'+id),content=input.value.trim();if(!content)return;
+  const {error}=await db.from('post_comments').insert({post_id:id,user_id:currentUser.id,content});
+  if(error){notify(error.message,true);return}
+  await loadFeed();$('comments-'+id)?.classList.remove('hidden');
+}
+async function deletePost(id){
+  if(!confirm('Delete this post?'))return;
+  const {error}=await db.from('posts').delete().eq('id',id).eq('user_id',currentUser.id);
+  if(error)notify(error.message,true);else{notify('Post deleted.');loadFeed()}
+}
+async function submitOpportunity(){
+  const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),description=$('oppDescription').value.trim(),country=$('oppCountry').value.trim();
+  if(!title||!organization||!description||!country){notify('Complete title, organization, country and description.',true);return}
+  const url=$('oppUrl').value.trim();if(url&&!/^https:\/\//i.test(url)){notify('Use a secure https:// link.',true);return}
+  const {error}=await db.from('opportunities').insert({created_by:currentUser.id,title,organization,description,category:$('oppCategory').value,opportunity_type:$('oppType').value.trim()||null,country,city:$('oppCity').value.trim()||null,application_url:url||null,deadline:$('oppDeadline').value?new Date($('oppDeadline').value+'T23:59:59').toISOString():null,is_verified:false});
+  if(error){notify(error.message,true);return}
+  notify('Opportunity submitted.');['oppTitle','oppOrg','oppDescription','oppCountry','oppType','oppCity','oppUrl','oppDeadline'].forEach(id=>$(id).value='');await loadOpportunities();
+}
+async function loadOpportunities(){
+  if(!currentUser)return;const box=$('opportunityList');box.innerHTML='<div class="empty">Loading opportunities...</div>';
+  const {data,error}=await db.from('opportunities').select('id,title,organization,description,category,opportunity_type,country,city,application_url,deadline,is_verified,created_at').order('created_at',{ascending:false}).limit(100);
+  if(error){box.innerHTML='<div class="empty">Unable to load opportunities.</div>';return}
+  const q=($('oppFilterSearch')?.value||'').trim().toLowerCase(),cat=$('oppFilterCategory')?.value||'',country=($('oppFilterCountry')?.value||'').trim().toLowerCase();
+  const filtered=(data||[]).filter(o=>(!cat||o.category===cat)&&(!country||String(o.country||'').toLowerCase().includes(country))&&(!q||[o.title,o.organization,o.description,o.category,o.country,o.city].some(v=>String(v||'').toLowerCase().includes(q))));
+  if(!filtered.length){box.innerHTML='<div class="empty">No opportunities match these filters.</div>';return}
+  box.innerHTML=filtered.map(o=>`<article class="feed-card"><div class="split"><span class="badge">${esc(o.category)}</span><span class="pill">${o.is_verified?'Verified':'Unverified'}</span></div><h3>${esc(o.title)}</h3><p><b>${esc(o.organization)}</b> · ${esc([o.city,o.country].filter(Boolean).join(', '))}</p><p>${esc(o.description)}</p><p class="small muted">${esc(o.opportunity_type||'')} ${o.deadline?' · Deadline: '+new Date(o.deadline).toLocaleDateString():''}</p><div class="actions">${o.application_url?`<button class="btn small" onclick="openInAppSite('${esc(o.title).replace(/'/g,"\\'")}','${esc(o.application_url)}')">Open inside</button><a class="btn secondary small" href="${esc(o.application_url)}" target="_blank" rel="noopener">New tab ↗</a>`:''}<button class="btn secondary small" onclick="saveOpportunity('${o.id}')">Save</button><button class="btn danger small" onclick="reportContent('opportunity','${o.id}')">Report</button></div></article>`).join('');
+}
+async function saveOpportunity(id){
+  const {error}=await db.from('saved_opportunities').insert({user_id:currentUser.id,opportunity_id:id});
+  if(error){notify(error.code==='23505'?'Already saved.':error.message,true);return}
+  notify('Opportunity saved.');loadSaved();
+}
+async function loadSaved(){
+  if(!currentUser)return;const box=$('savedList');
+  const {data,error}=await db.from('saved_opportunities').select('id,opportunity_id,saved_at').eq('user_id',currentUser.id).order('saved_at',{ascending:false});
+  if(error){box.innerHTML='<div class="empty">Unable to load saved opportunities.</div>';return}
+  if(!data?.length){box.innerHTML='<div class="empty">You have not saved any opportunities yet.</div>';return}
+  const {data:opps}=await db.from('opportunities').select('id,title,organization,category,country,application_url').in('id',data.map(x=>x.opportunity_id));
+  const map=new Map((opps||[]).map(x=>[x.id,x]));
+  box.innerHTML=data.map(s=>{const o=map.get(s.opportunity_id);if(!o)return '';return `<div class="feed-card"><h3>${esc(o.title)}</h3><p>${esc(o.organization)} · ${esc(o.category)} · ${esc(o.country)}</p><div class="actions">${o.application_url?`<a class="btn small" href="${esc(o.application_url)}" target="_blank" rel="noopener">Apply ↗</a>`:''}<button class="btn danger small" onclick="unsaveOpportunity('${s.id}')">Remove</button></div></div>`}).join('')||'<div class="empty">Saved listings are no longer available.</div>';
+}
+async function unsaveOpportunity(id){
+  const {error}=await db.from('saved_opportunities').delete().eq('id',id).eq('user_id',currentUser.id);
+  if(error)notify(error.message,true);else{notify('Removed.');loadSaved()}
+}
+function startMessage(id){navigateScope('messages');$('messageRecipient').value=id}
+async function sendMessage(){
+  const recipient_id=$('messageRecipient').value.trim(),content=$('messageText').value.trim();
+  if(!recipient_id||!content){notify('Enter a recipient ID and message.',true);return}
+  if(recipient_id===currentUser.id){notify('You cannot message yourself.',true);return}
+  const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id,content});
+  if(error){notify(error.message,true);return}
+  $('messageText').value='';notify('Message sent.');loadMessages();
+}
+async function loadMessages(){
+  if(!currentUser)return;const box=$('messageList');
+  const {data,error}=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(50);
+  if(error){box.innerHTML='<div class="empty">Unable to load messages.</div>';return}
+  if(!data?.length){box.innerHTML='<div class="empty">No messages yet.</div>';return}
+  box.innerHTML=data.map(m=>`<div class="feed-card"><div class="split"><b>${m.sender_id===currentUser.id?'You → '+esc(m.recipient_id):'From '+esc(m.sender_id)}</b><span class="small muted">${new Date(m.created_at).toLocaleString()}</span></div><p>${esc(m.content)}</p></div>`).join('');
+}
+async function loadScopeInvitationCentre(){
+  if(!currentUser)return;
+  const {data:membership,error}=await db.from('scope_memberships').select('membership_number,invitation_code').eq('user_id',currentUser.id).maybeSingle();
+  if(error||!membership){$('scopeMembershipNumber').textContent='Not available';$('scopeInvitationCode').textContent='Not available';return}
+  scopeMembership=membership;$('dashNumber').textContent=membership.membership_number;$('sideNumber').textContent=membership.membership_number;
+  $('scopeMembershipNumber').textContent=membership.membership_number;$('scopeInvitationCode').textContent=membership.invitation_code;
+  const link=new URL(location.pathname,location.origin);link.searchParams.set('ref',membership.invitation_code);$('scopeInvitationLink').value=link.toString();
+  const [{data:referrals},{data:ranking}]=await Promise.all([
+    db.from('scope_referrals').select('id,created_at,verified_at').eq('inviter_id',currentUser.id).order('created_at',{ascending:false}).limit(100),
+    db.from('scope_race_leaderboard_visible').select('display_name,verified_referrals,race_points,race_rank').order('race_rank',{ascending:true}).limit(10)
+  ]);
+  const verified=(referrals||[]).filter(x=>x.verified_at),pending=(referrals||[]).filter(x=>!x.verified_at);
+  $('scopeVerifiedReferrals').textContent=verified.length;$('scopePendingReferrals').textContent=pending.length;
+  $('scopeReferralHistory').innerHTML=referrals?.length?referrals.map((r,i)=>`<div class="split member-card"><span>Invitation ${i+1}</span><span class="pill">${r.verified_at?'Verified':'Pending'}</span><span class="small muted">${new Date(r.created_at).toLocaleDateString()}</span></div>`).join(''):'<div class="empty">No invitations recorded yet.</div>';
+  $('scopeRaceLeaderboard').innerHTML=ranking?.length?ranking.map(r=>`<div class="split member-card"><strong>#${r.race_rank} · ${esc(r.display_name)}</strong><span>${r.verified_referrals} verified · ${r.race_points} pts</span></div>`).join(''):'<div class="empty">Leaderboard will populate as verified invitations arrive.</div>';
+}
+function copyInvitationLink(){const v=$('scopeInvitationLink')?.value;if(v)navigator.clipboard?.writeText(v).then(()=>notify('Link copied.')).catch(()=>notify('Copy unavailable.',true))}
+function copyInvitationCode(){const v=scopeMembership?.invitation_code;if(v)navigator.clipboard?.writeText(v).then(()=>notify('Code copied.')).catch(()=>notify('Copy unavailable.',true))}
+function shareInvitationWhatsApp(){const link=$('scopeInvitationLink')?.value;if(link)window.open('https://wa.me/?text='+encodeURIComponent(`Join me on SCOPE — discover opportunities, connect and create impact. Sign up: ${link}`),'_blank','noopener')}
+async function loadNotifications(){
+  if(!currentUser)return;const box=$('notificationList');
+  const {data,error}=await db.from('notifications').select('id,type,title,message,link,read_at,created_at').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(40);
+  if(error){box.innerHTML='<div class="empty">Unable to load notifications.</div>';return}
+  const unread=(data||[]).filter(n=>!n.read_at).length;
+  [$('notificationBadge'),$('topNotifBadge')].forEach(el=>{if(el){el.textContent=unread;el.classList.toggle('hidden',unread===0)}});
+  if(!data?.length){box.innerHTML='<div class="empty">You have no notifications.</div>';return}
+  box.innerHTML=data.map(n=>`<div class="feed-card"><div class="split"><b>${esc(n.title)}</b><span class="pill">${n.read_at?'Read':'New'}</span></div><p>${esc(n.message||n.type)}</p><span class="small muted">${new Date(n.created_at).toLocaleString()}</span><div class="actions">${n.link?`<a class="btn secondary small" href="${esc(n.link)}">Open ↗</a>`:''}${!n.read_at?`<button class="btn small" onclick="markNotification('${n.id}')">Mark as read</button>`:''}</div></div>`).join('');
+}
+async function markNotification(id){
+  const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',currentUser.id);
+  if(error)notify(error.message,true);else loadNotifications();
+}
+async function reportContent(type,id){
+  const reason=prompt('Briefly explain why you are reporting this content:');if(!reason?.trim())return;
+  const {error}=await db.from('content_reports').insert({reporter_id:currentUser.id,target_type:type,target_id:id,reason:reason.trim()});
+  if(error)notify(error.message,true);else notify('Report submitted. Thank you.');
+}
+async function loadPrivacy(){
+  if(!currentUser)return;
+  const {data}=await db.from('profile_privacy').select('profile_visibility,show_email,show_activity').eq('user_id',currentUser.id).maybeSingle();
+  if(data){$('privacyVisibility').value=data.profile_visibility;$('privacyEmail').checked=data.show_email;$('privacyActivity').checked=data.show_activity}
+}
+async function savePrivacy(){
+  const {error}=await db.from('profile_privacy').upsert({user_id:currentUser.id,profile_visibility:$('privacyVisibility').value,show_email:$('privacyEmail').checked,show_activity:$('privacyActivity').checked,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)notify(error.message,true);else notify('Privacy preferences saved.');
+}
+async function loadCommunities(){
+  if(!currentUser)return;const box=$('communityList');
+  const {data,error}=await db.from('communities').select('id,name,description,created_by,created_at').order('created_at',{ascending:false}).limit(60);
+  if(error){box.innerHTML='<div class="empty">Communities unavailable.</div>';return}
+  if(!data?.length){box.innerHTML='<div class="empty">No communities yet. Create the first one.</div>';return}
+  const {data:members}=await db.from('community_members').select('community_id').eq('user_id',currentUser.id);
+  const joined=new Set((members||[]).map(x=>x.community_id));
+  box.innerHTML=data.map(c=>`<article class="card"><h3>${esc(c.name)}</h3><p>${esc(c.description||'A SCOPE community')}</p><span class="pill">${joined.has(c.id)?'Member':'Open to join'}</span><div class="actions"><button class="btn small ${joined.has(c.id)?'secondary':''}" onclick="${joined.has(c.id)?`openCommunity('${c.id}')`:`requestCommunityJoin('${c.id}')`}">${joined.has(c.id)?'Open discussion':'Request to join'}</button></div></article>`).join('');
+}
+async function createCommunity(){
+  const name=$('communityName').value.trim(),description=$('communityDescription').value.trim();
+  if(!name){notify('Enter a community name.',true);return}
+  const {data,error}=await db.from('communities').insert({name,description,created_by:currentUser.id}).select('id').single();
+  if(error){notify(error.message,true);return}
+  await db.from('community_members').insert({community_id:data.id,user_id:currentUser.id,role:'admin'});
+  $('communityName').value='';$('communityDescription').value='';notify('Community created.');await loadCommunities();
+}
+async function requestCommunityJoin(id){
+  const {error}=await db.from('join_requests').insert({community_id:id,user_id:currentUser.id,status:'pending'});
+  if(error)notify(error.code==='23505'?'Already requested.':error.message,true);else notify('Join request submitted.');
+}
+async function openCommunity(id){
+  $('activeCommunityId').value=id;
+  await Promise.all([loadCommunityMessages(id),loadCommunityPosts(id),loadCommunityRequests(id),loadCommunityInvites()]);
+}
+async function inviteCommunityMember(){
+  const communityId=$('activeCommunityId').value,username=$('communityInviteUsername').value.trim().replace(/^@/,'');
+  if(!communityId||!username){notify('Open a community and enter a username.',true);return}
+  const {data:profile}=await db.from('profiles').select('id').eq('username',username).maybeSingle();
+  if(!profile){notify('Username not found.',true);return}
+  const {error}=await db.from('scope_community_invites').insert({community_id:communityId,inviter_id:currentUser.id,invitee_id:profile.id});
+  if(error)notify(error.message,true);else{$('communityInviteUsername').value='';notify('Invitation sent.')}
+}
+async function createCommunityPost(){
+  const communityId=$('activeCommunityId').value,content=$('communityPostText').value.trim();
+  if(!communityId||!content){notify('Select a community and write a post.',true);return}
+  const {error}=await db.from('scope_community_posts').insert({community_id:communityId,user_id:currentUser.id,content});
+  if(error){notify(error.message,true);return}
+  $('communityPostText').value='';await loadCommunityPosts(communityId);notify('Community post published.');
+}
+async function loadCommunityPosts(id){
+  const box=$('communityPostList');
+  const {data,error}=await db.from('scope_community_posts').select('id,user_id,content,created_at').eq('community_id',id).order('created_at',{ascending:false}).limit(50);
+  if(error){box.innerHTML='<div class="empty">Community posts unavailable.</div>';return}
+  box.innerHTML=data?.length?data.map(p=>`<article class="feed-card"><div class="small muted">${p.user_id===currentUser.id?'You':'SCOPE member'} · ${new Date(p.created_at).toLocaleString()}</div><p>${esc(p.content)}</p></article>`).join(''):'<div class="empty">No posts yet.</div>';
+}
+async function loadCommunityInvites(){
+  const box=$('communityInviteList');if(!box||!currentUser)return;
+  const {data}=await db.from('scope_community_invites').select('id,community_id').eq('invitee_id',currentUser.id).eq('status','pending');
+  box.innerHTML=data?.length?'<h3>Community invitations</h3>'+data.map(x=>`<div class="member-card split"><span>Invitation to a community</span><div><button class="btn small" onclick="respondCommunityInvite('${x.id}',true)">Accept</button> <button class="btn secondary small" onclick="respondCommunityInvite('${x.id}',false)">Decline</button></div></div>`).join(''):'';
+}
+async function respondCommunityInvite(inviteId,accept){
+  const {error}=await db.rpc('scope_respond_community_invite',{p_invite_id:inviteId,p_accept:accept});
+  if(error){notify(error.message,true);return}
+  notify(accept?'Joined community.':'Declined.');await loadCommunityInvites();await loadCommunities();
+}
+async function loadCommunityRequests(id){
+  const box=$('communityJoinRequests');
+  const {data:mine}=await db.from('communities').select('created_by').eq('id',id).maybeSingle();
+  if(mine?.created_by!==currentUser.id){box.innerHTML='';return}
+  const {data}=await db.from('join_requests').select('id,user_id').eq('community_id',id).eq('status','pending');
+  box.innerHTML=data?.length?'<h3>Pending join requests</h3>'+data.map(r=>`<div class="member-card split"><span>${esc(r.user_id.slice(0,8))}…</span><div><button class="btn small" onclick="reviewCommunityJoin('${r.id}','${id}',true)">Approve</button> <button class="btn secondary small" onclick="reviewCommunityJoin('${r.id}','${id}',false)">Decline</button></div></div>`).join(''):'';
+}
+async function reviewCommunityJoin(requestId,communityId,approve){
+  const {error}=await db.rpc('scope_review_community_join_request',{p_request_id:requestId,p_approve:approve});
+  if(error){notify(error.message,true);return}
+  notify(approve?'Approved.':'Declined.');await loadCommunityRequests(communityId);
+}
+async function loadCommunityMessages(id){
+  const box=$('communityMessages');
+  const {data,error}=await db.from('community_messages').select('sender_id,message,created_at').eq('community_id',id).order('created_at',{ascending:true}).limit(100);
+  if(error){box.innerHTML='<div class="empty">Could not load discussion.</div>';return}
+  box.innerHTML=data?.length?data.map(m=>`<div class="comment"><b>${esc(m.sender_id===currentUser.id?'You':m.sender_id.slice(0,8))}</b> · ${new Date(m.created_at).toLocaleString()}<p style="margin:4px 0">${esc(m.message)}</p></div>`).join(''):'<div class="empty">No messages yet.</div>';
+}
+async function sendCommunityMessage(){
+  const id=$('activeCommunityId').value,msg=$('communityMessage').value.trim();
+  if(!id||!msg){notify('Select a community and write a message.',true);return}
+  const {error}=await db.from('community_messages').insert({community_id:id,sender_id:currentUser.id,message:msg});
+  if(error){notify(error.message,true);return}
+  $('communityMessage').value='';await loadCommunityMessages(id);notify('Message posted.');
+}
+async function saveOrganizationProfile(){
+  const name=$('orgProfileName').value.trim();if(!name){notify('Enter organization name.',true);return}
+  const {error}=await db.from('scope_organization_profiles').upsert({user_id:currentUser.id,organization_name:name,website:$('orgProfileWebsite').value.trim()||null,country:$('orgProfileCountry').value.trim()||null,contact_email:$('orgProfileEmail').value.trim()||null,description:$('orgProfileAbout').value.trim(),verification_status:'pending',updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error){notify(error.message,true);return}notify('Organization profile saved.');await loadOrganizationProfiles();
+}
+async function loadOrganizationProfiles(){
+  const box=$('organizationDirectory');if(!box)return;
+  const {data,error}=await db.from('scope_organization_profiles').select('organization_name,website,country,description,verification_status').order('created_at',{ascending:false}).limit(50);
+  if(error){box.innerHTML='<div class="empty">Organization directory unavailable.</div>';return}
+  box.innerHTML=data?.length?data.map(o=>`<article class="card"><div class="split"><h3>${esc(o.organization_name)}</h3><span class="pill">${esc(o.verification_status||'pending')}</span></div><p>${esc(o.description||'')}</p><p class="small muted">${esc(o.country||'')}</p>${o.website?`<div class="actions"><button class="btn small" onclick="openInAppSite('${esc(o.organization_name).replace(/'/g,"\\'")}','${esc(o.website)}')">Open inside</button><a class="btn secondary small" href="${esc(o.website)}" target="_blank" rel="noopener">New tab ↗</a></div>`:''}</article>`).join(''):'<div class="empty">No organizations published yet.</div>';
+}
+async function submitProject(){
+  const title=$('projectTitle').value.trim(),description=$('projectDescription').value.trim(),link=$('projectLink').value.trim();
+  if(!title||!description){notify('Enter a title and description.',true);return}
+  if(link&&!/^https:\/\//i.test(link)){notify('Use an https:// link.',true);return}
+  const {error}=await db.from('scope_projects').insert({created_by:currentUser.id,title,area:$('projectArea').value,description,collaboration_url:link||null});
+  if(error){notify(error.message,true);return}
+  ['projectTitle','projectDescription','projectLink'].forEach(id=>$(id).value='');notify('Project published.');await loadProjects();
+}
+async function loadProjects(){
+  const box=$('projectList');if(!box)return;
+  const {data,error}=await db.from('scope_projects').select('created_by,title,area,description,collaboration_url,created_at').order('created_at',{ascending:false}).limit(50);
+  if(error){box.innerHTML='<div class="empty">Projects unavailable.</div>';return}
+  box.innerHTML=data?.length?data.map(p=>`<article class="card"><span class="badge">${esc(p.area)}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p><div class="actions">${p.collaboration_url?`<button class="btn small" onclick="openInAppSite('${esc(p.title).replace(/'/g,"\\'")}','${esc(p.collaboration_url)}')">Open inside</button>`:''}<button class="btn secondary small" onclick="startMessage('${p.created_by}')">Contact owner</button></div></article>`).join(''):'<div class="empty">No projects shared yet.</div>';
+}
+async function submitAdProposal(){
+  const org=$('adOrganization').value.trim(),contact=$('adContact').value.trim(),email=$('adEmail').value.trim(),details=$('adDetails').value.trim();
+  if(!org||!contact||!email||!details){notify('Complete required fields.',true);return}
+  const {error}=await db.from('scope_advertising_requests').insert({user_id:currentUser.id,organization:org,contact_person:contact,contact_email:email,proposal_type:$('adType').value,target_audience:$('adAudience').value.trim()||null,website_url:$('adLink').value.trim()||null,details});
+  if(error){notify(error.message,true);return}
+  notify('Proposal submitted.');['adOrganization','adContact','adEmail','adAudience','adLink','adDetails'].forEach(id=>$(id).value='');await loadMyAdProposals();
+}
+async function loadMyAdProposals(){
+  const box=$('myAdProposals');if(!box||!currentUser)return;
+  const {data}=await db.from('scope_advertising_requests').select('organization,proposal_type,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false});
+  box.innerHTML=data?.length?data.map(x=>`<div class="feed-card"><div class="split"><b>${esc(x.organization)}</b><span class="pill">${esc(x.status)}</span></div><p class="small muted">${esc(x.proposal_type)} · ${new Date(x.created_at).toLocaleDateString()}</p></div>`).join(''):'';
+}
+async function loadFoundingWall(){
+  const box=$('founderWallList');if(!box)return;
+  const {data,error}=await db.from('scope_founding_wall_visible').select('membership_number,user_id,registration_order').order('registration_order',{ascending:true}).limit(20);
+  if(error){box.innerHTML='<div class="empty">Founding records unavailable.</div>';return}
+  const ids=(data||[]).map(x=>x.user_id);
+  const {data:profiles}=ids.length?await db.from('scope_member_directory').select('id,display_name,username').in('id',ids):{data:[]};
+  const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||'SCOPE Member']));
+  box.innerHTML=data?.length?data.map((m,i)=>`<div class="wall-item"><strong>${esc(m.membership_number)}</strong>${esc(names.get(m.user_id)||'SCOPE Member')}<div class="small muted">#${i+1}</div></div>`).join(''):'<div class="empty">No founding records yet.</div>';
+}
 
-  if(profileError){
-    notify('Some member names could not be loaded. Check profile visibility permissions.',true);
+window.addEventListener('DOMContentLoaded',async()=>{
+  const {data,error}=await db.auth.getSession();
+  if(error){notify('Unable to check login session.',true);return}
+  if(data.session){
+    await showDashboard(data.session.user);
+    const page=new URLSearchParams(location.search).get('page');
+    const allowed=['feed','communities','messages','notifications','members','opportunities','organizations','projects','research','invitations','founders','saved','privacyPanel','support','ads'];
+    if(allowed.includes(page))navigateScope(page);
   }
-}
-
-function toggleLikes(id){
-  $('likes-'+id)?.classList.toggle('hidden');
-}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    async function loadFeed(){if(!currentUser)return;const box=$('feedList');box.innerHTML='<div class="empty">Loading posts...</div>';const {data:posts,error}=await db.from('scope_feed_posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Unable to load posts. Check posts SELECT policy.</div>';return}if(!posts?.length){box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';return}const ids=[...new Set(posts.map(p=>p.user_id))];const [{data:profiles}, {data:reactions},{data:comments},{data:raceRows}]=await Promise.all([db.from('profiles').select('id,display_name').in('id',ids),db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',posts.map(p=>p.id)),db.from('post_comments').select('id,post_id,user_id,content,created_at').in('post_id',posts.map(p=>p.id)).order('created_at'),db.from('scope_member_recognition').select('user_id,verified_referrals,visibility_score,is_top_community_builder').in('user_id',ids)]);const rx=reactions||[],cm=comments||[];const visibility=new Map((raceRows||[]).map(x=>[x.user_id,x.verified_referrals||0]));const scoreMap=new Map((raceRows||[]).map(x=>[x.user_id,x.visibility_score||0]));const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));const engagement=new Map();for(const p of posts){const score=(rx.filter(r=>r.post_id===p.id).length*2)+cm.filter(c=>c.post_id===p.id).length;engagement.set(p.user_id,(engagement.get(p.user_id)||0)+score)}const visibilityScore=id=>(scoreMap.get(id)||0)+Math.min(engagement.get(id)||0,40);posts.sort((a,b)=>visibilityScore(b.user_id)-visibilityScore(a.user_id)||new Date(b.created_at)-new Date(a.created_at));const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||'SCOPE Member']));box.innerHTML=posts.map(p=>{const mine=rx.find(r=>r.post_id===p.id&&r.user_id===currentUser.id);const count=rx.filter(r=>r.post_id===p.id).length;const postComments=cm.filter(c=>c.post_id===p.id);return `<article class="feed-card"><div class="split"><strong>${esc(names.get(p.user_id)||'SCOPE Member')}</strong>${topBuilders.has(p.user_id)?'<span class="recognition">🏆 Top Community Builder · Featured reach</span>':(visibility.get(p.user_id)||0)>0?'<span class="recognition">🏅 Community Builder · Featured reach</span>':''}<span class="small muted">${new Date(p.created_at).toLocaleString()}</span></div><p>${esc(p.content||'')}</p>${p.image_url?`<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">`:''}<div class="post-actions"><button class="btn secondary" onclick="toggleReaction('${p.id}',${!!mine})">${mine?'♥ Liked':'♡ Like'} · ${count}</button><button class="btn secondary" onclick="toggleComments('${p.id}')">Comments · ${postComments.length}</button><button class="btn danger" onclick="reportContent('post','${p.id}')">Report</button>${p.user_id===currentUser.id?`<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>`:''}</div><div id="comments-${p.id}" class="hidden">${postComments.map(c=>`<div class="comment"><b>${esc(names.get(c.user_id)||'Member')}:</b> ${esc(c.content)}</div>`).join('')}<div class="inline"><input id="comment-${p.id}" placeholder="Write a comment..."><button class="btn" onclick="addComment('${p.id}')">Send</button></div></div></article>`}).join('')}
-async function toggleReaction(postId,liked){try{let result;if(liked)result=await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id);else result=await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction:'like'},{onConflict:'post_id,user_id'});if(result.error)throw result.error;await loadFeed()}catch(e){notify(e.message,true)}}function toggleComments(id){$('comments-'+id).classList.toggle('hidden')}async function addComment(id){const input=$('comment-'+id),content=input.value.trim();if(!content)return;const {error}=await db.from('post_comments').insert({post_id:id,user_id:currentUser.id,content});if(error){notify(error.message,true);return}await loadFeed();$('comments-'+id)?.classList.remove('hidden')}async function deletePost(id){if(!confirm('Delete this post?'))return;const {error}=await db.from('posts').delete().eq('id',id).eq('user_id',currentUser.id);if(error)notify(error.message,true);else{notify('Post deleted.');loadFeed()}}
-async function submitOpportunity(){const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),description=$('oppDescription').value.trim(),country=$('oppCountry').value.trim();if(!title||!organization||!description||!country){notify('Complete title, organization, country and description.',true);return}const url=$('oppUrl').value.trim();if(url&&!/^https:\/\//i.test(url)){notify('Use a secure https:// application link.',true);return}const {error}=await db.from('opportunities').insert({created_by:currentUser.id,title,organization,description,category:$('oppCategory').value,opportunity_type:$('oppType').value.trim()||null,country,city:$('oppCity').value.trim()||null,application_url:url||null,deadline:$('oppDeadline').value?new Date($('oppDeadline').value+'T23:59:59').toISOString():null,is_verified:false});if(error){notify(error.message,true);return}notify('Opportunity submitted. It is currently unverified.');['oppTitle','oppOrg','oppDescription','oppCountry','oppType','oppCity','oppUrl','oppDeadline'].forEach(id=>$(id).value='');await loadOpportunities()}
-async function loadOpportunities(){if(!currentUser)return;const box=$('opportunityList');box.innerHTML='<div class="empty">Loading opportunities...</div>';const {data,error}=await db.from('opportunities').select('id,title,organization,description,category,opportunity_type,country,city,application_url,deadline,is_verified,created_at').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML='<div class="empty">Unable to load opportunities.</div>';return}const q=($('oppFilterSearch')?.value||'').trim().toLowerCase(),cat=$('oppFilterCategory')?.value||'',country=($('oppFilterCountry')?.value||'').trim().toLowerCase();const filtered=(data||[]).filter(o=>(!cat||o.category===cat)&&(!country||String(o.country||'').toLowerCase().includes(country))&&(!q||[o.title,o.organization,o.description,o.category,o.country,o.city].some(v=>String(v||'').toLowerCase().includes(q))));if(!filtered.length){box.innerHTML='<div class="empty">No opportunities match these filters.</div>';return}box.innerHTML=filtered.map(o=>`<article class="feed-card"><div class="split"><span class="badge">${esc(o.category)}</span><span class="pill">${o.is_verified?'Verified':'Unverified submission'}</span></div><h3>${esc(o.title)}</h3><p><b>${esc(o.organization)}</b> · ${esc([o.city,o.country].filter(Boolean).join(', '))}</p><p>${esc(o.description)}</p><p class="small muted">${esc(o.opportunity_type||'')} ${o.deadline?' · Deadline: '+new Date(o.deadline).toLocaleDateString():''}</p><div class="post-actions">${o.application_url?`<a class="btn" href="${esc(o.application_url)}" target="_blank" rel="noopener">Application link ↗</a>`:''}<button class="btn secondary" onclick="saveOpportunity('${o.id}')">Save</button><button class="btn danger" onclick="reportContent('opportunity','${o.id}')">Report</button></div></article>`).join('')}
-async function saveOpportunity(id){const {error}=await db.from('saved_opportunities').insert({user_id:currentUser.id,opportunity_id:id});if(error){notify(error.code==='23505'?'Already saved.':error.message,true);return}notify('Opportunity saved.');loadSaved()}async function loadSaved(){if(!currentUser)return;const box=$('savedList');const {data,error}=await db.from('saved_opportunities').select('id,opportunity_id,saved_at').eq('user_id',currentUser.id).order('saved_at',{ascending:false});if(error){box.innerHTML='<div class="empty">Unable to load saved opportunities.</div>';return}if(!data?.length){box.innerHTML='<div class="empty">You have not saved any opportunities yet.</div>';return}const {data:opps}=await db.from('opportunities').select('id,title,organization,category,country,application_url').in('id',data.map(x=>x.opportunity_id));const map=new Map((opps||[]).map(x=>[x.id,x]));box.innerHTML=data.map(s=>{const o=map.get(s.opportunity_id);if(!o)return '';return `<div class="feed-card"><h3>${esc(o.title)}</h3><p>${esc(o.organization)} · ${esc(o.category)} · ${esc(o.country)}</p><div class="post-actions">${o.application_url?`<a class="btn" href="${esc(o.application_url)}" target="_blank" rel="noopener">Apply ↗</a>`:''}<button class="btn danger" onclick="unsaveOpportunity('${s.id}')">Remove</button></div></div>`}).join('')||'<div class="empty">Saved listings are no longer available.</div>'}async function unsaveOpportunity(id){const {error}=await db.from('saved_opportunities').delete().eq('id',id).eq('user_id',currentUser.id);if(error)notify(error.message,true);else{notify('Removed from saved opportunities.');loadSaved()}}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     function startMessage(id){$('messageRecipient').value=id;$('messages').scrollIntoView({behavior:'smooth'})}async function sendMessage(){const recipient_id=$('messageRecipient').value.trim(),content=$('messageText').value.trim();if(!recipient_id||!content){notify('Enter a recipient ID and message.',true);return}if(recipient_id===currentUser.id){notify('You cannot message yourself.',true);return}const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id,content});if(error){notify(error.message,true);return}$('messageText').value='';notify('Message sent.');loadMessages()}async function loadMessages(){if(!currentUser)return;const box=$('messageList');const {data,error}=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Unable to load messages. Check direct-message policies.</div>';return}if(!data?.length){box.innerHTML='<div class="empty">No messages yet. Find a member and choose Message.</div>';return}box.innerHTML=data.map(m=>`<div class="feed-card"><div class="split"><b>${m.sender_id===currentUser.id?'You → '+esc(m.recipient_id):'From '+esc(m.sender_id)}</b><span class="small muted">${new Date(m.created_at).toLocaleString()}</span></div><p>${esc(m.content)}</p></div>`).join('')}
-async function loadScopeInvitationCentre(){if(!currentUser)return;const {data:membership,error}=await db.from('scope_memberships').select('membership_number,invitation_code').eq('user_id',currentUser.id).maybeSingle();if(error||!membership){$('scopeMembershipNumber').textContent='Not available';$('scopeInvitationCode').textContent='Not available';$('scopeReferralHistory').textContent='Membership details could not be loaded.';return}scopeMembership=membership;$('dashNumber').textContent=membership.membership_number;$('scopeMembershipNumber').textContent=membership.membership_number;$('scopeInvitationCode').textContent=membership.invitation_code;const link=new URL(location.pathname,location.origin);link.searchParams.set('ref',membership.invitation_code);$('scopeInvitationLink').value=link.toString();const [{data:referrals, error:refErr},{data:ranking, error:rankErr}]=await Promise.all([db.from('scope_referrals').select('id,referred_user_id,created_at,verified_at').eq('inviter_id',currentUser.id).order('created_at',{ascending:false}).limit(100),db.from('scope_race_leaderboard_visible').select('user_id,display_name,membership_number,verified_referrals,race_points,race_rank').order('race_rank',{ascending:true}).limit(10)]);if(refErr){$('scopeReferralHistory').textContent='Referral history is not available yet.'}else{const verified=(referrals||[]).filter(x=>x.verified_at);const pending=(referrals||[]).filter(x=>!x.verified_at);$('scopeVerifiedReferrals').textContent=verified.length;$('scopePendingReferrals').textContent=pending.length;$('scopeReferralHistory').innerHTML=referrals?.length?referrals.map((r,i)=>`<div class="split member-card"><span>Invitation ${i+1}</span><span class="pill">${r.verified_at?'Verified':'Awaiting email verification'}</span><span class="small muted">${new Date(r.created_at).toLocaleDateString()}</span></div>`).join(''):'<div class="empty">No invitations recorded yet. Share your link to get started.</div>'}if(rankErr){$('scopeRaceLeaderboard').textContent='Leaderboard is not available yet.'}else{$('scopeRaceLeaderboard').innerHTML=ranking?.length?ranking.map(r=>`<div class="split member-card"><strong>#${r.race_rank} · ${esc(r.display_name)}</strong><span>${r.verified_referrals} verified · ${r.race_points} points</span></div>`).join(''):'<div class="empty">The leaderboard will appear as verified invitations arrive.</div>'}}
-function copyInvitationLink(){const value=$('scopeInvitationLink')?.value;if(!value)return; navigator.clipboard?.writeText(value).then(()=>notify('Invitation link copied.')).catch(()=>notify('Copy unavailable. Select and copy the link.',true))}
-function copyInvitationCode(){const value=scopeMembership?.invitation_code;if(!value)return;navigator.clipboard?.writeText(value).then(()=>notify('Invitation code copied.')).catch(()=>notify('Copy unavailable.',true))}
-function shareInvitationWhatsApp(){const link=$('scopeInvitationLink')?.value;if(!link)return;const message=`Join me on SCOPE — discover opportunities, connect and create impact. Sign up using my invitation link: ${link}`;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener')}
-async function loadNotifications(){if(!currentUser)return;const box=$('notificationList');const {data,error}=await db.from('notifications').select('id,type,title,message,link,read_at,created_at').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(40);if(error){box.innerHTML='<div class="empty">Unable to load notifications.</div>';return}const unreadCount=(data||[]).filter(n=>!n.read_at).length;if($('notificationBadge'))$('notificationBadge').textContent=unreadCount;if($('mobileNotificationBadge'))$('mobileNotificationBadge').textContent=unreadCount;if(!data?.length){box.innerHTML='<div class="empty">You have no notifications.</div>';return}box.innerHTML=data.map(n=>`<div class="feed-card"><div class="split"><b>${esc(n.title)}</b><span class="pill">${n.read_at?'Read':'New'}</span></div><p>${esc(n.message||n.type)}</p><span class="small muted">${new Date(n.created_at).toLocaleString()}</span>${n.link?`<p><a class="gold" href="${esc(n.link)}">Open ↗</a></p>`:''}${!n.read_at?`<button class="btn secondary small" onclick="markNotification('${n.id}')">Mark as read</button>`:''}</div>`).join('')}async function markNotification(id){const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',currentUser.id);if(error)notify(error.message,true);else loadNotifications()}
-async function reportContent(type,id){const reason=prompt('Briefly explain why you are reporting this content:');if(!reason?.trim())return;const {error}=await db.from('content_reports').insert({reporter_id:currentUser.id,target_type:type,target_id:id,reason:reason.trim()});if(error){notify(error.message,true);return}notify('Report submitted. Thank you.')}
-async function loadPrivacy(){if(!currentUser)return;const {data,error}=await db.from('profile_privacy').select('profile_visibility,show_email,show_activity').eq('user_id',currentUser.id).maybeSingle();if(error){notify('Privacy settings could not be loaded.',true);return}if(data){$('privacyVisibility').value=data.profile_visibility;$('privacyEmail').checked=data.show_email;$('privacyActivity').checked=data.show_activity;privacyLoaded=true}else{privacyLoaded=false;$('privacyVisibility').value='members_only';$('privacyEmail').checked=false;$('privacyActivity').checked=true}}async function savePrivacy(){const values={user_id:currentUser.id,profile_visibility:$('privacyVisibility').value,show_email:$('privacyEmail').checked,show_activity:$('privacyActivity').checked,updated_at:new Date().toISOString()};const {error}=await db.from('profile_privacy').upsert(values,{onConflict:'user_id'});if(error){notify(error.message,true);return}notify('Privacy preferences saved.')}function showPrivacy(){$('privacyPanel').scrollIntoView({behavior:'smooth'})}
-
-
-async function inviteCommunityMember(){const communityId=$('activeCommunityId').value,username=$('communityInviteUsername').value.trim().replace(/^@/,'');if(!communityId||!username){notify('Open a community and enter a member username.',true);return}const {data:profile,error}=await db.from('profiles').select('id,display_name,username').eq('username',username).maybeSingle();if(error||!profile){notify('Member username not found.',true);return}if(profile.id===currentUser.id){notify('You cannot invite yourself.',true);return}const {error:inviteError}=await db.from('scope_community_invites').insert({community_id:communityId,inviter_id:currentUser.id,invitee_id:profile.id});if(inviteError){notify(inviteError.code==='23505'?'This member has already been invited.':inviteError.message,true);return}$('communityInviteUsername').value='';notify('Community invitation sent.');}
-async function createCommunityPost(){const communityId=$('activeCommunityId').value,content=$('communityPostText').value.trim();if(!communityId||!content){notify('Select a community and write a post.',true);return}const {error}=await db.from('scope_community_posts').insert({community_id:communityId,user_id:currentUser.id,content});if(error){notify(error.message,true);return}$('communityPostText').value='';await loadCommunityPosts(communityId);notify('Community post published.')}
-async function loadCommunityPosts(id){const box=$('communityPostList');const {data,error}=await db.from('scope_community_posts').select('id,user_id,content,created_at').eq('community_id',id).order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Community posts unavailable. Run the SCOPE feature migration.</div>';return}box.innerHTML=data?.length?data.map(p=>`<article class="feed-card"><div class="byline">${p.user_id===currentUser.id?'You':'SCOPE member'} · ${new Date(p.created_at).toLocaleString()}</div><p>${esc(p.content)}</p><button class="btn danger small" onclick="reportContent('post','${p.id}')">Report</button></article>`).join(''):'<div class="empty">No posts yet. Start the conversation.</div>'}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     async function loadCommunityInvites(){const box=$('communityInviteList');if(!box||!currentUser)return;const {data,error}=await db.from('scope_community_invites').select('id,community_id,inviter_id,status,created_at').eq('invitee_id',currentUser.id).eq('status','pending').order('created_at',{ascending:false});if(error){box.innerHTML='';return}if(!data?.length){box.innerHTML='';return}box.innerHTML='<h3>Community invitations</h3>'+data.map(x=>`<div class="member-card split"><span>Invitation to a SCOPE community</span><button class="btn" onclick="respondCommunityInvite('${x.id}','${x.community_id}',true)">Accept</button><button class="btn secondary" onclick="respondCommunityInvite('${x.id}','${x.community_id}',false)">Decline</button></div>`).join('')}
-async function respondCommunityInvite(inviteId,communityId,accept){const {error}=await db.rpc('scope_respond_community_invite',{p_invite_id:inviteId,p_accept:accept});if(error){notify(error.message,true);return}notify(accept?'You joined the community.':'Invitation declined.');await loadCommunityInvites();await loadCommunities()}
-async function loadCommunityRequests(id){const box=$('communityJoinRequests');const {data:mine}=await db.from('communities').select('created_by').eq('id',id).maybeSingle();if(mine?.created_by!==currentUser.id){box.innerHTML='';return}const {data,error}=await db.from('join_requests').select('id,user_id,status,created_at').eq('community_id',id).eq('status','pending').order('created_at',{ascending:false});if(error){box.innerHTML='';return}box.innerHTML=data?.length?'<h3>Pending join requests</h3>'+data.map(r=>`<div class="member-card split"><span>${esc(r.user_id.slice(0,8))}…</span><button class="btn" onclick="reviewCommunityJoin('${r.id}','${id}','${r.user_id}',true)">Approve</button><button class="btn secondary" onclick="reviewCommunityJoin('${r.id}','${id}','${r.user_id}',false)">Decline</button></div>`).join(''):''}
-async function reviewCommunityJoin(requestId,communityId,userId,approve){const {error}=await db.rpc('scope_review_community_join_request',{p_request_id:requestId,p_approve:approve});if(error){notify(error.message,true);return}notify(approve?'Member approved.':'Request declined.');await loadCommunityRequests(communityId)}
-
-function navigateScope(id){if(!currentUser){$('join').scrollIntoView({behavior:'smooth'});notify('Log in or create an account to continue.');return}document.body.classList.add('scope-app');document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));$('topLogout').style.display='inline-flex';const actions={feed:loadFeed,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),members:loadMembers,opportunities:loadOpportunities,saved:loadSaved,messages:loadMessages,notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,projects:loadProjects,research:()=>{},founders:loadFoundingWall,privacyPanel:loadPrivacy,support:()=>{},ads:loadMyAdProposals};if(actions[id])Promise.resolve(actions[id]()).catch(e=>notify(e.message||'Could not load this section.',true));window.scrollTo({top:0,behavior:'smooth'});}
-function toggleMoreMenu(){const sb=$('appSidebar');if(sb){sb.style.display=sb.style.display==='block'?'none':'block';sb.style.position='fixed';sb.style.zIndex='40';sb.style.top='64px';sb.style.bottom='68px';sb.style.width='260px'}}
-async function loadCommunities(){if(!currentUser)return;const box=$('communityList');box.innerHTML='<div class="empty">Loading communities…</div>';const {data,error}=await db.from('communities').select('id,name,description,created_by,created_at').order('created_at',{ascending:false}).limit(60);if(error){box.innerHTML='<div class="empty">Communities are unavailable. Check the communities table permissions.</div>';return}if(!data?.length){box.innerHTML='<div class="empty">No communities yet. Create the first one.</div>';return}const {data:members}=await db.from('community_members').select('community_id,user_id,role').eq('user_id',currentUser.id);const joined=new Set((members||[]).map(x=>x.community_id));box.innerHTML=data.map(c=>`<article class="card"><h3>${esc(c.name)}</h3><p>${esc(c.description||'A SCOPE community')}</p><span class="pill">${joined.has(c.id)?'Member':'Open to join'}</span><div class="post-actions"><button class="btn ${joined.has(c.id)?'secondary':''}" onclick="${joined.has(c.id)?`openCommunity('${c.id}')`:`requestCommunityJoin('${c.id}')`}">${joined.has(c.id)?'Open discussion':'Request to join'}</button></div></article>`).join('')}
-async function createCommunity(){const name=$('communityName').value.trim(),description=$('communityDescription').value.trim();if(!name){notify('Enter a community name.',true);return}const {data,error}=await db.from('communities').insert({name,description,created_by:currentUser.id}).select('id').single();if(error){notify(error.message,true);return}const join=await db.from('community_members').insert({community_id:data.id,user_id:currentUser.id,role:'admin'});if(join.error){notify('Community created, but admin membership could not be added: '+join.error.message,true)}else notify('Community created.');$('communityName').value='';$('communityDescription').value='';await loadCommunities()}
-async function requestCommunityJoin(id){const {error}=await db.from('join_requests').insert({community_id:id,user_id:currentUser.id,status:'pending'});if(error){notify(error.code==='23505'?'You already requested to join.':error.message,true);return}notify('Join request submitted.');}
-async function openCommunity(id){$('activeCommunityId').value=id;await Promise.all([loadCommunityMessages(id),loadCommunityPosts(id),loadCommunityRequests(id),loadCommunityInvites()])}
-async function loadCommunityMessages(id){const box=$('communityMessages');const {data,error}=await db.from('community_messages').select('id,sender_id,message,created_at').eq('community_id',id).order('created_at',{ascending:true}).limit(100);if(error){box.innerHTML='<div class="empty">Could not load community discussion.</div>';return}box.innerHTML=data?.length?data.map(m=>`<div class="comment"><b>${esc(m.sender_id===currentUser.id?'You':m.sender_id.slice(0,8))}</b> · ${new Date(m.created_at).toLocaleString()}<p>${esc(m.message)}</p></div>`).join(''):'<div class="empty">No messages yet. Start the discussion.</div>'}
-async function sendCommunityMessage(){const id=$('activeCommunityId').value,msg=$('communityMessage').value.trim();if(!id||!msg){notify('Select a community and write a message.',true);return}const {error}=await db.from('community_messages').insert({community_id:id,sender_id:currentUser.id,message:msg});if(error){notify(error.message,true);return}$('communityMessage').value='';await loadCommunityMessages(id);notify('Community message posted.')}
-async function saveOrganizationProfile(){const name=$('orgProfileName').value.trim(),website=$('orgProfileWebsite').value.trim(),country=$('orgProfileCountry').value.trim(),email=$('orgProfileEmail').value.trim(),about=$('orgProfileAbout').value.trim();if(!name){notify('Enter the organization name.',true);return}const {error}=await db.from('scope_organization_profiles').upsert({user_id:currentUser.id,organization_name:name,website:website||null,country:country||null,contact_email:email||null,description:about,verification_status:'pending',updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){notify(error.message,true);return}notify('Organization profile saved. It is pending review.');await loadOrganizationProfiles()}
-async function loadOrganizationProfiles(){const box=$('organizationDirectory');if(!box)return;const {data,error}=await db.from('scope_organization_profiles').select('user_id,organization_name,website,country,description,verification_status').order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Organization directory will be available after the SCOPE database update is run.</div>';return}box.innerHTML=data?.length?data.map(o=>`<article class="card"><div class="split"><h3>${esc(o.organization_name)}</h3><span class="pill">${esc(o.verification_status||'pending')}</span></div><p>${esc(o.description||'')}</p><p class="small muted">${esc(o.country||'')}</p>${o.website?`<a class="gold" href="${esc(o.website)}" target="_blank" rel="noopener">Visit website ↗</a>`:''}</article>`).join(''):'<div class="empty">No organization profiles have been published yet.</div>'}
-async function submitProject(){const title=$('projectTitle').value.trim(),description=$('projectDescription').value.trim(),link=$('projectLink').value.trim();if(!title||!description){notify('Enter a title and description.',true);return}if(link&&!/^https:\/\//i.test(link)){notify('Use an https:// link.',true);return}const {error}=await db.from('scope_projects').insert({created_by:currentUser.id,title,area:$('projectArea').value,description,collaboration_url:link||null});if(error){notify(error.message,true);return}['projectTitle','projectDescription','projectLink'].forEach(id=>$(id).value='');notify('Project published.');await loadProjects()}
-                                          async function loadProjects(){const box=$('projectList');if(!box)return;const {data,error}=await db.from('scope_projects').select('id,created_by,title,area,description,collaboration_url,created_at').order('created_at',{ascending:false}).limit(50);if(error){box.innerHTML='<div class="empty">Projects will appear after the SCOPE database update is run.</div>';return}box.innerHTML=data?.length?data.map(p=>`<article class="card"><span class="badge">${esc(p.area)}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p><span class="small muted">${new Date(p.created_at).toLocaleDateString()}</span>${p.collaboration_url?`<p><a class="gold" href="${esc(p.collaboration_url)}" target="_blank" rel="noopener">Collaboration link ↗</a></p>`:''}<button class="btn secondary small" onclick="startMessage('${p.created_by}')">Contact project owner</button></article>`).join(''):'<div class="empty">No projects shared yet.</div>'}
-async function submitAdProposal(){const org=$('adOrganization').value.trim(),contact=$('adContact').value.trim(),email=$('adEmail').value.trim(),details=$('adDetails').value.trim(),link=$('adLink').value.trim();if(!org||!contact||!email||!details){notify('Complete organization, contact, email and proposal details.',true);return}const {error}=await db.from('scope_advertising_requests').insert({user_id:currentUser.id,organization:org,contact_person:contact,contact_email:email,proposal_type:$('adType').value,target_audience:$('adAudience').value.trim()||null,website_url:link||null,details});if(error){notify(error.message,true);return}notify('Proposal submitted for review.');['adOrganization','adContact','adEmail','adAudience','adLink','adDetails'].forEach(id=>$(id).value='');await loadMyAdProposals()}
-async function loadMyAdProposals(){const box=$('myAdProposals');if(!box||!currentUser)return;const {data,error}=await db.from('scope_advertising_requests').select('organization,proposal_type,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false});if(error){box.innerHTML='<div class="empty">Your proposals will appear here after the SCOPE database update.</div>';return}box.innerHTML=data?.length?data.map(x=>`<div class="feed-card"><b>${esc(x.organization)}</b><span class="pill">${esc(x.status)}</span><p>${esc(x.proposal_type)} · ${new Date(x.created_at).toLocaleDateString()}</p></div>`).join(''):'<div class="empty">No proposals submitted yet.</div>'}
-async function loadFoundingWall(){const box=$('founderWallList');if(!box)return;const {data,error}=await db.from('scope_founding_wall_visible').select('membership_number,created_at,user_id,registration_order').order('registration_order',{ascending:true}).limit(20);if(error){box.innerHTML='<div class="empty">Founding records are not available.</div>';return}const ids=(data||[]).map(x=>x.user_id);const {data:profiles}=ids.length?await db.from('scope_member_directory').select('id,display_name,username').in('id',ids):{data:[]};const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||'SCOPE Member']));box.innerHTML=data?.length?data.map((m,i)=>`<div class="wall-item"><strong>${esc(m.membership_number)}</strong>${esc(names.get(m.user_id)||'SCOPE Member')}<div class="small muted">Registration order ${i+1}</div></div>`).join(''):'<div class="empty">The Founding Wall will populate from real membership records.</div>'}
-
-window.addEventListener('DOMContentLoaded',async()=>{const {data,error}=await db.auth.getSession();if(error){notify('Unable to check login session.',true);return}if(data.session){await showDashboard(data.session.user);const page=new URLSearchParams(location.search).get('page');const allowed=['feed','communities','messages','notifications','members','opportunities','organizations','projects','research','invitations','founders','saved','privacyPanel','support','ads'];if(allowed.includes(page))navigateScope(page)}});db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')currentUser=null});
-</script></body></html>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
+});
+db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')currentUser=null});
+</script>
+</body>
+</html>
