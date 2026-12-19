@@ -218,7 +218,7 @@ label{font-size:12px;color:var(--muted);font-weight:600}
   width:100%;height:100%;border-radius:50%;background:var(--surface);
   display:grid;place-items:center;font-weight:800;color:var(--gold);overflow:hidden;font-size:18px;
 }
-.status-inner img{width:100%;height:100%;object-fit:cover}
+.status-inner img,.status-inner video{width:100%;height:100%;object-fit:cover}
 .status-viewer-stage{
   min-height:260px;border-radius:12px;padding:20px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;text-align:center;background:#0e182a;margin:10px 0;
@@ -233,7 +233,7 @@ label{font-size:12px;color:var(--muted);font-weight:600}
   background:#0e182a;border:1px solid var(--line);border-radius:12px;padding:10px;
   display:flex;flex-direction:column;justify-content:space-between;gap:6px;
 }
-.status-mini-card img{width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer}
+.status-mini-card img,.status-mini-card video{width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer;background:#000}
 
 /* Who's In Strip */
 .whos-in-strip{
@@ -371,7 +371,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <!-- TOP BAR -->
 <header class="topbar">
   <div class="topbar-left">
-    <a class="logo" href="#home" onclick="navigateScope('feed');return false">SCOPE.</a>
+    <a class="logo" href="#feed" onclick="navigateScope('feed');return false">SCOPE.</a>
     <input class="top-search" id="globalSearch" placeholder="Search SCOPE or outside..." onkeydown="if(event.key==='Enter')runGlobalSearch()">
   </div>
 
@@ -485,7 +485,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <button class="side-btn" data-view="profile" onclick="navigateScope('profile')"><span class="ico">👤</span> My profile & CV</button>
     <button class="side-btn" data-view="invitations" onclick="navigateScope('invitations')"><span class="ico">🏆</span> SCOPE RACE</button>
     <button class="side-btn" data-view="founders" onclick="navigateScope('founders')"><span class="ico">★</span> Founding Wall</button>
-    <button class="side-btn" data-view="saved" onclick="navigateScope('saved')"><span class="ico">♡</span> Saved opportunities</button>
+    <button class="side-btn" data-view="saved" onclick="navigateScope('saved')"><span class="ico">🔖</span> Saved posts & opps</button>
     <button class="side-btn" data-view="privacyPanel" onclick="navigateScope('privacyPanel')"><span class="ico">⚙</span> Privacy settings</button>
     <button class="side-btn" data-view="ads" onclick="navigateScope('ads')"><span class="ico">🤝</span> Partnerships & ads</button>
     <button class="side-btn" data-view="support" onclick="navigateScope('support')"><span class="ico">☏</span> Founder support</button>
@@ -514,7 +514,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
           </div>
         </div>
         <div id="uploadedStatusesGrid" class="status-uploaded-grid">
-          <div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>
+          <div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, MP4 video, writing, or song.</div>
         </div>
       </div>
 
@@ -522,13 +522,13 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div class="composer">
         <div class="composer-top">
           <div class="avatar" id="composerAvatar">S</div>
-          <textarea id="postContent" maxlength="5000" placeholder="Share an idea, story, photo, video, or song with SCOPE..."></textarea>
+          <textarea id="postContent" maxlength="5000" placeholder="Share an idea, story, photo, MP4 video, or song with SCOPE..."></textarea>
         </div>
         <div class="composer-bar">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <label class="btn secondary small" style="margin:0;cursor:pointer">
-              🖼 / 🎥 / 🎵 Photo, Video or Song
-              <input id="postMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a" style="display:none" onchange="showSelectedFile(this)">
+              🖼 / 🎥 MP4 / 🎵 Media
+              <input id="postMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mp4,audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a" style="display:none" onchange="showSelectedFile(this)">
             </label>
             <select id="postCategory" style="width:auto;margin:0;padding:6px 10px;font-size:12px">
               <option value="">General</option>
@@ -560,13 +560,13 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="feedList"><div class="empty">Loading community feed...</div></div>
     </section>
 
-    <!-- DEDICATED STATUS UPDATES HUB (FROM ALL MEMBERS) -->
+    <!-- DEDICATED STATUS UPDATES HUB (FROM ALL MEMBERS & FOLLOWERS) -->
     <section class="scope-view" id="statuses">
       <div class="card">
         <div class="split">
           <div>
-            <h2 class="section-title">Status Updates (All Members)</h2>
-            <p class="sub">See pictures, writings, and songs shared by everyone in SCOPE over the last 24 hours.</p>
+            <h2 class="section-title">Status Updates</h2>
+            <p class="sub">Pictures, MP4 videos, writings, and songs shared over the last 24 hours.</p>
           </div>
           <div style="display:flex;gap:6px">
             <button class="btn secondary small" onclick="loadStatuses()">Refresh</button>
@@ -575,13 +575,15 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
         </div>
         <div class="tabs" id="statusFilterTabs">
           <button class="tab active" onclick="setStatusFilter('all',this)">All</button>
+          <button class="tab" onclick="setStatusFilter('followers',this)">👥 Following / Followers</button>
           <button class="tab" onclick="setStatusFilter('text',this)">✍️ Writings</button>
           <button class="tab" onclick="setStatusFilter('image',this)">🖼 Pictures</button>
+          <button class="tab" onclick="setStatusFilter('video',this)">🎥 MP4 Videos</button>
           <button class="tab" onclick="setStatusFilter('audio',this)">🎵 Songs</button>
         </div>
       </div>
       <div id="allStatusesHub" class="status-uploaded-grid" style="margin-top:12px">
-        <div class="empty">Loading status updates from all members...</div>
+        <div class="empty">Loading status updates...</div>
       </div>
     </section>
 
@@ -823,10 +825,23 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       </div>
     </section>
 
-    <!-- SAVED -->
+    <!-- SAVED POSTS & OPPORTUNITIES -->
     <section class="scope-view" id="saved">
-      <div class="card"><h2 class="section-title">Saved opportunities</h2><p class="sub">Your personal shortlist.</p></div>
-      <div id="savedList"><div class="empty">Loading saved opportunities...</div></div>
+      <div class="card">
+        <h2 class="section-title">Saved Posts & Opportunities</h2>
+        <p class="sub">Your bookmarked community posts and opportunity shortlist.</p>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="split">
+          <h3 style="margin:0">🔖 Saved Posts</h3>
+          <button class="btn secondary small" onclick="loadSavedPosts()">Refresh</button>
+        </div>
+        <div id="savedPostsList"><div class="empty">No saved posts yet. Tap <b>Save</b> on any post in the feed.</div></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3 style="margin:0">💼 Saved Opportunities</h3>
+        <div id="savedList"><div class="empty">Loading saved opportunities...</div></div>
+      </div>
     </section>
 
     <!-- CHAT & CALL ROOMS -->
@@ -1045,11 +1060,11 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <div class="widget">
       <h4>Quick Access</h4>
       <a class="quick-link" href="#statuses" onclick="navigateScope('statuses');return false"><span>✨ Status updates</span><span>›</span></a>
+      <a class="quick-link" href="#saved" onclick="navigateScope('saved');return false"><span>🔖 Saved posts & opps</span><span>›</span></a>
       <a class="quick-link" href="#search" onclick="navigateScope('search');return false"><span>⌕ Search In & Out</span><span>›</span></a>
       <a class="quick-link" href="#messages" onclick="navigateScope('messages');return false"><span>💬 Chat & Call Rooms</span><span>›</span></a>
       <a class="quick-link" href="#research" onclick="navigateScope('research');return false"><span>📚 Books & Academics</span><span>›</span></a>
       <a class="quick-link" href="#invitations" onclick="navigateScope('invitations');return false"><span>🏆 SCOPE RACE</span><span>›</span></a>
-      <a class="quick-link" href="#profile" onclick="navigateScope('profile');return false"><span>👤 Profile & CV</span><span>›</span></a>
     </div>
   </aside>
 </div>
@@ -1104,7 +1119,13 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <select id="statusType" onchange="toggleStatusInputs()">
       <option value="text">Writing / Quote</option>
       <option value="image">Picture</option>
+      <option value="video">MP4 Video</option>
       <option value="audio">Song / Playing Audio</option>
+    </select>
+    <label style="display:block">Who can see this status?</label>
+    <select id="statusVisibility">
+      <option value="all">All SCOPE Members</option>
+      <option value="followers">Followers Only</option>
     </select>
     <div id="statusTextWrap">
       <label>Caption / Writing</label>
@@ -1112,7 +1133,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     </div>
     <div id="statusFileWrap" class="hidden">
       <label id="statusFileLabel">Upload file</label>
-      <input id="statusFile" type="file" accept="image/*,audio/*">
+      <input id="statusFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,audio/*">
     </div>
     <button class="btn" id="publishStatusBtn" style="width:100%" onclick="publishStatus()">Post Status</button>
   </div>
@@ -1180,6 +1201,42 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <div id="toast" class="toast"></div>
 
 <script>
+/* =====================================
+   SCOPE - STAY ON CURRENT PAGE PATCH
+===================================== */
+if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+}
+
+document.addEventListener('submit', function(e) {
+    if (e.target.matches('[data-ajax]')) {
+        e.preventDefault();
+    }
+}, true);
+
+document.addEventListener('click', function(e) {
+    const button = e.target.closest(
+        '[data-reaction], .reaction-btn, .like-btn'
+    );
+    if (button) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+}, true);
+
+window.addEventListener('beforeunload', function() {
+    sessionStorage.setItem(
+        'scope_last_page',
+        window.location.pathname + window.location.search + window.location.hash
+    );
+    const activeSection = document.querySelector('.scope-view.active');
+    if (activeSection && activeSection.id) {
+        sessionStorage.setItem('scope_last_view', activeSection.id);
+    }
+});
+
+console.log('SCOPE navigation protection loaded');
+
 const SUPABASE_URL='https://djhatdgbqfxtzwposail.supabase.co';
 const SUPABASE_KEY='sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1199,6 +1256,7 @@ let memberNameCache=new Map();
 let myInterests=new Set(JSON.parse(localStorage.getItem('scope_interests')||'["Science & Lab","Education","Jobs & Careers"]'));
 let allStatuses=[];
 let statusReactions=JSON.parse(localStorage.getItem('scope_status_reactions')||'{}');
+let savedPosts=new Set(JSON.parse(localStorage.getItem('scope_saved_posts')||'[]'));
 let mutedUsers=new Set(JSON.parse(localStorage.getItem('scope_muted_users')||'[]'));
 let hiddenKeywords=new Set(JSON.parse(localStorage.getItem('scope_hidden_keywords')||'[]'));
 let localNotifications=JSON.parse(localStorage.getItem('scope_local_notifications')||'[]');
@@ -1260,6 +1318,48 @@ function closeSiteModal(){$('siteModal').classList.remove('open');$('siteModalFr
 function closeProfileModal(){$('profileModal').classList.remove('open')}
 function closeConnectionsModal(){$('connectionsModal').classList.remove('open')}
 
+/* Save / Unsave Posts */
+function toggleSavePost(postId,btn){
+  if(!postId)return;
+  if(savedPosts.has(postId)){
+    savedPosts.delete(postId);
+    notify('Post removed from saved.');
+  }else{
+    savedPosts.add(postId);
+    notify('Post saved!');
+  }
+  localStorage.setItem('scope_saved_posts',JSON.stringify([...savedPosts]));
+  if(btn){
+    const isSaved=savedPosts.has(postId);
+    btn.classList.toggle('active',isSaved);
+    btn.textContent=isSaved?'🔖 Saved':'🔖 Save';
+  }
+  if($('saved')?.classList.contains('active'))loadSavedPosts();
+}
+async function loadSavedPosts(){
+  const box=$('savedPostsList');if(!box)return;
+  const ids=[...savedPosts];
+  if(!ids.length){box.innerHTML='<div class="empty">No saved posts yet. Tap <b>Save</b> on any post in the feed.</div>';return}
+  if(!currentUser){box.innerHTML='<div class="empty">Log in to view your saved posts.</div>';return}
+  const {data:posts}=await db.from('posts').select('id,user_id,content,image_url,created_at').in('id',ids).order('created_at',{ascending:false});
+  if(!posts?.length){box.innerHTML='<div class="empty">Saved posts are no longer available.</div>';return}
+  await resolveMemberNames(posts.map(p=>p.user_id));
+  box.innerHTML=posts.map(p=>{
+    const mediaHtml=p.image_url?(isAudioUrl(p.image_url)?renderSongCardHtml(p.image_url,(p.content||'').slice(0,36)||'Background Song'):isVideoUrl(p.image_url)?`<video class="post-media" src="${esc(p.image_url)}" type="video/mp4" controls playsinline preload="metadata"></video>`:`<img class="post-media" src="${esc(p.image_url)}" alt="Post media" loading="lazy">`):'';
+    return `<article class="feed-card">
+      <div class="split">
+        <strong class="member-link" onclick="openMemberProfile('${p.user_id}')">${esc(getMemberName(p.user_id))}</strong>
+        <span class="small muted">${new Date(p.created_at).toLocaleString()}</span>
+      </div>
+      <p style="margin:8px 0;white-space:pre-wrap">${esc(p.content||'')}</p>
+      ${mediaHtml}
+      <div class="actions">
+        <button class="btn danger small" onclick="toggleSavePost('${p.id}')">Remove saved</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
 /* Post Share Button */
 async function sharePost(text){
   const clean=String(text||'Check out this post on SCOPE!').slice(0,280);
@@ -1319,7 +1419,7 @@ async function openConnectionsModal(userId, mode='followers'){
   }
 }
 
-/* ====== NOTIFICATIONS (All Activities + Local Fallback) ====== */
+/* ====== NOTIFICATIONS ====== */
 async function sendNotification(recipientId,type,title,message,link=null){
   if(!currentUser||!recipientId)return;
   const item={id:'ln-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),recipient_id:recipientId,type,title,message,link,read_at:null,created_at:new Date().toISOString()};
@@ -1355,7 +1455,7 @@ async function loadNotifications(){
   const mineLocal=localNotifications.filter(n=>!n.recipient_id||n.recipient_id===currentUser.id);
   const all=[...remote,...mineLocal].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   updateNotificationBadge(remote.filter(n=>!n.read_at).length);
-  box.innerHTML=all.length?all.map(n=>`<div class="feed-card"><div class="split"><b>${esc(n.title)}</b><span class="pill">${n.read_at?'Read':'New'}</span></div><p>${esc(n.message||n.type)}</p><div class="small muted">${new Date(n.created_at).toLocaleString()}</div><div class="actions">${n.link?`<button class="btn secondary small" onclick="openInAppSite('${esc(n.title).replace(/'/g,"\\'")}','${esc(n.link)}')">Open</button>`:''}${!n.read_at?`<button class="btn small" onclick="markNotification('${n.id}')">Mark read</button>`:''}</div></div>`).join(''):'<div class="empty">No notifications yet. Activities like follows, reactions, comments, messages, and calls will appear here.</div>';
+  box.innerHTML=all.length?all.map(n=>`<div class="feed-card"><div class="split"><b>${esc(n.title)}</b><span class="pill">${n.read_at?'Read':'New'}</span></div><p>${esc(n.message||n.type)}</p><div class="small muted">${new Date(n.created_at).toLocaleString()}</div><div class="actions">${n.link?`<button class="btn secondary small" onclick="openInAppSite('${esc(n.title).replace(/'/g,"\\'")}','${esc(n.link)}')">Open</button>`:''}${!n.read_at?`<button class="btn small" onclick="markNotification('${n.id}')">Mark read</button>`:''}</div></div>`).join(''):'<div class="empty">No notifications yet.</div>';
 }
 async function markNotification(id){
   if(String(id).startsWith('ln-')){
@@ -1373,7 +1473,6 @@ async function markAllNotificationsRead(){
   loadNotifications();
 }
 
-/* Populate Messages recipient dropdown */
 function populateRecipientDropdown(){
   const sel=$('messageRecipient');
   if(!sel||sel.tagName!=='SELECT')return;
@@ -1383,7 +1482,6 @@ function populateRecipientDropdown(){
   if(currentVal)sel.value=currentVal;
 }
 
-/* Resolve member names reliably */
 async function resolveMemberNames(ids){
   (allMembers||[]).forEach(m=>{const n=m.display_name||m.username;if(n&&m.id)memberNameCache.set(m.id,n)});
   const unique=[...new Set((ids||[]).filter(Boolean))];
@@ -1453,9 +1551,9 @@ async function completeOnboarding(){
   $('onboardingModal').classList.remove('open');notify('Profile complete! Welcome to SCOPE.');await loadFeed();
 }
 
-/* Media helpers */
-function isVideoUrl(url){return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url||'')}
-function isAudioUrl(url){return /\.(mp3|wav|m4a|aac)(\?|$)/i.test(url||'')}
+/* Media helpers (MP4 Video & Audio) */
+function isVideoUrl(url){return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url||'')||/^data:video\//i.test(url||'')}
+function isAudioUrl(url){return /\.(mp3|wav|m4a|aac)(\?|$)/i.test(url||'')||/^data:audio\//i.test(url||'')}
 function renderSongCardHtml(url,title='Background Song'){
   const safeUrl=esc(url);
   return `<div class="song-player-card"><div class="song-info"><div class="song-disc ${globalMuted?'':'playing'}">🎵</div><div style="min-width:0"><div class="song-title">${esc(title)}</div><div class="song-status">${globalMuted?'Muted — tap Unmute to play':'Now Playing automatically'}</div></div></div><button class="react-btn song-toggle-btn" onclick="toggleGlobalSound('${safeUrl}')">${globalMuted?'🔇 Unmute':'🔊 Mute'}</button></div>`;
@@ -1499,7 +1597,7 @@ function setFeedFilter(f,btn){
   if(btn)btn.classList.add('active');loadFeed();
 }
 
-/* ====== STATUSES (Feed Strip + Dedicated All-Members Statuses Hub) ====== */
+/* ====== STATUSES (MP4 Video + Followers Visibility + All-Members Hub) ====== */
 function openStatusCreator(){$('statusCreatorModal').classList.add('open');toggleStatusInputs()}
 function closeStatusCreator(){$('statusCreatorModal').classList.remove('open')}
 function setStatusFilter(f,btn){
@@ -1512,8 +1610,16 @@ function toggleStatusInputs(){
   const t=$('statusType').value;
   $('statusTextWrap').classList.remove('hidden');
   $('statusFileWrap').classList.toggle('hidden',t==='text');
-  $('statusFileLabel').textContent=t==='audio'?'Select song/audio (MP3, WAV, M4A — plays automatically when unmuted)':'Select picture (JPG, PNG, WEBP)';
-  $('statusFile').accept=t==='audio'?'audio/*':'image/*';
+  if(t==='audio'){
+    $('statusFileLabel').textContent='Select song/audio (MP3, WAV, M4A)';
+    $('statusFile').accept='audio/*';
+  }else if(t==='video'){
+    $('statusFileLabel').textContent='Select MP4 video (max 25 MB)';
+    $('statusFile').accept='video/mp4,video/webm,video/quicktime,.mp4';
+  }else{
+    $('statusFileLabel').textContent='Select picture (JPG, PNG, WEBP)';
+    $('statusFile').accept='image/*';
+  }
 }
 function reactToStatus(statusId,key){
   if(!statusReactions[statusId])statusReactions[statusId]={};
@@ -1527,25 +1633,29 @@ function reactToStatus(statusId,key){
 function renderStatusViewerReactions(statusId){
   const bar=$('statusViewerReactions');if(!bar)return;
   const rx=statusReactions[statusId]||{};
-  bar.innerHTML=REACTIONS.map(r=>`<button class="react-btn" title="${r.title}" onclick="reactToStatus('${statusId}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('');
+  bar.innerHTML=REACTIONS.map(r=>`<button class="react-btn reaction-btn" title="${r.title}" onclick="reactToStatus('${statusId}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('');
 }
 async function publishStatus(){
   if(!currentUser){notify('Log in first.',true);return}
-  const btn=$('publishStatusBtn'),type=$('statusType').value,text_content=$('statusText').value.trim(),file=$('statusFile').files?.[0];
+  const btn=$('publishStatusBtn'),type=$('statusType').value,visibility=$('statusVisibility')?.value||'all',text_content=$('statusText').value.trim(),file=$('statusFile').files?.[0];
   if(type==='text'&&!text_content){notify('Write something for your status.',true);return}
-  if((type==='image'||type==='audio')&&!file){notify('Choose a file to upload.',true);return}
+  if((type==='image'||type==='audio'||type==='video')&&!file){notify('Choose a file to upload.',true);return}
   btn.disabled=true;btn.textContent='Uploading...';
   try{
     let media_url=null;
     if(file){
-      if(file.size>15*1024*1024)throw Error('File must be 15 MB or smaller.');
-      const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${currentUser.id}/status-${crypto.randomUUID()}.${ext}`;
-      const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type||undefined,upsert:false});
+      const maxMB=type==='video'?25:15;
+      if(file.size>maxMB*1024*1024)throw Error(`File must be ${maxMB} MB or smaller.`);
+      const ext=(file.name.split('.').pop()||(type==='video'?'mp4':'bin')).toLowerCase();
+      const path=`${currentUser.id}/status-${crypto.randomUUID()}.${ext}`;
+      const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type||(type==='video'?'video/mp4':undefined),upsert:false});
       if(upErr)media_url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file)});
       else media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
     }
-    const newStatus={id:'st-'+Date.now(),user_id:currentUser.id,type,text_content:text_content||null,media_url,created_at:new Date().toISOString()};
-    const {data:inserted,error}=await db.from('scope_statuses').insert({user_id:currentUser.id,type,text_content:text_content||null,media_url}).select('id,user_id,type,text_content,media_url,created_at').maybeSingle();
+    const visTag=visibility==='followers'?'[FOLLOWERS_ONLY] ':'';
+    const storedText=visTag+text_content;
+    const newStatus={id:'st-'+Date.now(),user_id:currentUser.id,type,text_content:storedText||null,media_url,created_at:new Date().toISOString()};
+    const {data:inserted,error}=await db.from('scope_statuses').insert({user_id:currentUser.id,type,text_content:storedText||null,media_url}).select('id,user_id,type,text_content,media_url,created_at').maybeSingle();
     if(error){
       const localList=JSON.parse(localStorage.getItem('scope_local_statuses')||'[]');
       localList.unshift(newStatus);localStorage.setItem('scope_local_statuses',JSON.stringify(localList.slice(0,20)));
@@ -1553,6 +1663,8 @@ async function publishStatus(){
     $('statusText').value='';$('statusFile').value='';closeStatusCreator();notify('Status uploaded!');await loadStatuses();
   }catch(e){notify(e.message||'Could not upload status.',true)}finally{btn.disabled=false;btn.textContent='Post Status'}
 }
+function isFollowersOnlyStatus(s){return String(s.text_content||'').startsWith('[FOLLOWERS_ONLY]')}
+function cleanStatusText(s){return String(s.text_content||'').replace(/^\[FOLLOWERS_ONLY\]\s*/,'')}
 async function loadStatuses(){
   if(!currentUser)return;
   const since=new Date(Date.now()-24*60*60*1000).toISOString();
@@ -1563,7 +1675,11 @@ async function loadStatuses(){
   }catch(_){}
   const localList=JSON.parse(localStorage.getItem('scope_local_statuses')||'[]');
   const seen=new Set();
-  allStatuses=[...remote,...localList].filter(s=>{if(!s||seen.has(s.id)||mutedUsers.has(s.user_id))return false;seen.add(s.id);return true});
+  allStatuses=[...remote,...localList].filter(s=>{
+    if(!s||seen.has(s.id)||mutedUsers.has(s.user_id))return false;
+    if(isFollowersOnlyStatus(s)&&s.user_id!==currentUser.id&&!followingIds.has(s.user_id))return false;
+    seen.add(s.id);return true;
+  });
   await resolveMemberNames(allStatuses.map(s=>s.user_id));
   renderStatuses();
 }
@@ -1571,22 +1687,26 @@ function statusCardHtml(s){
   const rx=statusReactions[s.id]||{};
   const totalRx=Object.values(rx).reduce((a,b)=>a+b,0);
   const author=esc(getMemberName(s.user_id));
+  const txt=cleanStatusText(s);
+  const folBadge=isFollowersOnlyStatus(s)?'<span class="pill" style="font-size:9px">👥 Followers</span>':'';
   const body=s.type==='image'
-    ? `<img src="${esc(s.media_url)}" alt="Status" onclick="openStatusViewer('${s.id}')">${s.text_content?`<div class="small">${esc(s.text_content)}</div>`:''}`
-    : s.type==='audio'
-      ? renderSongCardHtml(s.media_url,s.text_content||'Playing Song')
-      : `<div class="small" style="color:var(--gold);padding:8px 0;cursor:pointer" onclick="openStatusViewer('${s.id}')">"${esc(s.text_content||'')}"</div>`;
+    ? `<img src="${esc(s.media_url)}" alt="Status" onclick="openStatusViewer('${s.id}')">${txt?`<div class="small">${esc(txt)}</div>`:''}`
+    : s.type==='video'
+      ? `<video src="${esc(s.media_url)}" controls playsinline preload="metadata"></video>${txt?`<div class="small">${esc(txt)}</div>`:''}`
+      : s.type==='audio'
+        ? renderSongCardHtml(s.media_url,txt||'Playing Song')
+        : `<div class="small" style="color:var(--gold);padding:8px 0;cursor:pointer" onclick="openStatusViewer('${s.id}')">"${esc(txt)}"</div>`;
   return `<div class="status-mini-card">
     <div>
       <div class="split" style="margin-bottom:4px">
         <strong class="small member-link" onclick="openMemberProfile('${s.user_id}')">${author}</strong>
-        <span class="small muted">${new Date(s.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
+        <div style="display:flex;gap:4px;align-items:center">${folBadge}<span class="small muted">${new Date(s.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
       </div>
       ${body}
     </div>
     <div class="react-bar" style="margin-top:6px;padding-top:6px">
       ${totalRx?`<span class="total-react-pill" style="padding:2px 7px;font-size:11px">${totalRx}</span>`:''}
-      ${REACTIONS.map(r=>`<button class="react-btn" style="padding:3px 7px;font-size:11px" onclick="reactToStatus('${s.id}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('')}
+      ${REACTIONS.map(r=>`<button class="react-btn reaction-btn" style="padding:3px 7px;font-size:11px" onclick="reactToStatus('${s.id}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('')}
     </div>
   </div>`;
 }
@@ -1595,36 +1715,42 @@ function renderStatuses(){
   if(strip){
     strip.innerHTML=`<div class="status-bubble" onclick="openStatusCreator()"><div class="status-ring add"><div class="status-inner">＋</div></div><span>Add Status</span></div>`+
       allStatuses.map(s=>{
-        const icon=s.type==='audio'?'🎵':s.type==='image'?`<img src="${esc(s.media_url)}" alt="">`:'✍️';
+        const icon=s.type==='audio'?'🎵':s.type==='video'?'🎥':s.type==='image'?`<img src="${esc(s.media_url)}" alt="">`:'✍️';
         return `<div class="status-bubble" onclick="openStatusViewer('${s.id}')"><div class="status-ring"><div class="status-inner">${icon}</div></div><span>${esc(getMemberName(s.user_id).split(' ')[0])}</span></div>`;
       }).join('');
   }
   if(grid){
     grid.innerHTML=allStatuses.length
       ? allStatuses.slice(0,6).map(statusCardHtml).join('')
-      : '<div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>';
+      : '<div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, MP4 video, writing, or song.</div>';
   }
   if(hub){
-    const filtered=statusTypeFilter==='all'?allStatuses:allStatuses.filter(s=>s.type===statusTypeFilter);
+    const filtered=statusTypeFilter==='all'
+      ? allStatuses
+      : statusTypeFilter==='followers'
+        ? allStatuses.filter(s=>s.user_id===currentUser?.id||followingIds.has(s.user_id))
+        : allStatuses.filter(s=>s.type===statusTypeFilter);
     hub.innerHTML=filtered.length
       ? filtered.map(statusCardHtml).join('')
-      : '<div class="empty">No status updates in this category yet. Be the first to post one!</div>';
+      : '<div class="empty">No status updates in this category yet.</div>';
   }
 }
 function openStatusViewer(id){
   const s=allStatuses.find(x=>x.id===id);if(!s)return;
+  const txt=cleanStatusText(s);
   $('statusViewerAuthor').textContent=getMemberName(s.user_id);
   $('statusViewerAuthor').onclick=()=>{closeStatusViewer();openMemberProfile(s.user_id)};
-  $('statusViewerMeta').textContent=new Date(s.created_at).toLocaleString();
+  $('statusViewerMeta').textContent=new Date(s.created_at).toLocaleString()+(isFollowersOnlyStatus(s)?' · Followers only':'');
   const stage=$('statusViewerStage');
-  if(s.type==='image')stage.innerHTML=`<img src="${esc(s.media_url)}" style="max-width:100%;max-height:360px;border-radius:10px">${s.text_content?`<p style="margin:10px 0 0">${esc(s.text_content)}</p>`:''}`;
-  else if(s.type==='audio'){stage.innerHTML=renderSongCardHtml(s.media_url,s.text_content||'Playing Song');playAudioElement(s.media_url)}
-  else stage.innerHTML=`<p style="font-size:20px;line-height:1.45;color:var(--gold)">${esc(s.text_content||'')}</p>`;
+  if(s.type==='image')stage.innerHTML=`<img src="${esc(s.media_url)}" style="max-width:100%;max-height:360px;border-radius:10px">${txt?`<p style="margin:10px 0 0">${esc(txt)}</p>`:''}`;
+  else if(s.type==='video')stage.innerHTML=`<video src="${esc(s.media_url)}" controls autoplay playsinline style="max-width:100%;max-height:360px;border-radius:10px;background:#000"></video>${txt?`<p style="margin:10px 0 0">${esc(txt)}</p>`:''}`;
+  else if(s.type==='audio'){stage.innerHTML=renderSongCardHtml(s.media_url,txt||'Playing Song');playAudioElement(s.media_url)}
+  else stage.innerHTML=`<p style="font-size:20px;line-height:1.45;color:var(--gold)">${esc(txt)}</p>`;
   renderStatusViewerReactions(s.id);syncSoundButtons();$('statusViewerModal').classList.add('open');
 }
 function closeStatusViewer(){$('statusViewerModal').classList.remove('open')}
 
-/* ====== EXTERNAL SEARCH FOR BOOKS, RESEARCH, JOBS, PROJECTS & MUSIC ====== */
+/* ====== EXTERNAL SEARCH ====== */
 function runGlobalSearch(){
   const q=($('globalSearch').value||'').trim();if(!q)return;
   navigateScope('search');$('unifiedSearchInput').value=q;executeUnifiedSearch();
@@ -1713,7 +1839,7 @@ async function uploadCvFile(input){
   notify('CV uploaded!');
 }
 
-/* ====== MEMBER PROFILE MODAL (With Clickable Followers & Following) ====== */
+/* ====== MEMBER PROFILE MODAL ====== */
 async function openMemberProfile(id){
   if(!id)return;
   if(currentUser&&id===currentUser.id){navigateScope('profile');return}
@@ -1766,8 +1892,8 @@ function enterPreviewMode(){
   $('topWelcome').textContent='Preview Mode';$('sideName').textContent='Preview User';
   $('dashName').textContent='Preview Mode';$('dashNumber').textContent='DEMO';
   renderInterestChips();renderFeedPrefs();renderStatuses();
-  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong class="member-link">SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of SCOPE with Who's In Members View, Clickable Followers/Following Lists, Dedicated Status Updates Hub, External Search, Total Reaction Count, and Chat & Call Rooms.</p><div class="react-bar"><span class="total-react-pill">3 reactions</span>${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} ${r.key==='love'?2:r.key==='like'?1:''}</button>`).join('')}<button class="react-btn" onclick="sharePost('Check out SCOPE!')">↗ Share</button></div></article>`;
-  navigateScope('feed');
+  const savedView=sessionStorage.getItem('scope_last_view');
+  navigateScope(savedView&&$(savedView)?savedView:'feed');
 }
 function setAccountType(type){
   accountType=type;$('memberType').classList.toggle('active',type==='member');$('orgType').classList.toggle('active',type==='organization');
@@ -1830,7 +1956,10 @@ async function showDashboard(user){
     loadMessages(),loadNotifications(),loadPrivacy(),loadScopeInvitationCentre(),
     loadCommunities(),loadCommunityInvites(),loadOrganizationProfiles(),loadProjects(),loadMyAdProposals()
   ]);
-  navigateScope('feed');
+  const hashView=(location.hash||'').replace(/^#/,'');
+  const savedView=sessionStorage.getItem('scope_last_view');
+  const targetView=(hashView&&$(hashView)?.classList.contains('scope-view'))?hashView:(savedView&&$(savedView)?.classList.contains('scope-view'))?savedView:'feed';
+  navigateScope(targetView,false);
   await checkOnboardingGate();
 }
 async function saveMyProfile(){
@@ -1874,18 +2003,21 @@ async function logout(){
   if(previewMode){previewMode=false;document.body.classList.remove('scope-app');$('topLogout').style.display='none';return}
   const {error}=await db.auth.signOut();if(error){notify(error.message,true);return}
   currentUser=null;allMembers=[];if(activeAudioEl){activeAudioEl.pause();activeAudioEl=null}
+  sessionStorage.removeItem('scope_last_view');
   document.body.classList.remove('scope-app');$('topLogout').style.display='none';
   notify('You have logged out.');window.scrollTo({top:0,behavior:'smooth'});
 }
-function navigateScope(id){
+function navigateScope(id,scrollTop=true){
   toggleDrawer(false);
   document.querySelectorAll('.scope-view').forEach(x=>x.classList.toggle('active',x.id===id));
   document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));
+  sessionStorage.setItem('scope_last_view',id);
+  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
   if(currentUser){
-    const actions={feed:loadFeed,statuses:loadStatuses,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),members:loadMembers,opportunities:loadOpportunities,saved:loadSaved,messages:()=>{populateRecipientDropdown();return loadMessages()},notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,projects:loadProjects,founders:loadFoundingWall,privacyPanel:loadPrivacy,ads:loadMyAdProposals,profile:()=>{renderInterestChips();renderFeedPrefs();loadMyFollowCounts()}};
+    const actions={feed:loadFeed,statuses:loadStatuses,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),members:loadMembers,opportunities:loadOpportunities,saved:()=>{loadSaved();loadSavedPosts()},messages:()=>{populateRecipientDropdown();return loadMessages()},notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,projects:loadProjects,founders:loadFoundingWall,privacyPanel:loadPrivacy,ads:loadMyAdProposals,profile:()=>{renderInterestChips();renderFeedPrefs();loadMyFollowCounts()}};
     if(actions[id])Promise.resolve(actions[id]()).catch(e=>notify(e.message||'Could not load section.',true));
   }
-  window.scrollTo({top:0,behavior:'smooth'});
+  if(scrollTop)window.scrollTo({top:0,behavior:'smooth'});
 }
 async function loadMyFollowCounts(){
   if(!currentUser)return;
@@ -1983,20 +2115,20 @@ async function toggleFollow(id,button){
   }catch(e){notify('Follow failed: '+(e.message||'Check Supabase follows policy'),true)}finally{if(button)button.disabled=false}
 }
 
-/* ====== POSTS (With General Reaction Count & All-Activity Notifications) ====== */
+/* ====== POSTS (Save Posts + MP4 Video Support + Reaction Protection) ====== */
 async function createPost(){
   if(!currentUser){notify('Log in to publish posts.',true);return}
   let content=$('postContent').value.trim();
   const cat=$('postCategory').value;if(cat&&content)content=`#${cat.replace(/\s+/g,'')} ${content}`;
-  const file=$('postMedia').files[0];if(!content&&!file){notify('Write something or attach a photo, video, or song.',true);return}
+  const file=$('postMedia').files[0];if(!content&&!file){notify('Write something or attach a photo, MP4 video, or song.',true);return}
   const b=$('publishPost');b.disabled=true;
   try{
     let image_url=null;
     if(file){
-      const isVid=file.type.startsWith('video/'),isAud=file.type.startsWith('audio/'),maxMB=isVid?25:isAud?15:6;
+      const isVid=file.type.startsWith('video/')||/\.mp4$/i.test(file.name),isAud=file.type.startsWith('audio/'),maxMB=isVid?25:isAud?15:6;
       if(file.size>maxMB*1024*1024)throw Error(`File must be ${maxMB} MB or smaller.`);
-      const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
-      const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
+      const ext=(file.name.split('.').pop()||(isVid?'mp4':'bin')).toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
+      const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type||(isVid?'video/mp4':undefined),upsert:false});
       if(upErr)throw upErr;
       image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
     }
@@ -2035,9 +2167,10 @@ async function loadFeed(){
   box.innerHTML=posts.map(p=>{
     const postReactions=rx.filter(r=>r.post_id===p.id),totalRx=postReactions.length;
     const mine=postReactions.find(r=>r.user_id===currentUser.id),postComments=cm.filter(c=>c.post_id===p.id);
+    const isSaved=savedPosts.has(p.id);
     const likerList=postReactions.length?postReactions.map(r=>`<span class="member-link" onclick="openMemberProfile('${r.user_id}')">${esc(getMemberName(r.user_id))}</span> (${r.reaction})`).join(', '):'No reactions yet.';
     const aiFlag=detectAiLikelihood(p.content);
-    const mediaHtml=p.image_url?(isAudioUrl(p.image_url)?renderSongCardHtml(p.image_url,(p.content||'').slice(0,36)||'Background Song'):isVideoUrl(p.image_url)?`<video class="post-media" src="${esc(p.image_url)}" controls playsinline preload="metadata"></video>`:`<img class="post-media" src="${esc(p.image_url)}" alt="Post media" loading="lazy">`):'';
+    const mediaHtml=p.image_url?(isAudioUrl(p.image_url)?renderSongCardHtml(p.image_url,(p.content||'').slice(0,36)||'Background Song'):isVideoUrl(p.image_url)?`<video class="post-media" src="${esc(p.image_url)}" type="video/mp4" controls playsinline preload="metadata"></video>`:`<img class="post-media" src="${esc(p.image_url)}" alt="Post media" loading="lazy">`):'';
     const safeTxt=esc(p.content||'').replace(/'/g,'&#39;').replace(/\n/g,' ');
     return `<article class="feed-card">
       <div class="split">
@@ -2052,11 +2185,12 @@ async function loadFeed(){
       ${mediaHtml}
       <div class="react-bar">
         <span class="total-react-pill" title="Total reactions">${totalRx} reaction${totalRx===1?'':'s'}</span>
-        ${REACTIONS.map(r=>{const cnt=postReactions.filter(x=>x.reaction===r.key).length,active=mine&&mine.reaction===r.key;return `<button class="react-btn ${active?'active':''}" title="${r.title}" onclick="setReaction('${p.id}','${r.key}',${!!active},'${p.user_id}')">${r.label} ${cnt||''}</button>`}).join('')}
+        ${REACTIONS.map(r=>{const cnt=postReactions.filter(x=>x.reaction===r.key).length,active=mine&&mine.reaction===r.key;return `<button class="react-btn reaction-btn ${active?'active':''}" title="${r.title}" onclick="setReaction('${p.id}','${r.key}',${!!active},'${p.user_id}')">${r.label} ${cnt||''}</button>`}).join('')}
         <button class="react-btn" onclick="toggleComments('${p.id}')">💬 ${postComments.length}</button>
+        <button class="react-btn ${isSaved?'active':''}" onclick="toggleSavePost('${p.id}',this)">${isSaved?'🔖 Saved':'🔖 Save'}</button>
         <button class="react-btn" onclick="sharePost('${safeTxt}')">↗ Share</button>
         <button class="react-btn" onclick="toggleLikes('${p.id}')">Reacted</button>
-        <button class="react-btn" onclick="hideSimilarPost('${safeTxt}')">🙈 Hide similar</button>
+        <button class="react-btn" onclick="hideSimilarPost('${safeTxt}')">🙈 Hide</button>
         ${p.user_id!==currentUser.id?`<button class="react-btn" onclick="muteUser('${p.user_id}')">🔇 Mute</button>`:''}
         <button class="btn danger small" style="margin-left:auto" onclick="reportContent('post','${p.id}')">Report</button>
         ${p.user_id===currentUser.id?`<button class="btn danger small" onclick="deletePost('${p.id}')">Delete</button>`:''}
@@ -2126,7 +2260,7 @@ async function loadSaved(){
 }
 async function unsaveOpportunity(id){await db.from('saved_opportunities').delete().eq('id',id).eq('user_id',currentUser.id);notify('Removed.');loadSaved()}
 
-/* ====== CHAT ROOMS (Text + Voice Notes + Audio & Video Calls) ====== */
+/* ====== CHAT ROOMS ====== */
 function startMessage(id){navigateScope('messages');populateRecipientDropdown();$('messageRecipient').value=id;loadMessages()}
 function startCallRoom(mode){
   const recipient_id=$('messageRecipient').value.trim();
@@ -2178,7 +2312,7 @@ async function loadMessages(){
   if(selectedId)query=query.or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${selectedId}),and(sender_id.eq.${selectedId},recipient_id.eq.${currentUser.id})`);
   else query=query.or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`);
   const {data}=await query;
-  if(!data?.length){box.innerHTML='<div class="empty">No messages in this room yet. Send a text, record a voice note, or start a call!</div>';return}
+  if(!data?.length){box.innerHTML='<div class="empty">No messages in this room yet.</div>';return}
   await resolveMemberNames(data.flatMap(m=>[m.sender_id,m.recipient_id]));
   box.innerHTML=data.map(m=>{
     const isMine=m.sender_id===currentUser.id;
