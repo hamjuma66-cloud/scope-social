@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101b32">
 <title>SCOPE | Discover Beyond the Ordinary</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -52,7 +51,6 @@ label{font-size:13px;color:var(--muted)}
 .member-number{font-size:28px;color:var(--gold);font-weight:900;letter-spacing:2px;overflow-wrap:anywhere}
 .badge{display:inline-block;background:#3a3020;color:var(--gold);border:1px solid #8c6c32;border-radius:30px;padding:5px 11px;font-size:11px;font-weight:bold}
 .notice{font-size:12px;color:var(--muted);padding:12px;background:#101d31;border-radius:9px}
-.invite-link{background:#0b1526;border:1px solid var(--line);padding:12px;border-radius:9px;overflow-wrap:anywhere;font-size:13px;color:var(--green)}
 .tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
 .tab{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white}
 .tab.active{background:var(--gold);color:#172033}
@@ -66,6 +64,11 @@ footer{text-align:center;padding:35px 15px;color:var(--muted);border-top:1px sol
 .hidden{display:none!important}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:#10251e;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:bold;display:none;z-index:30;max-width:90%;text-align:center}
 button:disabled{opacity:.5;cursor:not-allowed}
+.member-card{background:#101d31;border:1px solid var(--line);padding:15px;border-radius:12px;margin-top:10px}
+.member-card h3{margin:0;color:var(--gold)}
+.member-stats{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}
+.directory-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.search-input{margin:12px 0}
 @media(max-width:700px){
  nav{display:none;position:absolute;top:58px;left:0;width:100%;background:#101b32;padding:20px;flex-direction:column}
  nav.open{display:flex}
@@ -73,6 +76,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .grid{grid-template-columns:1fr 1fr}
  .two{grid-template-columns:1fr}
  .hero{padding:42px 17px}
+ .directory-grid{grid-template-columns:1fr}
 }
 @media(max-width:430px){
  .grid{grid-template-columns:1fr}
@@ -87,7 +91,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  <button class="menu" onclick="toggleMenu()">☰</button>
  <nav id="nav">
   <a href="#discover">Discover</a>
-  <a href="#community">Community</a>
+  <a href="#community">Members</a>
   <a href="#race">SCOPE RACE</a>
   <a href="#founders">Founding Wall</a>
   <a href="#join">Join SCOPE</a>
@@ -98,7 +102,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <section class="hero">
  <div class="eyebrow">A NEW WAY TO DISCOVER THE WORLD</div>
  <h1>Discover <span>Beyond</span><br>the Ordinary.</h1>
- <p>A community where discovery meets opportunity. Explore knowledge, creativity, entertainment, professional connections and ideas that matter. You choose what deserves your attention.</p>
+ <p>A community where discovery meets opportunity. Explore knowledge, creativity, entertainment, professional connections and ideas that matter.</p>
  <div class="actions">
   <a href="#join"><button class="btn">Become a Founding Member</button></a>
   <a href="#discover"><button class="btn secondary">Explore SCOPE</button></a>
@@ -121,48 +125,42 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <section class="section">
  <h2 class="section-title">Your experience. Your choice.</h2>
- <p class="sub">The vision for a more user-controlled social experience.</p>
+ <p class="sub">A more user-controlled social experience.</p>
  <div class="grid">
   <div class="card"><div class="symbol">🎯</div><h3>Choose Your Feed</h3><p>Personalise the topics and interests you want to discover.</p></div>
-  <div class="card"><div class="symbol">🛡️</div><h3>Trust & Verification</h3><p>Build a community with clear verification of people, pages and opportunities.</p></div>
-  <div class="card"><div class="symbol">🤖</div><h3>Content Preferences</h3><p>Future controls for AI-generated and non-AI content, alongside safety and moderation settings.</p></div>
+  <div class="card"><div class="symbol">🛡️</div><h3>Trust & Verification</h3><p>Build a community with clear verification of people and opportunities.</p></div>
+  <div class="card"><div class="symbol">🤖</div><h3>Content Preferences</h3><p>Future controls for AI-generated and non-AI content.</p></div>
  </div>
 </section>
 
 <section class="section" id="join">
  <h2 class="section-title">Be part of the beginning.</h2>
- <p class="sub">Join the founding community and help shape the future of SCOPE.</p>
+ <p class="sub">Join the founding community and help shape SCOPE.</p>
  <div class="two">
   <div class="card">
    <span class="badge">EARLY ACCESS</span>
    <h2>You were here before the world discovered us.</h2>
-   <p>You're not just joining another platform. You're becoming part of a growing journey built around discovery, connection and opportunity.</p>
+   <p>You're becoming part of a growing journey built around discovery, connection and opportunity.</p>
    <div class="member-number" id="memberNumber">SC-NEW MEMBER</div>
    <p class="gold">FOUNDING MEMBER</p>
    <p id="welcomeMessage">Your journey starts here.</p>
   </div>
-
   <div class="card">
    <div class="panel-title" id="formTitle">Become a member</div>
-
    <div id="signupFields">
     <label for="username">Your name</label>
     <input id="username" placeholder="Enter your name" maxlength="40" autocomplete="name">
    </div>
-
    <label for="email">Email address</label>
    <input id="email" type="email" placeholder="Enter your email" autocomplete="email">
-
    <label for="password">Password</label>
-   <input id="password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password">
-
+   <input id="password" type="password" placeholder="At least 8 characters" minlength="8">
    <button class="btn" id="authButton" style="width:100%" onclick="handleAuth()">Create account</button>
-
    <p style="font-size:13px;color:var(--muted);text-align:center">
     <span id="switchText">Already have an account?</span>
     <button onclick="toggleAuthMode()" id="switchButton" style="background:none;border:0;color:var(--gold);font-weight:bold">Log in</button>
    </p>
-   <p class="notice" id="authMessage">Use a valid email address and a strong password. Your account will be created securely through Supabase.</p>
+   <p class="notice" id="authMessage">Create your secure SCOPE account.</p>
   </div>
  </div>
 </section>
@@ -176,6 +174,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <h2 id="dashName">Welcome!</h2>
    <div class="member-number" id="dashNumber">SCOPE MEMBER</div>
    <p>Your place in the SCOPE journey.</p>
+   <div class="member-stats">
+    <span id="myFollowers">0 Followers</span>
+    <span id="myFollowing">0 Following</span>
+   </div>
   </div>
   <div class="card">
    <div class="panel-title">Your account</div>
@@ -183,9 +185,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <button class="btn secondary" onclick="logout()">Log out</button>
   </div>
  </div>
+
+ <div class="card" style="margin-top:15px" id="community">
+  <h3>Discover SCOPE Members</h3>
+  <p class="sub">Find people and build meaningful connections.</p>
+  <input class="search-input" id="memberSearch" placeholder="Search members by name..." oninput="filterMembers()">
+  <div id="memberDirectory">
+   <p class="notice">Loading members...</p>
+  </div>
+ </div>
+
  <div class="card" style="margin-top:15px">
   <h3>Your SCOPE journey</h3>
-  <p class="notice">Your account is connected to Supabase. Referral tracking and community features will be added in later stages.</p>
+  <p class="notice">Your account is connected to Supabase. More community features are being developed.</p>
  </div>
 </section>
 
@@ -194,7 +206,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  <p class="sub">THE COMMUNITY GROWTH CHALLENGE</p>
  <div class="card">
   <h2>Help SCOPE grow. Make your mark.</h2>
-  <p>Invite genuine members, reach milestones and earn recognition as one of the people building the SCOPE community.</p>
+  <p>Invite genuine members, reach milestones and earn recognition.</p>
   <div class="grid">
    <div class="card"><div class="symbol">🥉</div><h3>Connector</h3><p>3 genuine referrals</p></div>
    <div class="card"><div class="symbol">🤝</div><h3>Community Builder</h3><p>10 genuine referrals</p></div>
@@ -221,7 +233,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <tr><td>🥉 3</td><td>Demo Connector</td><td>29</td></tr>
    </tbody>
   </table>
-  <p class="sub">Competition rewards will be announced through official SCOPE rules. No cash prizes are promised at this stage.</p>
+  <p class="sub">Competition rewards will be announced through official SCOPE rules.</p>
  </div>
 </section>
 
@@ -236,7 +248,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="wall-item"><div class="symbol">🌍</div><strong>#005</strong><small>Community Pioneer</small></div>
   <div class="wall-item"><div class="symbol">🚀</div><strong>#006</strong><small>Growth Pioneer</small></div>
  </div>
- <p class="notice">These are illustrative positions. Real rankings will be assigned centrally when the relevant features are built.</p>
+ <p class="notice">These are illustrative positions, not live member rankings.</p>
 </section>
 </main>
 
@@ -250,14 +262,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div id="toast"></div>
 
 <script>
-// SCOPE Supabase connection
 const SUPABASE_URL = "https://djhatdgbqfxtzwposail.supabase.co";
 const SUPABASE_KEY = "sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl";
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let authMode = "signup";
 let currentUser = null;
+let allMembers = [];
 
 function toggleMenu(){
  document.getElementById("nav").classList.toggle("open");
@@ -272,29 +283,20 @@ function notify(message){
 
 function toggleAuthMode(){
  authMode = authMode === "signup" ? "login" : "signup";
-
  document.getElementById("formTitle").textContent =
   authMode === "signup" ? "Become a member" : "Welcome back";
-
  document.getElementById("authButton").textContent =
   authMode === "signup" ? "Create account" : "Log in";
-
  document.getElementById("signupFields").classList.toggle("hidden",authMode === "login");
-
  document.getElementById("switchText").textContent =
   authMode === "signup" ? "Already have an account?" : "New to SCOPE?";
-
  document.getElementById("switchButton").textContent =
   authMode === "signup" ? "Log in" : "Create account";
-
  document.getElementById("password").setAttribute(
   "autocomplete",authMode === "signup" ? "new-password" : "current-password"
  );
-
  document.getElementById("authMessage").textContent =
-  authMode === "signup"
-  ? "Create your secure SCOPE account."
-  : "Enter the email and password you registered with.";
+  authMode === "signup" ? "Create your secure SCOPE account." : "Enter your registered email and password.";
 }
 
 async function handleAuth(){
@@ -304,18 +306,13 @@ async function handleAuth(){
  const name = document.getElementById("username").value.trim();
 
  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  notify("Please enter a valid email address.");
-  return;
+  notify("Please enter a valid email address."); return;
  }
-
  if(password.length < 8){
-  notify("Your password must contain at least 8 characters.");
-  return;
+  notify("Your password must contain at least 8 characters."); return;
  }
-
  if(authMode === "signup" && !name){
-  notify("Please enter your name.");
-  return;
+  notify("Please enter your name."); return;
  }
 
  button.disabled = true;
@@ -324,40 +321,27 @@ async function handleAuth(){
  try{
   if(authMode === "signup"){
    const {data,error} = await db.auth.signUp({
-    email:email,
-    password:password,
-    options:{
-     data:{display_name:name}
-    }
+    email,password,options:{data:{display_name:name}}
    });
-
    if(error) throw error;
-
    if(data.session){
     currentUser = data.user;
     await showDashboard(currentUser);
     notify("Welcome to SCOPE, "+name+"!");
    }else{
     document.getElementById("authMessage").textContent =
-     "Your registration was received. Check your email for a confirmation link before logging in.";
+     "Registration received. Check your email to confirm your account.";
     notify("Check your email to confirm your account.");
    }
-
   }else{
-   const {data,error} = await db.auth.signInWithPassword({
-    email:email,
-    password:password
-   });
-
+   const {data,error} = await db.auth.signInWithPassword({email,password});
    if(error) throw error;
-
    currentUser = data.user;
    await showDashboard(currentUser);
    notify("Welcome back!");
   }
-
  }catch(error){
-  notify(error.message || "Something went wrong. Please try again.");
+  notify(error.message || "Something went wrong.");
  }finally{
   button.disabled = false;
   button.textContent = authMode === "signup" ? "Create account" : "Log in";
@@ -366,50 +350,163 @@ async function handleAuth(){
 
 async function showDashboard(user){
  if(!user) return;
-
  currentUser = user;
 
  let displayName = user.user_metadata?.display_name || "SCOPE Member";
+ const {data:profile,error} = await db.from("profiles")
+  .select("display_name").eq("id",user.id).maybeSingle();
 
- const {data:profile,error} = await db
-  .from("profiles")
-  .select("display_name")
-  .eq("id",user.id)
-  .maybeSingle();
-
- if(!error && profile && profile.display_name){
-  displayName = profile.display_name;
- }
+ if(!error && profile?.display_name) displayName = profile.display_name;
 
  document.getElementById("dashName").textContent = "Welcome, "+displayName+"!";
  document.getElementById("dashEmail").textContent = user.email || "";
  document.getElementById("dashNumber").textContent = "SCOPE MEMBER";
  document.getElementById("memberNumber").textContent = "WELCOME";
- document.getElementById("welcomeMessage").textContent =
-  "Your SCOPE account is active, "+displayName+"!";
-
+ document.getElementById("welcomeMessage").textContent = "Your SCOPE account is active, "+displayName+"!";
  document.getElementById("dashboard").classList.remove("hidden");
  document.getElementById("join").classList.add("hidden");
+
+ await loadMyFollowCounts();
+ await loadMembers();
  document.getElementById("dashboard").scrollIntoView({behavior:"smooth"});
+}
+
+async function loadMyFollowCounts(){
+ if(!currentUser) return;
+
+ const [followers,following] = await Promise.all([
+  db.from("follows").select("id",{count:"exact",head:true}).eq("following_id",currentUser.id),
+  db.from("follows").select("id",{count:"exact",head:true}).eq("follower_id",currentUser.id)
+ ]);
+
+ if(followers.error || following.error){
+  notify("Could not load connection counts.");
+  return;
+ }
+
+ document.getElementById("myFollowers").textContent = (followers.count || 0)+" Followers";
+ document.getElementById("myFollowing").textContent = (following.count || 0)+" Following";
+}
+
+async function loadMembers(){
+ const directory = document.getElementById("memberDirectory");
+ if(!currentUser) return;
+
+ directory.innerHTML = '<p class="notice">Loading members...</p>';
+
+ const {data:profiles,error} = await db.from("profiles")
+  .select("id,display_name")
+  .order("display_name",{ascending:true})
+  .limit(100);
+
+ if(error){
+  directory.innerHTML = '<p class="notice">Unable to load members. Check profile visibility permissions in Supabase.</p>';
+  return;
+ }
+
+ allMembers = (profiles || []).filter(member=>member.id !== currentUser.id);
+
+ const {data:myFollows,error:followError} = await db.from("follows")
+  .select("following_id")
+  .eq("follower_id",currentUser.id);
+
+ if(followError){
+  directory.innerHTML = '<p class="notice">Unable to load follow information.</p>';
+  return;
+ }
+
+ const followingIds = new Set((myFollows || []).map(item=>item.following_id));
+ renderMembers(followingIds);
+}
+
+function renderMembers(followingIds){
+ const directory = document.getElementById("memberDirectory");
+
+ if(!allMembers.length){
+  directory.innerHTML = '<p class="notice">No other members are available yet.</p>';
+  return;
+ }
+
+ directory.innerHTML = '<div class="directory-grid" id="directoryGrid"></div>';
+ const grid = document.getElementById("directoryGrid");
+
+ allMembers.forEach(member=>{
+  const name = member.display_name || "SCOPE Member";
+  const isFollowing = followingIds.has(member.id);
+  const card = document.createElement("div");
+  card.className = "member-card";
+
+  const heading = document.createElement("h3");
+  heading.textContent = name;
+
+  const description = document.createElement("p");
+  description.textContent = "SCOPE community member";
+
+  const button = document.createElement("button");
+  button.className = isFollowing ? "btn secondary" : "btn";
+  button.textContent = isFollowing ? "Following" : "Follow";
+  button.onclick = ()=>toggleFollow(member.id,button);
+
+  card.append(heading,description,button);
+  grid.appendChild(card);
+ });
+}
+
+function filterMembers(){
+ const term = document.getElementById("memberSearch").value.toLowerCase();
+ const cards = document.querySelectorAll(".member-card");
+
+ cards.forEach(card=>{
+  card.classList.toggle("hidden",!card.textContent.toLowerCase().includes(term));
+ });
+}
+
+async function toggleFollow(targetId,button){
+ if(!currentUser){
+  notify("Please log in first."); return;
+ }
+ button.disabled = true;
+
+ try{
+  const {data:existing,error:checkError} = await db.from("follows")
+   .select("id").eq("follower_id",currentUser.id)
+   .eq("following_id",targetId).maybeSingle();
+
+  if(checkError) throw checkError;
+
+  if(existing){
+   const {error} = await db.from("follows")
+    .delete().eq("id",existing.id);
+   if(error) throw error;
+   notify("You unfollowed this member.");
+  }else{
+   const {error} = await db.from("follows")
+    .insert({follower_id:currentUser.id,following_id:targetId});
+   if(error) throw error;
+   notify("You are now following this member.");
+  }
+
+  await loadMembers();
+  await loadMyFollowCounts();
+ }catch(error){
+  notify(error.message || "Unable to update your connection.");
+ }finally{
+  button.disabled = false;
+ }
 }
 
 async function logout(){
  const {error} = await db.auth.signOut();
-
- if(error){
-  notify(error.message);
-  return;
- }
+ if(error){notify(error.message);return;}
 
  currentUser = null;
+ allMembers = [];
  document.getElementById("dashboard").classList.add("hidden");
  document.getElementById("join").classList.remove("hidden");
  document.getElementById("email").value = "";
  document.getElementById("password").value = "";
  document.getElementById("username").value = "";
-
  if(authMode === "login") toggleAuthMode();
-
  notify("You have logged out.");
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -417,35 +514,22 @@ async function logout(){
 function setRace(type,button){
  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
  button.classList.add("active");
-
  const names = {
   weekly:"Weekly Growth Leaders",
   monthly:"Monthly Growth Leaders",
   alltime:"All-time Growth Leaders"
  };
-
  document.getElementById("raceHeading").textContent = names[type];
 }
 
-// Restore an existing login when the page opens
 window.addEventListener("DOMContentLoaded",async()=>{
  const {data,error} = await db.auth.getSession();
-
- if(error){
-  notify("Unable to check your login session.");
-  return;
- }
-
- if(data.session){
-  await showDashboard(data.session.user);
- }
+ if(error){notify("Unable to check your login session.");return;}
+ if(data.session) await showDashboard(data.session.user);
 });
 
-// Keep the page updated when authentication changes
 db.auth.onAuthStateChange((event,session)=>{
- if(event === "SIGNED_OUT"){
-  currentUser = null;
- }
+ if(event === "SIGNED_OUT") currentUser = null;
 });
 </script>
 </body>
