@@ -135,6 +135,10 @@ label{font-size:12px;color:var(--muted);font-weight:600}
 .pill{
   display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:11px;color:var(--muted);
 }
+.total-react-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;
+  background:#1d2b45;border:1px solid var(--gold);color:var(--gold);font-size:12px;font-weight:800;
+}
 .chip{
   display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;
   border:1px solid var(--line);background:var(--surface2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;
@@ -159,6 +163,19 @@ label{font-size:12px;color:var(--muted);font-weight:600}
   border:4px solid var(--surface);box-shadow:0 4px 12px rgba(0,0,0,.4);
 }
 .post-media{width:100%;max-height:460px;object-fit:cover;border-radius:10px;margin-top:10px;background:#000}
+
+/* Chat Room UI */
+.chat-room-header{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px;
+}
+.chat-bubble{
+  padding:10px 12px;border-radius:12px;margin-top:8px;max-width:85%;
+  background:#16243b;border:1px solid var(--line);
+}
+.chat-bubble.mine{margin-left:auto;background:#26344f;border-color:var(--gold)}
+.chat-bubble audio{width:100%;max-width:260px;height:36px;margin-top:6px}
+.chat-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 
 /* Now-Playing Song Card (Auto-plays when unmuted) */
 .song-player-card{
@@ -215,7 +232,7 @@ label{font-size:12px;color:var(--muted);font-weight:600}
 .status-mini-card img{width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer}
 
 /* Reaction Bar */
-.react-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.react-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .react-btn{
   background:var(--surface2);border:1px solid var(--line);border-radius:999px;
   padding:5px 10px;color:var(--white);font-size:12px;display:inline-flex;align-items:center;gap:4px;
@@ -351,8 +368,8 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
   <div class="topbar-right">
     <button class="icon-btn" id="globalSoundBtn" title="Mute / Unmute Songs" onclick="toggleGlobalSound()">🔇</button>
     <span id="topWelcome" class="small muted">Discover. Connect. Create. Grow.</span>
-    <button class="msg-top-btn" title="Private Messages" onclick="navigateScope('messages')">
-      <span>💬</span><span class="msg-label">Messages</span>
+    <button class="msg-top-btn" title="Chat Rooms & Calls" onclick="navigateScope('messages')">
+      <span>💬</span><span class="msg-label">Chat Rooms</span>
     </button>
     <button class="icon-btn" title="Notifications" onclick="navigateScope('notifications')">
       🔔<span id="topNotifBadge" class="badge-dot hidden">0</span>
@@ -434,7 +451,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <button class="side-btn active" data-view="feed" onclick="navigateScope('feed')"><span class="ico">⌂</span> Home feed</button>
     <button class="side-btn" data-view="search" onclick="navigateScope('search')"><span class="ico">⌕</span> Search (In & Out)</button>
     <button class="side-btn" data-view="communities" onclick="navigateScope('communities')"><span class="ico">◉</span> Communities</button>
-    <button class="side-btn" data-view="messages" onclick="navigateScope('messages')"><span class="ico">💬</span> Messages</button>
+    <button class="side-btn" data-view="messages" onclick="navigateScope('messages')"><span class="ico">💬</span> Chat & Call Rooms</button>
     <button class="side-btn" data-view="notifications" onclick="navigateScope('notifications')"><span class="ico">🔔</span> Notifications <span id="notificationBadge" class="badge-count hidden">0</span></button>
 
     <div class="nav-group-label">Discover</div>
@@ -520,17 +537,25 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="feedList"><div class="empty">Loading community feed...</div></div>
     </section>
 
-    <!-- UNIFIED SEARCH -->
+    <!-- UNIFIED SEARCH (BOOKS, RESEARCH, JOBS, PROJECTS, MUSIC) -->
     <section class="scope-view" id="search">
       <div class="card">
         <h2 class="section-title">Search</h2>
-        <p class="sub">Search inside SCOPE or fetch open-access books & research from outside SCOPE.</p>
+        <p class="sub">Search inside SCOPE or fetch live external Books, Research, Jobs, Projects & Music.</p>
         <div class="tabs">
           <button class="tab active" id="srcTabIn" onclick="setSearchScope('in')">In SCOPE</button>
-          <button class="tab" id="srcTabOut" onclick="setSearchScope('out')">Outside SCOPE (Books & Research)</button>
+          <button class="tab" id="srcTabOut" onclick="setSearchScope('out')">Outside SCOPE (All External)</button>
+        </div>
+        <div class="tabs hidden" id="extCategoryTabs">
+          <button class="tab active" onclick="setExtCategory('all',this)">All</button>
+          <button class="tab" onclick="setExtCategory('books',this)">📚 Books</button>
+          <button class="tab" onclick="setExtCategory('research',this)">📖 Research</button>
+          <button class="tab" onclick="setExtCategory('jobs',this)">💼 Jobs</button>
+          <button class="tab" onclick="setExtCategory('projects',this)">✧ Projects</button>
+          <button class="tab" onclick="setExtCategory('music',this)">🎵 Music</button>
         </div>
         <div class="inline">
-          <input id="unifiedSearchInput" placeholder="Search members, posts, books, papers..." onkeydown="if(event.key==='Enter')executeUnifiedSearch()">
+          <input id="unifiedSearchInput" placeholder="Search members, posts, books, papers, jobs, projects, music..." onkeydown="if(event.key==='Enter')executeUnifiedSearch()">
           <button class="btn" onclick="executeUnifiedSearch()">Search</button>
         </div>
       </div>
@@ -541,7 +566,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <section class="scope-view" id="members">
       <div class="card">
         <h2 class="section-title">Discover SCOPE members</h2>
-        <p class="sub">Search members by full name, username, or location.</p>
+        <p class="sub">Click any member name or <b>Profile</b> button to view their full profile.</p>
         <input id="memberSearch" placeholder="Search by name or @username..." oninput="filterMembers()" style="margin-bottom:0">
       </div>
       <div id="memberDirectory"><div class="empty">Loading members...</div></div>
@@ -682,8 +707,11 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <section class="scope-view" id="opportunities">
       <div class="card">
         <div class="split">
-          <div><h2 class="section-title">Opportunities</h2><p class="sub">Organised by category — including Household & Domestic jobs.</p></div>
-          <button class="btn secondary small" onclick="loadOpportunities()">Refresh</button>
+          <div><h2 class="section-title">Opportunities</h2><p class="sub">Organised by category — plus live external job search.</p></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn secondary small" onclick="searchFeatureExternal('jobs')">🌐 Search External Jobs</button>
+            <button class="btn secondary small" onclick="loadOpportunities()">Refresh</button>
+          </div>
         </div>
         <div class="tabs" id="oppCatTabs">
           <button class="tab active" onclick="setOppTab('',this)">All</button>
@@ -739,28 +767,49 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="savedList"><div class="empty">Loading saved opportunities...</div></div>
     </section>
 
-    <!-- MESSAGES -->
+    <!-- CHAT & CALL ROOMS -->
     <section class="scope-view" id="messages">
       <div class="card">
-        <h2 class="section-title">Private Messages</h2>
-        <p class="sub">Choose a member by name and send a private message.</p>
-        <label>Recipient</label>
-        <select id="messageRecipient">
+        <div class="chat-room-header">
+          <div>
+            <h2 class="section-title" style="margin:0">Chat & Call Rooms</h2>
+            <p class="sub" style="margin:0">Text messages, voice notes, live audio calls, and video calls.</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn secondary small" onclick="startCallRoom('audio')">📞 Audio Call</button>
+            <button class="btn green small" onclick="startCallRoom('video')">🎥 Video Call</button>
+          </div>
+        </div>
+
+        <label>Select Member / Room</label>
+        <select id="messageRecipient" onchange="loadMessages()">
           <option value="">Choose a member...</option>
         </select>
+
         <label>Message</label>
-        <textarea id="messageText" maxlength="4000" placeholder="Write a private message..."></textarea>
-        <button class="btn" onclick="sendMessage()">Send message</button>
+        <textarea id="messageText" maxlength="4000" style="min-height:64px" placeholder="Write a message..."></textarea>
+
+        <div class="chat-controls">
+          <button class="btn small" onclick="sendMessage()">Send message</button>
+          <button class="btn secondary small" id="voiceRecBtn" onclick="toggleVoiceRecording()">🎙️ Record Voice Note</button>
+          <span id="voiceRecStatus" class="small muted"></span>
+        </div>
       </div>
-      <div id="messageList"><div class="empty">Your conversations will appear here.</div></div>
+
+      <div id="messageList" class="card" style="margin-top:12px">
+        <div class="empty">Your chat room conversation will appear here.</div>
+      </div>
     </section>
 
     <!-- NOTIFICATIONS -->
     <section class="scope-view" id="notifications">
       <div class="card">
         <div class="split">
-          <div><h2 class="section-title">Notifications</h2><p class="sub">Updates addressed to your account.</p></div>
-          <button class="btn secondary small" onclick="loadNotifications()">Refresh</button>
+          <div><h2 class="section-title">Notifications</h2><p class="sub">Updates from follows, reactions, comments, messages, statuses, and calls.</p></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn secondary small" onclick="markAllNotificationsRead()">Mark all read</button>
+            <button class="btn secondary small" onclick="loadNotifications()">Refresh</button>
+          </div>
         </div>
       </div>
       <div id="notificationList"><div class="empty">Loading notifications...</div></div>
@@ -816,7 +865,10 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <!-- PROJECTS -->
     <section class="scope-view" id="projects">
       <div class="card">
-        <h2 class="section-title">Projects & collaboration</h2>
+        <div class="split">
+          <div><h2 class="section-title">Projects & collaboration</h2></div>
+          <button class="btn secondary small" onclick="searchFeatureExternal('projects')">🌐 Search External Projects</button>
+        </div>
         <div class="grid-2">
           <div><label>Project title</label><input id="projectTitle" placeholder="Project name"></div>
           <div><label>Area</label><select id="projectArea"><option>Research</option><option>Education</option><option>Technology</option><option>Creative arts</option><option>Community development</option><option>Health</option><option>Environment</option><option>Other</option></select></div>
@@ -833,8 +885,16 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <!-- ACADEMICS & BOOK SITES -->
     <section class="scope-view" id="research">
       <div class="card">
-        <h2 class="section-title">Academics, Books & Research</h2>
-        <p class="sub">Free textbooks, literature, and open-access books — open inside SCOPE or in a new tab.</p>
+        <div class="split">
+          <div>
+            <h2 class="section-title">Academics, Books & Research</h2>
+            <p class="sub">Free textbooks, literature, and open-access books — open inside SCOPE or search live.</p>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn secondary small" onclick="searchFeatureExternal('books')">🌐 Search Books</button>
+            <button class="btn secondary small" onclick="searchFeatureExternal('research')">🌐 Search Research</button>
+          </div>
+        </div>
       </div>
       <div class="grid-3" style="margin-top:12px">
         <article class="card"><div class="symbol">📘</div><h3>OpenStax</h3><p>Free peer-reviewed college & university textbooks.</p><div class="actions"><button class="btn small" onclick="openInAppSite('OpenStax','https://openstax.org/')">Open inside</button><a class="btn secondary small" href="https://openstax.org/" target="_blank" rel="noopener">↗</a></div></article>
@@ -909,6 +969,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <div class="widget">
       <h4>Quick Access</h4>
       <a class="quick-link" href="#search" onclick="navigateScope('search');return false"><span>⌕ Search In & Out</span><span>›</span></a>
+      <a class="quick-link" href="#messages" onclick="navigateScope('messages');return false"><span>💬 Chat & Call Rooms</span><span>›</span></a>
       <a class="quick-link" href="#research" onclick="navigateScope('research');return false"><span>📚 Books & Academics</span><span>›</span></a>
       <a class="quick-link" href="#invitations" onclick="navigateScope('invitations');return false"><span>🏆 SCOPE RACE</span><span>›</span></a>
       <a class="quick-link" href="#profile" onclick="navigateScope('profile');return false"><span>👤 Profile & CV</span><span>›</span></a>
@@ -926,7 +987,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <nav class="mobile-dock" id="mobileDock">
   <button data-view="feed" onclick="navigateScope('feed')" class="active"><span>⌂</span><span>Feed</span></button>
   <button data-view="members" onclick="navigateScope('members')"><span>◎</span><span>Members</span></button>
-  <button data-view="messages" onclick="navigateScope('messages')"><span>💬</span><span>Messages</span></button>
+  <button data-view="messages" onclick="navigateScope('messages')"><span>💬</span><span>Chat</span></button>
   <button data-view="profile" onclick="navigateScope('profile')"><span>👤</span><span>Profile</span></button>
   <button onclick="toggleDrawer()"><span>☰</span><span>More</span></button>
 </nav>
@@ -986,7 +1047,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
   </div>
 </div>
 
-<!-- VIEW STATUS MODAL (With Auto-Playing Song & Reactions) -->
+<!-- VIEW STATUS MODAL -->
 <div class="modal-overlay" id="statusViewerModal" onclick="if(event.target===this)closeStatusViewer()">
   <div class="modal-card">
     <div class="split">
@@ -1013,7 +1074,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
   </div>
 </div>
 
-<!-- IN-APP SITE VIEWER -->
+<!-- IN-APP SITE / CALL ROOM VIEWER -->
 <div class="modal-overlay" id="siteModal" onclick="if(event.target===this)closeSiteModal()">
   <div class="modal-box">
     <div class="modal-head">
@@ -1023,7 +1084,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
         <button class="btn danger small" onclick="closeSiteModal()">Close ✕</button>
       </div>
     </div>
-    <iframe id="siteModalFrame" title="In-app site viewer" referrerpolicy="no-referrer"></iframe>
+    <iframe id="siteModalFrame" title="In-app viewer" allow="camera; microphone; fullscreen; display-capture" referrerpolicy="no-referrer"></iframe>
   </div>
 </div>
 
@@ -1049,15 +1110,19 @@ const REACTIONS=[
 const ALL_INTERESTS=['Science & Lab','Art & Poetry','Education','Jobs & Careers','Tech','Social Impact','Environment','Health','Music'];
 
 let authMode='signup',accountType='member',currentUser=null,allMembers=[],allCommunities=[],followingIds=new Set(),scopeMembership=null,previewMode=false;
-let feedFilter='all',searchScope='in',oppTabFilter='';
+let feedFilter='all',searchScope='in',extCategory='all',oppTabFilter='';
 let memberNameCache=new Map();
 let myInterests=new Set(JSON.parse(localStorage.getItem('scope_interests')||'["Science & Lab","Education","Jobs & Careers"]'));
 let allStatuses=[];
 let statusReactions=JSON.parse(localStorage.getItem('scope_status_reactions')||'{}');
 let mutedUsers=new Set(JSON.parse(localStorage.getItem('scope_muted_users')||'[]'));
 let hiddenKeywords=new Set(JSON.parse(localStorage.getItem('scope_hidden_keywords')||'[]'));
+let localNotifications=JSON.parse(localStorage.getItem('scope_local_notifications')||'[]');
 
-/* Global Auto-Play Audio Engine: Songs turn on automatically when mute is off */
+/* Voice note recorder state */
+let mediaRecorder=null,voiceChunks=[],isRecordingVoice=false;
+
+/* Global Auto-Play Audio Engine */
 let globalMuted=true;
 let activeAudioEl=null;
 function syncSoundButtons(){
@@ -1073,28 +1138,20 @@ function playAudioElement(url){
   if(activeAudioEl){activeAudioEl.pause();activeAudioEl=null}
   if(!url)return;
   const a=new Audio(url);
-  a.loop=true;
-  a.muted=globalMuted;
-  activeAudioEl=a;
-  if(!globalMuted){
-    a.play().catch(()=>{});
-  }
+  a.loop=true;a.muted=globalMuted;activeAudioEl=a;
+  if(!globalMuted)a.play().catch(()=>{});
 }
 function toggleGlobalSound(specificUrl=null){
   globalMuted=!globalMuted;
   if(!globalMuted){
     const targetUrl=specificUrl||activeAudioEl?.src;
     if(targetUrl){
-      if(!activeAudioEl||activeAudioEl.src!==targetUrl){
-        activeAudioEl=new Audio(targetUrl);
-        activeAudioEl.loop=true;
-      }
+      if(!activeAudioEl||activeAudioEl.src!==targetUrl){activeAudioEl=new Audio(targetUrl);activeAudioEl.loop=true}
       activeAudioEl.muted=false;
       activeAudioEl.play().catch(()=>notify('Tap again to allow audio playback.'));
     }
   }else if(activeAudioEl){
-    activeAudioEl.muted=true;
-    activeAudioEl.pause();
+    activeAudioEl.muted=true;activeAudioEl.pause();
   }
   syncSoundButtons();
 }
@@ -1121,28 +1178,66 @@ function closeProfileModal(){$('profileModal').classList.remove('open')}
 /* Post Share Button */
 async function sharePost(text){
   const clean=String(text||'Check out this post on SCOPE!').slice(0,280);
-  const shareUrl=location.href;
   if(navigator.share){
-    try{
-      await navigator.share({title:'SCOPE Post',text:clean,url:shareUrl});
-      return;
-    }catch(_){}
+    try{await navigator.share({title:'SCOPE Post',text:clean,url:location.href});return}catch(_){}
   }
-  try{
-    await navigator.clipboard.writeText(`${clean}\n\n${shareUrl}`);
-    notify('Post copied to clipboard — ready to share!');
-  }catch(_){
-    notify('Share text: '+clean);
-  }
+  try{await navigator.clipboard.writeText(`${clean}\n\n${location.href}`);notify('Post copied to clipboard — ready to share!')}
+  catch(_){notify('Share text: '+clean)}
 }
 
-/* Notification Trigger */
+/* ====== NOTIFICATIONS (All Activities + Local Fallback) ====== */
 async function sendNotification(recipientId,type,title,message,link=null){
-  if(!currentUser||!recipientId||recipientId===currentUser.id)return;
+  if(!currentUser||!recipientId)return;
+  const item={id:'ln-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),recipient_id:recipientId,type,title,message,link,read_at:null,created_at:new Date().toISOString()};
+  if(recipientId===currentUser.id||!recipientId){
+    localNotifications.unshift(item);
+    localStorage.setItem('scope_local_notifications',JSON.stringify(localNotifications.slice(0,40)));
+    updateNotificationBadge();return;
+  }
   try{
     const {error}=await db.from('notifications').insert({recipient_id:recipientId,type,title,message,link});
-    if(error)console.warn('Notification insert blocked:',error.message);
-  }catch(e){console.warn('Notification error:',e)}
+    if(error){
+      console.warn('Notification DB insert fallback:',error.message);
+      localNotifications.unshift(item);
+      localStorage.setItem('scope_local_notifications',JSON.stringify(localNotifications.slice(0,40)));
+    }
+  }catch(_){
+    localNotifications.unshift(item);
+    localStorage.setItem('scope_local_notifications',JSON.stringify(localNotifications.slice(0,40)));
+  }
+  updateNotificationBadge();
+}
+function updateNotificationBadge(remoteUnread=0){
+  const localUnread=localNotifications.filter(n=>!n.read_at&&(!currentUser||n.recipient_id===currentUser.id)).length;
+  const total=remoteUnread+localUnread;
+  [$('notificationBadge'),$('topNotifBadge')].forEach(el=>{if(el){el.textContent=total;el.classList.toggle('hidden',total===0)}});
+}
+async function loadNotifications(){
+  if(!currentUser)return;const box=$('notificationList');
+  let remote=[];
+  try{
+    const {data}=await db.from('notifications').select('id,type,title,message,link,read_at,created_at').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(40);
+    remote=data||[];
+  }catch(_){}
+  const mineLocal=localNotifications.filter(n=>!n.recipient_id||n.recipient_id===currentUser.id);
+  const all=[...remote,...mineLocal].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  updateNotificationBadge(remote.filter(n=>!n.read_at).length);
+  box.innerHTML=all.length?all.map(n=>`<div class="feed-card"><div class="split"><b>${esc(n.title)}</b><span class="pill">${n.read_at?'Read':'New'}</span></div><p>${esc(n.message||n.type)}</p><div class="small muted">${new Date(n.created_at).toLocaleString()}</div><div class="actions">${n.link?`<button class="btn secondary small" onclick="openInAppSite('${esc(n.title).replace(/'/g,"\\'")}','${esc(n.link)}')">Open</button>`:''}${!n.read_at?`<button class="btn small" onclick="markNotification('${n.id}')">Mark read</button>`:''}</div></div>`).join(''):'<div class="empty">No notifications yet. Activities like follows, reactions, comments, messages, and calls will appear here.</div>';
+}
+async function markNotification(id){
+  if(String(id).startsWith('ln-')){
+    const hit=localNotifications.find(n=>n.id===id);if(hit)hit.read_at=new Date().toISOString();
+    localStorage.setItem('scope_local_notifications',JSON.stringify(localNotifications));
+  }else{
+    await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',currentUser.id);
+  }
+  loadNotifications();
+}
+async function markAllNotificationsRead(){
+  localNotifications.forEach(n=>n.read_at=new Date().toISOString());
+  localStorage.setItem('scope_local_notifications',JSON.stringify(localNotifications));
+  if(currentUser)await db.from('notifications').update({read_at:new Date().toISOString()}).eq('recipient_id',currentUser.id).is('read_at',null);
+  loadNotifications();
 }
 
 /* Populate Messages recipient dropdown */
@@ -1157,10 +1252,7 @@ function populateRecipientDropdown(){
 
 /* Resolve member names reliably */
 async function resolveMemberNames(ids){
-  (allMembers||[]).forEach(m=>{
-    const n=m.display_name||m.username;
-    if(n&&m.id)memberNameCache.set(m.id,n);
-  });
+  (allMembers||[]).forEach(m=>{const n=m.display_name||m.username;if(n&&m.id)memberNameCache.set(m.id,n)});
   const unique=[...new Set((ids||[]).filter(Boolean))];
   if(!unique.length)return memberNameCache;
   try{
@@ -1193,20 +1285,11 @@ function updateOnboardingFollowUI(){
 }
 function renderOnboardingMembers(){
   const box=$('obMemberList');if(!box)return;
-  if(!allMembers.length){
-    box.innerHTML='<div class="small muted">No other members available yet.</div>';
-    updateOnboardingFollowUI();return;
-  }
+  if(!allMembers.length){box.innerHTML='<div class="small muted">No other members available yet.</div>';updateOnboardingFollowUI();return}
   box.innerHTML=allMembers.slice(0,20).map(m=>{
     const isFollowing=followingIds.has(m.id);
     const name=esc(m.display_name||m.username||'SCOPE Member');
-    return `<div class="member-card" style="margin-top:0;padding:10px">
-      <div class="split">
-        <strong class="small">${name}</strong>
-        <button class="btn small ${isFollowing?'secondary':''}" onclick="obToggleFollow('${m.id}',this)">${isFollowing?'Following':'Follow'}</button>
-      </div>
-      <div class="small muted">@${esc(m.username||'member')}</div>
-    </div>`;
+    return `<div class="member-card" style="margin-top:0;padding:10px"><div class="split"><strong class="small">${name}</strong><button class="btn small ${isFollowing?'secondary':''}" onclick="obToggleFollow('${m.id}',this)">${isFollowing?'Following':'Follow'}</button></div><div class="small muted">@${esc(m.username||'member')}</div></div>`;
   }).join('');
   updateOnboardingFollowUI();
 }
@@ -1216,25 +1299,17 @@ async function checkOnboardingGate(){
   const {data:profile}=await db.from('profiles').select('display_name,username,location,occupation,bio').eq('id',currentUser.id).maybeSingle();
   const needsProfile=!isProfileComplete(profile);
   const requiredFollows=Math.min(3,allMembers.length);
-  const needsFollows=followingIds.size<requiredFollows;
-  if(!needsProfile&&!needsFollows){$('onboardingModal')?.classList.remove('open');return}
+  if(!needsProfile&&followingIds.size>=requiredFollows){$('onboardingModal')?.classList.remove('open');return}
   if($('obDisplayName'))$('obDisplayName').value=profile?.display_name||'';
   if($('obUsername'))$('obUsername').value=profile?.username||'';
   if($('obLocation'))$('obLocation').value=profile?.location||'';
   if($('obOccupation'))$('obOccupation').value=profile?.occupation||'';
   if($('obBio'))$('obBio').value=profile?.bio||'';
   ['obDisplayName','obUsername','obLocation','obOccupation','obBio'].forEach(id=>{const el=$(id);if(el)el.oninput=updateOnboardingFollowUI});
-  renderOnboardingMembers();
-  $('onboardingModal').classList.add('open');
+  renderOnboardingMembers();$('onboardingModal').classList.add('open');
 }
 async function completeOnboarding(){
-  const updates={
-    display_name:$('obDisplayName').value.trim(),
-    username:$('obUsername').value.trim().replace(/^@/,''),
-    location:$('obLocation').value.trim(),
-    occupation:$('obOccupation').value.trim(),
-    bio:$('obBio').value.trim()
-  };
+  const updates={display_name:$('obDisplayName').value.trim(),username:$('obUsername').value.trim().replace(/^@/,''),location:$('obLocation').value.trim(),occupation:$('obOccupation').value.trim(),bio:$('obBio').value.trim()};
   if(!updates.display_name||!updates.username||!updates.location||!updates.bio){notify('Please fill in all required profile fields.',true);return}
   const required=Math.min(3,allMembers.length);
   if(followingIds.size<required){notify(`Please follow at least ${required} member(s).`,true);return}
@@ -1242,36 +1317,20 @@ async function completeOnboarding(){
   if(error){notify(error.message,true);return}
   memberNameCache.set(currentUser.id,updates.display_name);
   $('sideName').textContent=updates.display_name;$('dashName').textContent=updates.display_name;$('topWelcome').textContent=updates.display_name;
-  $('onboardingModal').classList.remove('open');
-  notify('Profile complete! Welcome to SCOPE.');await loadFeed();
+  $('onboardingModal').classList.remove('open');notify('Profile complete! Welcome to SCOPE.');await loadFeed();
 }
 
 /* Media helpers */
 function isVideoUrl(url){return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url||'')}
 function isAudioUrl(url){return /\.(mp3|wav|m4a|aac)(\?|$)/i.test(url||'')}
-
-/* Song Card HTML helper (auto-playing audio controlled by global mute) */
 function renderSongCardHtml(url,title='Background Song'){
   const safeUrl=esc(url);
-  return `<div class="song-player-card">
-    <div class="song-info">
-      <div class="song-disc ${globalMuted?'':'playing'}">🎵</div>
-      <div style="min-width:0">
-        <div class="song-title">${esc(title)}</div>
-        <div class="song-status">${globalMuted?'Muted — tap Unmute to play':'Now Playing automatically'}</div>
-      </div>
-    </div>
-    <button class="react-btn song-toggle-btn" onclick="toggleGlobalSound('${safeUrl}')">${globalMuted?'🔇 Unmute':'🔊 Mute'}</button>
-  </div>`;
+  return `<div class="song-player-card"><div class="song-info"><div class="song-disc ${globalMuted?'':'playing'}">🎵</div><div style="min-width:0"><div class="song-title">${esc(title)}</div><div class="song-status">${globalMuted?'Muted — tap Unmute to play':'Now Playing automatically'}</div></div></div><button class="react-btn song-toggle-btn" onclick="toggleGlobalSound('${safeUrl}')">${globalMuted?'🔇 Unmute':'🔊 Mute'}</button></div>`;
 }
-
-/* AI-text heuristic detector */
 function detectAiLikelihood(text){
   if(!text||text.length<80)return null;
   const phrases=['delve into','in conclusion','it is important to note','tapestry','testament to','furthermore','moreover','navigating the complexities','ever-evolving'];
-  const lower=text.toLowerCase();
-  const hits=phrases.filter(p=>lower.includes(p)).length;
-  return hits>=2?'AI-assisted?':null;
+  return phrases.filter(p=>text.toLowerCase().includes(p)).length>=2?'AI-assisted?':null;
 }
 
 /* Interests & Feed Preferences */
@@ -1289,12 +1348,8 @@ function saveFeedPrefs(){
 function renderFeedPrefs(){
   const box=$('feedPrefsList');if(!box)return;
   const parts=[];
-  if(mutedUsers.size){
-    parts.push('<div><b>Muted members:</b> '+[...mutedUsers].map(id=>`<span class="pill" style="margin:2px">${esc(getMemberName(id))} <a href="#" onclick="unmuteUser('${id}');return false" style="color:var(--red)">✕</a></span>`).join(' ')+'</div>');
-  }
-  if(hiddenKeywords.size){
-    parts.push('<div style="margin-top:6px"><b>Hidden similar topics:</b> '+[...hiddenKeywords].map(k=>`<span class="pill" style="margin:2px">${esc(k)} <a href="#" onclick="unhideKeyword('${esc(k)}');return false" style="color:var(--red)">✕</a></span>`).join(' ')+'</div>');
-  }
+  if(mutedUsers.size)parts.push('<div><b>Muted members:</b> '+[...mutedUsers].map(id=>`<span class="pill" style="margin:2px">${esc(getMemberName(id))} <a href="#" onclick="unmuteUser('${id}');return false" style="color:var(--red)">✕</a></span>`).join(' ')+'</div>');
+  if(hiddenKeywords.size)parts.push('<div style="margin-top:6px"><b>Hidden similar topics:</b> '+[...hiddenKeywords].map(k=>`<span class="pill" style="margin:2px">${esc(k)} <a href="#" onclick="unhideKeyword('${esc(k)}');return false" style="color:var(--red)">✕</a></span>`).join(' ')+'</div>');
   box.innerHTML=parts.join('')||'Nothing muted or hidden yet.';
 }
 function muteUser(id){if(!id||id===currentUser?.id)return;mutedUsers.add(id);saveFeedPrefs();notify('Member muted from your feed.');loadFeed()}
@@ -1311,7 +1366,7 @@ function setFeedFilter(f,btn){
   if(btn)btn.classList.add('active');loadFeed();
 }
 
-/* ====== STATUSES (Fixed Upload + Uploaded Section + Reactions + Auto-Play Audio) ====== */
+/* ====== STATUSES ====== */
 function openStatusCreator(){$('statusCreatorModal').classList.add('open');toggleStatusInputs()}
 function closeStatusCreator(){$('statusCreatorModal').classList.remove('open')}
 function toggleStatusInputs(){
@@ -1325,6 +1380,8 @@ function reactToStatus(statusId,key){
   if(!statusReactions[statusId])statusReactions[statusId]={};
   statusReactions[statusId][key]=(statusReactions[statusId][key]||0)+1;
   localStorage.setItem('scope_status_reactions',JSON.stringify(statusReactions));
+  const s=allStatuses.find(x=>x.id===statusId);
+  if(s&&s.user_id!==currentUser?.id)sendNotification(s.user_id,'status_reaction','Status Reaction',`${getMemberName(currentUser?.id)} reacted ${key} to your status.`);
   renderStatuses();
   if($('statusViewerModal').classList.contains('open'))renderStatusViewerReactions(statusId);
 }
@@ -1335,122 +1392,59 @@ function renderStatusViewerReactions(statusId){
 }
 async function publishStatus(){
   if(!currentUser){notify('Log in first.',true);return}
-  const btn=$('publishStatusBtn');
-  const type=$('statusType').value;
-  const text_content=$('statusText').value.trim();
-  const file=$('statusFile').files?.[0];
+  const btn=$('publishStatusBtn'),type=$('statusType').value,text_content=$('statusText').value.trim(),file=$('statusFile').files?.[0];
   if(type==='text'&&!text_content){notify('Write something for your status.',true);return}
   if((type==='image'||type==='audio')&&!file){notify('Choose a file to upload.',true);return}
-
   btn.disabled=true;btn.textContent='Uploading...';
   try{
     let media_url=null;
     if(file){
       if(file.size>15*1024*1024)throw Error('File must be 15 MB or smaller.');
-      const ext=(file.name.split('.').pop()||'bin').toLowerCase();
-      const path=`${currentUser.id}/status-${crypto.randomUUID()}.${ext}`;
+      const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${currentUser.id}/status-${crypto.randomUUID()}.${ext}`;
       const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type||undefined,upsert:false});
-      if(upErr){
-        // Fallback to local object/data URL so status still displays immediately
-        media_url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file)});
-      }else{
-        media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
-      }
+      if(upErr)media_url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file)});
+      else media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
     }
-
-    const newStatus={
-      id:'st-'+Date.now(),
-      user_id:currentUser.id,
-      type,
-      text_content:text_content||null,
-      media_url,
-      created_at:new Date().toISOString()
-    };
-
-    const {data:inserted,error}=await db.from('scope_statuses')
-      .insert({user_id:currentUser.id,type,text_content:text_content||null,media_url})
-      .select('id,user_id,type,text_content,media_url,created_at').maybeSingle();
-
+    const newStatus={id:'st-'+Date.now(),user_id:currentUser.id,type,text_content:text_content||null,media_url,created_at:new Date().toISOString()};
+    const {data:inserted,error}=await db.from('scope_statuses').insert({user_id:currentUser.id,type,text_content:text_content||null,media_url}).select('id,user_id,type,text_content,media_url,created_at').maybeSingle();
     if(error){
-      // Store locally if Supabase policy blocks insert
       const localList=JSON.parse(localStorage.getItem('scope_local_statuses')||'[]');
-      localList.unshift(newStatus);
-      localStorage.setItem('scope_local_statuses',JSON.stringify(localList.slice(0,20)));
-    }else if(inserted){
-      allStatuses.unshift(inserted);
-    }
-
-    $('statusText').value='';$('statusFile').value='';
-    closeStatusCreator();
-    notify('Status uploaded!');
-    await loadStatuses();
-  }catch(e){
-    notify(e.message||'Could not upload status.',true);
-  }finally{
-    btn.disabled=false;btn.textContent='Post Status';
-  }
+      localList.unshift(newStatus);localStorage.setItem('scope_local_statuses',JSON.stringify(localList.slice(0,20)));
+    }else if(inserted)allStatuses.unshift(inserted);
+    $('statusText').value='';$('statusFile').value='';closeStatusCreator();notify('Status uploaded!');await loadStatuses();
+  }catch(e){notify(e.message||'Could not upload status.',true)}finally{btn.disabled=false;btn.textContent='Post Status'}
 }
 async function loadStatuses(){
   if(!currentUser)return;
   const since=new Date(Date.now()-24*60*60*1000).toISOString();
   let remote=[];
   try{
-    const {data}=await db.from('scope_statuses')
-      .select('id,user_id,type,text_content,media_url,created_at')
-      .gte('created_at',since).order('created_at',{ascending:false}).limit(30);
+    const {data}=await db.from('scope_statuses').select('id,user_id,type,text_content,media_url,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(30);
     remote=data||[];
   }catch(_){}
   const localList=JSON.parse(localStorage.getItem('scope_local_statuses')||'[]');
-  const combined=[...remote,...localList];
   const seen=new Set();
-  allStatuses=combined.filter(s=>{
-    if(!s||seen.has(s.id)||mutedUsers.has(s.user_id))return false;
-    seen.add(s.id);return true;
-  });
+  allStatuses=[...remote,...localList].filter(s=>{if(!s||seen.has(s.id)||mutedUsers.has(s.user_id))return false;seen.add(s.id);return true});
   await resolveMemberNames(allStatuses.map(s=>s.user_id));
   renderStatuses();
 }
 function renderStatuses(){
   const strip=$('statusStrip'),grid=$('uploadedStatusesGrid');
   if(strip){
-    strip.innerHTML=`
-      <div class="status-bubble" onclick="openStatusCreator()">
-        <div class="status-ring add"><div class="status-inner">＋</div></div>
-        <span>Add Status</span>
-      </div>`+
+    strip.innerHTML=`<div class="status-bubble" onclick="openStatusCreator()"><div class="status-ring add"><div class="status-inner">＋</div></div><span>Add Status</span></div>`+
       allStatuses.map(s=>{
         const icon=s.type==='audio'?'🎵':s.type==='image'?`<img src="${esc(s.media_url)}" alt="">`:'✍️';
-        return `<div class="status-bubble" onclick="openStatusViewer('${s.id}')">
-          <div class="status-ring"><div class="status-inner">${icon}</div></div>
-          <span>${esc(getMemberName(s.user_id).split(' ')[0])}</span>
-        </div>`;
+        return `<div class="status-bubble" onclick="openStatusViewer('${s.id}')"><div class="status-ring"><div class="status-inner">${icon}</div></div><span>${esc(getMemberName(s.user_id).split(' ')[0])}</span></div>`;
       }).join('');
   }
   if(grid){
-    if(!allStatuses.length){
-      grid.innerHTML='<div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>';
-      return;
-    }
+    if(!allStatuses.length){grid.innerHTML='<div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>';return}
     grid.innerHTML=allStatuses.map(s=>{
       const rx=statusReactions[s.id]||{};
+      const totalRx=Object.values(rx).reduce((a,b)=>a+b,0);
       const author=esc(getMemberName(s.user_id));
-      const body=s.type==='image'
-        ? `<img src="${esc(s.media_url)}" alt="Status" onclick="openStatusViewer('${s.id}')">${s.text_content?`<div class="small">${esc(s.text_content)}</div>`:''}`
-        : s.type==='audio'
-          ? renderSongCardHtml(s.media_url,s.text_content||'Playing Song')
-          : `<div class="small" style="color:var(--gold);padding:8px 0;cursor:pointer" onclick="openStatusViewer('${s.id}')">"${esc(s.text_content||'')}"</div>`;
-      return `<div class="status-mini-card">
-        <div>
-          <div class="split" style="margin-bottom:4px">
-            <strong class="small member-link" onclick="openMemberProfile('${s.user_id}')">${author}</strong>
-            <span class="small muted">${new Date(s.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
-          </div>
-          ${body}
-        </div>
-        <div class="react-bar" style="margin-top:6px;padding-top:6px">
-          ${REACTIONS.map(r=>`<button class="react-btn" style="padding:3px 7px;font-size:11px" onclick="reactToStatus('${s.id}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('')}
-        </div>
-      </div>`;
+      const body=s.type==='image'?`<img src="${esc(s.media_url)}" alt="Status" onclick="openStatusViewer('${s.id}')">${s.text_content?`<div class="small">${esc(s.text_content)}</div>`:''}`:s.type==='audio'?renderSongCardHtml(s.media_url,s.text_content||'Playing Song'):`<div class="small" style="color:var(--gold);padding:8px 0;cursor:pointer" onclick="openStatusViewer('${s.id}')">"${esc(s.text_content||'')}"</div>`;
+      return `<div class="status-mini-card"><div><div class="split" style="margin-bottom:4px"><strong class="small member-link" onclick="openMemberProfile('${s.user_id}')">${author}</strong><span class="small muted">${new Date(s.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>${body}</div><div class="react-bar" style="margin-top:6px;padding-top:6px">${totalRx?`<span class="total-react-pill" style="padding:2px 7px;font-size:11px">${totalRx}</span>`:''}${REACTIONS.map(r=>`<button class="react-btn" style="padding:3px 7px;font-size:11px" onclick="reactToStatus('${s.id}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('')}</div></div>`;
     }).join('');
   }
 }
@@ -1460,29 +1454,35 @@ function openStatusViewer(id){
   $('statusViewerAuthor').onclick=()=>{closeStatusViewer();openMemberProfile(s.user_id)};
   $('statusViewerMeta').textContent=new Date(s.created_at).toLocaleString();
   const stage=$('statusViewerStage');
-  if(s.type==='image'){
-    stage.innerHTML=`<img src="${esc(s.media_url)}" style="max-width:100%;max-height:360px;border-radius:10px">${s.text_content?`<p style="margin:10px 0 0">${esc(s.text_content)}</p>`:''}`;
-  }else if(s.type==='audio'){
-    stage.innerHTML=renderSongCardHtml(s.media_url,s.text_content||'Playing Song');
-    playAudioElement(s.media_url);
-  }else{
-    stage.innerHTML=`<p style="font-size:20px;line-height:1.45;color:var(--gold)">${esc(s.text_content||'')}</p>`;
-  }
-  renderStatusViewerReactions(s.id);
-  syncSoundButtons();
-  $('statusViewerModal').classList.add('open');
+  if(s.type==='image')stage.innerHTML=`<img src="${esc(s.media_url)}" style="max-width:100%;max-height:360px;border-radius:10px">${s.text_content?`<p style="margin:10px 0 0">${esc(s.text_content)}</p>`:''}`;
+  else if(s.type==='audio'){stage.innerHTML=renderSongCardHtml(s.media_url,s.text_content||'Playing Song');playAudioElement(s.media_url)}
+  else stage.innerHTML=`<p style="font-size:20px;line-height:1.45;color:var(--gold)">${esc(s.text_content||'')}</p>`;
+  renderStatusViewerReactions(s.id);syncSoundButtons();$('statusViewerModal').classList.add('open');
 }
-function closeStatusViewer(){
-  $('statusViewerModal').classList.remove('open');
-}
+function closeStatusViewer(){$('statusViewerModal').classList.remove('open')}
 
-/* Search */
+/* ====== EXTERNAL SEARCH FOR BOOKS, RESEARCH, JOBS, PROJECTS & MUSIC ====== */
 function runGlobalSearch(){
   const q=($('globalSearch').value||'').trim();if(!q)return;
   navigateScope('search');$('unifiedSearchInput').value=q;executeUnifiedSearch();
 }
 function setSearchScope(s){
-  searchScope=s;$('srcTabIn').classList.toggle('active',s==='in');$('srcTabOut').classList.toggle('active',s==='out');
+  searchScope=s;
+  $('srcTabIn').classList.toggle('active',s==='in');
+  $('srcTabOut').classList.toggle('active',s==='out');
+  $('extCategoryTabs').classList.toggle('hidden',s!=='out');
+}
+function setExtCategory(cat,btn){
+  extCategory=cat;
+  document.querySelectorAll('#extCategoryTabs .tab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  if(($('unifiedSearchInput').value||'').trim())executeUnifiedSearch();
+}
+function searchFeatureExternal(cat){
+  navigateScope('search');setSearchScope('out');
+  extCategory=cat;
+  document.querySelectorAll('#extCategoryTabs .tab').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase().includes(cat)));
+  $('unifiedSearchInput').focus();
 }
 async function executeUnifiedSearch(){
   const q=($('unifiedSearchInput').value||'').trim(),box=$('unifiedSearchResults');
@@ -1497,29 +1497,34 @@ async function executeUnifiedSearch(){
     }
     if(currentUser){
       const {data:posts}=await db.from('posts').select('id,content,created_at').ilike('content',`%${q}%`).limit(20);
-      if(posts?.length){
-        html+='<h3 style="margin-top:16px">Posts</h3>'+posts.map(p=>`<div class="feed-card"><p>${esc(p.content)}</p><span class="small muted">${new Date(p.created_at).toLocaleDateString()}</span></div>`).join('');
-      }
+      if(posts?.length)html+='<h3 style="margin-top:16px">Posts</h3>'+posts.map(p=>`<div class="feed-card"><p>${esc(p.content)}</p><span class="small muted">${new Date(p.created_at).toLocaleDateString()}</span></div>`).join('');
     }
     box.innerHTML=html||'<div class="empty">No matches inside SCOPE. Try <b>Outside SCOPE</b>.</div>';
   }else{
     try{
-      const [bookRes,paperRes]=await Promise.all([
-        fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=5`).then(r=>r.json()).catch(()=>({docs:[]})),
-        fetch(`https://api.crossref.org/works?query=${encodeURIComponent(q)}&rows=5`).then(r=>r.json()).catch(()=>({message:{items:[]}}))
+      const want=c=>extCategory==='all'||extCategory===c;
+      const [bookRes,paperRes,jobRes,projRes,musicRes]=await Promise.all([
+        want('books')?fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=4`).then(r=>r.json()).catch(()=>({docs:[]})):{docs:[]},
+        want('research')?fetch(`https://api.crossref.org/works?query=${encodeURIComponent(q)}&rows=4`).then(r=>r.json()).catch(()=>({message:{items:[]}})):{message:{items:[]}},
+        want('jobs')?fetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(q)}`).then(r=>r.json()).catch(()=>({jobs:[]})):{jobs:[]},
+        want('projects')?fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&per_page=4`).then(r=>r.json()).catch(()=>({items:[]})):{items:[]},
+        want('music')?fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=4`).then(r=>r.json()).catch(()=>({results:[]})):{results:[]}
       ]);
-      const books=(bookRes.docs||[]).map(b=>`<div class="feed-card"><span class="badge">BOOK</span><h3>${esc(b.title)}</h3><p class="small muted">${esc((b.author_name||[]).slice(0,2).join(', '))} ${b.first_publish_year?'· '+b.first_publish_year:''}</p>${b.key?`<div class="actions"><a class="btn secondary small" href="https://openlibrary.org${esc(b.key)}" target="_blank" rel="noopener">Read / View ↗</a></div>`:''}</div>`).join('');
-      const papers=(paperRes.message?.items||[]).map(p=>`<div class="feed-card"><span class="badge">RESEARCH</span><h3>${esc((p.title||['Untitled'])[0])}</h3><p class="small muted">${esc((p['container-title']||[''])[0])}</p>${p.URL?`<div class="actions"><a class="btn secondary small" href="${esc(p.URL)}" target="_blank" rel="noopener">Open paper ↗</a></div>`:''}</div>`).join('');
-      box.innerHTML=(books||papers)?(books+papers):'<div class="empty">No external results found.</div>';
-    }catch(e){box.innerHTML='<div class="empty">Could not reach external sources right now.</div>'}
+      const books=(bookRes.docs||[]).map(b=>`<div class="feed-card"><span class="badge">📚 BOOK</span><h3>${esc(b.title)}</h3><p class="small muted">${esc((b.author_name||[]).slice(0,2).join(', '))} ${b.first_publish_year?'· '+b.first_publish_year:''}</p>${b.key?`<div class="actions"><a class="btn secondary small" href="https://openlibrary.org${esc(b.key)}" target="_blank" rel="noopener">Read / View ↗</a></div>`:''}</div>`).join('');
+      const papers=(paperRes.message?.items||[]).map(p=>`<div class="feed-card"><span class="badge">📖 RESEARCH</span><h3>${esc((p.title||['Untitled'])[0])}</h3><p class="small muted">${esc((p['container-title']||[''])[0])}</p>${p.URL?`<div class="actions"><a class="btn secondary small" href="${esc(p.URL)}" target="_blank" rel="noopener">Open paper ↗</a></div>`:''}</div>`).join('');
+      const jobs=(jobRes.jobs||[]).slice(0,4).map(j=>`<div class="feed-card"><span class="badge">💼 JOB</span><h3>${esc(j.title)}</h3><p class="small muted">${esc(j.company_name)} · ${esc(j.candidate_required_location||'Remote')}</p><div class="actions"><a class="btn secondary small" href="${esc(j.url)}" target="_blank" rel="noopener">Apply ↗</a></div></div>`).join('');
+      const projects=(projRes.items||[]).map(g=>`<div class="feed-card"><span class="badge">✧ PROJECT</span><h3>${esc(g.full_name)}</h3><p class="small muted">${esc(g.description||'Open-source project')} · ⭐ ${g.stargazers_count||0}</p><div class="actions"><a class="btn secondary small" href="${esc(g.html_url)}" target="_blank" rel="noopener">View repo ↗</a></div></div>`).join('');
+      const music=(musicRes.results||[]).map(t=>`<div class="feed-card"><span class="badge">🎵 MUSIC</span><h3>${esc(t.trackName)}</h3><p class="small muted">${esc(t.artistName)} · ${esc(t.collectionName||'')}</p>${t.previewUrl?renderSongCardHtml(t.previewUrl,t.trackName):''}</div>`).join('');
+      const out=books+papers+jobs+projects+music;
+      box.innerHTML=out||'<div class="empty">No external results found for this category.</div>';
+    }catch(_){box.innerHTML='<div class="empty">Could not reach external sources right now.</div>'}
   }
 }
 
 /* Profile Photo, Cover Photo & CV Uploads */
 async function uploadProfileImage(kind,input){
   if(!currentUser||!input.files?.[0])return;
-  const file=input.files[0];
-  if(file.size>6*1024*1024){notify('Image must be 6 MB or smaller.',true);return}
+  const file=input.files[0];if(file.size>6*1024*1024){notify('Image must be 6 MB or smaller.',true);return}
   const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${kind}-${crypto.randomUUID()}.${ext}`;
   notify(`Uploading ${kind} photo...`);
   const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
@@ -1533,8 +1538,7 @@ async function uploadProfileImage(kind,input){
 }
 async function uploadCvFile(input){
   if(!currentUser||!input.files?.[0])return;
-  const file=input.files[0];
-  if(file.size>10*1024*1024){notify('CV must be 10 MB or smaller.',true);return}
+  const file=input.files[0];if(file.size>10*1024*1024){notify('CV must be 10 MB or smaller.',true);return}
   const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/cv-${crypto.randomUUID()}.${ext}`;
   notify('Uploading CV...');
   const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
@@ -1546,16 +1550,22 @@ async function uploadCvFile(input){
   notify('CV uploaded!');
 }
 
-/* Member Profile Modal */
+/* ====== MEMBER PROFILE MODAL (Enabled reliably for all members) ====== */
 async function openMemberProfile(id){
   if(!id)return;
   if(currentUser&&id===currentUser.id){navigateScope('profile');return}
-  let m=allMembers.find(x=>x.id===id);
+  let m=allMembers.find(x=>x.id===id)||null;
   try{
     const {data}=await db.from('profiles').select('id,display_name,username,bio,avatar_url,cover_url,cv_url,professional_background,cv_visibility,location,occupation').eq('id',id).maybeSingle();
     if(data)m={...(m||{}),...data};
   }catch(_){}
-  if(!m){notify('Profile details unavailable.',true);return}
+  if(!m){
+    try{
+      const {data}=await db.from('scope_member_directory').select('id,display_name,username,bio,avatar_url,location,occupation').eq('id',id).maybeSingle();
+      if(data)m=data;
+    }catch(_){}
+  }
+  if(!m)m={id,display_name:getMemberName(id),username:'member',bio:'SCOPE community member.'};
   const initial=((m.display_name||m.username||'S')[0]).toUpperCase();
   const coverStyle=m.cover_url?`background-image:url('${esc(m.cover_url)}')`:'';
   const showCareer=currentUser&&(m.id===currentUser.id||m.cv_visibility==='public');
@@ -1573,7 +1583,7 @@ async function openMemberProfile(id){
     ${!showCareer&&m.cv_url?'<p class="small muted">🔒 CV & professional background are set to private.</p>':''}
     <div class="actions">
       <button class="btn small ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this)">${followingIds.has(m.id)?'Following':'Follow'}</button>
-      <button class="btn secondary small" onclick="closeProfileModal();startMessage('${m.id}')">Message</button>
+      <button class="btn secondary small" onclick="closeProfileModal();startMessage('${m.id}')">💬 Chat Room</button>
       <button class="btn danger small" onclick="${isMuted?`unmuteUser('${m.id}')`:`muteUser('${m.id}')`};closeProfileModal()">${isMuted?'Unmute':'🔇 Mute'}</button>
     </div>`;
   $('profileModal').classList.add('open');
@@ -1585,7 +1595,7 @@ function enterPreviewMode(){
   $('topWelcome').textContent='Preview Mode';$('sideName').textContent='Preview User';
   $('dashName').textContent='Preview Mode';$('dashNumber').textContent='DEMO';
   renderInterestChips();renderFeedPrefs();renderStatuses();
-  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong class="member-link">SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of SCOPE with Uploaded Statuses, Status Reactions, Post Share buttons, Auto-Playing Songs, Mute, Hide similar, and Compulsory Onboarding.</p><div class="react-bar">${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} 0</button>`).join('')}<button class="react-btn" onclick="sharePost('Check out SCOPE!')">↗ Share</button><button class="react-btn">🙈 Hide similar</button></div></article>`;
+  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong class="member-link">SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of SCOPE with External Search (Books, Research, Jobs, Projects, Music), Total Reaction Count, Member Profiles, All-Activity Notifications, and Chat Rooms with Audio/Video Calls & Voice Notes.</p><div class="react-bar"><span class="total-react-pill">3 reactions</span>${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} ${r.key==='love'?2:r.key==='like'?1:''}</button>`).join('')}<button class="react-btn" onclick="sharePost('Check out SCOPE!')">↗ Share</button></div></article>`;
   navigateScope('feed');
 }
 function setAccountType(type){
@@ -1737,7 +1747,7 @@ function renderMembers(){
       <div class="actions">
         <button class="btn secondary small" onclick="openMemberProfile('${m.id}')">Profile</button>
         <button class="btn small ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this)">${followingIds.has(m.id)?'Following':'Follow'}</button>
-        <button class="btn secondary small" onclick="startMessage('${m.id}')">Message</button>
+        <button class="btn secondary small" onclick="startMessage('${m.id}')">Chat</button>
       </div>
     </div>`).join('')+'</div>';
   filterMembers();
@@ -1756,15 +1766,14 @@ async function toggleFollow(id,button){
     }else{
       const {error}=await db.from('follows').insert({follower_id:currentUser.id,following_id:id});if(error&&error.code!=='23505')throw error;
       followingIds.add(id);notify('Now following!');
-      const myName=memberNameCache.get(currentUser.id)||'A member';
-      sendNotification(id,'follow','New Follower',`${myName} started following you.`);
+      sendNotification(id,'follow','New Follower',`${getMemberName(currentUser.id)} started following you.`);
     }
     if(button){button.textContent=followingIds.has(id)?'Following':'Follow';button.classList.toggle('secondary',followingIds.has(id))}
     renderMembers();await loadMyFollowCounts();
   }catch(e){notify('Follow failed: '+(e.message||'Check Supabase follows policy'),true)}finally{if(button)button.disabled=false}
 }
 
-/* POSTS */
+/* ====== POSTS (With General Reaction Count & All-Activity Notifications) ====== */
 async function createPost(){
   if(!currentUser){notify('Log in to publish posts.',true);return}
   let content=$('postContent').value.trim();
@@ -1814,16 +1823,11 @@ async function loadFeed(){
   const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));
 
   box.innerHTML=posts.map(p=>{
-    const postReactions=rx.filter(r=>r.post_id===p.id),mine=postReactions.find(r=>r.user_id===currentUser.id),postComments=cm.filter(c=>c.post_id===p.id);
+    const postReactions=rx.filter(r=>r.post_id===p.id),totalRx=postReactions.length;
+    const mine=postReactions.find(r=>r.user_id===currentUser.id),postComments=cm.filter(c=>c.post_id===p.id);
     const likerList=postReactions.length?postReactions.map(r=>`<span class="member-link" onclick="openMemberProfile('${r.user_id}')">${esc(getMemberName(r.user_id))}</span> (${r.reaction})`).join(', '):'No reactions yet.';
     const aiFlag=detectAiLikelihood(p.content);
-    const mediaHtml=p.image_url?(
-      isAudioUrl(p.image_url)
-        ? renderSongCardHtml(p.image_url,(p.content||'').slice(0,36)||'Background Song')
-        : isVideoUrl(p.image_url)
-          ? `<video class="post-media" src="${esc(p.image_url)}" controls playsinline preload="metadata"></video>`
-          : `<img class="post-media" src="${esc(p.image_url)}" alt="Post media" loading="lazy">`
-    ):'';
+    const mediaHtml=p.image_url?(isAudioUrl(p.image_url)?renderSongCardHtml(p.image_url,(p.content||'').slice(0,36)||'Background Song'):isVideoUrl(p.image_url)?`<video class="post-media" src="${esc(p.image_url)}" controls playsinline preload="metadata"></video>`:`<img class="post-media" src="${esc(p.image_url)}" alt="Post media" loading="lazy">`):'';
     const safeTxt=esc(p.content||'').replace(/'/g,'&#39;').replace(/\n/g,' ');
     return `<article class="feed-card">
       <div class="split">
@@ -1837,7 +1841,8 @@ async function loadFeed(){
       <p style="margin:10px 0;white-space:pre-wrap">${esc(p.content||'')}</p>
       ${mediaHtml}
       <div class="react-bar">
-        ${REACTIONS.map(r=>{const cnt=postReactions.filter(x=>x.reaction===r.key).length,active=mine&&mine.reaction===r.key;return `<button class="react-btn ${active?'active':''}" title="${r.title}" onclick="setReaction('${p.id}','${r.key}',${!!active})">${r.label} ${cnt||''}</button>`}).join('')}
+        <span class="total-react-pill" title="Total reactions">${totalRx} reaction${totalRx===1?'':'s'}</span>
+        ${REACTIONS.map(r=>{const cnt=postReactions.filter(x=>x.reaction===r.key).length,active=mine&&mine.reaction===r.key;return `<button class="react-btn ${active?'active':''}" title="${r.title}" onclick="setReaction('${p.id}','${r.key}',${!!active},'${p.user_id}')">${r.label} ${cnt||''}</button>`}).join('')}
         <button class="react-btn" onclick="toggleComments('${p.id}')">💬 ${postComments.length}</button>
         <button class="react-btn" onclick="sharePost('${safeTxt}')">↗ Share</button>
         <button class="react-btn" onclick="toggleLikes('${p.id}')">Reacted</button>
@@ -1846,10 +1851,10 @@ async function loadFeed(){
         <button class="btn danger small" style="margin-left:auto" onclick="reportContent('post','${p.id}')">Report</button>
         ${p.user_id===currentUser.id?`<button class="btn danger small" onclick="deletePost('${p.id}')">Delete</button>`:''}
       </div>
-      <div id="likers-${p.id}" class="hidden comment"><b>Reactions:</b> ${likerList}</div>
+      <div id="likers-${p.id}" class="hidden comment"><b>Reactions (${totalRx}):</b> ${likerList}</div>
       <div id="comments-${p.id}" class="hidden" style="margin-top:8px">
         ${postComments.map(c=>`<div class="comment"><b class="member-link" onclick="openMemberProfile('${c.user_id}')">${esc(getMemberName(c.user_id))}:</b> ${esc(c.content)}</div>`).join('')}
-        <div class="inline" style="margin-top:8px"><input id="comment-${p.id}" placeholder="Write a comment..."><button class="btn small" onclick="addComment('${p.id}')">Send</button></div>
+        <div class="inline" style="margin-top:8px"><input id="comment-${p.id}" placeholder="Write a comment..."><button class="btn small" onclick="addComment('${p.id}','${p.user_id}')">Send</button></div>
       </div>
     </article>`;
   }).join('');
@@ -1857,16 +1862,20 @@ async function loadFeed(){
 }
 function toggleLikes(id){$('likers-'+id)?.classList.toggle('hidden')}
 function toggleComments(id){$('comments-'+id)?.classList.toggle('hidden')}
-async function setReaction(postId,reaction,remove){
+async function setReaction(postId,reaction,remove,authorId){
   try{
     const res=remove?await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id):await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction},{onConflict:'post_id,user_id'});
-    if(res.error)throw res.error;await loadFeed();
+    if(res.error)throw res.error;
+    if(!remove&&authorId&&authorId!==currentUser.id)sendNotification(authorId,'reaction','New Reaction',`${getMemberName(currentUser.id)} reacted ${reaction} to your post.`);
+    await loadFeed();
   }catch(e){notify(e.message,true)}
 }
-async function addComment(id){
+async function addComment(id,authorId){
   const input=$('comment-'+id),content=input.value.trim();if(!content)return;
   const {error}=await db.from('post_comments').insert({post_id:id,user_id:currentUser.id,content});
-  if(error){notify(error.message,true);return}await loadFeed();$('comments-'+id)?.classList.remove('hidden');
+  if(error){notify(error.message,true);return}
+  if(authorId&&authorId!==currentUser.id)sendNotification(authorId,'comment','New Comment',`${getMemberName(currentUser.id)}: ${content.slice(0,80)}`);
+  await loadFeed();$('comments-'+id)?.classList.remove('hidden');
 }
 async function deletePost(id){
   if(!confirm('Delete this post?'))return;
@@ -1907,24 +1916,65 @@ async function loadSaved(){
 }
 async function unsaveOpportunity(id){await db.from('saved_opportunities').delete().eq('id',id).eq('user_id',currentUser.id);notify('Removed.');loadSaved()}
 
-/* MESSAGES */
-function startMessage(id){navigateScope('messages');populateRecipientDropdown();$('messageRecipient').value=id}
+/* ====== CHAT ROOMS (Text + Voice Notes + Audio & Video Calls) ====== */
+function startMessage(id){navigateScope('messages');populateRecipientDropdown();$('messageRecipient').value=id;loadMessages()}
+function startCallRoom(mode){
+  const recipient_id=$('messageRecipient').value.trim();
+  const roomName='SCOPE-'+[currentUser?.id||'guest',recipient_id||'room'].sort().join('-').slice(0,28);
+  const url=`https://meet.jit.si/${encodeURIComponent(roomName)}${mode==='audio'?'#config.startWithVideoMuted=true':''}`;
+  if(recipient_id)sendNotification(recipient_id,'call',mode==='video'?'Incoming Video Call':'Incoming Audio Call',`${getMemberName(currentUser?.id)} started a ${mode} call with you.`,url);
+  openInAppSite(mode==='video'?'Live Video Call Room':'Live Audio Call Room',url);
+}
+async function toggleVoiceRecording(){
+  const btn=$('voiceRecBtn'),status=$('voiceRecStatus');
+  if(!isRecordingVoice){
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      voiceChunks=[];mediaRecorder=new MediaRecorder(stream);
+      mediaRecorder.ondataavailable=e=>{if(e.data.size>0)voiceChunks.push(e.data)};
+      mediaRecorder.onstop=async()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(voiceChunks,{type:'audio/webm'});
+        const recipient_id=$('messageRecipient').value.trim();
+        if(!recipient_id){notify('Select a recipient first to send voice note.',true);return}
+        status.textContent='Sending voice note...';
+        let voiceUrl=null;
+        const path=`${currentUser.id}/voice-${crypto.randomUUID()}.webm`;
+        const {error:upErr}=await db.storage.from('scope-media').upload(path,blob,{contentType:'audio/webm',upsert:false});
+        if(upErr)voiceUrl=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob)});
+        else voiceUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+        const content=`[VOICE_NOTE]${voiceUrl}`;
+        await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id,content});
+        sendNotification(recipient_id,'message','New Voice Note',`${getMemberName(currentUser.id)} sent you a voice message.`);
+        status.textContent='Voice note sent!';loadMessages();
+      };
+      mediaRecorder.start();isRecordingVoice=true;btn.textContent='⏹ Stop & Send';status.textContent='Recording...';
+    }catch(e){notify('Microphone access denied or unavailable.',true)}
+  }else{
+    isRecordingVoice=false;btn.textContent='🎙️ Record Voice Note';
+    if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();
+  }
+}
 async function sendMessage(){
   const recipient_id=$('messageRecipient').value.trim(),content=$('messageText').value.trim();
   if(!recipient_id||!content){notify('Select a recipient and write a message.',true);return}
   const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id,content});
   if(error)notify(error.message,true);
-  else{$('messageText').value='';notify('Message sent.');loadMessages();sendNotification(recipient_id,'message','New Message',`${memberNameCache.get(currentUser?.id)||'Someone'}: ${content.slice(0,80)}`)}
+  else{$('messageText').value='';notify('Message sent.');loadMessages();sendNotification(recipient_id,'message','New Message',`${getMemberName(currentUser.id)}: ${content.slice(0,80)}`)}
 }
 async function loadMessages(){
-  if(!currentUser)return;const box=$('messageList');
-  const {data}=await db.from('direct_messages').select('sender_id,recipient_id,content,created_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(50);
-  if(!data?.length){box.innerHTML='<div class="empty">No messages yet.</div>';return}
+  if(!currentUser)return;const box=$('messageList'),selectedId=$('messageRecipient')?.value||'';
+  let query=db.from('direct_messages').select('sender_id,recipient_id,content,created_at').order('created_at',{ascending:true}).limit(60);
+  if(selectedId)query=query.or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${selectedId}),and(sender_id.eq.${selectedId},recipient_id.eq.${currentUser.id})`);
+  else query=query.or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`);
+  const {data}=await query;
+  if(!data?.length){box.innerHTML='<div class="empty">No messages in this room yet. Send a text, record a voice note, or start a call!</div>';return}
   await resolveMemberNames(data.flatMap(m=>[m.sender_id,m.recipient_id]));
   box.innerHTML=data.map(m=>{
-    const otherId=m.sender_id===currentUser.id?m.recipient_id:m.sender_id;
-    const label=m.sender_id===currentUser.id?`You → <span class="member-link" onclick="openMemberProfile('${otherId}')">${esc(getMemberName(m.recipient_id))}</span>`:`From <span class="member-link" onclick="openMemberProfile('${otherId}')">${esc(getMemberName(m.sender_id))}</span>`;
-    return `<div class="feed-card"><div class="split"><b>${label}</b><span class="small muted">${new Date(m.created_at).toLocaleString()}</span></div><p>${esc(m.content)}</p></div>`;
+    const isMine=m.sender_id===currentUser.id;
+    const isVoice=String(m.content||'').startsWith('[VOICE_NOTE]');
+    const body=isVoice?`<audio controls src="${esc(m.content.replace('[VOICE_NOTE]',''))}"></audio>`:`<div>${esc(m.content)}</div>`;
+    return `<div class="chat-bubble ${isMine?'mine':''}"><div class="small muted"><b>${isMine?'You':esc(getMemberName(m.sender_id))}</b> · ${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${body}</div>`;
   }).join('');
 }
 
@@ -2004,7 +2054,7 @@ async function sendCommunityMessage(){
   if(error)notify(error.message,true);else{$('communityMessage').value='';await loadCommunityMessages(id);notify('Sent.')}
 }
 
-/* INVITATIONS, NOTIFICATIONS, ORGS, PROJECTS, FOUNDING WALL, PRIVACY, ADS */
+/* INVITATIONS, ORGS, PROJECTS, FOUNDING WALL, PRIVACY, ADS */
 async function loadScopeInvitationCentre(){
   if(!currentUser)return;
   const {data:membership}=await db.from('scope_memberships').select('membership_number,invitation_code').eq('user_id',currentUser.id).maybeSingle();
@@ -2024,14 +2074,6 @@ async function loadScopeInvitationCentre(){
 function copyInvitationLink(){const v=$('scopeInvitationLink')?.value;if(v)navigator.clipboard?.writeText(v).then(()=>notify('Link copied.'))}
 function copyInvitationCode(){const v=scopeMembership?.invitation_code;if(v)navigator.clipboard?.writeText(v).then(()=>notify('Code copied.'))}
 function shareInvitationWhatsApp(){const link=$('scopeInvitationLink')?.value;if(link)window.open('https://wa.me/?text='+encodeURIComponent(`Join me on SCOPE! Sign up using my link: ${link}`),'_blank','noopener')}
-async function loadNotifications(){
-  if(!currentUser)return;const box=$('notificationList');
-  const {data}=await db.from('notifications').select('id,type,title,message,link,read_at,created_at').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(40);
-  const unread=(data||[]).filter(n=>!n.read_at).length;
-  [$('notificationBadge'),$('topNotifBadge')].forEach(el=>{if(el){el.textContent=unread;el.classList.toggle('hidden',unread===0)}});
-  box.innerHTML=data?.length?data.map(n=>`<div class="feed-card"><div class="split"><b>${esc(n.title)}</b><span class="pill">${n.read_at?'Read':'New'}</span></div><p>${esc(n.message||n.type)}</p><div class="actions">${!n.read_at?`<button class="btn small" onclick="markNotification('${n.id}')">Mark read</button>`:''}</div></div>`).join(''):'<div class="empty">No notifications.</div>';
-}
-async function markNotification(id){await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',currentUser.id);loadNotifications()}
 async function reportContent(type,id){
   const reason=prompt('Briefly explain why you are reporting this content:');if(!reason?.trim())return;
   const {error}=await db.from('content_reports').insert({reporter_id:currentUser.id,target_type:type,target_id:id,reason:reason.trim()});
