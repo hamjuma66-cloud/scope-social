@@ -473,7 +473,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="memberDirectory"><div class="empty">Loading members...</div></div>
     </section>
 
-    <!-- MY PROFILE, COVER, AVATAR, CV & PROFESSIONAL BACKGROUND -->
+    <!-- MY PROFILE, COVER, AVATAR, CV, PROFESSIONAL BACKGROUND & VISIBILITY -->
     <section class="scope-view" id="profile">
       <div class="card">
         <div class="cover-banner" id="myCoverPreview">
@@ -506,7 +506,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
         <label>Professional Background (Education, Experience, Skills)</label>
         <textarea id="profBackground" style="min-height:110px" placeholder="Write about your education, roles, certifications, projects, and career goals..."></textarea>
 
-        <div class="card" style="background:#0e182a;margin:8px 0 14px">
+        <div class="card" style="background:#0e182a;margin:8px 0 12px">
           <div class="split">
             <div>
               <label style="color:var(--gold)">CV / Resume (PDF, DOC, DOCX — max 10 MB)</label>
@@ -515,6 +515,22 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
             <label class="btn secondary small" style="margin:0;cursor:pointer">
               📎 Upload CV
               <input id="profCvFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" onchange="uploadCvFile(this)">
+            </label>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin:10px 0">
+          <div>
+            <label>CV & Professional Background Visibility</label>
+            <select id="profCvVisibility">
+              <option value="private">Private (only when I apply)</option>
+              <option value="public">Public (visible to members & orgs)</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;padding-top:18px">
+            <label class="inline" style="margin:0;cursor:pointer">
+              <input type="checkbox" id="profAutoJobMatch" style="width:auto;margin:0" checked>
+              Enable AI auto-match & auto-apply for jobs inside SCOPE
             </label>
           </div>
         </div>
@@ -579,7 +595,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       </div>
     </section>
 
-    <!-- OPPORTUNITIES -->
+    <!-- OPPORTUNITIES + AI AUTO-APPLY -->
     <section class="scope-view" id="opportunities">
       <div class="card">
         <div class="split">
@@ -601,6 +617,17 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
           <input id="oppFilterSearch" placeholder="Search opportunities…" oninput="loadOpportunities()" style="margin:0">
           <input id="oppFilterCountry" placeholder="Filter by country" oninput="loadOpportunities()" style="margin:0">
         </div>
+      </div>
+
+      <div class="card" style="background:#0e182a;margin-top:12px;border-color:#8c6c32">
+        <div class="split">
+          <div>
+            <strong class="gold">🤖 AI Job Match & Auto-Apply</strong>
+            <div class="small muted">Matches your Professional Background, CV & Interests with jobs posted inside SCOPE.</div>
+          </div>
+          <button class="btn small" onclick="runAiAutoApply()">Find & Auto-Apply</button>
+        </div>
+        <div id="aiApplyStatus" class="small muted" style="margin-top:8px"></div>
       </div>
 
       <div id="opportunityList"><div class="empty">Loading opportunities...</div></div>
@@ -1035,16 +1062,19 @@ async function uploadCvFile(input){
   notify('CV uploaded!');
 }
 
-/* Member Profile Modal (Shows cover, avatar, background, CV) */
+/* Member Profile Modal (Respects cv_visibility: public vs private) */
 async function openMemberProfile(id){
   let m=allMembers.find(x=>x.id===id);
-  if(!m){
-    const {data}=await db.from('profiles').select('id,display_name,username,bio,avatar_url,cover_url,cv_url,professional_background,location,occupation').eq('id',id).maybeSingle();
-    if(data)m=data;
+  if(!m||m.professional_background===undefined){
+    const {data}=await db.from('profiles')
+      .select('id,display_name,username,bio,avatar_url,cover_url,cv_url,professional_background,cv_visibility,location,occupation')
+      .eq('id',id).maybeSingle();
+    if(data)m={...(m||{}),...data};
   }
   if(!m){notify('Profile details unavailable.',true);return}
   const initial=((m.display_name||m.username||'S')[0]).toUpperCase();
   const coverStyle=m.cover_url?`background-image:url('${esc(m.cover_url)}')`:'';
+  const showCareer=currentUser&&(m.id===currentUser.id||m.cv_visibility==='public');
   $('profileModalBody').innerHTML=`
     <div class="cover-banner" style="height:120px;margin-bottom:38px;${coverStyle}">
       <div class="avatar cover-avatar" style="width:64px;height:64px;font-size:22px">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="">`:initial}</div>
@@ -1053,8 +1083,9 @@ async function openMemberProfile(id){
     <div class="small muted" style="margin-bottom:10px">@${esc(m.username||'member')} ${m.location?'· '+esc(m.location):''}</div>
     ${m.occupation?`<p class="small"><b>Role:</b> ${esc(m.occupation)}</p>`:''}
     <p>${esc(m.bio||'SCOPE community member.')}</p>
-    ${m.professional_background?`<div class="notice"><b>Professional Background</b><br>${esc(m.professional_background)}</div>`:''}
-    ${m.cv_url?`<p><a class="btn secondary small" href="${esc(m.cv_url)}" target="_blank" rel="noopener">📎 View CV / Resume ↗</a></p>`:''}
+    ${showCareer&&m.professional_background?`<div class="notice"><b>Professional Background</b><br>${esc(m.professional_background)}</div>`:''}
+    ${showCareer&&m.cv_url?`<p><a class="btn secondary small" href="${esc(m.cv_url)}" target="_blank" rel="noopener">📎 View CV / Resume ↗</a></p>`:''}
+    ${!showCareer&&m.cv_url?'<p class="small muted">🔒 CV & professional background are set to private.</p>':''}
     <div class="actions">
       <button class="btn small ${followingIds.has(m.id)?'secondary':''}" onclick="toggleFollow('${m.id}',this);closeProfileModal()">${followingIds.has(m.id)?'Following':'Follow'}</button>
       <button class="btn secondary small" onclick="closeProfileModal();startMessage('${m.id}')">Message</button>
@@ -1068,7 +1099,7 @@ function enterPreviewMode(){
   $('topWelcome').textContent='Preview Mode';$('sideName').textContent='Preview User';
   $('dashName').textContent='Preview Mode';$('dashNumber').textContent='DEMO';
   renderInterestChips();
-  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong>SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of the updated layout with cover/profile photos, CV uploads, clearer Messages button, 5 reactions, and member name fixes.</p><div class="react-bar">${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} 0</button>`).join('')}</div></article>`;
+  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong>SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of the updated layout with cover/profile photos, CV uploads, Public/Private CV toggle, AI Job Match & Auto-Apply, clearer Messages button, 5 reactions, and member name fixes.</p><div class="react-bar">${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} 0</button>`).join('')}</div></article>`;
   navigateScope('feed');showInvitePrompt();
 }
 function setAccountType(type){
@@ -1114,7 +1145,9 @@ async function showDashboard(user){
   previewMode=false;currentUser=user;
   const meta=user.user_metadata||{};
   let name=meta.display_name||meta.organization_name||'SCOPE Member';
-  const {data:profile}=await db.from('profiles').select('display_name,username,bio,location,occupation,avatar_url,cover_url,cv_url,professional_background').eq('id',user.id).maybeSingle();
+  const {data:profile}=await db.from('profiles')
+    .select('display_name,username,bio,location,occupation,avatar_url,cover_url,cv_url,professional_background,cv_visibility,auto_job_match')
+    .eq('id',user.id).maybeSingle();
   if(profile){
     if(profile.display_name)name=profile.display_name;
     memberNameCache.set(user.id,name);
@@ -1124,6 +1157,8 @@ async function showDashboard(user){
     if($('profOccupation'))$('profOccupation').value=profile.occupation||'';
     if($('profBio'))$('profBio').value=profile.bio||'';
     if($('profBackground'))$('profBackground').value=profile.professional_background||'';
+    if($('profCvVisibility'))$('profCvVisibility').value=profile.cv_visibility||'private';
+    if($('profAutoJobMatch'))$('profAutoJobMatch').checked=profile.auto_job_match!==false;
     if(profile.cover_url)$('myCoverPreview').style.backgroundImage=`url('${profile.cover_url}')`;
     if(profile.avatar_url){
       [$('myAvatarPreview'),$('sideAvatar'),$('composerAvatar')].forEach(el=>{if(el)el.innerHTML=`<img src="${esc(profile.avatar_url)}" alt="Avatar">`});
@@ -1157,12 +1192,14 @@ async function saveMyProfile(){
     location:$('profLocation').value.trim(),
     occupation:$('profOccupation').value.trim(),
     bio:$('profBio').value.trim(),
-    professional_background:$('profBackground').value.trim()
+    professional_background:$('profBackground').value.trim(),
+    cv_visibility:$('profCvVisibility')?.value||'private',
+    auto_job_match:$('profAutoJobMatch')?.checked??true
   };
   const {error}=await db.from('profiles').update(updates).eq('id',currentUser.id);
   if(error)notify(error.message,true);
   else{
-    notify('Profile saved!');
+    notify('Profile & job preferences saved!');
     if(updates.display_name){
       memberNameCache.set(currentUser.id,updates.display_name);
       $('sideName').textContent=updates.display_name;
@@ -1171,6 +1208,71 @@ async function saveMyProfile(){
     }
   }
 }
+
+/* AI JOB MATCH & AUTO-APPLY */
+function scoreOpportunityMatch(opp,profile){
+  const hay=`${opp.title||''} ${opp.description||''} ${opp.category||''} ${opp.country||''}`.toLowerCase();
+  const profileText=`${profile.professional_background||''} ${profile.occupation||''} ${profile.bio||''} ${[...myInterests].join(' ')}`.toLowerCase();
+  const keywords=profileText.split(/\W+/).filter(w=>w.length>3);
+  const unique=[...new Set(keywords)];
+  let hits=0;
+  unique.forEach(w=>{if(hay.includes(w))hits++});
+  if(profile.location&&opp.country&&profile.location.toLowerCase().includes(opp.country.toLowerCase()))hits+=2;
+  return hits;
+}
+async function runAiAutoApply(){
+  if(!currentUser){notify('Log in first.',true);return}
+  const status=$('aiApplyStatus');
+  status.textContent='Scanning your profile, CV, and SCOPE opportunities...';
+
+  const {data:profile,error:pErr}=await db.from('profiles')
+    .select('display_name,location,occupation,bio,professional_background,cv_url,auto_job_match')
+    .eq('id',currentUser.id).maybeSingle();
+  if(pErr||!profile){status.textContent='Could not load your profile.';return}
+  if(!profile.professional_background&&!profile.cv_url){
+    status.innerHTML='Add your <b>Professional Background</b> or upload your <b>CV</b> in <b>My profile & CV</b> first.';
+    return;
+  }
+
+  const {data:opps,error:oErr}=await db.from('opportunities')
+    .select('id,title,organization,description,category,country')
+    .in('category',['Job','Household Job','Internship','Fellowship'])
+    .order('created_at',{ascending:false}).limit(50);
+  if(oErr||!opps?.length){status.textContent='No jobs posted inside SCOPE yet.';return}
+
+  const {data:existing}=await db.from('job_applications')
+    .select('opportunity_id').eq('applicant_id',currentUser.id);
+  const appliedIds=new Set((existing||[]).map(x=>x.opportunity_id));
+
+  const matches=opps
+    .filter(o=>!appliedIds.has(o.id))
+    .map(o=>({opp:o,score:scoreOpportunityMatch(o,profile)}))
+    .filter(m=>m.score>=2)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,5);
+
+  if(!matches.length){
+    status.textContent='No new matching jobs found right now. Try adding more skills/keywords to your Professional Background.';
+    return;
+  }
+
+  let appliedCount=0;
+  for(const m of matches){
+    const coverNote=`Auto-applied via SCOPE AI Match for ${m.opp.title} at ${m.opp.organization}.\n\nBackground: ${profile.professional_background||profile.occupation||'See attached CV.'}`;
+    const {error}=await db.from('job_applications').insert({
+      opportunity_id:m.opp.id,
+      applicant_id:currentUser.id,
+      cover_note:coverNote,
+      cv_url:profile.cv_url||null,
+      status:'submitted'
+    });
+    if(!error)appliedCount++;
+  }
+
+  status.innerHTML=`<span style="color:var(--green)">✓ Successfully applied to <b>${appliedCount}</b> matching job(s) inside SCOPE!</span>`;
+  notify(`Auto-applied to ${appliedCount} job(s)!`);
+}
+
 async function logout(){
   if(previewMode){previewMode=false;document.body.classList.remove('scope-app');$('topLogout').style.display='none';return}
   const {error}=await db.auth.signOut();
