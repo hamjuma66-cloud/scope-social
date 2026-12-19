@@ -159,15 +159,31 @@ label{font-size:12px;color:var(--muted);font-weight:600}
   border:4px solid var(--surface);box-shadow:0 4px 12px rgba(0,0,0,.4);
 }
 .post-media{width:100%;max-height:460px;object-fit:cover;border-radius:10px;margin-top:10px;background:#000}
-.post-audio{width:100%;margin-top:10px;border-radius:8px}
+
+/* Now-Playing Song Card (Auto-plays when unmuted) */
+.song-player-card{
+  margin-top:10px;padding:12px 14px;border-radius:12px;
+  background:linear-gradient(135deg,#192b47,#121c2e);
+  border:1px solid #354c70;display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.song-info{display:flex;align-items:center;gap:10px;min-width:0}
+.song-disc{
+  width:38px;height:38px;border-radius:50%;background:var(--gold-soft);color:var(--gold);
+  display:grid;place-items:center;font-size:18px;flex-shrink:0;border:1px solid var(--gold);
+}
+.song-disc.playing{animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.song-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-status{font-size:11px;color:var(--green)}
+
 .comment{border-top:1px solid var(--line);padding:8px 0;font-size:13px}
 .member-number{font-size:22px;color:var(--gold);font-weight:900;overflow-wrap:anywhere}
 .wall{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .wall-item{text-align:center;background:#16243b;border:1px solid var(--line);border-radius:12px;padding:12px}
 .wall-item strong{display:block;color:var(--gold)}
 
-/* Status Strip */
-.status-strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;margin-bottom:10px}
+/* Status Strip & Uploaded Statuses Section */
+.status-strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:6px}
 .status-bubble{
   flex:0 0 74px;display:flex;flex-direction:column;align-items:center;gap:5px;
   cursor:pointer;text-align:center;font-size:11px;color:var(--muted);
@@ -186,8 +202,19 @@ label{font-size:12px;color:var(--muted);font-weight:600}
   min-height:260px;border-radius:12px;padding:20px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;text-align:center;background:#0e182a;margin:10px 0;
 }
+.status-uploaded-section{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;
+}
+.status-uploaded-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px;
+}
+.status-mini-card{
+  background:#0e182a;border:1px solid var(--line);border-radius:12px;padding:10px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+}
+.status-mini-card img{width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer}
 
-/* Reaction Bar (5 ONLY: Love, Laugh, Like, Star, Sad) */
+/* Reaction Bar */
 .react-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .react-btn{
   background:var(--surface2);border:1px solid var(--line);border-radius:999px;
@@ -251,7 +278,7 @@ body.scope-app .app-shell{display:grid;grid-template-columns:255px minmax(0,680p
 }
 .toast.error{background:#ffb3b3;color:#3b1111}
 .modal-overlay{
-  position:fixed;inset:0;background:rgba(5,10,18,.82);z-index:95;
+  position:fixed;inset:0;background:rgba(5,10,18,.86);z-index:95;
   display:none;align-items:center;justify-content:center;padding:16px;
 }
 .modal-overlay.open{display:flex}
@@ -260,8 +287,8 @@ body.scope-app .app-shell{display:grid;grid-template-columns:255px minmax(0,680p
   border-radius:14px;display:flex;flex-direction:column;overflow:hidden;
 }
 .modal-card{
-  width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);
-  border-radius:16px;padding:22px;max-height:88vh;overflow-y:auto;
+  width:100%;max-width:540px;background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;padding:22px;max-height:90vh;overflow-y:auto;
 }
 .modal-head{
   padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -270,7 +297,6 @@ body.scope-app .app-shell{display:grid;grid-template-columns:255px minmax(0,680p
 
 footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px solid var(--line);margin-top:32px;font-size:13px}
 
-/* Responsive */
 @media(max-width:1120px){
   body.scope-app .app-shell{grid-template-columns:230px minmax(0,1fr)}
   .sidebar-right{display:none}
@@ -323,6 +349,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
   </nav>
 
   <div class="topbar-right">
+    <button class="icon-btn" id="globalSoundBtn" title="Mute / Unmute Songs" onclick="toggleGlobalSound()">🔇</button>
     <span id="topWelcome" class="small muted">Discover. Connect. Create. Grow.</span>
     <button class="msg-top-btn" title="Private Messages" onclick="navigateScope('messages')">
       <span>💬</span><span class="msg-label">Messages</span>
@@ -432,7 +459,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 
     <!-- FEED -->
     <section class="scope-view active" id="feed">
-      <!-- STATUS STRIP (Picture, Writing, Song) -->
+      <!-- STATUS BUBBLE STRIP -->
       <div class="status-strip" id="statusStrip">
         <div class="status-bubble" onclick="openStatusCreator()">
           <div class="status-ring add"><div class="status-inner">＋</div></div>
@@ -440,6 +467,18 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
         </div>
       </div>
 
+      <!-- DEDICATED UPLOADED STATUSES SECTION -->
+      <div class="status-uploaded-section" id="uploadedStatusesSection">
+        <div class="split">
+          <strong class="small gold">Uploaded Statuses (Last 24h)</strong>
+          <button class="btn secondary small" onclick="openStatusCreator()">＋ Add Status</button>
+        </div>
+        <div id="uploadedStatusesGrid" class="status-uploaded-grid">
+          <div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>
+        </div>
+      </div>
+
+      <!-- POST COMPOSER -->
       <div class="composer">
         <div class="composer-top">
           <div class="avatar" id="composerAvatar">S</div>
@@ -508,7 +547,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="memberDirectory"><div class="empty">Loading members...</div></div>
     </section>
 
-    <!-- MY PROFILE, COVER, AVATAR, CV, PROFESSIONAL BACKGROUND & VISIBILITY -->
+    <!-- MY PROFILE -->
     <section class="scope-view" id="profile">
       <div class="card">
         <div class="cover-banner" id="myCoverPreview">
@@ -639,7 +678,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       </div>
     </section>
 
-    <!-- OPPORTUNITIES + AI AUTO-APPLY -->
+    <!-- OPPORTUNITIES -->
     <section class="scope-view" id="opportunities">
       <div class="card">
         <div class="split">
@@ -700,7 +739,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
       <div id="savedList"><div class="empty">Loading saved opportunities...</div></div>
     </section>
 
-    <!-- MESSAGES (Recipient selected by NAME) -->
+    <!-- MESSAGES -->
     <section class="scope-view" id="messages">
       <div class="card">
         <h2 class="section-title">Private Messages</h2>
@@ -883,7 +922,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
   </aside>
 </div>
 
-<!-- MOBILE DOCK (Includes Profile button) -->
+<!-- MOBILE DOCK -->
 <nav class="mobile-dock" id="mobileDock">
   <button data-view="feed" onclick="navigateScope('feed')" class="active"><span>⌂</span><span>Feed</span></button>
   <button data-view="members" onclick="navigateScope('members')"><span>◎</span><span>Members</span></button>
@@ -891,6 +930,36 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
   <button data-view="profile" onclick="navigateScope('profile')"><span>👤</span><span>Profile</span></button>
   <button onclick="toggleDrawer()"><span>☰</span><span>More</span></button>
 </nav>
+
+<!-- COMPULSORY ONBOARDING GATE -->
+<div class="modal-overlay" id="onboardingModal">
+  <div class="modal-card" style="max-width:560px">
+    <h2 style="margin:0 0 6px;color:var(--gold)">Complete Your SCOPE Profile</h2>
+    <p class="small muted" style="margin:0 0 12px">
+      Before entering the feed, please complete your profile and follow at least <b>3 members</b>.
+    </p>
+
+    <div class="grid-2">
+      <div><label>Full name *</label><input id="obDisplayName" placeholder="Your full name"></div>
+      <div><label>Username *</label><input id="obUsername" placeholder="unique_username"></div>
+      <div><label>Location / Country *</label><input id="obLocation" placeholder="e.g. Nairobi, Kenya"></div>
+      <div><label>Occupation / Role *</label><input id="obOccupation" placeholder="e.g. Student, Artist"></div>
+    </div>
+    <label>Short Bio *</label>
+    <textarea id="obBio" style="min-height:60px" placeholder="Tell SCOPE a little about you..."></textarea>
+
+    <hr class="hr">
+    <div class="split">
+      <strong class="small">Follow at least 3 members</strong>
+      <span class="badge" id="obFollowProgress">0 / 3 followed</span>
+    </div>
+    <div id="obMemberList" class="grid-2" style="margin:10px 0;max-height:220px;overflow-y:auto"></div>
+
+    <button class="btn" id="obContinueBtn" style="width:100%" onclick="completeOnboarding()" disabled>
+      Complete Setup & Enter SCOPE
+    </button>
+  </div>
+</div>
 
 <!-- CREATE STATUS MODAL -->
 <div class="modal-overlay" id="statusCreatorModal" onclick="if(event.target===this)closeStatusCreator()">
@@ -903,45 +972,33 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
     <select id="statusType" onchange="toggleStatusInputs()">
       <option value="text">Writing / Quote</option>
       <option value="image">Picture</option>
-      <option value="audio">Song / Audio</option>
+      <option value="audio">Song / Playing Audio</option>
     </select>
     <div id="statusTextWrap">
-      <label>Write your status</label>
-      <textarea id="statusText" maxlength="400" placeholder="Share a thought, lyric, or poem..."></textarea>
+      <label>Caption / Writing</label>
+      <textarea id="statusText" maxlength="400" placeholder="Share a thought, lyric, poem, or song title..."></textarea>
     </div>
     <div id="statusFileWrap" class="hidden">
       <label id="statusFileLabel">Upload file</label>
       <input id="statusFile" type="file" accept="image/*,audio/*">
     </div>
-    <button class="btn" style="width:100%" onclick="publishStatus()">Post Status</button>
+    <button class="btn" id="publishStatusBtn" style="width:100%" onclick="publishStatus()">Post Status</button>
   </div>
 </div>
 
-<!-- VIEW STATUS MODAL -->
+<!-- VIEW STATUS MODAL (With Auto-Playing Song & Reactions) -->
 <div class="modal-overlay" id="statusViewerModal" onclick="if(event.target===this)closeStatusViewer()">
   <div class="modal-card">
     <div class="split">
       <strong id="statusViewerAuthor" class="member-link">Status</strong>
       <div style="display:flex;gap:6px">
-        <button class="btn secondary small" id="statusMuteBtn" onclick="toggleStatusAudioMute()">🔊 Mute</button>
+        <button class="btn secondary small" id="statusSoundBtn" onclick="toggleGlobalSound()">🔇 Unmute</button>
         <button class="btn danger small" onclick="closeStatusViewer()">✕</button>
       </div>
     </div>
     <div class="status-viewer-stage" id="statusViewerStage"></div>
     <div id="statusViewerMeta" class="small muted"></div>
-  </div>
-</div>
-
-<!-- WELCOME INVITE PROMPT MODAL -->
-<div class="modal-overlay" id="invitePromptModal" onclick="if(event.target===this)closeInvitePrompt()">
-  <div class="modal-card" style="text-align:center">
-    <div style="font-size:40px;margin-bottom:8px">🏆</div>
-    <h2 style="margin:0 0 8px;color:var(--gold)">Welcome to SCOPE!</h2>
-    <p class="muted" style="margin:0 0 14px">Invite your friends right now using your personal link to unlock a <b>Profile Boost</b>, climb the <b>SCOPE RACE</b> leaderboard, and earn your <b>Community Builder badge</b>!</p>
-    <div class="actions" style="justify-content:center">
-      <button class="btn" onclick="closeInvitePrompt();navigateScope('invitations')">Get My Invite Link</button>
-      <button class="btn secondary" onclick="closeInvitePrompt()">Maybe later</button>
-    </div>
+    <div class="react-bar" id="statusViewerReactions"></div>
   </div>
 </div>
 
@@ -996,9 +1053,51 @@ let feedFilter='all',searchScope='in',oppTabFilter='';
 let memberNameCache=new Map();
 let myInterests=new Set(JSON.parse(localStorage.getItem('scope_interests')||'["Science & Lab","Education","Jobs & Careers"]'));
 let allStatuses=[];
+let statusReactions=JSON.parse(localStorage.getItem('scope_status_reactions')||'{}');
 let mutedUsers=new Set(JSON.parse(localStorage.getItem('scope_muted_users')||'[]'));
 let hiddenKeywords=new Set(JSON.parse(localStorage.getItem('scope_hidden_keywords')||'[]'));
-let statusAudioMuted=false;
+
+/* Global Auto-Play Audio Engine: Songs turn on automatically when mute is off */
+let globalMuted=true;
+let activeAudioEl=null;
+function syncSoundButtons(){
+  const icon=globalMuted?'🔇':'🔊';
+  const label=globalMuted?'🔇 Unmute':'🔊 Mute';
+  if($('globalSoundBtn'))$('globalSoundBtn').textContent=icon;
+  if($('statusSoundBtn'))$('statusSoundBtn').textContent=label;
+  document.querySelectorAll('.song-toggle-btn').forEach(btn=>btn.textContent=label);
+  document.querySelectorAll('.song-disc').forEach(d=>d.classList.toggle('playing',!globalMuted));
+  document.querySelectorAll('.song-status').forEach(s=>s.textContent=globalMuted?'Muted — tap Unmute to play':'Now Playing automatically');
+}
+function playAudioElement(url){
+  if(activeAudioEl){activeAudioEl.pause();activeAudioEl=null}
+  if(!url)return;
+  const a=new Audio(url);
+  a.loop=true;
+  a.muted=globalMuted;
+  activeAudioEl=a;
+  if(!globalMuted){
+    a.play().catch(()=>{});
+  }
+}
+function toggleGlobalSound(specificUrl=null){
+  globalMuted=!globalMuted;
+  if(!globalMuted){
+    const targetUrl=specificUrl||activeAudioEl?.src;
+    if(targetUrl){
+      if(!activeAudioEl||activeAudioEl.src!==targetUrl){
+        activeAudioEl=new Audio(targetUrl);
+        activeAudioEl.loop=true;
+      }
+      activeAudioEl.muted=false;
+      activeAudioEl.play().catch(()=>notify('Tap again to allow audio playback.'));
+    }
+  }else if(activeAudioEl){
+    activeAudioEl.muted=true;
+    activeAudioEl.pause();
+  }
+  syncSoundButtons();
+}
 
 const referralFromUrl=new URLSearchParams(location.search).get('ref');
 const $=id=>document.getElementById(id);
@@ -1017,11 +1116,36 @@ function toggleDrawer(force){
 function showSelectedFile(input){$('selectedFileLabel').textContent=input.files?.[0]?input.files[0].name:''}
 function openInAppSite(title,url){$('siteModalTitle').textContent=title;$('siteModalExternal').href=url;$('siteModalFrame').src=url;$('siteModal').classList.add('open')}
 function closeSiteModal(){$('siteModal').classList.remove('open');$('siteModalFrame').src='about:blank'}
-function showInvitePrompt(){$('invitePromptModal').classList.add('open')}
-function closeInvitePrompt(){$('invitePromptModal').classList.remove('open')}
 function closeProfileModal(){$('profileModal').classList.remove('open')}
 
-/* Populate Messages recipient dropdown with member names */
+/* Post Share Button */
+async function sharePost(text){
+  const clean=String(text||'Check out this post on SCOPE!').slice(0,280);
+  const shareUrl=location.href;
+  if(navigator.share){
+    try{
+      await navigator.share({title:'SCOPE Post',text:clean,url:shareUrl});
+      return;
+    }catch(_){}
+  }
+  try{
+    await navigator.clipboard.writeText(`${clean}\n\n${shareUrl}`);
+    notify('Post copied to clipboard — ready to share!');
+  }catch(_){
+    notify('Share text: '+clean);
+  }
+}
+
+/* Notification Trigger */
+async function sendNotification(recipientId,type,title,message,link=null){
+  if(!currentUser||!recipientId||recipientId===currentUser.id)return;
+  try{
+    const {error}=await db.from('notifications').insert({recipient_id:recipientId,type,title,message,link});
+    if(error)console.warn('Notification insert blocked:',error.message);
+  }catch(e){console.warn('Notification error:',e)}
+}
+
+/* Populate Messages recipient dropdown */
 function populateRecipientDropdown(){
   const sel=$('messageRecipient');
   if(!sel||sel.tagName!=='SELECT')return;
@@ -1031,39 +1155,114 @@ function populateRecipientDropdown(){
   if(currentVal)sel.value=currentVal;
 }
 
-/* Resolve member names reliably using both profiles & scope_member_directory */
+/* Resolve member names reliably */
 async function resolveMemberNames(ids){
+  (allMembers||[]).forEach(m=>{
+    const n=m.display_name||m.username;
+    if(n&&m.id)memberNameCache.set(m.id,n);
+  });
   const unique=[...new Set((ids||[]).filter(Boolean))];
   if(!unique.length)return memberNameCache;
   try{
     const {data:dirRows}=await db.from('scope_member_directory').select('id,display_name,username').in('id',unique);
-    (dirRows||[]).forEach(p=>{
-      const n=p.display_name||p.username;
-      if(n)memberNameCache.set(p.id,n);
-    });
+    (dirRows||[]).forEach(p=>{const n=p.display_name||p.username;if(n)memberNameCache.set(p.id,n)});
   }catch(_){}
   const missing=unique.filter(id=>!memberNameCache.has(id));
   if(missing.length){
     try{
       const {data:profRows}=await db.from('profiles').select('id,display_name,username').in('id',missing);
-      (profRows||[]).forEach(p=>{
-        const n=p.display_name||p.username;
-        if(n)memberNameCache.set(p.id,n);
-      });
+      (profRows||[]).forEach(p=>{const n=p.display_name||p.username;if(n)memberNameCache.set(p.id,n)});
     }catch(_){}
   }
   return memberNameCache;
 }
 function getMemberName(id){return memberNameCache.get(id)||'SCOPE Member'}
 
+/* Compulsory Onboarding Gate */
+function isProfileComplete(profile){
+  return !!(profile?.display_name?.trim()&&profile?.username?.trim()&&profile?.location?.trim()&&profile?.bio?.trim());
+}
+function updateOnboardingFollowUI(){
+  const count=followingIds.size;
+  const badge=$('obFollowProgress');
+  if(badge)badge.textContent=`${Math.min(count,3)} / 3 followed`;
+  const btn=$('obContinueBtn');
+  const fieldsOk=!!($('obDisplayName')?.value.trim()&&$('obUsername')?.value.trim()&&$('obLocation')?.value.trim()&&$('obBio')?.value.trim());
+  const required=Math.min(3,allMembers.length);
+  if(btn)btn.disabled=!(fieldsOk&&count>=required);
+}
+function renderOnboardingMembers(){
+  const box=$('obMemberList');if(!box)return;
+  if(!allMembers.length){
+    box.innerHTML='<div class="small muted">No other members available yet.</div>';
+    updateOnboardingFollowUI();return;
+  }
+  box.innerHTML=allMembers.slice(0,20).map(m=>{
+    const isFollowing=followingIds.has(m.id);
+    const name=esc(m.display_name||m.username||'SCOPE Member');
+    return `<div class="member-card" style="margin-top:0;padding:10px">
+      <div class="split">
+        <strong class="small">${name}</strong>
+        <button class="btn small ${isFollowing?'secondary':''}" onclick="obToggleFollow('${m.id}',this)">${isFollowing?'Following':'Follow'}</button>
+      </div>
+      <div class="small muted">@${esc(m.username||'member')}</div>
+    </div>`;
+  }).join('');
+  updateOnboardingFollowUI();
+}
+async function obToggleFollow(id,btn){await toggleFollow(id,btn);renderOnboardingMembers()}
+async function checkOnboardingGate(){
+  if(!currentUser||previewMode)return;
+  const {data:profile}=await db.from('profiles').select('display_name,username,location,occupation,bio').eq('id',currentUser.id).maybeSingle();
+  const needsProfile=!isProfileComplete(profile);
+  const requiredFollows=Math.min(3,allMembers.length);
+  const needsFollows=followingIds.size<requiredFollows;
+  if(!needsProfile&&!needsFollows){$('onboardingModal')?.classList.remove('open');return}
+  if($('obDisplayName'))$('obDisplayName').value=profile?.display_name||'';
+  if($('obUsername'))$('obUsername').value=profile?.username||'';
+  if($('obLocation'))$('obLocation').value=profile?.location||'';
+  if($('obOccupation'))$('obOccupation').value=profile?.occupation||'';
+  if($('obBio'))$('obBio').value=profile?.bio||'';
+  ['obDisplayName','obUsername','obLocation','obOccupation','obBio'].forEach(id=>{const el=$(id);if(el)el.oninput=updateOnboardingFollowUI});
+  renderOnboardingMembers();
+  $('onboardingModal').classList.add('open');
+}
+async function completeOnboarding(){
+  const updates={
+    display_name:$('obDisplayName').value.trim(),
+    username:$('obUsername').value.trim().replace(/^@/,''),
+    location:$('obLocation').value.trim(),
+    occupation:$('obOccupation').value.trim(),
+    bio:$('obBio').value.trim()
+  };
+  if(!updates.display_name||!updates.username||!updates.location||!updates.bio){notify('Please fill in all required profile fields.',true);return}
+  const required=Math.min(3,allMembers.length);
+  if(followingIds.size<required){notify(`Please follow at least ${required} member(s).`,true);return}
+  const {error}=await db.from('profiles').update(updates).eq('id',currentUser.id);
+  if(error){notify(error.message,true);return}
+  memberNameCache.set(currentUser.id,updates.display_name);
+  $('sideName').textContent=updates.display_name;$('dashName').textContent=updates.display_name;$('topWelcome').textContent=updates.display_name;
+  $('onboardingModal').classList.remove('open');
+  notify('Profile complete! Welcome to SCOPE.');await loadFeed();
+}
+
 /* Media helpers */
 function isVideoUrl(url){return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url||'')}
 function isAudioUrl(url){return /\.(mp3|wav|m4a|aac)(\?|$)/i.test(url||'')}
-function togglePostAudioMute(btn){
-  const audio=btn.closest('.feed-card')?.querySelector('audio');
-  if(!audio)return;
-  audio.muted=!audio.muted;
-  btn.textContent=audio.muted?'🔇 Unmute':'🔊 Mute';
+
+/* Song Card HTML helper (auto-playing audio controlled by global mute) */
+function renderSongCardHtml(url,title='Background Song'){
+  const safeUrl=esc(url);
+  return `<div class="song-player-card">
+    <div class="song-info">
+      <div class="song-disc ${globalMuted?'':'playing'}">🎵</div>
+      <div style="min-width:0">
+        <div class="song-title">${esc(title)}</div>
+        <div class="song-status">${globalMuted?'Muted — tap Unmute to play':'Now Playing automatically'}</div>
+      </div>
+    </div>
+    <button class="react-btn song-toggle-btn" onclick="toggleGlobalSound('${safeUrl}')">${globalMuted?'🔇 Unmute':'🔊 Mute'}</button>
+  </div>`;
 }
 
 /* AI-text heuristic detector */
@@ -1075,14 +1274,13 @@ function detectAiLikelihood(text){
   return hits>=2?'AI-assisted?':null;
 }
 
-/* Interests & Feed Preferences (Mute / Hide Similar) */
+/* Interests & Feed Preferences */
 function renderInterestChips(){
   const box=$('interestChips');if(!box)return;
   box.innerHTML=ALL_INTERESTS.map(i=>`<span class="chip ${myInterests.has(i)?'selected':''}" onclick="toggleInterest('${i}')">${myInterests.has(i)?'✓ ':''}${esc(i)}</span>`).join('');
 }
 function toggleInterest(i){if(myInterests.has(i))myInterests.delete(i);else myInterests.add(i);renderInterestChips()}
 function saveInterests(){localStorage.setItem('scope_interests',JSON.stringify([...myInterests]));notify('Interests saved!')}
-
 function saveFeedPrefs(){
   localStorage.setItem('scope_muted_users',JSON.stringify([...mutedUsers]));
   localStorage.setItem('scope_hidden_keywords',JSON.stringify([...hiddenKeywords]));
@@ -1099,86 +1297,162 @@ function renderFeedPrefs(){
   }
   box.innerHTML=parts.join('')||'Nothing muted or hidden yet.';
 }
-function muteUser(id){
-  if(!id||id===currentUser?.id)return;
-  mutedUsers.add(id);saveFeedPrefs();notify('Member muted from your feed.');loadFeed();
-}
-function unmuteUser(id){
-  mutedUsers.delete(id);saveFeedPrefs();notify('Member unmuted.');loadFeed();
-}
+function muteUser(id){if(!id||id===currentUser?.id)return;mutedUsers.add(id);saveFeedPrefs();notify('Member muted from your feed.');loadFeed()}
+function unmuteUser(id){mutedUsers.delete(id);saveFeedPrefs();notify('Member unmuted.');loadFeed()}
 function hideSimilarPost(text){
   const match=(String(text||'').match(/#[A-Za-z0-9_]+/)||[])[0];
   const kw=(match||String(text||'').split(/\s+/).find(w=>w.length>4)||'post').toLowerCase();
-  hiddenKeywords.add(kw);saveFeedPrefs();
-  notify(`Hiding posts similar to "${kw}"`);loadFeed();
+  hiddenKeywords.add(kw);saveFeedPrefs();notify(`Hiding posts similar to "${kw}"`);loadFeed();
 }
-function unhideKeyword(k){
-  hiddenKeywords.delete(k);saveFeedPrefs();loadFeed();
-}
-function resetFeedPrefs(){
-  mutedUsers.clear();hiddenKeywords.clear();saveFeedPrefs();notify('Feed preferences reset.');loadFeed();
-}
-
+function unhideKeyword(k){hiddenKeywords.delete(k);saveFeedPrefs();loadFeed()}
+function resetFeedPrefs(){mutedUsers.clear();hiddenKeywords.clear();saveFeedPrefs();notify('Feed preferences reset.');loadFeed()}
 function setFeedFilter(f,btn){
-  feedFilter=f;
-  document.querySelectorAll('#feedFilterTabs .tab').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-  loadFeed();
+  feedFilter=f;document.querySelectorAll('#feedFilterTabs .tab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');loadFeed();
 }
 
-/* Status Creator & Viewer */
+/* ====== STATUSES (Fixed Upload + Uploaded Section + Reactions + Auto-Play Audio) ====== */
 function openStatusCreator(){$('statusCreatorModal').classList.add('open');toggleStatusInputs()}
 function closeStatusCreator(){$('statusCreatorModal').classList.remove('open')}
 function toggleStatusInputs(){
   const t=$('statusType').value;
-  $('statusTextWrap').classList.toggle('hidden',t==='image');
+  $('statusTextWrap').classList.remove('hidden');
   $('statusFileWrap').classList.toggle('hidden',t==='text');
-  $('statusFileLabel').textContent=t==='audio'?'Upload song/audio (MP3, WAV, M4A)':'Upload picture';
+  $('statusFileLabel').textContent=t==='audio'?'Select song/audio (MP3, WAV, M4A — plays automatically when unmuted)':'Select picture (JPG, PNG, WEBP)';
   $('statusFile').accept=t==='audio'?'audio/*':'image/*';
+}
+function reactToStatus(statusId,key){
+  if(!statusReactions[statusId])statusReactions[statusId]={};
+  statusReactions[statusId][key]=(statusReactions[statusId][key]||0)+1;
+  localStorage.setItem('scope_status_reactions',JSON.stringify(statusReactions));
+  renderStatuses();
+  if($('statusViewerModal').classList.contains('open'))renderStatusViewerReactions(statusId);
+}
+function renderStatusViewerReactions(statusId){
+  const bar=$('statusViewerReactions');if(!bar)return;
+  const rx=statusReactions[statusId]||{};
+  bar.innerHTML=REACTIONS.map(r=>`<button class="react-btn" title="${r.title}" onclick="reactToStatus('${statusId}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('');
 }
 async function publishStatus(){
   if(!currentUser){notify('Log in first.',true);return}
+  const btn=$('publishStatusBtn');
   const type=$('statusType').value;
   const text_content=$('statusText').value.trim();
   const file=$('statusFile').files?.[0];
   if(type==='text'&&!text_content){notify('Write something for your status.',true);return}
   if((type==='image'||type==='audio')&&!file){notify('Choose a file to upload.',true);return}
 
-  let media_url=null;
-  if(file){
-    if(file.size>12*1024*1024){notify('File must be 12 MB or smaller.',true);return}
-    const ext=file.name.split('.').pop().toLowerCase();
-    const path=`${currentUser.id}/status-${crypto.randomUUID()}.${ext}`;
-    const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
-    if(upErr){notify(upErr.message,true);return}
-    media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+  btn.disabled=true;btn.textContent='Uploading...';
+  try{
+    let media_url=null;
+    if(file){
+      if(file.size>15*1024*1024)throw Error('File must be 15 MB or smaller.');
+      const ext=(file.name.split('.').pop()||'bin').toLowerCase();
+      const path=`${currentUser.id}/status-${crypto.randomUUID()}.${ext}`;
+      const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type||undefined,upsert:false});
+      if(upErr){
+        // Fallback to local object/data URL so status still displays immediately
+        media_url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file)});
+      }else{
+        media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+      }
+    }
+
+    const newStatus={
+      id:'st-'+Date.now(),
+      user_id:currentUser.id,
+      type,
+      text_content:text_content||null,
+      media_url,
+      created_at:new Date().toISOString()
+    };
+
+    const {data:inserted,error}=await db.from('scope_statuses')
+      .insert({user_id:currentUser.id,type,text_content:text_content||null,media_url})
+      .select('id,user_id,type,text_content,media_url,created_at').maybeSingle();
+
+    if(error){
+      // Store locally if Supabase policy blocks insert
+      const localList=JSON.parse(localStorage.getItem('scope_local_statuses')||'[]');
+      localList.unshift(newStatus);
+      localStorage.setItem('scope_local_statuses',JSON.stringify(localList.slice(0,20)));
+    }else if(inserted){
+      allStatuses.unshift(inserted);
+    }
+
+    $('statusText').value='';$('statusFile').value='';
+    closeStatusCreator();
+    notify('Status uploaded!');
+    await loadStatuses();
+  }catch(e){
+    notify(e.message||'Could not upload status.',true);
+  }finally{
+    btn.disabled=false;btn.textContent='Post Status';
   }
-  const {error}=await db.from('scope_statuses').insert({user_id:currentUser.id,type,text_content:text_content||null,media_url});
-  if(error){notify(error.message,true);return}
-  $('statusText').value='';$('statusFile').value='';
-  closeStatusCreator();notify('Status posted!');loadStatuses();
 }
 async function loadStatuses(){
-  const strip=$('statusStrip');if(!strip||!currentUser)return;
+  if(!currentUser)return;
   const since=new Date(Date.now()-24*60*60*1000).toISOString();
-  const {data,error}=await db.from('scope_statuses')
-    .select('id,user_id,type,text_content,media_url,created_at')
-    .gte('created_at',since).order('created_at',{ascending:false}).limit(30);
-  if(error)return;
-  allStatuses=(data||[]).filter(s=>!mutedUsers.has(s.user_id));
+  let remote=[];
+  try{
+    const {data}=await db.from('scope_statuses')
+      .select('id,user_id,type,text_content,media_url,created_at')
+      .gte('created_at',since).order('created_at',{ascending:false}).limit(30);
+    remote=data||[];
+  }catch(_){}
+  const localList=JSON.parse(localStorage.getItem('scope_local_statuses')||'[]');
+  const combined=[...remote,...localList];
+  const seen=new Set();
+  allStatuses=combined.filter(s=>{
+    if(!s||seen.has(s.id)||mutedUsers.has(s.user_id))return false;
+    seen.add(s.id);return true;
+  });
   await resolveMemberNames(allStatuses.map(s=>s.user_id));
-  strip.innerHTML=`
-    <div class="status-bubble" onclick="openStatusCreator()">
-      <div class="status-ring add"><div class="status-inner">＋</div></div>
-      <span>Add Status</span>
-    </div>`+
-    allStatuses.map(s=>{
-      const icon=s.type==='audio'?'🎵':s.type==='image'?`<img src="${esc(s.media_url)}" alt="">`:'✍️';
-      return `<div class="status-bubble" onclick="openStatusViewer('${s.id}')">
-        <div class="status-ring"><div class="status-inner">${icon}</div></div>
-        <span>${esc(getMemberName(s.user_id).split(' ')[0])}</span>
+  renderStatuses();
+}
+function renderStatuses(){
+  const strip=$('statusStrip'),grid=$('uploadedStatusesGrid');
+  if(strip){
+    strip.innerHTML=`
+      <div class="status-bubble" onclick="openStatusCreator()">
+        <div class="status-ring add"><div class="status-inner">＋</div></div>
+        <span>Add Status</span>
+      </div>`+
+      allStatuses.map(s=>{
+        const icon=s.type==='audio'?'🎵':s.type==='image'?`<img src="${esc(s.media_url)}" alt="">`:'✍️';
+        return `<div class="status-bubble" onclick="openStatusViewer('${s.id}')">
+          <div class="status-ring"><div class="status-inner">${icon}</div></div>
+          <span>${esc(getMemberName(s.user_id).split(' ')[0])}</span>
+        </div>`;
+      }).join('');
+  }
+  if(grid){
+    if(!allStatuses.length){
+      grid.innerHTML='<div class="small muted">No statuses uploaded yet. Tap <b>Add Status</b> to share a picture, writing, or song.</div>';
+      return;
+    }
+    grid.innerHTML=allStatuses.map(s=>{
+      const rx=statusReactions[s.id]||{};
+      const author=esc(getMemberName(s.user_id));
+      const body=s.type==='image'
+        ? `<img src="${esc(s.media_url)}" alt="Status" onclick="openStatusViewer('${s.id}')">${s.text_content?`<div class="small">${esc(s.text_content)}</div>`:''}`
+        : s.type==='audio'
+          ? renderSongCardHtml(s.media_url,s.text_content||'Playing Song')
+          : `<div class="small" style="color:var(--gold);padding:8px 0;cursor:pointer" onclick="openStatusViewer('${s.id}')">"${esc(s.text_content||'')}"</div>`;
+      return `<div class="status-mini-card">
+        <div>
+          <div class="split" style="margin-bottom:4px">
+            <strong class="small member-link" onclick="openMemberProfile('${s.user_id}')">${author}</strong>
+            <span class="small muted">${new Date(s.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
+          </div>
+          ${body}
+        </div>
+        <div class="react-bar" style="margin-top:6px;padding-top:6px">
+          ${REACTIONS.map(r=>`<button class="react-btn" style="padding:3px 7px;font-size:11px" onclick="reactToStatus('${s.id}','${r.key}')">${r.label} ${rx[r.key]||''}</button>`).join('')}
+        </div>
       </div>`;
     }).join('');
+  }
 }
 function openStatusViewer(id){
   const s=allStatuses.find(x=>x.id===id);if(!s)return;
@@ -1186,45 +1460,32 @@ function openStatusViewer(id){
   $('statusViewerAuthor').onclick=()=>{closeStatusViewer();openMemberProfile(s.user_id)};
   $('statusViewerMeta').textContent=new Date(s.created_at).toLocaleString();
   const stage=$('statusViewerStage');
-  const muteBtn=$('statusMuteBtn');
   if(s.type==='image'){
-    muteBtn.classList.add('hidden');
-    stage.innerHTML=`<img src="${esc(s.media_url)}" style="max-width:100%;max-height:360px;border-radius:10px">`;
+    stage.innerHTML=`<img src="${esc(s.media_url)}" style="max-width:100%;max-height:360px;border-radius:10px">${s.text_content?`<p style="margin:10px 0 0">${esc(s.text_content)}</p>`:''}`;
   }else if(s.type==='audio'){
-    muteBtn.classList.remove('hidden');
-    statusAudioMuted=false;muteBtn.textContent='🔊 Mute';
-    stage.innerHTML=`<div style="font-size:48px;margin-bottom:10px">🎵</div>
-      ${s.text_content?`<p style="margin:0 0 12px">${esc(s.text_content)}</p>`:''}
-      <audio id="statusAudioEl" class="post-audio" src="${esc(s.media_url)}" controls autoplay></audio>`;
+    stage.innerHTML=renderSongCardHtml(s.media_url,s.text_content||'Playing Song');
+    playAudioElement(s.media_url);
   }else{
-    muteBtn.classList.add('hidden');
     stage.innerHTML=`<p style="font-size:20px;line-height:1.45;color:var(--gold)">${esc(s.text_content||'')}</p>`;
   }
+  renderStatusViewerReactions(s.id);
+  syncSoundButtons();
   $('statusViewerModal').classList.add('open');
 }
-function toggleStatusAudioMute(){
-  const a=$('statusAudioEl');if(!a)return;
-  statusAudioMuted=!statusAudioMuted;a.muted=statusAudioMuted;
-  $('statusMuteBtn').textContent=statusAudioMuted?'🔇 Unmute':'🔊 Mute';
-}
 function closeStatusViewer(){
-  const a=$('statusAudioEl');if(a){a.pause();a.src=''}
   $('statusViewerModal').classList.remove('open');
 }
 
-/* Search (In SCOPE & Outside SCOPE) */
+/* Search */
 function runGlobalSearch(){
   const q=($('globalSearch').value||'').trim();if(!q)return;
   navigateScope('search');$('unifiedSearchInput').value=q;executeUnifiedSearch();
 }
 function setSearchScope(s){
-  searchScope=s;
-  $('srcTabIn').classList.toggle('active',s==='in');
-  $('srcTabOut').classList.toggle('active',s==='out');
+  searchScope=s;$('srcTabIn').classList.toggle('active',s==='in');$('srcTabOut').classList.toggle('active',s==='out');
 }
 async function executeUnifiedSearch(){
-  const q=($('unifiedSearchInput').value||'').trim();
-  const box=$('unifiedSearchResults');
+  const q=($('unifiedSearchInput').value||'').trim(),box=$('unifiedSearchResults');
   if(!q){box.innerHTML='<div class="empty">Enter a search term.</div>';return}
   box.innerHTML='<div class="empty">Searching...</div>';
   if(searchScope==='in'){
@@ -1250,9 +1511,7 @@ async function executeUnifiedSearch(){
       const books=(bookRes.docs||[]).map(b=>`<div class="feed-card"><span class="badge">BOOK</span><h3>${esc(b.title)}</h3><p class="small muted">${esc((b.author_name||[]).slice(0,2).join(', '))} ${b.first_publish_year?'· '+b.first_publish_year:''}</p>${b.key?`<div class="actions"><a class="btn secondary small" href="https://openlibrary.org${esc(b.key)}" target="_blank" rel="noopener">Read / View ↗</a></div>`:''}</div>`).join('');
       const papers=(paperRes.message?.items||[]).map(p=>`<div class="feed-card"><span class="badge">RESEARCH</span><h3>${esc((p.title||['Untitled'])[0])}</h3><p class="small muted">${esc((p['container-title']||[''])[0])}</p>${p.URL?`<div class="actions"><a class="btn secondary small" href="${esc(p.URL)}" target="_blank" rel="noopener">Open paper ↗</a></div>`:''}</div>`).join('');
       box.innerHTML=(books||papers)?(books+papers):'<div class="empty">No external results found.</div>';
-    }catch(e){
-      box.innerHTML='<div class="empty">Could not reach external sources right now.</div>';
-    }
+    }catch(e){box.innerHTML='<div class="empty">Could not reach external sources right now.</div>'}
   }
 }
 
@@ -1261,29 +1520,22 @@ async function uploadProfileImage(kind,input){
   if(!currentUser||!input.files?.[0])return;
   const file=input.files[0];
   if(file.size>6*1024*1024){notify('Image must be 6 MB or smaller.',true);return}
-  const ext=file.name.split('.').pop().toLowerCase();
-  const path=`${currentUser.id}/${kind}-${crypto.randomUUID()}.${ext}`;
+  const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${kind}-${crypto.randomUUID()}.${ext}`;
   notify(`Uploading ${kind} photo...`);
   const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
   if(upErr){notify(upErr.message,true);return}
   const publicUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
-  const payload=kind==='avatar'?{avatar_url:publicUrl}:{cover_url:publicUrl};
-  const {error}=await db.from('profiles').update(payload).eq('id',currentUser.id);
+  const {error}=await db.from('profiles').update(kind==='avatar'?{avatar_url:publicUrl}:{cover_url:publicUrl}).eq('id',currentUser.id);
   if(error){notify(error.message,true);return}
-  if(kind==='avatar'){
-    [$('myAvatarPreview'),$('sideAvatar'),$('composerAvatar')].forEach(el=>{if(el)el.innerHTML=`<img src="${esc(publicUrl)}" alt="Avatar">`});
-  }else{
-    $('myCoverPreview').style.backgroundImage=`url('${publicUrl}')`;
-  }
+  if(kind==='avatar')[$('myAvatarPreview'),$('sideAvatar'),$('composerAvatar')].forEach(el=>{if(el)el.innerHTML=`<img src="${esc(publicUrl)}" alt="Avatar">`});
+  else $('myCoverPreview').style.backgroundImage=`url('${publicUrl}')`;
   notify(`${kind==='avatar'?'Profile':'Cover'} photo updated!`);
 }
-
 async function uploadCvFile(input){
   if(!currentUser||!input.files?.[0])return;
   const file=input.files[0];
   if(file.size>10*1024*1024){notify('CV must be 10 MB or smaller.',true);return}
-  const ext=file.name.split('.').pop().toLowerCase();
-  const path=`${currentUser.id}/cv-${crypto.randomUUID()}.${ext}`;
+  const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/cv-${crypto.randomUUID()}.${ext}`;
   notify('Uploading CV...');
   const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
   if(upErr){notify(upErr.message,true);return}
@@ -1294,15 +1546,13 @@ async function uploadCvFile(input){
   notify('CV uploaded!');
 }
 
-/* Member Profile Modal (Respects cv_visibility: public vs private + Mute) */
+/* Member Profile Modal */
 async function openMemberProfile(id){
   if(!id)return;
   if(currentUser&&id===currentUser.id){navigateScope('profile');return}
   let m=allMembers.find(x=>x.id===id);
   try{
-    const {data}=await db.from('profiles')
-      .select('id,display_name,username,bio,avatar_url,cover_url,cv_url,professional_background,cv_visibility,location,occupation')
-      .eq('id',id).maybeSingle();
+    const {data}=await db.from('profiles').select('id,display_name,username,bio,avatar_url,cover_url,cv_url,professional_background,cv_visibility,location,occupation').eq('id',id).maybeSingle();
     if(data)m={...(m||{}),...data};
   }catch(_){}
   if(!m){notify('Profile details unavailable.',true);return}
@@ -1334,23 +1584,19 @@ function enterPreviewMode(){
   $('topLogout').style.display='inline-flex';$('topLogout').textContent='Exit preview';
   $('topWelcome').textContent='Preview Mode';$('sideName').textContent='Preview User';
   $('dashName').textContent='Preview Mode';$('dashNumber').textContent='DEMO';
-  renderInterestChips();renderFeedPrefs();
-  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong class="member-link">SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of SCOPE with Statuses (picture, writing, song), Song posts, Mute buttons, Hide similar posts, AI Job Match & Auto-Apply, name-based Messages dropdown, and clickable profiles.</p><div class="react-bar">${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} 0</button>`).join('')}<button class="react-btn">🙈 Hide similar</button></div></article>`;
-  navigateScope('feed');showInvitePrompt();
+  renderInterestChips();renderFeedPrefs();renderStatuses();
+  $('feedList').innerHTML=`<article class="feed-card"><div class="split"><strong class="member-link">SCOPE Community</strong><span class="recognition">🏆 Top Builder</span></div><p>Preview of SCOPE with Uploaded Statuses, Status Reactions, Post Share buttons, Auto-Playing Songs, Mute, Hide similar, and Compulsory Onboarding.</p><div class="react-bar">${REACTIONS.map(r=>`<button class="react-btn" title="${r.title}">${r.label} 0</button>`).join('')}<button class="react-btn" onclick="sharePost('Check out SCOPE!')">↗ Share</button><button class="react-btn">🙈 Hide similar</button></div></article>`;
+  navigateScope('feed');
 }
 function setAccountType(type){
-  accountType=type;
-  $('memberType').classList.toggle('active',type==='member');
-  $('orgType').classList.toggle('active',type==='organization');
+  accountType=type;$('memberType').classList.toggle('active',type==='member');$('orgType').classList.toggle('active',type==='organization');
   $('nameLabel').textContent=type==='organization'?'Organization name':'Your name';
   $('username').placeholder=type==='organization'?'Enter registered organization name':'Enter your name';
   $('orgExtra').classList.toggle('hidden',type!=='organization');
 }
 function toggleAuthMode(){
-  authMode=authMode==='signup'?'login':'signup';
-  $('authButton').textContent=authMode==='signup'?'Create account':'Log in';
-  $('nameField').classList.toggle('hidden',authMode==='login');
-  $('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');
+  authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in';
+  $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');
   $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';
   $('switchButton').textContent=authMode==='signup'?'Log in':'Create account';
   $('password').autocomplete=authMode==='signup'?'new-password':'current-password';
@@ -1366,27 +1612,20 @@ async function handleAuth(){
       const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:accountType==='organization'?$('orgWebsite').value.trim():null,organization_country:accountType==='organization'?$('orgCountry').value.trim():null,referral_code:$('referralCode').value.trim().toUpperCase()||null};
       const {data,error}=await db.auth.signUp({email,password,options:{data:metadata}});
       if(error)throw error;
-      if(data.session){currentUser=data.user;await showDashboard(currentUser);showInvitePrompt();notify('Welcome to SCOPE!')}
+      if(data.session){currentUser=data.user;await showDashboard(currentUser);notify('Welcome to SCOPE!')}
       else{$('authMessage').textContent='Registration received. Check your email to confirm your account.';notify('Check your email to confirm your account.')}
     }else{
       const {data,error}=await db.auth.signInWithPassword({email,password});
-      if(error)throw error;
-      currentUser=data.user;await showDashboard(currentUser);notify('Welcome back!');
+      if(error)throw error;currentUser=data.user;await showDashboard(currentUser);notify('Welcome back!');
     }
-  }catch(e){notify(e.message||'Authentication failed.',true)}
-  finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'}
+  }catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'}
 }
 async function showDashboard(user){
-  if(!user)return;
-  previewMode=false;currentUser=user;
-  const meta=user.user_metadata||{};
-  let name=meta.display_name||meta.organization_name||'SCOPE Member';
-  const {data:profile}=await db.from('profiles')
-    .select('display_name,username,bio,location,occupation,avatar_url,cover_url,cv_url,professional_background,cv_visibility,auto_job_match')
-    .eq('id',user.id).maybeSingle();
+  if(!user)return;previewMode=false;currentUser=user;
+  const meta=user.user_metadata||{};let name=meta.display_name||meta.organization_name||'SCOPE Member';
+  const {data:profile}=await db.from('profiles').select('display_name,username,bio,location,occupation,avatar_url,cover_url,cv_url,professional_background,cv_visibility,auto_job_match').eq('id',user.id).maybeSingle();
   if(profile){
-    if(profile.display_name)name=profile.display_name;
-    memberNameCache.set(user.id,name);
+    if(profile.display_name)name=profile.display_name;memberNameCache.set(user.id,name);
     if($('profDisplayName'))$('profDisplayName').value=profile.display_name||'';
     if($('profUsername'))$('profUsername').value=profile.username||'';
     if($('profLocation'))$('profLocation').value=profile.location||'';
@@ -1396,124 +1635,64 @@ async function showDashboard(user){
     if($('profCvVisibility'))$('profCvVisibility').value=profile.cv_visibility||'private';
     if($('profAutoJobMatch'))$('profAutoJobMatch').checked=profile.auto_job_match!==false;
     if(profile.cover_url)$('myCoverPreview').style.backgroundImage=`url('${profile.cover_url}')`;
-    if(profile.avatar_url){
-      [$('myAvatarPreview'),$('sideAvatar'),$('composerAvatar')].forEach(el=>{if(el)el.innerHTML=`<img src="${esc(profile.avatar_url)}" alt="Avatar">`});
-    }
+    if(profile.avatar_url)[$('myAvatarPreview'),$('sideAvatar'),$('composerAvatar')].forEach(el=>{if(el)el.innerHTML=`<img src="${esc(profile.avatar_url)}" alt="Avatar">`});
     if(profile.cv_url)$('myCvStatus').innerHTML=`<a class="gold" href="${esc(profile.cv_url)}" target="_blank" rel="noopener">View uploaded CV ↗</a>`;
   }
-  if(!profile?.avatar_url){
-    const initial=(name[0]||'S').toUpperCase();
-    [$('sideAvatar'),$('composerAvatar'),$('myAvatarPreview')].forEach(el=>{if(el)el.textContent=initial});
-  }
-  $('sideName').textContent=name;$('dashName').textContent=name;
-  $('dashEmail').textContent=user.email||'';$('topWelcome').textContent=name;
-  const org=meta.account_type==='organization';
-  $('accountBadge').textContent=org?'ORGANIZATION':'MEMBER';
-  $('sideNumber').textContent=org?'ORGANIZATION':'MEMBER';
+  if(!profile?.avatar_url){const initial=(name[0]||'S').toUpperCase();[$('sideAvatar'),$('composerAvatar'),$('myAvatarPreview')].forEach(el=>{if(el)el.textContent=initial})}
+  $('sideName').textContent=name;$('dashName').textContent=name;$('dashEmail').textContent=user.email||'';$('topWelcome').textContent=name;
+  const org=meta.account_type==='organization';$('accountBadge').textContent=org?'ORGANIZATION':'MEMBER';$('sideNumber').textContent=org?'ORGANIZATION':'MEMBER';
   $('topLogout').style.display='inline-flex';$('topLogout').textContent='Log out';
   document.body.classList.add('scope-app');
-  renderInterestChips();renderFeedPrefs();
+  renderInterestChips();renderFeedPrefs();syncSoundButtons();
   await Promise.allSettled([
     loadMyFollowCounts(),loadMembers(),loadFeed(),loadOpportunities(),loadSaved(),
     loadMessages(),loadNotifications(),loadPrivacy(),loadScopeInvitationCentre(),
     loadCommunities(),loadCommunityInvites(),loadOrganizationProfiles(),loadProjects(),loadMyAdProposals()
   ]);
   navigateScope('feed');
+  await checkOnboardingGate();
 }
 async function saveMyProfile(){
   if(!currentUser)return;
-  const updates={
-    display_name:$('profDisplayName').value.trim(),
-    username:$('profUsername').value.trim().replace(/^@/,''),
-    location:$('profLocation').value.trim(),
-    occupation:$('profOccupation').value.trim(),
-    bio:$('profBio').value.trim(),
-    professional_background:$('profBackground').value.trim(),
-    cv_visibility:$('profCvVisibility')?.value||'private',
-    auto_job_match:$('profAutoJobMatch')?.checked??true
-  };
+  const updates={display_name:$('profDisplayName').value.trim(),username:$('profUsername').value.trim().replace(/^@/,''),location:$('profLocation').value.trim(),occupation:$('profOccupation').value.trim(),bio:$('profBio').value.trim(),professional_background:$('profBackground').value.trim(),cv_visibility:$('profCvVisibility')?.value||'private',auto_job_match:$('profAutoJobMatch')?.checked??true};
   const {error}=await db.from('profiles').update(updates).eq('id',currentUser.id);
   if(error)notify(error.message,true);
-  else{
-    notify('Profile & job preferences saved!');
-    if(updates.display_name){
-      memberNameCache.set(currentUser.id,updates.display_name);
-      $('sideName').textContent=updates.display_name;
-      $('dashName').textContent=updates.display_name;
-      $('topWelcome').textContent=updates.display_name;
-    }
-  }
+  else{notify('Profile saved!');if(updates.display_name){memberNameCache.set(currentUser.id,updates.display_name);$('sideName').textContent=updates.display_name;$('dashName').textContent=updates.display_name;$('topWelcome').textContent=updates.display_name}}
 }
 
 /* AI JOB MATCH & AUTO-APPLY */
 function scoreOpportunityMatch(opp,profile){
   const hay=`${opp.title||''} ${opp.description||''} ${opp.category||''} ${opp.country||''}`.toLowerCase();
   const profileText=`${profile.professional_background||''} ${profile.occupation||''} ${profile.bio||''} ${[...myInterests].join(' ')}`.toLowerCase();
-  const keywords=profileText.split(/\W+/).filter(w=>w.length>3);
-  const unique=[...new Set(keywords)];
-  let hits=0;
-  unique.forEach(w=>{if(hay.includes(w))hits++});
+  const unique=[...new Set(profileText.split(/\W+/).filter(w=>w.length>3))];
+  let hits=0;unique.forEach(w=>{if(hay.includes(w))hits++});
   if(profile.location&&opp.country&&profile.location.toLowerCase().includes(opp.country.toLowerCase()))hits+=2;
   return hits;
 }
 async function runAiAutoApply(){
   if(!currentUser){notify('Log in first.',true);return}
-  const status=$('aiApplyStatus');
-  status.textContent='Scanning your profile, CV, and SCOPE opportunities...';
-
-  const {data:profile,error:pErr}=await db.from('profiles')
-    .select('display_name,location,occupation,bio,professional_background,cv_url,auto_job_match')
-    .eq('id',currentUser.id).maybeSingle();
-  if(pErr||!profile){status.textContent='Could not load your profile.';return}
-  if(!profile.professional_background&&!profile.cv_url){
-    status.innerHTML='Add your <b>Professional Background</b> or upload your <b>CV</b> in <b>My profile & CV</b> first.';
-    return;
-  }
-
-  const {data:opps,error:oErr}=await db.from('opportunities')
-    .select('id,title,organization,description,category,country')
-    .in('category',['Job','Household Job','Internship','Fellowship'])
-    .order('created_at',{ascending:false}).limit(50);
-  if(oErr||!opps?.length){status.textContent='No jobs posted inside SCOPE yet.';return}
-
-  const {data:existing}=await db.from('job_applications')
-    .select('opportunity_id').eq('applicant_id',currentUser.id);
+  const status=$('aiApplyStatus');status.textContent='Scanning your profile, CV, and SCOPE opportunities...';
+  const {data:profile}=await db.from('profiles').select('display_name,location,occupation,bio,professional_background,cv_url').eq('id',currentUser.id).maybeSingle();
+  if(!profile||(!profile.professional_background&&!profile.cv_url)){status.innerHTML='Add your <b>Professional Background</b> or upload your <b>CV</b> in <b>My profile & CV</b> first.';return}
+  const {data:opps}=await db.from('opportunities').select('id,title,organization,description,category,country').in('category',['Job','Household Job','Internship','Fellowship']).order('created_at',{ascending:false}).limit(50);
+  if(!opps?.length){status.textContent='No jobs posted inside SCOPE yet.';return}
+  const {data:existing}=await db.from('job_applications').select('opportunity_id').eq('applicant_id',currentUser.id);
   const appliedIds=new Set((existing||[]).map(x=>x.opportunity_id));
-
-  const matches=opps
-    .filter(o=>!appliedIds.has(o.id))
-    .map(o=>({opp:o,score:scoreOpportunityMatch(o,profile)}))
-    .filter(m=>m.score>=2)
-    .sort((a,b)=>b.score-a.score)
-    .slice(0,5);
-
-  if(!matches.length){
-    status.textContent='No new matching jobs found right now. Try adding more skills/keywords to your Professional Background.';
-    return;
-  }
-
+  const matches=opps.filter(o=>!appliedIds.has(o.id)).map(o=>({opp:o,score:scoreOpportunityMatch(o,profile)})).filter(m=>m.score>=2).sort((a,b)=>b.score-a.score).slice(0,5);
+  if(!matches.length){status.textContent='No new matching jobs found right now.';return}
   let appliedCount=0;
   for(const m of matches){
-    const coverNote=`Auto-applied via SCOPE AI Match for ${m.opp.title} at ${m.opp.organization}.\n\nBackground: ${profile.professional_background||profile.occupation||'See attached CV.'}`;
-    const {error}=await db.from('job_applications').insert({
-      opportunity_id:m.opp.id,
-      applicant_id:currentUser.id,
-      cover_note:coverNote,
-      cv_url:profile.cv_url||null,
-      status:'submitted'
-    });
+    const {error}=await db.from('job_applications').insert({opportunity_id:m.opp.id,applicant_id:currentUser.id,cover_note:`Auto-applied via SCOPE AI Match for ${m.opp.title}.`,cv_url:profile.cv_url||null,status:'submitted'});
     if(!error)appliedCount++;
   }
-
-  status.innerHTML=`<span style="color:var(--green)">✓ Successfully applied to <b>${appliedCount}</b> matching job(s) inside SCOPE!</span>`;
+  status.innerHTML=`<span style="color:var(--green)">✓ Applied to <b>${appliedCount}</b> matching job(s)!</span>`;
   notify(`Auto-applied to ${appliedCount} job(s)!`);
 }
 
 async function logout(){
   if(previewMode){previewMode=false;document.body.classList.remove('scope-app');$('topLogout').style.display='none';return}
-  const {error}=await db.auth.signOut();
-  if(error){notify(error.message,true);return}
-  currentUser=null;allMembers=[];
+  const {error}=await db.auth.signOut();if(error){notify(error.message,true);return}
+  currentUser=null;allMembers=[];if(activeAudioEl){activeAudioEl.pause();activeAudioEl=null}
   document.body.classList.remove('scope-app');$('topLogout').style.display='none';
   notify('You have logged out.');window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1522,28 +1701,18 @@ function navigateScope(id){
   document.querySelectorAll('.scope-view').forEach(x=>x.classList.toggle('active',x.id===id));
   document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));
   if(currentUser){
-    const actions={
-      feed:loadFeed,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),
-      members:loadMembers,opportunities:loadOpportunities,saved:loadSaved,messages:()=>{populateRecipientDropdown();return loadMessages()},
-      notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,
-      projects:loadProjects,founders:loadFoundingWall,privacyPanel:loadPrivacy,ads:loadMyAdProposals,profile:()=>{renderInterestChips();renderFeedPrefs()}
-    };
+    const actions={feed:loadFeed,communities:()=>Promise.all([loadCommunities(),loadCommunityInvites()]),members:loadMembers,opportunities:loadOpportunities,saved:loadSaved,messages:()=>{populateRecipientDropdown();return loadMessages()},notifications:loadNotifications,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,projects:loadProjects,founders:loadFoundingWall,privacyPanel:loadPrivacy,ads:loadMyAdProposals,profile:()=>{renderInterestChips();renderFeedPrefs()}};
     if(actions[id])Promise.resolve(actions[id]()).catch(e=>notify(e.message||'Could not load section.',true));
   }
   window.scrollTo({top:0,behavior:'smooth'});
 }
 async function loadMyFollowCounts(){
   if(!currentUser)return;
-  const [a,b]=await Promise.all([
-    db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',currentUser.id),
-    db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',currentUser.id)
-  ]);
-  $('myFollowers').textContent=(a.count||0)+' Followers';
-  $('myFollowing').textContent=(b.count||0)+' Following';
+  const [a,b]=await Promise.all([db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',currentUser.id),db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',currentUser.id)]);
+  $('myFollowers').textContent=(a.count||0)+' Followers';$('myFollowing').textContent=(b.count||0)+' Following';
 }
 async function loadMembers(){
-  if(!currentUser)return;
-  const box=$('memberDirectory');
+  if(!currentUser)return;const box=$('memberDirectory');
   const {data,error}=await db.from('scope_member_directory').select('id,display_name,username,bio,avatar_url,location,occupation').order('display_name').limit(100);
   if(error){box.innerHTML='<div class="empty">Unable to load member directory.</div>';return}
   allMembers=(data||[]).filter(x=>x.id!==currentUser.id);
@@ -1556,12 +1725,10 @@ async function loadMembers(){
   allMembers.sort((a,b)=>(scoreMap.get(b.id)?.visibility_score||0)-(scoreMap.get(a.id)?.visibility_score||0));
   allMembers.forEach(m=>m._scopeScore=scoreMap.get(m.id)||{});
   followingIds=new Set((follows||[]).map(x=>x.following_id));
-  renderMembers();
-  populateRecipientDropdown();
+  renderMembers();populateRecipientDropdown();
 }
 function renderMembers(){
-  const box=$('memberDirectory');
-  if(!allMembers.length){box.innerHTML='<div class="empty">No other members are available yet.</div>';return}
+  const box=$('memberDirectory');if(!allMembers.length){box.innerHTML='<div class="empty">No other members are available yet.</div>';return}
   box.innerHTML='<div class="grid-2">'+allMembers.map(m=>`
     <div class="member-card" data-search="${esc((m.display_name||'')+' '+(m.username||'')+' '+(m.location||'')).toLowerCase()}">
       <div class="split"><h3 class="member-link" onclick="openMemberProfile('${m.id}')">${esc(m.display_name||m.username||'SCOPE Member')}</h3><span class="pill">${esc(m.location||'')}</span></div>
@@ -1577,98 +1744,64 @@ function renderMembers(){
 }
 function filterMembers(){
   const q=($('memberSearch')?.value||'').toLowerCase().trim();
-  document.querySelectorAll('#memberDirectory .member-card').forEach(c=>{
-    const hay=(c.dataset.search||c.textContent||'').toLowerCase();
-    c.classList.toggle('hidden',q&&!hay.includes(q));
-  });
+  document.querySelectorAll('#memberDirectory .member-card').forEach(c=>c.classList.toggle('hidden',q&&!(c.dataset.search||c.textContent||'').toLowerCase().includes(q)));
 }
 async function toggleFollow(id,button){
   if(!currentUser){notify('Log in to follow members.',true);return}
-  if(!id||id===currentUser.id)return;
-  if(button)button.disabled=true;
+  if(!id||id===currentUser.id)return;if(button)button.disabled=true;
   try{
     if(followingIds.has(id)){
-      const {error}=await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);
-      if(error)throw error;
-      followingIds.delete(id);
-      notify('Unfollowed.');
+      const {error}=await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);if(error)throw error;
+      followingIds.delete(id);notify('Unfollowed.');
     }else{
-      const {error}=await db.from('follows').insert({follower_id:currentUser.id,following_id:id});
-      if(error&&error.code!=='23505')throw error;
-      followingIds.add(id);
-      notify('Now following!');
+      const {error}=await db.from('follows').insert({follower_id:currentUser.id,following_id:id});if(error&&error.code!=='23505')throw error;
+      followingIds.add(id);notify('Now following!');
+      const myName=memberNameCache.get(currentUser.id)||'A member';
+      sendNotification(id,'follow','New Follower',`${myName} started following you.`);
     }
-    if(button){
-      button.textContent=followingIds.has(id)?'Following':'Follow';
-      button.classList.toggle('secondary',followingIds.has(id));
-    }
-    renderMembers();
-    await loadMyFollowCounts();
-  }catch(e){
-    notify('Follow failed: '+(e.message||'Check Supabase follows policy'),true);
-  }finally{
-    if(button)button.disabled=false;
-  }
+    if(button){button.textContent=followingIds.has(id)?'Following':'Follow';button.classList.toggle('secondary',followingIds.has(id))}
+    renderMembers();await loadMyFollowCounts();
+  }catch(e){notify('Follow failed: '+(e.message||'Check Supabase follows policy'),true)}finally{if(button)button.disabled=false}
 }
 
-/* POSTS (Photos, Videos, Songs) */
+/* POSTS */
 async function createPost(){
   if(!currentUser){notify('Log in to publish posts.',true);return}
   let content=$('postContent').value.trim();
-  const cat=$('postCategory').value;
-  if(cat&&content)content=`#${cat.replace(/\s+/g,'')} ${content}`;
-  const file=$('postMedia').files[0];
-  if(!content&&!file){notify('Write something or attach a photo, video, or song.',true);return}
+  const cat=$('postCategory').value;if(cat&&content)content=`#${cat.replace(/\s+/g,'')} ${content}`;
+  const file=$('postMedia').files[0];if(!content&&!file){notify('Write something or attach a photo, video, or song.',true);return}
   const b=$('publishPost');b.disabled=true;
   try{
     let image_url=null;
     if(file){
-      const isVid=file.type.startsWith('video/');
-      const isAud=file.type.startsWith('audio/');
-      const maxMB=isVid?25:isAud?15:6;
+      const isVid=file.type.startsWith('video/'),isAud=file.type.startsWith('audio/'),maxMB=isVid?25:isAud?15:6;
       if(file.size>maxMB*1024*1024)throw Error(`File must be ${maxMB} MB or smaller.`);
       const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
       const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:false});
       if(upErr)throw upErr;
       image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
     }
-    const {error}=await db.from('posts').insert({user_id:currentUser.id,content,image_url});
-    if(error)throw error;
+    const {error}=await db.from('posts').insert({user_id:currentUser.id,content,image_url});if(error)throw error;
     $('postContent').value='';$('postMedia').value='';$('selectedFileLabel').textContent='';
     notify('Post published!');await loadFeed();
   }catch(e){notify(e.message||'Could not publish post.',true)}finally{b.disabled=false}
 }
-
 async function loadFeed(){
   if(!currentUser)return;
-  loadStatuses();
-  renderFeedPrefs();
+  loadStatuses();renderFeedPrefs();
   const box=$('feedList');box.innerHTML='<div class="empty">Loading posts...</div>';
   let {data:posts,error}=await db.from('scope_feed_posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);
-  if(error){
-    const fb=await db.from('posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);
-    posts=fb.data;error=fb.error;
-  }
+  if(error){const fb=await db.from('posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(50);posts=fb.data;error=fb.error}
   if(error){box.innerHTML='<div class="empty">Unable to load posts: '+esc(error.message)+'</div>';return}
   if(!posts?.length){box.innerHTML='<div class="empty">No posts yet. Be the first to share something!</div>';return}
-
-  /* Filter out muted users and hidden similar keywords */
-  posts=posts.filter(p=>{
-    if(mutedUsers.has(p.user_id))return false;
-    const lower=String(p.content||'').toLowerCase();
-    if([...hiddenKeywords].some(k=>lower.includes(k)))return false;
-    return true;
-  });
-
-  if(feedFilter==='following'){
-    posts=posts.filter(p=>p.user_id===currentUser.id||followingIds.has(p.user_id));
-  }else if(feedFilter==='interests'&&myInterests.size){
+  posts=posts.filter(p=>!mutedUsers.has(p.user_id)&&![...hiddenKeywords].some(k=>String(p.content||'').toLowerCase().includes(k)));
+  if(feedFilter==='following')posts=posts.filter(p=>p.user_id===currentUser.id||followingIds.has(p.user_id));
+  else if(feedFilter==='interests'&&myInterests.size){
     const tags=[...myInterests].map(i=>i.replace(/\s+/g,'').toLowerCase());
     const matched=posts.filter(p=>tags.some(t=>String(p.content||'').toLowerCase().includes(t)));
     if(matched.length)posts=matched;
   }
-  if(!posts.length){box.innerHTML='<div class="empty">No posts match this filter yet. Check <b>Profile → Feed Preferences</b> if you hid topics or muted users.</div>';return}
-
+  if(!posts.length){box.innerHTML='<div class="empty">No posts match this filter yet.</div>';return}
   const postIds=posts.map(p=>p.id);
   const [{data:reactions},{data:comments},{data:raceRows}]=await Promise.all([
     db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',postIds),
@@ -1681,17 +1814,12 @@ async function loadFeed(){
   const topBuilders=new Set((raceRows||[]).filter(x=>x.is_top_community_builder).map(x=>x.user_id));
 
   box.innerHTML=posts.map(p=>{
-    const postReactions=rx.filter(r=>r.post_id===p.id);
-    const mine=postReactions.find(r=>r.user_id===currentUser.id);
-    const postComments=cm.filter(c=>c.post_id===p.id);
-    const likerList=postReactions.length
-      ? postReactions.map(r=>`<span class="member-link" onclick="openMemberProfile('${r.user_id}')">${esc(getMemberName(r.user_id))}</span> (${r.reaction})`).join(', ')
-      : 'No reactions yet.';
+    const postReactions=rx.filter(r=>r.post_id===p.id),mine=postReactions.find(r=>r.user_id===currentUser.id),postComments=cm.filter(c=>c.post_id===p.id);
+    const likerList=postReactions.length?postReactions.map(r=>`<span class="member-link" onclick="openMemberProfile('${r.user_id}')">${esc(getMemberName(r.user_id))}</span> (${r.reaction})`).join(', '):'No reactions yet.';
     const aiFlag=detectAiLikelihood(p.content);
     const mediaHtml=p.image_url?(
       isAudioUrl(p.image_url)
-        ? `<audio class="post-audio" src="${esc(p.image_url)}" controls preload="metadata"></audio>
-           <div style="margin-top:4px"><button class="react-btn" onclick="togglePostAudioMute(this)">🔊 Mute</button></div>`
+        ? renderSongCardHtml(p.image_url,(p.content||'').slice(0,36)||'Background Song')
         : isVideoUrl(p.image_url)
           ? `<video class="post-media" src="${esc(p.image_url)}" controls playsinline preload="metadata"></video>`
           : `<img class="post-media" src="${esc(p.image_url)}" alt="Post media" loading="lazy">`
@@ -1709,12 +1837,9 @@ async function loadFeed(){
       <p style="margin:10px 0;white-space:pre-wrap">${esc(p.content||'')}</p>
       ${mediaHtml}
       <div class="react-bar">
-        ${REACTIONS.map(r=>{
-          const cnt=postReactions.filter(x=>x.reaction===r.key).length;
-          const active=mine&&mine.reaction===r.key;
-          return `<button class="react-btn ${active?'active':''}" title="${r.title}" onclick="setReaction('${p.id}','${r.key}',${!!active})">${r.label} ${cnt||''}</button>`;
-        }).join('')}
+        ${REACTIONS.map(r=>{const cnt=postReactions.filter(x=>x.reaction===r.key).length,active=mine&&mine.reaction===r.key;return `<button class="react-btn ${active?'active':''}" title="${r.title}" onclick="setReaction('${p.id}','${r.key}',${!!active})">${r.label} ${cnt||''}</button>`}).join('')}
         <button class="react-btn" onclick="toggleComments('${p.id}')">💬 ${postComments.length}</button>
+        <button class="react-btn" onclick="sharePost('${safeTxt}')">↗ Share</button>
         <button class="react-btn" onclick="toggleLikes('${p.id}')">Reacted</button>
         <button class="react-btn" onclick="hideSimilarPost('${safeTxt}')">🙈 Hide similar</button>
         ${p.user_id!==currentUser.id?`<button class="react-btn" onclick="muteUser('${p.user_id}')">🔇 Mute</button>`:''}
@@ -1724,29 +1849,24 @@ async function loadFeed(){
       <div id="likers-${p.id}" class="hidden comment"><b>Reactions:</b> ${likerList}</div>
       <div id="comments-${p.id}" class="hidden" style="margin-top:8px">
         ${postComments.map(c=>`<div class="comment"><b class="member-link" onclick="openMemberProfile('${c.user_id}')">${esc(getMemberName(c.user_id))}:</b> ${esc(c.content)}</div>`).join('')}
-        <div class="inline" style="margin-top:8px">
-          <input id="comment-${p.id}" placeholder="Write a comment...">
-          <button class="btn small" onclick="addComment('${p.id}')">Send</button>
-        </div>
+        <div class="inline" style="margin-top:8px"><input id="comment-${p.id}" placeholder="Write a comment..."><button class="btn small" onclick="addComment('${p.id}')">Send</button></div>
       </div>
     </article>`;
   }).join('');
+  syncSoundButtons();
 }
 function toggleLikes(id){$('likers-'+id)?.classList.toggle('hidden')}
 function toggleComments(id){$('comments-'+id)?.classList.toggle('hidden')}
 async function setReaction(postId,reaction,remove){
   try{
-    const res=remove
-      ? await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id)
-      : await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction},{onConflict:'post_id,user_id'});
+    const res=remove?await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id):await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction},{onConflict:'post_id,user_id'});
     if(res.error)throw res.error;await loadFeed();
   }catch(e){notify(e.message,true)}
 }
 async function addComment(id){
   const input=$('comment-'+id),content=input.value.trim();if(!content)return;
   const {error}=await db.from('post_comments').insert({post_id:id,user_id:currentUser.id,content});
-  if(error){notify(error.message,true);return}
-  await loadFeed();$('comments-'+id)?.classList.remove('hidden');
+  if(error){notify(error.message,true);return}await loadFeed();$('comments-'+id)?.classList.remove('hidden');
 }
 async function deletePost(id){
   if(!confirm('Delete this post?'))return;
@@ -1755,12 +1875,7 @@ async function deletePost(id){
 }
 
 /* OPPORTUNITIES */
-function setOppTab(cat,btn){
-  oppTabFilter=cat;
-  document.querySelectorAll('#oppCatTabs .tab').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-  loadOpportunities();
-}
+function setOppTab(cat,btn){oppTabFilter=cat;document.querySelectorAll('#oppCatTabs .tab').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');loadOpportunities()}
 async function submitOpportunity(){
   const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),description=$('oppDescription').value.trim(),country=$('oppCountry').value.trim();
   if(!title||!organization||!description||!country){notify('Complete title, organization, country and description.',true);return}
@@ -1792,17 +1907,14 @@ async function loadSaved(){
 }
 async function unsaveOpportunity(id){await db.from('saved_opportunities').delete().eq('id',id).eq('user_id',currentUser.id);notify('Removed.');loadSaved()}
 
-/* MESSAGES (Uses member name dropdown) */
-function startMessage(id){
-  navigateScope('messages');
-  populateRecipientDropdown();
-  $('messageRecipient').value=id;
-}
+/* MESSAGES */
+function startMessage(id){navigateScope('messages');populateRecipientDropdown();$('messageRecipient').value=id}
 async function sendMessage(){
   const recipient_id=$('messageRecipient').value.trim(),content=$('messageText').value.trim();
   if(!recipient_id||!content){notify('Select a recipient and write a message.',true);return}
   const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id,content});
-  if(error)notify(error.message,true);else{$('messageText').value='';notify('Message sent.');loadMessages()}
+  if(error)notify(error.message,true);
+  else{$('messageText').value='';notify('Message sent.');loadMessages();sendNotification(recipient_id,'message','New Message',`${memberNameCache.get(currentUser?.id)||'Someone'}: ${content.slice(0,80)}`)}
 }
 async function loadMessages(){
   if(!currentUser)return;const box=$('messageList');
@@ -1811,9 +1923,7 @@ async function loadMessages(){
   await resolveMemberNames(data.flatMap(m=>[m.sender_id,m.recipient_id]));
   box.innerHTML=data.map(m=>{
     const otherId=m.sender_id===currentUser.id?m.recipient_id:m.sender_id;
-    const label=m.sender_id===currentUser.id
-      ? `You → <span class="member-link" onclick="openMemberProfile('${otherId}')">${esc(getMemberName(m.recipient_id))}</span>`
-      : `From <span class="member-link" onclick="openMemberProfile('${otherId}')">${esc(getMemberName(m.sender_id))}</span>`;
+    const label=m.sender_id===currentUser.id?`You → <span class="member-link" onclick="openMemberProfile('${otherId}')">${esc(getMemberName(m.recipient_id))}</span>`:`From <span class="member-link" onclick="openMemberProfile('${otherId}')">${esc(getMemberName(m.sender_id))}</span>`;
     return `<div class="feed-card"><div class="split"><b>${label}</b><span class="small muted">${new Date(m.created_at).toLocaleString()}</span></div><p>${esc(m.content)}</p></div>`;
   }).join('');
 }
@@ -1826,24 +1936,16 @@ async function loadCommunities(){
   allCommunities=data||[];
   const {data:members}=await db.from('community_members').select('community_id').eq('user_id',currentUser.id);
   const joined=new Set((members||[]).map(x=>x.community_id));
-  allCommunities.forEach(c=>c._joined=joined.has(c.id));
-  filterCommunities();
+  allCommunities.forEach(c=>c._joined=joined.has(c.id));filterCommunities();
 }
 function filterCommunities(){
-  const box=$('communityList');
-  const q=($('communitySearchInput')?.value||'').toLowerCase().trim();
-  const nat=($('communityNationFilter')?.value||'').toLowerCase();
-  const list=allCommunities.filter(c=>{
-    const txt=`${c.name||''} ${c.description||''}`.toLowerCase();
-    return (!q||txt.includes(q))&&(!nat||txt.includes(nat));
-  });
+  const box=$('communityList'),q=($('communitySearchInput')?.value||'').toLowerCase().trim(),nat=($('communityNationFilter')?.value||'').toLowerCase();
+  const list=allCommunities.filter(c=>{const txt=`${c.name||''} ${c.description||''}`.toLowerCase();return (!q||txt.includes(q))&&(!nat||txt.includes(nat))});
   box.innerHTML=list.length?list.map(c=>`<article class="card"><h3>${esc(c.name)}</h3><p>${esc(c.description||'A SCOPE community')}</p><span class="pill">${c._joined?'Member':'Open to join'}</span><div class="actions"><button class="btn small ${c._joined?'secondary':''}" onclick="${c._joined?`openCommunity('${c.id}')`:`requestCommunityJoin('${c.id}')`}">${c._joined?'Open discussion':'Request to join'}</button></div></article>`).join(''):'<div class="empty">No matching communities found.</div>';
 }
 async function createCommunity(){
-  const name=$('communityName').value.trim(),description=$('communityDescription').value.trim();
-  if(!name){notify('Enter a community name.',true);return}
-  const {data,error}=await db.from('communities').insert({name,description,created_by:currentUser.id}).select('id').single();
-  if(error){notify(error.message,true);return}
+  const name=$('communityName').value.trim(),description=$('communityDescription').value.trim();if(!name){notify('Enter a community name.',true);return}
+  const {data,error}=await db.from('communities').insert({name,description,created_by:currentUser.id}).select('id').single();if(error){notify(error.message,true);return}
   await db.from('community_members').insert({community_id:data.id,user_id:currentUser.id,role:'admin'});
   $('communityName').value='';$('communityDescription').value='';notify('Community created.');await loadCommunities();
 }
@@ -1851,15 +1953,11 @@ async function requestCommunityJoin(id){
   const {error}=await db.from('join_requests').insert({community_id:id,user_id:currentUser.id,status:'pending'});
   if(error)notify(error.code==='23505'?'Already requested.':error.message,true);else notify('Join request submitted.');
 }
-async function openCommunity(id){
-  $('activeCommunityId').value=id;
-  await Promise.all([loadCommunityMessages(id),loadCommunityPosts(id),loadCommunityRequests(id),loadCommunityInvites()]);
-}
+async function openCommunity(id){$('activeCommunityId').value=id;await Promise.all([loadCommunityMessages(id),loadCommunityPosts(id),loadCommunityRequests(id),loadCommunityInvites()])}
 async function inviteCommunityMember(){
   const communityId=$('activeCommunityId').value,username=$('communityInviteUsername').value.trim().replace(/^@/,'');
   if(!communityId||!username){notify('Select a community and enter username.',true);return}
-  const {data:profile}=await db.from('profiles').select('id').eq('username',username).maybeSingle();
-  if(!profile){notify('Username not found.',true);return}
+  const {data:profile}=await db.from('profiles').select('id').eq('username',username).maybeSingle();if(!profile){notify('Username not found.',true);return}
   const {error}=await db.from('scope_community_invites').insert({community_id:communityId,inviter_id:currentUser.id,invitee_id:profile.id});
   if(error)notify(error.message,true);else{$('communityInviteUsername').value='';notify('Invitation sent.')}
 }
@@ -1885,8 +1983,7 @@ async function respondCommunityInvite(inviteId,accept){
   if(error)notify(error.message,true);else{notify(accept?'Joined!':'Declined.');await loadCommunityInvites();await loadCommunities()}
 }
 async function loadCommunityRequests(id){
-  const box=$('communityJoinRequests');
-  const {data:mine}=await db.from('communities').select('created_by').eq('id',id).maybeSingle();
+  const box=$('communityJoinRequests'),{data:mine}=await db.from('communities').select('created_by').eq('id',id).maybeSingle();
   if(mine?.created_by!==currentUser.id){box.innerHTML='';return}
   const {data}=await db.from('join_requests').select('id,user_id').eq('community_id',id).eq('status','pending');
   if(data?.length)await resolveMemberNames(data.map(r=>r.user_id));
@@ -1897,14 +1994,12 @@ async function reviewCommunityJoin(requestId,communityId,approve){
   if(error)notify(error.message,true);else{notify(approve?'Approved.':'Declined.');await loadCommunityRequests(communityId)}
 }
 async function loadCommunityMessages(id){
-  const box=$('communityMessages');
-  const {data}=await db.from('community_messages').select('sender_id,message,created_at').eq('community_id',id).order('created_at',{ascending:true}).limit(100);
+  const box=$('communityMessages'),{data}=await db.from('community_messages').select('sender_id,message,created_at').eq('community_id',id).order('created_at',{ascending:true}).limit(100);
   if(data?.length)await resolveMemberNames(data.map(m=>m.sender_id));
   box.innerHTML=data?.length?data.map(m=>`<div class="comment"><b class="member-link" onclick="openMemberProfile('${m.sender_id}')">${esc(m.sender_id===currentUser.id?'You':getMemberName(m.sender_id))}</b> · ${new Date(m.created_at).toLocaleString()}<p style="margin:4px 0">${esc(m.message)}</p></div>`).join(''):'<div class="empty">No messages yet.</div>';
 }
 async function sendCommunityMessage(){
-  const id=$('activeCommunityId').value,msg=$('communityMessage').value.trim();
-  if(!id||!msg){notify('Select community and write message.',true);return}
+  const id=$('activeCommunityId').value,msg=$('communityMessage').value.trim();if(!id||!msg){notify('Select community and write message.',true);return}
   const {error}=await db.from('community_messages').insert({community_id:id,sender_id:currentUser.id,message:msg});
   if(error)notify(error.message,true);else{$('communityMessage').value='';await loadCommunityMessages(id);notify('Sent.')}
 }
@@ -1943,8 +2038,7 @@ async function reportContent(type,id){
   if(error)notify(error.message,true);else notify('Report submitted.');
 }
 async function loadPrivacy(){
-  if(!currentUser)return;
-  const {data}=await db.from('profile_privacy').select('profile_visibility,show_email,show_activity').eq('user_id',currentUser.id).maybeSingle();
+  if(!currentUser)return;const {data}=await db.from('profile_privacy').select('profile_visibility,show_email,show_activity').eq('user_id',currentUser.id).maybeSingle();
   if(data){$('privacyVisibility').value=data.profile_visibility;$('privacyEmail').checked=data.show_email;$('privacyActivity').checked=data.show_activity}
 }
 async function savePrivacy(){
@@ -1957,19 +2051,16 @@ async function saveOrganizationProfile(){
   if(error)notify(error.message,true);else{notify('Saved.');loadOrganizationProfiles()}
 }
 async function loadOrganizationProfiles(){
-  const box=$('organizationDirectory');
-  const {data}=await db.from('scope_organization_profiles').select('organization_name,website,country,description,verification_status').order('created_at',{ascending:false}).limit(50);
+  const box=$('organizationDirectory'),{data}=await db.from('scope_organization_profiles').select('organization_name,website,country,description,verification_status').order('created_at',{ascending:false}).limit(50);
   box.innerHTML=data?.length?data.map(o=>`<article class="card"><div class="split"><h3>${esc(o.organization_name)}</h3><span class="pill">${esc(o.verification_status||'pending')}</span></div><p>${esc(o.description||'')}</p>${o.website?`<a class="gold small" href="${esc(o.website)}" target="_blank" rel="noopener">Visit ↗</a>`:''}</article>`).join(''):'<div class="empty">No organizations yet.</div>';
 }
 async function submitProject(){
-  const title=$('projectTitle').value.trim(),description=$('projectDescription').value.trim();
-  if(!title||!description){notify('Enter title and description.',true);return}
+  const title=$('projectTitle').value.trim(),description=$('projectDescription').value.trim();if(!title||!description){notify('Enter title and description.',true);return}
   const {error}=await db.from('scope_projects').insert({created_by:currentUser.id,title,area:$('projectArea').value,description,collaboration_url:$('projectLink').value.trim()||null});
   if(error)notify(error.message,true);else{['projectTitle','projectDescription','projectLink'].forEach(id=>$(id).value='');notify('Published.');loadProjects()}
 }
 async function loadProjects(){
-  const box=$('projectList');
-  const {data}=await db.from('scope_projects').select('created_by,title,area,description,collaboration_url').order('created_at',{ascending:false}).limit(50);
+  const box=$('projectList'),{data}=await db.from('scope_projects').select('created_by,title,area,description,collaboration_url').order('created_at',{ascending:false}).limit(50);
   box.innerHTML=data?.length?data.map(p=>`<article class="card"><span class="badge">${esc(p.area)}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p><button class="btn secondary small" onclick="startMessage('${p.created_by}')">Contact owner</button></article>`).join(''):'<div class="empty">No projects yet.</div>';
 }
 async function submitAdProposal(){
@@ -1984,10 +2075,8 @@ async function loadMyAdProposals(){
   box.innerHTML=data?.length?data.map(x=>`<div class="feed-card"><div class="split"><b>${esc(x.organization)}</b><span class="pill">${esc(x.status)}</span></div></div>`).join(''):'';
 }
 async function loadFoundingWall(){
-  const box=$('founderWallList');
-  const {data}=await db.from('scope_founding_wall_visible').select('membership_number,user_id,registration_order').order('registration_order',{ascending:true}).limit(20);
-  const ids=(data||[]).map(x=>x.user_id);
-  if(ids.length)await resolveMemberNames(ids);
+  const box=$('founderWallList'),{data}=await db.from('scope_founding_wall_visible').select('membership_number,user_id,registration_order').order('registration_order',{ascending:true}).limit(20);
+  const ids=(data||[]).map(x=>x.user_id);if(ids.length)await resolveMemberNames(ids);
   box.innerHTML=data?.length?data.map((m,i)=>`<div class="wall-item"><strong>${esc(m.membership_number)}</strong><span class="member-link" onclick="openMemberProfile('${m.user_id}')">${esc(getMemberName(m.user_id))}</span><div class="small muted">#${i+1}</div></div>`).join(''):'<div class="empty">No founding records yet.</div>';
 }
 
