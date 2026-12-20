@@ -161,7 +161,7 @@ body.scope-app #dashboard{display:block!important}
 .comm-msg-meta{font-size:11px;font-weight:800;margin-bottom:2px;display:flex;align-items:center;gap:6px}
 .comm-react-bar{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .comm-react-chip{background:#0f1b2e;border:1px solid var(--line);color:var(--white);border-radius:16px;padding:2px 7px;font-size:11px;cursor:pointer}
-.comm-react-chip.mine{border-color:var(--gold);color:var(--gold)}
+.comm-react-chip.mine{border-color:var(--gold);color:var(--gold);background:#3a3020}
 
 .setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
 .setting-row:last-child{border-bottom:0}
@@ -569,7 +569,7 @@ body.scope-app #dashboard{display:block!important}
           <div class="split">
             <div>
               <b>Admin Controls</b>
-              <div class="scope-mini">Mute members so only admins can send messages, or promote members to admin.</div>
+              <div class="scope-mini">Mute members, invite others, promote admins, or remove members.</div>
             </div>
             <label class="switch" title="Mute members (Admins only)">
               <input type="checkbox" id="commMuteToggle" onchange="toggleCommunityMute(this.checked)">
@@ -577,6 +577,12 @@ body.scope-app #dashboard{display:block!important}
             </label>
           </div>
           <div id="commMuteLabel" class="scope-mini gold" style="margin-top:4px">Members can chat</div>
+          <hr class="hr">
+          <b class="small">Invite a Member</b>
+          <div class="inline" style="margin-top:6px">
+            <select id="commInviteSelect" style="margin:0"><option value="">-- Select member to invite --</option></select>
+            <button class="btn small" onclick="inviteMemberToCommunity()">Invite</button>
+          </div>
           <hr class="hr">
           <b class="small">Members & Admins</b>
           <div id="commMembersList" style="margin-top:6px"></div>
@@ -588,8 +594,10 @@ body.scope-app #dashboard{display:block!important}
           <span id="commReplyText">Replying to…</span>
           <button class="btn secondary small" onclick="clearCommReply()">✕</button>
         </div>
+        <div id="commAudioPreview" class="scope-editbox hidden"></div>
         <div id="commMutedNotice" class="notice hidden" style="margin-top:8px;color:var(--gold)">🔇 Only admins can send messages in this community right now.</div>
         <div class="inline" id="commComposerRow" style="margin-top:10px">
+          <button class="btn secondary small" id="commMicBtn" onclick="toggleCommAudioRecord()" title="Record voice note">🎙</button>
           <input id="communityPostText" placeholder="Write a message… (swipe left or double-tap to reply)" onkeydown="if(event.key==='Enter')createCommunityPost()">
           <button class="btn small" id="publishCommunityPostBtn" onclick="createCommunityPost()">Send</button>
         </div>
@@ -787,7 +795,7 @@ body.scope-app #dashboard{display:block!important}
         <div class="two-col" style="margin-bottom:8px">
           <div><label>Search member</label><input id="scopeCreatorSearch" placeholder="Search member..." oninput="scopeLoadCreators()"></div>
           <div><label>Badge to award</label>
-            <select id="ownerBadgeSelect">
+            <select id="ownerBadgeSelect" onchange="scopeLoadCreators()">
               <option value="creator|SCOPE Creator">✦ SCOPE Creator</option>
               <option value="founder|Founder">👑 Founder</option>
               <option value="pillar|Community Pillar">💬 Community Pillar</option>
@@ -866,7 +874,7 @@ body.scope-app #dashboard{display:block!important}
   </div>
 </div>
 
-<!-- INCOMING CALL OVERLAY (ANSWER / DECLINE) -->
+<!-- INCOMING CALL OVERLAY -->
 <div id="incomingCallOverlay" class="call-overlay" role="dialog" aria-modal="true">
   <div class="call-card" style="border-color:var(--green)">
     <div class="eyebrow" style="color:var(--green)">📞 INCOMING VOICE CALL</div>
@@ -885,12 +893,16 @@ const SUPABASE_URL='https://djhatdgbqfxtzwposail.supabase.co';
 const SUPABASE_KEY='sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+/* Added 😂 Laugh reaction */
 const REACTIONS=[
   {key:'like',emoji:'👍',label:'Like'},
   {key:'love',emoji:'❤️',label:'Love'},
+  {key:'laugh',emoji:'😂',label:'Haha'},
   {key:'sad',emoji:'😢',label:'Sad'},
   {key:'star',emoji:'⭐',label:'Star'}
 ];
+const CHAT_EMOJIS=['👍','❤️','😂','😢','⭐'];
+
 const OPEN_LIBRARY_CATALOG=[
   {id:'lib-1',title:'Project Gutenberg — Free Novels & Classics',author:'Global Public Domain',cat:'Novels',access:'Download & Read Online',desc:'Over 70,000 free eBooks including classic novels, fiction, and literature.',url:'https://www.gutenberg.org/'},
   {id:'lib-2',title:'StoryWeaver — Children & Youth Storybooks',author:'Pratham Books',cat:'Storybooks',access:'Download & Read Online',desc:'Multilingual illustrated storybooks for children and young readers.',url:'https://storyweaver.org.in/'},
@@ -910,15 +922,17 @@ let scopeFeedCache=[],allMessagesCache=[],allOppsCache=[],activeChatUserId=null,
 let scopeMembership=null,scopeOwnerAccess=false,scopeActiveProfile=null,activeProfileTab='professional';
 let presenceChannel=null,onlineUsers=new Set(),typingUsers=new Map(),lastSeenMap=new Map(),heartbeatTimer=null;
 let commentRecorders={},commentAudioBlobs={},dmRecorder=null,dmChunks=[],dmAudioBlob=null;
+let commRecorder=null,commChunks=[],commAudioBlob=null;
 let activeCallStream=null,callTimerInt=null,callSeconds=0,callMuted=false,activeFeedTab='posts',mediaObserver=null;
 
-/* WebRTC Call State */
 let peerConn=null,activeCallPeerId=null,incomingCallPayload=null;
 const RTC_CONFIG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
 
 let commCache=[],commMembersCache=[],activeCommIsAdmin=false,activeCommMuted=false,commReplyTo=null;
-let commLocalReacts=JSON.parse(localStorage.getItem('scope_comm_reacts')||'{}');
-let dmLocalReacts=JSON.parse(localStorage.getItem('scope_dm_reacts')||'{}');
+/* Single-reaction-per-user storage for chats: { [msgId]: { [userId]: emoji } } */
+let commUserReacts=JSON.parse(localStorage.getItem('scope_comm_user_reacts')||'{}');
+let dmUserReacts=JSON.parse(localStorage.getItem('scope_dm_user_reacts')||'{}');
+let appliedOppIds=new Set(JSON.parse(localStorage.getItem('scope_applied_opps')||'[]'));
 let viewedChatPeers=new Set(JSON.parse(localStorage.getItem('scope_viewed_peers')||'[]'));
 
 const referralFromUrl=new URLSearchParams(location.search).get('ref');
@@ -929,12 +943,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const scopeSafeUrl=v=>{if(!v)return '';try{const u=new URL(v,location.origin);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}};
 const scopeInitials=n=>String(n||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
 
-function openImageLightbox(url,caption=''){
-  const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return;
-  $('lightboxImg').src=safe;$('lightboxCaption').textContent=caption||'';$('imageLightbox').classList.add('open');
-}
+function openImageLightbox(url,caption=''){const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return;$('lightboxImg').src=safe;$('lightboxCaption').textContent=caption||'';$('imageLightbox').classList.add('open')}
 function closeImageLightbox(){$('imageLightbox').classList.remove('open')}
-
 function applyBrandLogo(url){
   if(!url)return;const safe=scopeSafeUrl(url);if(!safe)return;
   ['headerLogoImg','headerLogoImgHero','authLogoImg','ownerLogoPreview'].forEach(id=>{const img=$(id);if(img){img.src=safe;img.style.display='inline-block'}});
@@ -953,7 +963,6 @@ async function uploadOfficialScopeLogo(){
     localStorage.setItem('scope_official_logo',url);applyBrandLogo(url);notify('Official SCOPE logo updated!');
   }catch(e){notify(e.message||'Logo upload failed.',true)}finally{b.disabled=false}
 }
-
 function publicProfileImage(value){
   if(!value)return '';const s=String(value).trim();
   if(/^https?:\/\//i.test(s)||s.startsWith('data:')||s.startsWith('blob:'))return s;
@@ -983,32 +992,22 @@ function renderPostMedia(rawUrl){
   return `<img class="post-image expandable-img" src="${esc(safe)}" alt="Post media" loading="lazy" onclick="openImageLightbox(${esc(JSON.stringify(safe))})" onerror="this.onerror=null;this.style.display='none';">`;
 }
 
-/* BADGES HELPER: Owner-assigned badges + Automatic SCOPE RACE badges */
+/* BADGES */
 function getScopeRaceBadgesForUser(userId,displayName){
   const row=raceLeaderboardCache.find(r=>r.user_id===userId||(displayName&&String(r.display_name||'').toLowerCase()===String(displayName).toLowerCase()));
-  if(!row)return [];
-  const out=[];
+  if(!row)return [];const out=[];
   if(Number(row.race_rank)===1)out.push({badge_key:'race_champ',badge_label:'👑 SCOPE Race Champion',cls:'race'});
   else if(Number(row.race_rank)<=3)out.push({badge_key:'race_top3',badge_label:'🏆 Top Connector',cls:'race'});
   if(Number(row.verified_referrals)>=1)out.push({badge_key:'race_builder',badge_label:`🚀 Race Builder (${row.verified_referrals})`,cls:'race'});
   return out;
 }
 function getAllBadgesForUser(userId){
-  const prof=memberMap.get(userId);
-  const manual=[...(userBadgesMap.get(userId)||[])];
+  const prof=memberMap.get(userId),manual=[...(userBadgesMap.get(userId)||[])];
   if(prof?.creator_badge&&!manual.some(b=>b.badge_key==='creator'))manual.push({badge_key:'creator',badge_label:'SCOPE Creator'});
-  const race=getScopeRaceBadgesForUser(userId,prof?memberDisplayName(prof):'');
-  return [...manual,...race];
+  return [...manual,...getScopeRaceBadgesForUser(userId,prof?memberDisplayName(prof):'')];
 }
-function hasCreatorBadge(userId){
-  const prof=memberMap.get(userId);
-  if(prof?.creator_badge)return true;
-  return (userBadgesMap.get(userId)||[]).some(b=>b.badge_key==='creator');
-}
-function renderBadgeChipsHtml(userId,limit=4){
-  const list=getAllBadgesForUser(userId).slice(0,limit);
-  return list.map(b=>`<span class="recognition ${b.cls||''}">${b.cls?'':'✦ '}${esc(b.badge_label)}</span>`).join('');
-}
+function hasCreatorBadge(userId){const prof=memberMap.get(userId);return !!(prof?.creator_badge||(userBadgesMap.get(userId)||[]).some(b=>b.badge_key==='creator'))}
+function renderBadgeChipsHtml(userId,limit=4){return getAllBadgesForUser(userId).slice(0,limit).map(b=>`<span class="recognition ${b.cls||''}">${b.cls?'':'✦ '}${esc(b.badge_label)}</span>`).join('')}
 
 function memberDisplayName(m){return (m?.display_name||m?.username||m?.full_name||m?.name||m?.organization_name||'').trim()||'SCOPE Member'}
 function memberImage(m){return m?.avatar_url||m?.profile_picture_url||m?.profile_image_url||m?.photo_url||''}
@@ -1033,7 +1032,16 @@ function statusTextFor(userId){
 }
 function updateChatHeaderStatus(){if(!activeChatUserId||!$('chatHeaderStatus'))return;const st=statusTextFor(activeChatUserId);$('chatHeaderStatus').textContent=st.text;$('chatHeaderStatus').className='chat-status '+st.cls}
 
-/* REALTIME PRESENCE + WEBRTC CALL SIGNALING */
+/* CHAT SINGLE-REACTION HELPER */
+function renderChatReactionBar(mapObj,msgId,handlerName){
+  const byUser=mapObj[msgId]||{};
+  const myEmoji=byUser[currentUser.id]||'';
+  const counts={};
+  Object.values(byUser).forEach(em=>{if(em)counts[em]=(counts[em]||0)+1});
+  return `<div class="comm-react-bar">${CHAT_EMOJIS.map(em=>`<button type="button" class="comm-react-chip ${myEmoji===em?'mine':''}" onclick="${handlerName}('${msgId}','${em}')">${em}${counts[em]?' '+counts[em]:''}</button>`).join('')}</div>`;
+}
+
+/* PRESENCE + WEBRTC */
 function initPresence(){
   if(!currentUser||presenceChannel)return;
   presenceChannel=db.channel('scope-presence',{config:{presence:{key:currentUser.id}}});
@@ -1045,8 +1053,7 @@ function initPresence(){
     updateChatHeaderStatus();if($('messages').classList.contains('active')&&!activeChatUserId)renderConversationList();
   });
   presenceChannel.on('broadcast',{event:'call_invite'},({payload})=>{
-    if(!payload||payload.to!==currentUser.id)return;
-    incomingCallPayload=payload;
+    if(!payload||payload.to!==currentUser.id)return;incomingCallPayload=payload;
     const prof=memberMap.get(payload.from);
     $('incomingCallTitle').textContent=payload.fromName||(prof?memberDisplayName(prof):'SCOPE Member');
     $('incomingCallAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',payload.fromName||'C','scope-avatar');
@@ -1054,39 +1061,20 @@ function initPresence(){
   });
   presenceChannel.on('broadcast',{event:'call_answer'},async({payload})=>{
     if(!payload||payload.to!==currentUser.id||!peerConn)return;
-    try{
-      await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-      startCallTimer();
-      $('callHint').textContent='Connected — voice active.';
-    }catch(e){console.warn('call_answer err',e)}
+    try{await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp));startCallTimer();$('callHint').textContent='Connected — voice active.'}catch(e){console.warn(e)}
   });
   presenceChannel.on('broadcast',{event:'call_ice'},async({payload})=>{
     if(!payload||payload.to!==currentUser.id||!peerConn||!payload.candidate)return;
     try{await peerConn.addIceCandidate(new RTCIceCandidate(payload.candidate))}catch(_){}
   });
-  presenceChannel.on('broadcast',{event:'call_decline'},({payload})=>{
-    if(!payload||payload.to!==currentUser.id)return;
-    notify('Call declined.');
-    endInAppCall(false);
-  });
-  presenceChannel.on('broadcast',{event:'call_end'},({payload})=>{
-    if(!payload||payload.to!==currentUser.id)return;
-    $('incomingCallOverlay').classList.remove('open');
-    endInAppCall(false);
-  });
+  presenceChannel.on('broadcast',{event:'call_decline'},({payload})=>{if(!payload||payload.to!==currentUser.id)return;notify('Call declined.');endInAppCall(false)});
+  presenceChannel.on('broadcast',{event:'call_end'},({payload})=>{if(!payload||payload.to!==currentUser.id)return;$('incomingCallOverlay').classList.remove('open');endInAppCall(false)});
   presenceChannel.subscribe(async(s)=>{if(s==='SUBSCRIBED'){await presenceChannel.track({online_at:new Date().toISOString()});touchLastSeen()}});
   if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=setInterval(touchLastSeen,60000);
 }
-async function touchLastSeen(){
-  if(!currentUser)return;const now=new Date().toISOString();
-  try{presenceChannel?.send({type:'broadcast',event:'last_seen',payload:{userId:currentUser.id,at:now}})}catch(_){}
-  try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}
-}
+async function touchLastSeen(){if(!currentUser)return;const now=new Date().toISOString();try{presenceChannel?.send({type:'broadcast',event:'last_seen',payload:{userId:currentUser.id,at:now}})}catch(_){}try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}}
 function emitTyping(){if(!activeChatUserId||!presenceChannel||!currentUser)return;presenceChannel.send({type:'broadcast',event:'typing',payload:{from:currentUser.id,to:activeChatUserId}})}
-async function createNotification(recipientId,title,message,type='activity'){
-  if(!recipientId||recipientId===currentUser?.id)return;
-  try{await db.from('notifications').insert({recipient_id:recipientId,title,message,type})}catch(_){}
-}
+async function createNotification(recipientId,title,message,type='activity'){if(!recipientId||recipientId===currentUser?.id)return;try{await db.from('notifications').insert({recipient_id:recipientId,title,message,type})}catch(_){}}
 function insertTag(tag){const ta=$('postContent');ta.value=(ta.value?(ta.value.endsWith(' ')?ta.value:ta.value+' '):'')+tag+' ';ta.focus()}
 function formatPostText(text){
   return esc(text||'')
@@ -1101,10 +1089,7 @@ async function openProfileByUsername(username){
   const {data}=await db.from('profiles').select('id').ilike('username',username).maybeSingle();
   if(data?.id)openScopeProfile(data.id);else notify('Member @'+username+' not found.',true);
 }
-function toggleMoreMenu(){
-  const sb=$('appSidebar');if(!sb)return;const open=sb.style.display==='block';
-  sb.style.display=open?'none':'block';sb.style.position='fixed';sb.style.zIndex='45';sb.style.top='58px';sb.style.bottom='64px';sb.style.width='250px';
-}
+function toggleMoreMenu(){const sb=$('appSidebar');if(!sb)return;const open=sb.style.display==='block';sb.style.display=open?'none':'block';sb.style.position='fixed';sb.style.zIndex='45';sb.style.top='58px';sb.style.bottom='64px';sb.style.width='250px'}
 function closeMoreMenu(){if(window.innerWidth<=850&&$('appSidebar'))$('appSidebar').style.display='none'}
 function notify(msg,error=false){const t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.style.display='block';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',3200)}
 function setAccountType(type){accountType=type;$('memberType').classList.toggle('active',type==='member');$('orgType').classList.toggle('active',type==='organization');$('nameLabel').textContent=type==='organization'?'Organization name':'Your name';$('orgExtra').classList.toggle('hidden',type!=='organization')}
@@ -1123,14 +1108,10 @@ async function handleAuth(){
   try{
     if(authMode==='signup'){
       const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,referral_code:$('referralCode').value.trim().toUpperCase()||null};
-      const {data,error}=await db.auth.signUp({email,password,options:{data:metadata}});
-      if(error)throw error;
+      const {data,error}=await db.auth.signUp({email,password,options:{data:metadata}});if(error)throw error;
       if(data.session){await showDashboard(data.user);notify('Welcome to SCOPE!')}
       else{$('authMessage').textContent='Check your email to confirm your account.';notify('Check your email to confirm.')}
-    }else{
-      const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
-      await showDashboard(data.user);notify('Welcome back!');
-    }
+    }else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await showDashboard(data.user);notify('Welcome back!')}
   }catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'}
 }
 
@@ -1141,9 +1122,8 @@ async function showDashboard(user){
   $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile));
   $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app');
   $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='inline-flex';
-  initPresence();
-  await loadMembers();
-  await Promise.allSettled([loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),checkScopeOwner(),loadAccountSettings()]);
+  initPresence();await loadMembers();
+  await Promise.allSettled([loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadOpportunities(),loadScopeInvitationCentre(),checkScopeOwner(),loadAccountSettings()]);
   const savedView=location.hash.replace('#','')||localStorage.getItem('scope_last_view')||'feed';
   navigateScope(['home','join','discover'].includes(savedView)?'feed':savedView);
 }
@@ -1181,8 +1161,7 @@ function switchFeedView(tab){
 /* STATUSES */
 function openStatusModal(){$('statusModal').classList.add('open')}
 async function loadStatuses(){
-  const strip=$('statusStrip');if(!strip)return;
-  const cutoff=new Date(Date.now()-86400000).toISOString();let rows=[];
+  const strip=$('statusStrip');if(!strip)return;const cutoff=new Date(Date.now()-86400000).toISOString();let rows=[];
   try{
     const {data}=await db.from('scope_status_updates').select('*').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(30);
     rows=(data||[]).filter(s=>{const aud=String(s.audience||'PUBLIC').toUpperCase();return s.user_id===currentUser.id||aud==='PUBLIC'||(aud==='FOLLOWERS'&&followingIds.has(s.user_id))});
@@ -1238,33 +1217,25 @@ function renderInstitutionalLibrary(){
 async function requestInstitutionLink(){
   const inst=$('instSelect').value,email=$('instEmail').value.trim();if(!inst||!email){notify('Select an institution and enter your institutional email.',true);return}
   const b=$('instVerifyBtn');b.disabled=true;
-  try{
-    const {error}=await db.from('scope_institution_requests').insert({user_id:currentUser.id,institution_key:inst,institutional_email:email,status:'pending'});
-    if(error)throw error;notify('Institutional verification request saved!');
-  }catch(e){notify(e.message,true)}finally{b.disabled=false}
+  try{const {error}=await db.from('scope_institution_requests').insert({user_id:currentUser.id,institution_key:inst,institutional_email:email,status:'pending'});if(error)throw error;notify('Institutional verification request saved!')}
+  catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
 
 /* PAGES */
 async function loadPages(){
   const box=$('pagesList');
   try{
-    const [{data:pages,error},{data:pf}]=await Promise.all([
-      db.from('scope_pages').select('*').order('created_at',{ascending:false}).limit(50),
-      db.from('scope_page_followers').select('page_id,user_id')
-    ]);
-    if(error)throw error;
-    const folMap=new Map(),myFol=new Set();
+    const [{data:pages,error},{data:pf}]=await Promise.all([db.from('scope_pages').select('*').order('created_at',{ascending:false}).limit(50),db.from('scope_page_followers').select('page_id,user_id')]);
+    if(error)throw error;const folMap=new Map(),myFol=new Set();
     (pf||[]).forEach(r=>{folMap.set(r.page_id,(folMap.get(r.page_id)||0)+1);if(r.user_id===currentUser.id)myFol.add(r.page_id)});
     box.innerHTML=(pages||[]).map(pg=>{
-      const pName=pg.name||pg.title||pg.page_name||'Untitled Page';
-      const pUser=pg.username||pg.handle||'page';
+      const pName=pg.name||pg.title||pg.page_name||'Untitled Page',pUser=pg.username||pg.handle||'page';
       return `<article class="card">${pg.cover_url?`<img class="scope-profile-cover" style="height:100px" src="${esc(publicProfileImage(pg.cover_url))}" onclick="openImageLightbox(${esc(JSON.stringify(pg.cover_url))},${esc(JSON.stringify(pName))})">`:''}<div class="inline" style="margin-top:8px">${avatarHtml(pg.avatar_url,pName,'scope-avatar',null,true)}<div><h3 style="margin:0">${esc(pName)}</h3><div class="scope-mini">@${esc(pUser)} · ${esc(pg.category||'')} · ${folMap.get(pg.id)||0} followers</div></div></div><p>${esc(pg.description||'')}</p><div class="actions"><button class="btn ${myFol.has(pg.id)?'secondary':''} small" onclick="toggleFollowPage('${pg.id}',${myFol.has(pg.id)})">${myFol.has(pg.id)?'Following':'Follow'}</button>${pg.owner_id===currentUser.id?`<button class="btn secondary small" onclick="editScopePage('${pg.id}',${esc(JSON.stringify(pName))},${esc(JSON.stringify(pg.description||''))})">Edit</button>`:''}</div></article>`;
     }).join('')||'<div class="empty">No pages yet. Create the first one!</div>';
   }catch(e){box.innerHTML='<div class="empty">Pages error: '+esc(e.message)+'</div>'}
 }
 async function createScopePage(){
-  const name=$('pageName').value.trim(),username=$('pageUsername').value.trim().replace(/^@/,'');
-  if(!name||!username){notify('Page name and username are required.',true);return}
+  const name=$('pageName').value.trim(),username=$('pageUsername').value.trim().replace(/^@/,'');if(!name||!username){notify('Page name and username are required.',true);return}
   const b=$('createPageBtn');b.disabled=true;
   try{
     let avatar_url=null,cover_url=null;const af=$('pageAvatarFile').files[0],cf=$('pageCoverFile').files[0];
@@ -1280,7 +1251,7 @@ async function createScopePage(){
 async function toggleFollowPage(pageId,isFollowing){if(isFollowing)await db.from('scope_page_followers').delete().eq('page_id',pageId).eq('user_id',currentUser.id);else await db.from('scope_page_followers').insert({page_id:pageId,user_id:currentUser.id});loadPages()}
 async function editScopePage(id,name,desc){const nn=prompt('Page name:',name);if(nn===null)return;const nd=prompt('Description:',desc);if(nd===null)return;await db.from('scope_pages').update({name:nn.trim(),description:nd.trim()}).eq('id',id).eq('owner_id',currentUser.id);notify('Page updated.');loadPages()}
 
-/* MEMBERS & BADGES */
+/* MEMBERS */
 async function loadMembers(){
   if(!currentUser)return;
   const [{data:profs,error},{data:follows},{data:badges},{data:lb}]=await Promise.all([
@@ -1290,14 +1261,12 @@ async function loadMembers(){
     db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(50)
   ]);
   if(error){notify('Could not load members: '+error.message,true);return}
-  followingIds=new Set((follows||[]).map(f=>f.following_id));
-  raceLeaderboardCache=lb||[];
+  followingIds=new Set((follows||[]).map(f=>f.following_id));raceLeaderboardCache=lb||[];
   userBadgesMap.clear();(badges||[]).forEach(b=>{if(!userBadgesMap.has(b.user_id))userBadgesMap.set(b.user_id,[]);userBadgesMap.get(b.user_id).push(b)});
   memberMap.clear();(profs||[]).forEach(p=>memberMap.set(p.id,p));allMembers=(profs||[]).filter(p=>p.id!==currentUser.id);renderMembers();
 }
 function renderMembers(){
-  const box=$('memberDirectory');if(!box)return;
-  const q=($('memberSearch')?.value||'').trim().toLowerCase();
+  const box=$('memberDirectory');if(!box)return;const q=($('memberSearch')?.value||'').trim().toLowerCase();
   const rows=allMembers.filter(m=>[m.display_name,m.username,m.bio,m.location,m.occupation].some(v=>String(v||'').toLowerCase().includes(q)));
   if(!rows.length){box.innerHTML='<div class="empty">No members found.</div>';return}
   box.innerHTML='<div class="directory-grid">'+rows.map(m=>{
@@ -1315,29 +1284,22 @@ async function toggleFollow(id,btn){
 }
 function toggleBlockUser(userId){if(blockedIds.has(userId)){blockedIds.delete(userId);notify('Member unblocked.')}else{blockedIds.add(userId);notify('Member blocked.')}localStorage.setItem('scope_blocked_ids',JSON.stringify([...blockedIds]));$('profileDropdown')?.classList.add('hidden');renderFeed();renderMembers();closeScopeProfile()}
 
-/* REACTIONS, REPOST, REPORT, COMMENTS */
+/* POST/REEL REACTIONS (1 per member per post/reel, 😂 included) */
 function renderReactionRow(postId,domId){
   const list=(window._reactions||[]).filter(r=>r.post_id===postId),myR=list.find(r=>r.user_id===currentUser.id)?.reaction||'';
-  const total=list.length;
-  const activeEmojis=REACTIONS.filter(r=>list.some(x=>x.reaction===r.key)).map(r=>r.emoji).join('');
+  const total=list.length,activeEmojis=REACTIONS.filter(r=>list.some(x=>x.reaction===r.key)).map(r=>r.emoji).join('');
   return `<div class="react-row" id="react-row-${domId}">
     ${REACTIONS.map(r=>`<button class="react-btn ${myR===r.key?'active':''}" onclick="setPostReaction('${postId}','${r.key}','${domId}')">${r.emoji} <span>${list.filter(x=>x.reaction===r.key).length}</span></button>`).join('')}
     ${total>0?`<button type="button" class="react-total-btn" onclick="openReactionsModal('${postId}')">${activeEmojis} ${total} total</button>`:''}
   </div>`;
 }
 function openReactionsModal(postId){
-  const list=(window._reactions||[]).filter(r=>r.post_id===postId);
-  $('reactionsModalTitle').textContent=`Reactions (${list.length})`;
-  const box=$('reactionsModalList');
+  const list=(window._reactions||[]).filter(r=>r.post_id===postId);$('reactionsModalTitle').textContent=`Reactions (${list.length})`;const box=$('reactionsModalList');
   if(!list.length){box.innerHTML='<div class="empty">No reactions yet.</div>'}
   else{
     box.innerHTML=list.map(r=>{
-      const prof=memberMap.get(r.user_id)||{display_name:'SCOPE Member'};
-      const meta=REACTIONS.find(x=>x.key===r.reaction)||{emoji:'👍',label:r.reaction};
-      return `<div class="reactor-item" onclick="$('reactionsModal').classList.remove('open');openScopeProfile('${r.user_id}')">
-        <div class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',r.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">@${esc(prof.username||'member')}</div></div></div>
-        <span style="font-size:20px" title="${esc(meta.label)}">${meta.emoji}</span>
-      </div>`;
+      const prof=memberMap.get(r.user_id)||{display_name:'SCOPE Member'},meta=REACTIONS.find(x=>x.key===r.reaction)||{emoji:'👍',label:r.reaction};
+      return `<div class="reactor-item" onclick="$('reactionsModal').classList.remove('open');openScopeProfile('${r.user_id}')"><div class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',r.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">@${esc(prof.username||'member')}</div></div></div><span style="font-size:20px" title="${esc(meta.label)}">${meta.emoji}</span></div>`;
     }).join('');
   }
   $('reactionsModal').classList.add('open');
@@ -1412,7 +1374,41 @@ async function toggleCommentAudio(postId,domId){
 }
 function clearCommentAudio(domId){delete commentAudioBlobs[domId];const prev=$('comment-audio-preview-'+domId);if(prev){prev.innerHTML='';prev.classList.add('hidden')}}
 
-/* PROFILE MODAL (Shows ALL owner-awarded badges + SCOPE RACE badges!) */
+/* AUTO-MATCH JOBS & AUTO-APPLY HELPERS */
+function getMatchedJobsForProfile(profile){
+  const raw=[profile?.occupation,profile?.interests,profile?.bio,profile?.education].filter(Boolean).join(' ').toLowerCase();
+  const tokens=[...new Set(raw.split(/[^a-z0-9]+/).filter(w=>w.length>=3))];
+  if(!tokens.length)return allOppsCache.slice(0,5);
+  return allOppsCache.map(o=>{
+    const hay=[o.title,o.organization,o.description,o.category,o.country].join(' ').toLowerCase();
+    const score=tokens.filter(t=>hay.includes(t)).length;
+    return {...o,_matchScore:score};
+  }).filter(o=>o._matchScore>0).sort((a,b)=>b._matchScore-a._matchScore).slice(0,8);
+}
+async function autoApplyJob(oppId,silent=false){
+  const opp=allOppsCache.find(x=>x.id===oppId);if(!opp)return;
+  appliedOppIds.add(oppId);localStorage.setItem('scope_applied_opps',JSON.stringify([...appliedOppIds]));
+  try{
+    await db.from('saved_opportunities').insert({user_id:currentUser.id,opportunity_id:oppId});
+  }catch(_){}
+  if(opp.created_by&&opp.created_by!==currentUser.id){
+    createNotification(opp.created_by,'New Job Application',`${memberDisplayName(currentProfile)} auto-applied for "${opp.title}"${currentProfile?.cv_url?' (CV attached)':''}.`,'application');
+  }
+  if(!silent){
+    notify(`Applied to "${opp.title}"!`);
+    if(opp.application_url)window.open(scopeSafeUrl(opp.application_url),'_blank','noopener');
+    if(scopeActiveProfile)openScopeProfile(scopeActiveProfile.id,'professional');
+  }
+}
+async function autoApplyAllMatchedJobs(){
+  const matches=getMatchedJobsForProfile(currentProfile).filter(o=>!appliedOppIds.has(o.id));
+  if(!matches.length){notify('All matched jobs already applied!');return}
+  for(const o of matches)await autoApplyJob(o.id,true);
+  notify(`Auto-applied to ${matches.length} matched job${matches.length===1?'':'s'}!`);
+  if(scopeActiveProfile)openScopeProfile(scopeActiveProfile.id,'professional');
+}
+
+/* PROFILE MODAL (With Auto-Match & Auto-Apply Jobs inside Professional Tab) */
 async function openScopeProfile(id,tab='professional'){
   if(!currentUser||!id)return;activeProfileTab=tab;
   const modal=$('scopeProfileModal'),box=$('scopeProfileContent');modal.classList.add('open');box.innerHTML='<div class="empty">Loading profile…</div>';
@@ -1426,24 +1422,42 @@ async function openScopeProfile(id,tab='professional'){
       db.from('scope_user_badges').select('badge_key,badge_label').eq('user_id',id)
     ]);
     if(error||!p)throw Error('Profile unavailable.');scopeActiveProfile=p;
-    if(myBadges)userBadgesMap.set(id,myBadges);
-    memberMap.set(id,p);
+    if(myBadges)userBadgesMap.set(id,myBadges);memberMap.set(id,p);
 
     const dd=$('profileDropdown');
     if(dd){dd.classList.add('hidden');dd.innerHTML=id===currentUser.id?`<button onclick="scopeEditOwnProfile()">Edit Profile</button>`:`<button onclick="toggleBlockUser('${id}')" style="color:var(--red)">${blockedIds.has(id)?'Unblock':'Block'} member</button>`}
-    const name=memberDisplayName(p),cover=publicProfileImage(p.cover_url||''),st=statusTextFor(id);
-    const allBadgesHtml=renderBadgeChipsHtml(id,12);
+    const name=memberDisplayName(p),cover=publicProfileImage(p.cover_url||''),st=statusTextFor(id),allBadgesHtml=renderBadgeChipsHtml(id,12);
     const proDetails=[['Professional Bio',p.bio],['Occupation',p.occupation],['Education',p.education],['Location',p.location],['Professional Interests',p.interests]].filter(x=>x[1]);
     const casualDetails=[['Casual Interests',p.casual_interests||p.interests],['About Me',p.casual_bio||p.bio]].filter(x=>x[1]);
     const proPosts=(userPosts||[]).filter(x=>String(x.category||'').toLowerCase()==='professional');
     const casualPosts=(userPosts||[]).filter(x=>String(x.category||'').toLowerCase()!=='professional');
     const shown=tab==='professional'?proPosts:casualPosts;
+
+    let autoJobsHtml='';
+    if(id===currentUser.id&&tab==='professional'){
+      const matched=getMatchedJobsForProfile(p);
+      autoJobsHtml=`<div class="scope-editbox" style="margin-top:12px;border-color:var(--green)">
+        <div class="split">
+          <div><b>⚡ Auto-Match & Auto-Apply Jobs</b><div class="scope-mini">Matched to your occupation, interests & CV.</div></div>
+          ${matched.length?`<button class="btn green small" onclick="autoApplyAllMatchedJobs()">Auto-Apply All (${matched.length})</button>`:''}
+        </div>
+        ${matched.length?matched.map(o=>`<div class="feed-card" style="margin-top:8px;padding:10px">
+          <div class="split"><b>${esc(o.title)}</b><span class="pill">${esc(o.category||'Job')}</span></div>
+          <div class="scope-mini">${esc(o.organization||'')} · ${esc(o.country||'')}</div>
+          <div class="actions" style="margin-top:6px">
+            <button class="btn ${appliedOppIds.has(o.id)?'secondary':'green'} small" onclick="autoApplyJob('${o.id}')" ${appliedOppIds.has(o.id)?'disabled':''}>${appliedOppIds.has(o.id)?'✓ Applied':'⚡ Auto-Apply'}</button>
+            ${o.application_url?`<a class="btn secondary small" href="${esc(scopeSafeUrl(o.application_url))}" target="_blank" rel="noopener">Open Link ↗</a>`:''}
+          </div>
+        </div>`).join(''):'<div class="scope-mini" style="margin-top:6px">No matching opportunities yet. Add Occupation/Interests in Edit Profile.</div>'}
+      </div>`;
+    }
+
     box.innerHTML=`${cover?`<img class="scope-profile-cover" src="${esc(cover)}" onclick="openImageLightbox(${esc(JSON.stringify(cover))},${esc(JSON.stringify(name+' — Cover'))})" title="Tap to expand cover" onerror="this.style.display='none'">`:'<div class="scope-profile-cover"></div>'}
       <div class="profile-hero">${avatarHtml(memberImage(p),name,'scope-avatar',id,true)}<div><h2 style="margin:0;font-size:20px">${esc(name)}</h2><div style="margin:4px 0">${allBadgesHtml||'<span class="scope-mini">No badges yet</span>'}</div><div class="scope-mini">@${esc(p.username||'member')}${p.location?' · '+esc(p.location):''} · ${esc(st.text)}</div></div></div>
       <div class="stats" style="margin-top:10px"><span><b>${followers||0}</b> Followers</span><span><b>${following||0}</b> Following</span><span><b>${proPosts.length}</b> Professional Posts</span></div>
       <div class="post-actions">${id!==currentUser.id?`<button class="btn ${followRow?'secondary':''} small" onclick="scopeFollow('${id}',${!!followRow})">${followRow?'Following':'Follow'}</button><button class="btn secondary small" onclick="closeScopeProfile();openChatWith('${id}')">Message</button><button class="btn green small" onclick="closeScopeProfile();startInAppCall('dm','${id}',${esc(JSON.stringify(name))})">📞 Call</button>`:`<button class="btn secondary small" onclick="scopeEditOwnProfile()">Edit profile</button>`}</div>
       <div class="tabs" style="margin-top:14px"><button class="tab ${tab==='professional'?'active':''}" onclick="openScopeProfile('${id}','professional')">💼 Professional</button><button class="tab ${tab==='casual'?'active':''}" onclick="openScopeProfile('${id}','casual')">✨ Casual</button></div>
-      ${tab==='professional'?`${proDetails.length?`<div class="profile-detail-grid">${proDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:''}${p.cv_url?`<div class="profile-detail" style="margin-top:8px"><strong>CV / Resume</strong><a class="gold" href="${esc(scopeSafeUrl(publicProfileImage(p.cv_url)))}" target="_blank">View CV / Resume ↗</a></div>`:''}`:`${casualDetails.length?`<div class="profile-detail-grid">${casualDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:'<div class="notice">No casual bio added yet.</div>'}`}
+      ${tab==='professional'?`${proDetails.length?`<div class="profile-detail-grid">${proDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:''}${p.cv_url?`<div class="profile-detail" style="margin-top:8px"><strong>CV / Resume</strong><a class="gold" href="${esc(scopeSafeUrl(publicProfileImage(p.cv_url)))}" target="_blank">View CV / Resume ↗</a></div>`:''}${autoJobsHtml}`:`${casualDetails.length?`<div class="profile-detail-grid">${casualDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:'<div class="notice">No casual bio added yet.</div>'}`}
       ${id===currentUser.id?`<div class="scope-editbox"><b>Update media & CV</b><div class="two-col" style="margin-top:6px"><div><label>Profile photo</label><input id="scopeAvatarFile" type="file" accept="image/*"></div><div><label>Cover photo</label><input id="scopeCoverFile" type="file" accept="image/*"></div></div><label>Upload CV / Resume (PDF)</label><input id="scopeCvFile" type="file" accept=".pdf,.doc,.docx"><button class="btn small" onclick="scopeUploadProfileMedia()">Save files</button></div>`:''}
       <hr class="hr"><h3 style="margin:6px 0">${tab==='professional'?'Professional Posts':'Casual Posts'}</h3>
       ${shown.length?shown.map(post=>renderPostCardHtml(post,'prof')).join(''):'<div class="empty">No posts in this tab yet.</div>'}`;
@@ -1537,34 +1551,26 @@ function renderReels(){
 }
 async function scopeAddComment(postId,domId){
   const input=$('scope-comment-'+domId),content=input.value.trim(),audioBlob=commentAudioBlobs[domId];
-  if(!content&&!audioBlob)return;
-  let audio_url=null;
-  if(audioBlob){
-    const path=`${currentUser.id}/comments/${crypto.randomUUID()}.webm`;
-    const {error:upErr}=await db.storage.from('scope-media').upload(path,audioBlob,{contentType:'audio/webm'});
-    if(!upErr)audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
-  }
+  if(!content&&!audioBlob)return;let audio_url=null;
+  if(audioBlob){const path=`${currentUser.id}/comments/${crypto.randomUUID()}.webm`;const {error:upErr}=await db.storage.from('scope-media').upload(path,audioBlob,{contentType:'audio/webm'});if(!upErr)audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
   const payload={post_id:postId,user_id:currentUser.id,content:content||'🎤 Audio comment',audio_url};
   let {error}=await db.from('post_comments').insert(payload);
   if(error&&/column|schema cache/i.test(error.message||'')){({error}=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,content:content||'🎤 Audio comment'}))}
   if(error){notify(error.message,true);return}
   clearCommentAudio(domId);input.value='';
-  const post=scopeFeedCache.find(x=>x.id===postId);
-  if(post)createNotification(post.user_id,'New comment',`${memberDisplayName(currentProfile)} commented on your post.`,'comment');
-  await loadFeed();
-  if($('scopeProfileModal').classList.contains('open')&&scopeActiveProfile)await openScopeProfile(scopeActiveProfile.id,activeProfileTab);
+  const post=scopeFeedCache.find(x=>x.id===postId);if(post)createNotification(post.user_id,'New comment',`${memberDisplayName(currentProfile)} commented on your post.`,'comment');
+  await loadFeed();if($('scopeProfileModal').classList.contains('open')&&scopeActiveProfile)await openScopeProfile(scopeActiveProfile.id,activeProfileTab);
   $('scope-comments-'+domId)?.classList.remove('hidden');
 }
 async function scopeEditPost(id){const p=scopeFeedCache.find(x=>x.id===id);if(!p)return;const next=prompt('Edit caption / post:',p.content||'');if(!next||!next.trim())return;await db.from('posts').update({content:next.trim()}).eq('id',id).eq('user_id',currentUser.id);notify('Updated.');loadFeed()}
 async function deletePost(id){if(!confirm('Delete this permanently?'))return;await db.from('posts').delete().eq('id',id).eq('user_id',currentUser.id);notify('Deleted.');loadFeed()}
 
-/* MESSAGES (Unread count disappears immediately after view) */
+/* PRIVATE MESSAGES (Single reaction per user, 😂 included, unread clears on view) */
 async function loadMessages(){
   if(!currentUser)return;
   let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(200);
   if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(200);
-  allMessagesCache=res.data||[];
-  renderConversationList();
+  allMessagesCache=res.data||[];renderConversationList();
 }
 function renderConversationList(){
   const groups=new Map();let totalIncomingUnread=0;
@@ -1589,8 +1595,11 @@ function messageTickHtml(m){if(m.read_at)return '<span class="tick-read" title="
 function setDmReply(text){dmReplyTo=text;$('dmReplyText').textContent='Replying to: '+text.slice(0,60);$('dmReplyBar').classList.remove('hidden');$('chatInput').focus()}
 function clearDmReply(){dmReplyTo=null;$('dmReplyBar').classList.add('hidden')}
 function toggleDmReact(msgId,emoji){
-  if(!dmLocalReacts[msgId])dmLocalReacts[msgId]={};dmLocalReacts[msgId][emoji]=(dmLocalReacts[msgId][emoji]||0)+1;
-  localStorage.setItem('scope_dm_reacts',JSON.stringify(dmLocalReacts));if(activeChatUserId)openChatWith(activeChatUserId);
+  if(!dmUserReacts[msgId])dmUserReacts[msgId]={};
+  if(dmUserReacts[msgId][currentUser.id]===emoji)delete dmUserReacts[msgId][currentUser.id];
+  else dmUserReacts[msgId][currentUser.id]=emoji;
+  localStorage.setItem('scope_dm_user_reacts',JSON.stringify(dmUserReacts));
+  if(activeChatUserId)openChatWith(activeChatUserId);
 }
 async function openChatWith(userId){
   activeChatUserId=userId;viewedChatPeers.add(userId);localStorage.setItem('scope_viewed_peers',JSON.stringify([...viewedChatPeers]));
@@ -1609,11 +1618,9 @@ async function openChatWith(userId){
   const box=$('chatMessages');
   box.innerHTML=(res.data||[]).map(m=>{
     const isAudio=/^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)/i.test(String(m.content||'').trim());
-    const rx=dmLocalReacts[m.id]||{};
-    const rxHtml=['👍','❤️','😂','⭐'].map(em=>`<button type="button" class="comm-react-chip ${rx[em]?'mine':''}" onclick="toggleDmReact('${m.id}','${em}')">${em}${rx[em]?' '+rx[em]:''}</button>`).join('');
     return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'}" data-text="${esc(String(m.content||'').slice(0,80))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">
       ${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}
-      <div class="comm-react-bar">${rxHtml}</div>
+      ${renderChatReactionBar(dmUserReacts,m.id,'toggleDmReact')}
       <span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span>
     </div>`;
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>';
@@ -1645,11 +1652,8 @@ async function sendActiveChatMessage(){
   }catch(e){notify(e.message,true)}finally{btn.disabled=false}
 }
 
-/* REAL WEBRTC VOICE CALLS (with Incoming Call Answer / Decline) */
-function startCallTimer(){
-  callSeconds=0;$('callTimer').textContent='00:00';clearInterval(callTimerInt);
-  callTimerInt=setInterval(()=>{callSeconds++;$('callTimer').textContent=`${String(Math.floor(callSeconds/60)).padStart(2,'0')}:${String(callSeconds%60).padStart(2,'0')}`},1000);
-}
+/* CALLING */
+function startCallTimer(){callSeconds=0;$('callTimer').textContent='00:00';clearInterval(callTimerInt);callTimerInt=setInterval(()=>{callSeconds++;$('callTimer').textContent=`${String(Math.floor(callSeconds/60)).padStart(2,'0')}:${String(callSeconds%60).padStart(2,'0')}`},1000)}
 function createPeerConnection(targetId){
   const pc=new RTCPeerConnection(RTC_CONFIG);
   pc.onicecandidate=e=>{if(e.candidate&&targetId)presenceChannel?.send({type:'broadcast',event:'call_ice',payload:{to:targetId,from:currentUser.id,candidate:e.candidate}})};
@@ -1657,71 +1661,40 @@ function createPeerConnection(targetId){
   return pc;
 }
 async function startInAppCall(kind,targetId,title){
-  activeCallPeerId=targetId;
-  $('callOverlay').classList.add('open');
+  activeCallPeerId=targetId;$('callOverlay').classList.add('open');
   $('callTypeLabel').textContent=kind==='community'?'COMMUNITY VOICE ROOM':'IN-APP VOICE CALL';
-  $('callTitle').textContent=title||'SCOPE Call';
-  $('callTimer').textContent='Calling…';
-  $('callHint').textContent='Waiting for answer…';
+  $('callTitle').textContent=title||'SCOPE Call';$('callTimer').textContent='Calling…';$('callHint').textContent='Waiting for answer…';
   callMuted=false;$('callMuteBtn').classList.remove('muted');$('callMuteBtn').textContent='🎙';
-  const prof=memberMap.get(targetId);
-  $('callAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',title||'C','scope-avatar');
+  const prof=memberMap.get(targetId);$('callAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',title||'C','scope-avatar');
   try{
     activeCallStream=await navigator.mediaDevices.getUserMedia({audio:true});
     if(kind==='dm'&&targetId){
-      peerConn=createPeerConnection(targetId);
-      activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream));
-      const offer=await peerConn.createOffer();
-      await peerConn.setLocalDescription(offer);
+      peerConn=createPeerConnection(targetId);activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream));
+      const offer=await peerConn.createOffer();await peerConn.setLocalDescription(offer);
       presenceChannel?.send({type:'broadcast',event:'call_invite',payload:{to:targetId,from:currentUser.id,fromName:memberDisplayName(currentProfile),sdp:offer}});
-    }else{
-      startCallTimer();
-      $('callHint').textContent='Community voice room active.';
-    }
+    }else{startCallTimer();$('callHint').textContent='Community voice room active.'}
   }catch(e){$('callTimer').textContent='Mic permission needed'}
 }
 async function acceptIncomingCall(){
-  const payload=incomingCallPayload;if(!payload)return;
-  $('incomingCallOverlay').classList.remove('open');
-  activeCallPeerId=payload.from;
-  $('callOverlay').classList.add('open');
-  $('callTypeLabel').textContent='IN-APP VOICE CALL';
-  $('callTitle').textContent=payload.fromName||'SCOPE Member';
-  $('callTimer').textContent='Connecting…';
-  $('callHint').textContent='Connecting audio…';
-  const prof=memberMap.get(payload.from);
-  $('callAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',payload.fromName||'C','scope-avatar');
+  const payload=incomingCallPayload;if(!payload)return;$('incomingCallOverlay').classList.remove('open');activeCallPeerId=payload.from;
+  $('callOverlay').classList.add('open');$('callTypeLabel').textContent='IN-APP VOICE CALL';$('callTitle').textContent=payload.fromName||'SCOPE Member';$('callTimer').textContent='Connecting…';
+  const prof=memberMap.get(payload.from);$('callAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',payload.fromName||'C','scope-avatar');
   try{
-    activeCallStream=await navigator.mediaDevices.getUserMedia({audio:true});
-    peerConn=createPeerConnection(payload.from);
+    activeCallStream=await navigator.mediaDevices.getUserMedia({audio:true});peerConn=createPeerConnection(payload.from);
     activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream));
     await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-    const answer=await peerConn.createAnswer();
-    await peerConn.setLocalDescription(answer);
+    const answer=await peerConn.createAnswer();await peerConn.setLocalDescription(answer);
     presenceChannel?.send({type:'broadcast',event:'call_answer',payload:{to:payload.from,from:currentUser.id,sdp:answer}});
-    startCallTimer();
-    $('callHint').textContent='Connected — voice active.';
+    startCallTimer();$('callHint').textContent='Connected — voice active.';
   }catch(e){notify('Could not answer call: '+e.message,true);endInAppCall(true)}
   incomingCallPayload=null;
 }
-function declineIncomingCall(){
-  if(incomingCallPayload?.from){
-    presenceChannel?.send({type:'broadcast',event:'call_decline',payload:{to:incomingCallPayload.from,from:currentUser.id}});
-  }
-  incomingCallPayload=null;
-  $('incomingCallOverlay').classList.remove('open');
-}
+function declineIncomingCall(){if(incomingCallPayload?.from)presenceChannel?.send({type:'broadcast',event:'call_decline',payload:{to:incomingCallPayload.from,from:currentUser.id}});incomingCallPayload=null;$('incomingCallOverlay').classList.remove('open')}
 function startCommunityCall(){const cid=$('activeCommunityId').value;if(!cid){notify('Open a community first.',true);return}startInAppCall('community',cid,$('activeCommunityTitle').textContent||'Community Voice Call')}
 function toggleCallMute(){callMuted=!callMuted;if(activeCallStream)activeCallStream.getAudioTracks().forEach(t=>t.enabled=!callMuted);$('callMuteBtn').classList.toggle('muted',callMuted);$('callMuteBtn').textContent=callMuted?'🔇':'🎙';$('callHint').textContent=callMuted?'Microphone muted.':'Microphone active.'}
-function endInAppCall(sendSignal=true){
-  if(sendSignal&&activeCallPeerId)presenceChannel?.send({type:'broadcast',event:'call_end',payload:{to:activeCallPeerId,from:currentUser.id}});
-  if(peerConn){try{peerConn.close()}catch(_){}peerConn=null}
-  if(activeCallStream){activeCallStream.getTracks().forEach(t=>t.stop());activeCallStream=null}
-  clearInterval(callTimerInt);activeCallPeerId=null;
-  $('callOverlay').classList.remove('open');
-}
+function endInAppCall(sendSignal=true){if(sendSignal&&activeCallPeerId)presenceChannel?.send({type:'broadcast',event:'call_end',payload:{to:activeCallPeerId,from:currentUser.id}});if(peerConn){try{peerConn.close()}catch(_){}peerConn=null}if(activeCallStream){activeCallStream.getTracks().forEach(t=>t.stop());activeCallStream=null}clearInterval(callTimerInt);activeCallPeerId=null;$('callOverlay').classList.remove('open')}
 
-/* COMMUNITIES (with Edit & Delete) */
+/* COMMUNITIES (Invite + Remove Member + Audio Voice Notes + Single Reaction per user + 😂) */
 async function loadCommunityInvites(){
   const box=$('pendingCommunityInvites');if(!box)return;
   try{
@@ -1736,72 +1709,69 @@ async function respondCommunityInvite(inviteId,accept,btn){
   catch(e){notify(e.message,true);btn.disabled=false}
 }
 async function loadCommunities(){
-  const [{data:comms},{data:mems}]=await Promise.all([
-    db.from('communities').select('*').order('created_at',{ascending:false}).limit(50),
-    db.from('community_members').select('community_id,user_id,role')
-  ]);
-  commCache=comms||[];commMembersCache=mems||[];
-  const counts=new Map(),myRole=new Map();
+  const [{data:comms},{data:mems}]=await Promise.all([db.from('communities').select('*').order('created_at',{ascending:false}).limit(50),db.from('community_members').select('community_id,user_id,role')]);
+  commCache=comms||[];commMembersCache=mems||[];const counts=new Map(),myRole=new Map();
   commMembersCache.forEach(m=>{counts.set(m.community_id,(counts.get(m.community_id)||0)+1);if(m.user_id===currentUser.id)myRole.set(m.community_id,m.role||'member')});
   $('communityList').innerHTML=commCache.map(c=>{
     const isCreator=c.created_by===currentUser.id,role=myRole.get(c.id)||(isCreator?'admin':null),isMember=!!role||isCreator,isAdmin=role==='admin'||isCreator,cnt=counts.get(c.id)||(isCreator?1:0);
-    return `<div class="card">
-      <div class="split"><h3 class="comm-title-link" style="margin:0" onclick="openCommunity('${c.id}')">${esc(c.name)} ${isAdmin?'<span class="recognition">🛡️ Admin</span>':''}</h3><span class="pill">${cnt} member${cnt===1?'':'s'}</span></div>
+    return `<div class="card"><div class="split"><h3 class="comm-title-link" style="margin:0" onclick="openCommunity('${c.id}')">${esc(c.name)} ${isAdmin?'<span class="recognition">🛡️ Admin</span>':''}</h3><span class="pill">${cnt} member${cnt===1?'':'s'}</span></div>
       <p style="cursor:pointer" onclick="openCommunity('${c.id}')">${esc(c.description||'SCOPE Community')}${c.members_can_chat===false?' · <span class="gold">Muted (Admins only)</span>':''}</p>
-      <div class="actions">
-        <button class="btn small" onclick="openCommunity('${c.id}')">Open Room</button>
-        ${isAdmin?`<button class="btn secondary small" onclick="editCommunity('${c.id}')">Edit</button><button class="btn danger small" onclick="deleteCommunity('${c.id}')">Delete</button>`:''}
-        ${isCreator?'':`<button class="btn ${isMember?'secondary':'green'} small" onclick="toggleJoinCommunity('${c.id}',${isMember})">${isMember?'Leave':'Join'}</button>`}
-      </div>
-    </div>`;
+      <div class="actions"><button class="btn small" onclick="openCommunity('${c.id}')">Open Room</button>${isAdmin?`<button class="btn secondary small" onclick="editCommunity('${c.id}')">Edit</button><button class="btn danger small" onclick="deleteCommunity('${c.id}')">Delete</button>`:''}${isCreator?'':`<button class="btn ${isMember?'secondary':'green'} small" onclick="toggleJoinCommunity('${c.id}',${isMember})">${isMember?'Leave':'Join'}</button>`}</div></div>`;
   }).join('')||'<div class="empty">No communities yet. Click + Create above!</div>';
 }
 async function editCommunity(id){
-  const comm=commCache.find(c=>c.id===id);if(!comm)return;
-  const newName=prompt('Edit community name:',comm.name||'');if(newName===null||!newName.trim())return;
-  const newDesc=prompt('Edit community description:',comm.description||'');if(newDesc===null)return;
-  try{
-    const {error}=await db.from('communities').update({name:newName.trim(),description:newDesc.trim()}).eq('id',id);if(error)throw error;
-    notify('Community updated!');await loadCommunities();if($('activeCommunityId').value===id)$('activeCommunityTitle').textContent=newName.trim();
-  }catch(e){notify(e.message,true)}
+  const comm=commCache.find(c=>c.id===id);if(!comm)return;const newName=prompt('Edit community name:',comm.name||'');if(newName===null||!newName.trim())return;const newDesc=prompt('Edit community description:',comm.description||'');if(newDesc===null)return;
+  try{const {error}=await db.from('communities').update({name:newName.trim(),description:newDesc.trim()}).eq('id',id);if(error)throw error;notify('Community updated!');await loadCommunities();if($('activeCommunityId').value===id)$('activeCommunityTitle').textContent=newName.trim()}catch(e){notify(e.message,true)}
 }
 async function deleteCommunity(id){
   if(!confirm('Permanently delete this community and its messages?'))return;
-  try{
-    const {error}=await db.from('communities').delete().eq('id',id);if(error)throw error;
-    notify('Community deleted.');if($('activeCommunityId').value===id)$('activeCommunityPanel').classList.add('hidden');await loadCommunities();
-  }catch(e){notify(e.message,true)}
+  try{const {error}=await db.from('communities').delete().eq('id',id);if(error)throw error;notify('Community deleted.');if($('activeCommunityId').value===id)$('activeCommunityPanel').classList.add('hidden');await loadCommunities()}catch(e){notify(e.message,true)}
 }
 async function toggleJoinCommunity(communityId,isMember){
-  try{
-    if(isMember){const {error}=await db.from('community_members').delete().eq('community_id',communityId).eq('user_id',currentUser.id);if(error)throw error;notify('Left community.')}
-    else{const {error}=await db.from('community_members').upsert({community_id:communityId,user_id:currentUser.id,role:'member'},{onConflict:'community_id,user_id'});if(error)throw error;notify('Joined community!')}
-    loadCommunities();
-  }catch(e){notify(e.message,true)}
+  try{if(isMember){const {error}=await db.from('community_members').delete().eq('community_id',communityId).eq('user_id',currentUser.id);if(error)throw error;notify('Left community.')}else{const {error}=await db.from('community_members').upsert({community_id:communityId,user_id:currentUser.id,role:'member'},{onConflict:'community_id,user_id'});if(error)throw error;notify('Joined community!')}loadCommunities()}catch(e){notify(e.message,true)}
 }
 function openCommunity(id){
-  const comm=commCache.find(c=>c.id===id);if(!comm)return;
-  const mems=commMembersCache.filter(m=>m.community_id===id),myMem=mems.find(m=>m.user_id===currentUser.id);
-  activeCommIsAdmin=comm.created_by===currentUser.id||myMem?.role==='admin';
-  activeCommMuted=comm.members_can_chat===false;
-  $('activeCommunityId').value=id;$('activeCommunityTitle').textContent=comm.name;
-  $('activeCommunityMeta').textContent=`${mems.length||(comm.created_by?1:0)} members${activeCommMuted?' · Admins only':''}`;
-  $('commAdminPanelBtn').classList.toggle('hidden',!activeCommIsAdmin);
-  $('commEditBtn').classList.toggle('hidden',!activeCommIsAdmin);
-  $('commDeleteBtn').classList.toggle('hidden',!activeCommIsAdmin);
-  $('commAdminBox').classList.add('hidden');$('commMuteToggle').checked=activeCommMuted;
-  $('commMuteLabel').textContent=activeCommMuted?'Muted — Only admins can send messages':'Members can chat';
-  $('commMutedNotice').classList.toggle('hidden',!(activeCommMuted&&!activeCommIsAdmin));
-  $('commComposerRow').classList.toggle('hidden',activeCommMuted&&!activeCommIsAdmin);
-  clearCommReply();renderCommMembersAdmin(id,comm,mems);$('activeCommunityPanel').classList.remove('hidden');loadCommunityPosts(id);
-  $('activeCommunityPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+  const comm=commCache.find(c=>c.id===id);if(!comm)return;const mems=commMembersCache.filter(m=>m.community_id===id),myMem=mems.find(m=>m.user_id===currentUser.id);
+  activeCommIsAdmin=comm.created_by===currentUser.id||myMem?.role==='admin';activeCommMuted=comm.members_can_chat===false;
+  $('activeCommunityId').value=id;$('activeCommunityTitle').textContent=comm.name;$('activeCommunityMeta').textContent=`${mems.length||(comm.created_by?1:0)} members${activeCommMuted?' · Admins only':''}`;
+  $('commAdminPanelBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commEditBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commDeleteBtn').classList.toggle('hidden',!activeCommIsAdmin);
+  $('commAdminBox').classList.add('hidden');$('commMuteToggle').checked=activeCommMuted;$('commMuteLabel').textContent=activeCommMuted?'Muted — Only admins can send messages':'Members can chat';
+  $('commMutedNotice').classList.toggle('hidden',!(activeCommMuted&&!activeCommIsAdmin));$('commComposerRow').classList.toggle('hidden',activeCommMuted&&!activeCommIsAdmin);
+  clearCommReply();renderCommMembersAdmin(id,comm,mems);$('activeCommunityPanel').classList.remove('hidden');loadCommunityPosts(id);$('activeCommunityPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function renderCommMembersAdmin(commId,comm,mems){
+  const invSel=$('commInviteSelect');
+  if(invSel){
+    const existingIds=new Set(mems.map(m=>m.user_id));
+    const candidates=allMembers.filter(m=>!existingIds.has(m.id));
+    invSel.innerHTML='<option value="">-- Select member to invite --</option>'+candidates.map(m=>`<option value="${m.id}">${esc(memberDisplayName(m))} (@${esc(m.username||'member')})</option>`).join('');
+  }
   const box=$('commMembersList');if(!box)return;if(!mems.length){box.innerHTML='<div class="scope-mini">No members listed yet.</div>';return}
   box.innerHTML=mems.map(m=>{
     const prof=memberMap.get(m.user_id)||{display_name:'Member'},isAdmin=m.role==='admin'||m.user_id===comm.created_by,isCreator=m.user_id===comm.created_by;
-    return `<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="small"><b>${esc(memberDisplayName(prof))}</b> ${isAdmin?'<span class="recognition">Admin</span>':''}</span>${!isCreator&&m.user_id!==currentUser.id?`<button class="btn ${isAdmin?'secondary':'green'} small" onclick="toggleCommunityAdmin('${commId}','${m.user_id}',${!isAdmin})">${isAdmin?'Remove Admin':'Make Admin'}</button>`:''}</div>`;
+    return `<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)">
+      <span class="small"><b>${esc(memberDisplayName(prof))}</b> ${isAdmin?'<span class="recognition">Admin</span>':''}</span>
+      ${!isCreator&&m.user_id!==currentUser.id?`<div class="inline" style="gap:6px"><button class="btn ${isAdmin?'secondary':'green'} small" onclick="toggleCommunityAdmin('${commId}','${m.user_id}',${!isAdmin})">${isAdmin?'Remove Admin':'Make Admin'}</button><button class="btn danger small" onclick="removeCommunityMember('${commId}','${m.user_id}')">Remove</button></div>`:''}
+    </div>`;
   }).join('');
+}
+async function inviteMemberToCommunity(){
+  const cid=$('activeCommunityId').value,inviteeId=$('commInviteSelect')?.value;
+  if(!cid||!inviteeId){notify('Select a member to invite.',true);return}
+  try{
+    const {error}=await db.from('scope_community_invites').insert({community_id:cid,inviter_id:currentUser.id,invitee_id:inviteeId,status:'pending'});
+    if(error&&!/duplicate/i.test(error.message||''))throw error;
+    const comm=commCache.find(c=>c.id===cid);
+    createNotification(inviteeId,'Community Invitation',`You were invited to join "${comm?.name||'a community'}".`,'invite');
+    notify('Invitation sent!');
+  }catch(e){notify(e.message,true)}
+}
+async function removeCommunityMember(commId,userId){
+  if(!confirm('Remove this member from the community?'))return;
+  try{
+    const {error}=await db.from('community_members').delete().eq('community_id',commId).eq('user_id',userId);
+    if(error)throw error;notify('Member removed.');await loadCommunities();openCommunity(commId);
+  }catch(e){notify(e.message,true)}
 }
 async function toggleCommunityAdmin(commId,userId,makeAdmin){
   try{const {error}=await db.from('community_members').update({role:makeAdmin?'admin':'member'}).eq('community_id',commId).eq('user_id',userId);if(error)throw error;notify(makeAdmin?'Promoted to Admin!':'Admin removed.');await loadCommunities();openCommunity(commId)}
@@ -1824,14 +1794,33 @@ async function createCommunity(){
 function setCommReply(author,text){commReplyTo={author,text:text.slice(0,60)};$('commReplyText').textContent=`Replying to ${author}: ${commReplyTo.text}`;$('commReplyBar').classList.remove('hidden');$('communityPostText').focus()}
 function clearCommReply(){commReplyTo=null;$('commReplyBar').classList.add('hidden')}
 function toggleCommReact(postId,emoji){
-  if(!commLocalReacts[postId])commLocalReacts[postId]={};commLocalReacts[postId][emoji]=(commLocalReacts[postId][emoji]||0)+1;
-  localStorage.setItem('scope_comm_reacts',JSON.stringify(commLocalReacts));const cid=$('activeCommunityId').value;if(cid)loadCommunityPosts(cid);
+  if(!commUserReacts[postId])commUserReacts[postId]={};
+  if(commUserReacts[postId][currentUser.id]===emoji)delete commUserReacts[postId][currentUser.id];
+  else commUserReacts[postId][currentUser.id]=emoji;
+  localStorage.setItem('scope_comm_user_reacts',JSON.stringify(commUserReacts));
+  const cid=$('activeCommunityId').value;if(cid)loadCommunityPosts(cid);
+}
+async function toggleCommAudioRecord(){
+  const btn=$('commMicBtn'),prev=$('commAudioPreview');
+  if(commRecorder&&commRecorder.state==='recording'){commRecorder.stop();btn.textContent='🎙';return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});commRecorder=new MediaRecorder(stream);commChunks=[];
+    commRecorder.ondataavailable=e=>{if(e.data.size>0)commChunks.push(e.data)};
+    commRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());commAudioBlob=new Blob(commChunks,{type:'audio/webm'});prev.innerHTML=`<audio controls class="scope-inline-audio" src="${URL.createObjectURL(commAudioBlob)}"></audio><button class="btn danger small" onclick="commAudioBlob=null;$('commAudioPreview').classList.add('hidden')">Discard</button>`;prev.classList.remove('hidden')};
+    commRecorder.start();btn.textContent='⏹';notify('Recording community voice note…');
+  }catch(e){notify('Mic unavailable: '+e.message,true)}
 }
 async function createCommunityPost(){
-  const cid=$('activeCommunityId').value;let content=$('communityPostText').value.trim();if(!cid||!content)return;
+  const cid=$('activeCommunityId').value;let content=$('communityPostText').value.trim();if(!cid||(!content&&!commAudioBlob))return;
   if(activeCommMuted&&!activeCommIsAdmin){notify('Only admins can send messages right now.',true);return}
   const b=$('publishCommunityPostBtn');b.disabled=true;
   try{
+    if(commAudioBlob){
+      const path=`${currentUser.id}/community/${crypto.randomUUID()}.webm`;
+      const {error:upErr}=await db.storage.from('scope-media').upload(path,commAudioBlob,{contentType:'audio/webm'});
+      if(!upErr)content=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+      commAudioBlob=null;$('commAudioPreview').classList.add('hidden');
+    }
     if(commReplyTo){content=`> ${commReplyTo.author}: ${commReplyTo.text}\n${content}`;clearCommReply()}
     const {error}=await db.from('scope_community_posts').insert({community_id:cid,user_id:currentUser.id,content});if(error)throw error;
     $('communityPostText').value='';loadCommunityPosts(cid);
@@ -1843,10 +1832,12 @@ async function loadCommunityPosts(id){
   if(!rows.length){box.innerHTML='<div class="empty">No messages yet. Start the group chat!</div>';return}
   box.innerHTML=rows.map(p=>{
     const prof=memberMap.get(p.user_id)||{display_name:'Member'},name=memberDisplayName(prof),mine=p.user_id===currentUser.id;
-    const rx=commLocalReacts[p.id]||{};
-    const rxHtml=['👍','❤️','😂','⭐'].map(em=>`<button type="button" class="comm-react-chip ${rx[em]?'mine':''}" onclick="toggleCommReact('${p.id}','${em}')">${em}${rx[em]?' '+rx[em]:''}</button>`).join('');
+    const isAudio=/^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)/i.test(String(p.content||'').trim());
     return `<div class="bubble ${mine?'mine':'theirs'}" data-author="${esc(name)}" data-text="${esc(String(p.content||'').slice(0,80))}" ondblclick="setCommReply(${esc(JSON.stringify(name))},${esc(JSON.stringify(String(p.content||'').slice(0,80)))})">
-      <div class="comm-msg-meta"><span>${esc(name)}</span></div><div>${formatPostText(p.content)}</div><div class="comm-react-bar">${rxHtml}</div><span class="btime">${new Date(p.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
+      <div class="comm-msg-meta"><span>${esc(name)}</span></div>
+      <div>${isAudio?renderAudioPlayer(p.content,'Voice Message',name,'cm-'+p.id):formatPostText(p.content)}</div>
+      ${renderChatReactionBar(commUserReacts,p.id,'toggleCommReact')}
+      <span class="btime">${new Date(p.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
     </div>`;
   }).join('');
   box.querySelectorAll('.bubble').forEach(el=>{
@@ -1855,10 +1846,10 @@ async function loadCommunityPosts(id){
     el.addEventListener('touchmove',e=>{const dx=e.touches[0].clientX-sx;if(dx<-12&&dx>-75)el.style.transform=`translateX(${dx}px)`},{passive:true});
     el.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;el.style.transform='';if(dx<-45)setCommReply(el.dataset.author,el.dataset.text)});
   });
-  box.scrollTop=box.scrollHeight;
+  box.scrollTop=box.scrollHeight;bindMediaPlayback();
 }
 
-/* ADS, TRADE, OPPS, ORGS, PROJECTS, SETTINGS, OWNER + BADGES */
+/* ADS, TRADE, OPPS, ORGS, PROJECTS, SETTINGS, OWNER */
 function openAdProposalForm(){$('adProposalFormCard').classList.remove('hidden');$('adOrganization').focus()}
 async function submitAdProposal(){
   const org=$('adOrganization').value.trim(),contact=$('adContact').value.trim(),email=$('adEmail').value.trim(),details=$('adDetails').value.trim();
@@ -1869,10 +1860,7 @@ async function submitAdProposal(){
     if(error)throw error;$('adOrganization').value='';$('adContact').value='';$('adEmail').value='';$('adDetails').value='';$('adProposalFormCard').classList.add('hidden');notify('Advertising proposal submitted successfully!');loadMyAdProposals();
   }catch(e){notify(e.message,true)}finally{b.disabled=false;b.textContent='Submit Proposal'}
 }
-async function loadMyAdProposals(){
-  const {data}=await db.from('scope_advertising_requests').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false});
-  $('myAdProposals').innerHTML=(data||[]).map(x=>`<div class="feed-card split"><div><b>${esc(x.organization)}</b><div class="scope-mini">${esc(x.proposal_type)} · ${new Date(x.created_at).toLocaleDateString()}</div></div><span class="pill">${esc(x.status||'pending')}</span></div>`).join('')||'<div class="empty">No proposals yet.</div>';
-}
+async function loadMyAdProposals(){const {data}=await db.from('scope_advertising_requests').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false});$('myAdProposals').innerHTML=(data||[]).map(x=>`<div class="feed-card split"><div><b>${esc(x.organization)}</b><div class="scope-mini">${esc(x.proposal_type)} · ${new Date(x.created_at).toLocaleDateString()}</div></div><span class="pill">${esc(x.status||'pending')}</span></div>`).join('')||'<div class="empty">No proposals yet.</div>'}
 async function loadAccountSettings(){
   try{const {data:s}=await db.from('scope_account_settings').select('*').eq('user_id',currentUser.id).maybeSingle();if(s){$('setLoginAlerts').checked=!!s.login_alerts;$('setEmailNotifs').checked=!!s.email_notifications;$('setPushNotifs').checked=!!s.push_notifications;$('setOnlineStatus').checked=s.online_status_visible!==false;$('setSearchVisible').checked=s.search_visible!==false;$('setMessageRequests').checked=s.allow_message_requests!==false;$('setRecommendations').checked=s.personalized_recommendations!==false;if(s.language)$('setLanguage').value=s.language}}catch(_){}
 }
@@ -1896,9 +1884,7 @@ async function submitTradeRequest(){
     if(error)throw error;notify('Trade request submitted! Pending Founder review.');$('tradeTitle').value='';$('tradeTarget').value='';$('tradePrice').value='';$('tradeDetails').value='';
   }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
-async function loadTradeListings(){
-  try{const {data}=await db.from('scope_trade_requests').select('*').eq('status','approved').order('created_at',{ascending:false});$('tradeApprovedList').innerHTML=(data||[]).map(t=>`<div class="card">${t.sample_url?renderPostMedia(t.sample_url):''}<span class="badge">${esc(t.category)}</span><h3>${esc(t.title)}</h3><p><b>${esc(t.price||'')}</b> · ${esc(t.target_market||'')}</p><p>${esc(t.details)}</p></div>`).join('')||'<div class="empty">No approved trade listings yet.</div>'}catch(_){$('tradeApprovedList').innerHTML='<div class="empty">No approved trade listings yet.</div>'}
-}
+async function loadTradeListings(){try{const {data}=await db.from('scope_trade_requests').select('*').eq('status','approved').order('created_at',{ascending:false});$('tradeApprovedList').innerHTML=(data||[]).map(t=>`<div class="card">${t.sample_url?renderPostMedia(t.sample_url):''}<span class="badge">${esc(t.category)}</span><h3>${esc(t.title)}</h3><p><b>${esc(t.price||'')}</b> · ${esc(t.target_market||'')}</p><p>${esc(t.details)}</p></div>`).join('')||'<div class="empty">No approved trade listings yet.</div>'}catch(_){$('tradeApprovedList').innerHTML='<div class="empty">No approved trade listings yet.</div>'}}
 async function submitOpportunity(){
   const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),country=$('oppCountry').value.trim(),description=$('oppDescription').value.trim();
   if(!title||!organization||!country||!description){notify('Fill in required fields.',true);return}
@@ -1928,8 +1914,7 @@ async function loadScopeInvitationCentre(){
   if(!currentUser)return;const {data:m}=await db.from('scope_memberships').select('membership_number,invitation_code').eq('user_id',currentUser.id).maybeSingle();
   if(m){scopeMembership=m;$('scopeMembershipNumber').textContent=m.membership_number;$('scopeInvitationCode').textContent=m.invitation_code;const l=new URL(location.pathname,location.origin);l.searchParams.set('ref',m.invitation_code);$('scopeInvitationLink').value=l.toString()}
   const [{data:refs},{data:lb}]=await Promise.all([db.from('scope_referrals').select('verified_at').eq('inviter_id',currentUser.id),db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(20)]);
-  raceLeaderboardCache=lb||[];
-  $('scopeVerifiedReferrals').textContent=(refs||[]).filter(r=>r.verified_at).length;$('scopePendingReferrals').textContent=(refs||[]).filter(r=>!r.verified_at).length;
+  raceLeaderboardCache=lb||[];$('scopeVerifiedReferrals').textContent=(refs||[]).filter(r=>r.verified_at).length;$('scopePendingReferrals').textContent=(refs||[]).filter(r=>!r.verified_at).length;
   $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.length?raceLeaderboardCache.map(r=>`<div class="member-card split"><b>#${r.race_rank} ${esc(r.display_name)} ${Number(r.race_rank)===1?'<span class="recognition race">👑 Champion</span>':Number(r.race_rank)<=3?'<span class="recognition race">🏆 Top 3</span>':''}</b><span>${r.verified_referrals} verified · ${r.race_points} pts</span></div>`).join(''):'<div class="empty">No leaderboard data yet.</div>';
 }
 function copyInvitationLink(){navigator.clipboard?.writeText($('scopeInvitationLink').value).then(()=>notify('Link copied!'))}
@@ -1974,12 +1959,10 @@ async function scopeAwardSelectedBadge(id,enabled){
     if(enabled){
       await db.from('scope_user_badges').upsert({user_id:id,badge_key:badgeKey,badge_label:badgeLabel,awarded_by:currentUser.id},{onConflict:'user_id,badge_key'});
       if(badgeKey==='creator')await db.from('profiles').update({creator_badge:true}).eq('id',id);
-      createNotification(id,'Badge Awarded!',`You have been awarded the ${badgeLabel} badge!`,'badge');
-      notify(`${badgeLabel} badge added to member's profile!`);
+      createNotification(id,'Badge Awarded!',`You have been awarded the ${badgeLabel} badge!`,'badge');notify(`${badgeLabel} badge added to member's profile!`);
     }else{
       await db.from('scope_user_badges').delete().eq('user_id',id).eq('badge_key',badgeKey);
-      if(badgeKey==='creator')await db.from('profiles').update({creator_badge:false}).eq('id',id);
-      notify(`${badgeLabel} badge removed.`);
+      if(badgeKey==='creator')await db.from('profiles').update({creator_badge:false}).eq('id',id);notify(`${badgeLabel} badge removed.`);
     }
     await loadMembers();scopeLoadCreators();
   }catch(e){notify(e.message,true)}
