@@ -38,7 +38,9 @@ textarea{min-height:85px;resize:vertical}label{font-size:12px;color:var(--muted)
 .directory-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .member-card,.feed-card{background:#101d31;border:1px solid var(--line);padding:14px;border-radius:14px;margin-top:12px}
 .member-card h3{color:var(--gold);margin:0}.feed-card h3{margin:4px 0}
-.feed-card img,.post-image{width:100%;max-height:480px;object-fit:cover;border-radius:10px;margin-top:10px}
+
+/* Fixed post media (does NOT stretch avatars) */
+.post-image,.post-video{width:100%;max-height:480px;object-fit:cover;border-radius:10px;margin-top:10px;display:block;background:#09111f}
 .stats{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px}
 .split{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .small{font-size:12px}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 8px;font-size:11px;color:var(--muted)}
@@ -55,7 +57,7 @@ footer{text-align:center;padding:28px 15px;color:var(--muted);border-top:1px sol
 .wall-item{text-align:center;background:#192941;border:1px solid var(--line);border-radius:12px;padding:14px}.wall-item strong{display:block;color:var(--gold)}
 .hr{border:0;border-top:1px solid var(--line);margin:12px 0}.inline{display:flex;gap:8px;align-items:center}.inline input{margin:0}.right{margin-left:auto}
 
-/* SCOPE App Shell (Clean Facebook / Instagram Style) */
+/* SCOPE App Shell */
 .app-sidebar,.mobile-dock{display:none}
 body.scope-app{background:#09111f}
 body.scope-app .app-sidebar{display:block;position:fixed;left:0;top:58px;bottom:0;width:var(--sidebar);padding:14px 10px;background:#0e1a2d;border-right:1px solid var(--line);overflow-y:auto;z-index:20}
@@ -69,7 +71,7 @@ body.scope-app #dashboard>.section.scope-view.active,body.scope-app main>section
 body.scope-app .hero,body.scope-app #discover,body.scope-app #join{display:none!important}
 body.scope-app #dashboard{display:block!important}
 
-/* Composer (Instagram/FB style) */
+/* Composer */
 .composer-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 .composer-top{display:flex;gap:10px;align-items:flex-start}
 .composer-top textarea{margin:0;min-height:66px;border-radius:12px}
@@ -77,20 +79,20 @@ body.scope-app #dashboard{display:block!important}
 .quick-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tag-btn{background:#101d31;border:1px solid var(--line);color:var(--gold);border-radius:20px;padding:3px 9px;font-size:11px}
 
-/* Member Profile & Cards */
+/* Member Profile & Cards — strict circular avatar sizing */
 .member-card{position:relative;cursor:pointer;transition:border-color .15s}
 .member-card:hover{border-color:var(--gold)}
 .member-card .member-top{display:flex;align-items:center;gap:11px;margin-bottom:8px}
-.member-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;background:#263852;border:2px solid #536783}
+.member-avatar{width:48px!important;height:48px!important;min-width:48px;max-width:48px;max-height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;background:#263852;border:2px solid #536783;margin:0}
 .member-avatar-fallback{display:grid;place-items:center;color:var(--gold);font-weight:900;font-size:18px}
 .member-card .member-name{color:var(--gold);margin:0;overflow-wrap:anywhere;font-size:15px}
-.scope-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#263a58;border:2px solid #d8ae54;flex:none}
+.scope-avatar{width:40px!important;height:40px!important;min-width:40px;max-width:40px;max-height:40px;border-radius:50%;object-fit:cover;background:#263a58;border:2px solid #d8ae54;flex:0 0 40px;margin:0}
 .scope-profile-cover{width:100%;height:155px;object-fit:cover;display:block;border-radius:12px;background:linear-gradient(120deg,#233c60,#17263e)}
 .scope-profile-modal{position:fixed;inset:0;background:#020817e8;z-index:120;display:none;overflow:auto;padding:12px}
 .scope-profile-modal.open{display:block}
 .scope-profile-inner{max-width:680px;margin:2vh auto;background:#142139;border:1px solid #344761;border-radius:16px;padding:16px}
 .profile-hero{display:flex;align-items:center;gap:12px;margin-top:12px}
-.profile-hero .scope-avatar{width:62px;height:62px}
+.profile-hero .scope-avatar{width:62px!important;height:62px!important;min-width:62px;max-width:62px;max-height:62px;flex:0 0 62px}
 .profile-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .profile-detail{background:#101d31;border:1px solid var(--line);padding:10px;border-radius:10px;overflow-wrap:anywhere}
 .profile-detail strong{display:block;color:var(--gold);font-size:10px;text-transform:uppercase;letter-spacing:1px}
@@ -103,18 +105,26 @@ body.scope-app #dashboard{display:block!important}
 .byline{display:flex;align-items:center;gap:10px;cursor:pointer}
 .post-text{white-space:pre-wrap;margin:10px 0 4px;line-height:1.55}
 
-/* Conversation Inbox (Craig, Sean, Stacy style) */
+/* Conversation Inbox & Status Indicators */
 .convo-item{display:flex;align-items:center;gap:12px;padding:12px;background:#101d31;border:1px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer;transition:border-color .15s}
 .convo-item:hover,.convo-item.active{border-color:var(--gold);background:#172740}
+.avatar-wrap{position:relative;display:inline-flex;flex-shrink:0}
+.online-dot{position:absolute;bottom:0;right:0;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid #101d31}
 .convo-meta{flex:1;min-width:0}
 .convo-name{font-weight:700;color:var(--white);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .convo-preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.convo-preview.typing{color:var(--green);font-weight:600}
 .unread-dot{background:var(--gold);color:#101b32;font-size:10px;font-weight:900;padding:2px 7px;border-radius:20px}
+.chat-status{font-size:11px;color:var(--muted)}
+.chat-status.online{color:var(--green);font-weight:600}
+.chat-status.typing{color:var(--gold);font-weight:600}
 .chat-thread{background:#0d1728;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto}
 .bubble{max-width:82%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.45;word-wrap:break-word}
 .bubble.mine{align-self:flex-end;background:#e9b94e;color:#141d2e;border-bottom-right-radius:4px}
 .bubble.theirs{align-self:flex-start;background:#1b2b45;color:var(--white);border-bottom-left-radius:4px}
-.bubble .btime{display:block;font-size:10px;opacity:.7;margin-top:3px}
+.bubble .btime{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:10px;opacity:.75;margin-top:3px}
+.tick-read{color:#0a66ff;font-weight:900}
+.tick-delivered{opacity:.9;font-weight:700}
 .metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
 .metric{background:#101d31;border:1px solid var(--line);padding:12px;border-radius:12px}.metric strong{display:block;color:var(--gold);font-size:20px}
 .community-grid,.org-grid,.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -235,7 +245,7 @@ body.scope-app #dashboard{display:block!important}
     </div>
   </section>
 
-  <!-- Authenticated App Workspace (Clean Facebook/IG Feed First) -->
+  <!-- Authenticated App Workspace -->
   <section class="section hidden" id="dashboard">
 
     <!-- FEED -->
@@ -254,7 +264,7 @@ body.scope-app #dashboard{display:block!important}
           <button type="button" class="tag-btn" onclick="insertTag('@')">@ Mention</button>
         </div>
         <div class="composer-bar">
-          <input id="postImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="width:auto;margin:0;padding:6px;font-size:12px">
+          <input id="postImage" type="file" accept="image/*,video/*,audio/*" style="width:auto;margin:0;padding:6px;font-size:12px">
           <button class="btn" id="publishPost" onclick="createPost()">Post</button>
         </div>
       </div>
@@ -277,7 +287,7 @@ body.scope-app #dashboard{display:block!important}
       <div id="memberDirectory"><div class="empty">Loading members…</div></div>
     </div>
 
-    <!-- MESSAGES (Grouped Inbox: Craig, Sean, Stacy -> Tap to chat) -->
+    <!-- MESSAGES (Inbox with Online / Last seen / Typing / Delivered / Read) -->
     <div class="section scope-view" id="messages">
       <div id="inboxView">
         <div class="split">
@@ -294,14 +304,14 @@ body.scope-app #dashboard{display:block!important}
             <div id="chatHeaderAvatar"></div>
             <div>
               <b id="chatHeaderName" style="cursor:pointer" onclick="openScopeProfile(activeChatUserId)">Member</b>
-              <div class="scope-mini" onclick="openScopeProfile(activeChatUserId)" style="cursor:pointer">Tap to view profile</div>
+              <div id="chatHeaderStatus" class="chat-status">Offline</div>
             </div>
           </div>
           <button class="btn secondary small" onclick="openScopeProfile(activeChatUserId)">Profile</button>
         </div>
         <div id="chatMessages" class="chat-thread"></div>
         <div class="inline" style="margin-top:10px">
-          <input id="chatInput" maxlength="4000" placeholder="Write a message…" onkeydown="if(event.key==='Enter')sendActiveChatMessage()">
+          <input id="chatInput" maxlength="4000" placeholder="Write a message…" oninput="emitTyping()" onkeydown="if(event.key==='Enter')sendActiveChatMessage()">
           <button class="btn" onclick="sendActiveChatMessage()">Send</button>
         </div>
       </div>
@@ -503,7 +513,7 @@ body.scope-app #dashboard{display:block!important}
 
 <div id="toast" class="toast"></div>
 
-<!-- Member Profile Modal (shows profile + member's posts) -->
+<!-- Member Profile Modal -->
 <div id="scopeProfileModal" class="scope-profile-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeScopeProfile()">
   <div class="scope-profile-inner">
     <div class="split"><b>PROFILE</b><button class="btn secondary small" onclick="closeScopeProfile()">Close ✕</button></div>
@@ -520,8 +530,7 @@ let authMode='signup',accountType='member',currentUser=null,currentProfile=null;
 let allMembers=[],memberMap=new Map(),followingIds=new Set();
 let scopeFeedCache=[],allMessagesCache=[],activeChatUserId=null;
 let scopeMembership=null,scopeOwnerAccess=false,scopeActiveProfile=null;
-let scopeAudioRecorder=null,scopeAudioChunks=[],scopeAudioStream=null;
-window.scopePendingAudio=null;
+let presenceChannel=null,onlineUsers=new Set(),typingUsers=new Map(),lastSeenMap=new Map(),typingTimeout=null,heartbeatTimer=null;
 
 const referralFromUrl=new URLSearchParams(location.search).get('ref');
 if(referralFromUrl&&document.getElementById('referralCode'))document.getElementById('referralCode').value=referralFromUrl.toUpperCase();
@@ -533,19 +542,110 @@ const scopeInitials=n=>String(n||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]
 
 function publicProfileImage(value){
   if(!value)return '';
-  if(/^https?:\/\//i.test(value)||value.startsWith('data:'))return value;
-  return db.storage.from('scope-media').getPublicUrl(String(value).replace(/^\/+/,'').replace(/^scope-media\//,'')).data.publicUrl;
+  const s=String(value).trim();
+  if(/^https?:\/\//i.test(s)||s.startsWith('data:')||s.startsWith('blob:'))return s;
+  const clean=s.replace(/^\/+/,'').replace(/^public\//,'').replace(/^scope-media\//,'');
+  return db.storage.from('scope-media').getPublicUrl(clean).data.publicUrl;
 }
+
+function renderPostMedia(rawUrl){
+  if(!rawUrl)return '';
+  const resolved=publicProfileImage(rawUrl);
+  const safe=scopeSafeUrl(resolved);
+  if(!safe)return '';
+  const low=safe.toLowerCase().split('?')[0];
+  if(/\.(mp4|webm|mov|m4v)$/.test(low)){
+    return `<video class="post-video" src="${esc(safe)}" controls playsinline preload="metadata"></video>`;
+  }
+  if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low)){
+    return `<audio class="scope-inline-audio" src="${esc(safe)}" controls preload="metadata"></audio>`;
+  }
+  return `<img class="post-image" src="${esc(safe)}" alt="Post media" loading="lazy" onerror="this.onerror=null;this.style.display='none';">`;
+}
+
 function memberDisplayName(m){
   return (m?.display_name||m?.username||m?.full_name||m?.name||m?.organization_name||'').trim()||'SCOPE Member';
 }
 function memberImage(m){
   return m?.avatar_url||m?.profile_picture_url||m?.profile_image_url||m?.photo_url||'';
 }
-function avatarHtml(url,name,cls='scope-avatar'){
+function avatarHtml(url,name,cls='scope-avatar',userId=null){
   const safe=scopeSafeUrl(publicProfileImage(url));
-  return safe?`<img class="${cls}" src="${esc(safe)}" alt="${esc(name)}" onerror="this.style.display='none'">`:`<span class="avatar ${cls}">${esc(scopeInitials(name))}</span>`;
+  const img=safe?`<img class="${cls}" src="${esc(safe)}" alt="${esc(name)}" onerror="this.style.display='none'">`:`<span class="avatar ${cls}">${esc(scopeInitials(name))}</span>`;
+  const dot=userId&&onlineUsers.has(userId)?'<span class="online-dot" title="Online"></span>':'';
+  return userId?`<span class="avatar-wrap">${img}${dot}</span>`:img;
 }
+function formatLastSeen(iso){
+  if(!iso)return 'Offline';
+  const d=new Date(iso),diff=(Date.now()-d.getTime())/1000;
+  if(diff<60)return 'Last seen just now';
+  if(diff<3600)return `Last seen ${Math.floor(diff/60)}m ago`;
+  if(diff<86400)return `Last seen ${Math.floor(diff/3600)}h ago`;
+  return 'Last seen '+d.toLocaleDateString();
+}
+function statusTextFor(userId){
+  if(typingUsers.has(userId))return {text:'typing…',cls:'typing'};
+  if(onlineUsers.has(userId))return {text:'Online',cls:'online'};
+  const prof=memberMap.get(userId);
+  const ls=lastSeenMap.get(userId)||prof?.last_seen||prof?.updated_at;
+  return {text:formatLastSeen(ls),cls:''};
+}
+function updateChatHeaderStatus(){
+  if(!activeChatUserId||!$('chatHeaderStatus'))return;
+  const st=statusTextFor(activeChatUserId);
+  $('chatHeaderStatus').textContent=st.text;
+  $('chatHeaderStatus').className='chat-status '+st.cls;
+}
+
+function initPresence(){
+  if(!currentUser||presenceChannel)return;
+  presenceChannel=db.channel('scope-presence',{config:{presence:{key:currentUser.id}}});
+  presenceChannel.on('presence',{event:'sync'},()=>{
+    const state=presenceChannel.presenceState();
+    onlineUsers=new Set(Object.keys(state));
+    updateChatHeaderStatus();
+    if($('messages').classList.contains('active')&&!activeChatUserId)renderConversationList();
+  });
+  presenceChannel.on('broadcast',{event:'typing'},({payload})=>{
+    if(!payload||payload.from===currentUser.id)return;
+    if(payload.to&&payload.to!==currentUser.id)return;
+    if(typingUsers.has(payload.from))clearTimeout(typingUsers.get(payload.from));
+    const t=setTimeout(()=>{
+      typingUsers.delete(payload.from);
+      updateChatHeaderStatus();
+      if($('messages').classList.contains('active')&&!activeChatUserId)renderConversationList();
+    },3000);
+    typingUsers.set(payload.from,t);
+    updateChatHeaderStatus();
+    if($('messages').classList.contains('active')&&!activeChatUserId)renderConversationList();
+  });
+  presenceChannel.on('broadcast',{event:'last_seen'},({payload})=>{
+    if(payload?.userId)lastSeenMap.set(payload.userId,payload.at);
+    updateChatHeaderStatus();
+  });
+  presenceChannel.subscribe(async(status)=>{
+    if(status==='SUBSCRIBED'){
+      await presenceChannel.track({online_at:new Date().toISOString()});
+      touchLastSeen();
+    }
+  });
+  if(heartbeatTimer)clearInterval(heartbeatTimer);
+  heartbeatTimer=setInterval(touchLastSeen,60000);
+}
+async function touchLastSeen(){
+  if(!currentUser)return;
+  const now=new Date().toISOString();
+  try{presenceChannel?.send({type:'broadcast',event:'last_seen',payload:{userId:currentUser.id,at:now}})}catch(_){}
+  // Best-effort DB update if last_seen column exists
+  try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}
+}
+function emitTyping(){
+  if(!activeChatUserId||!presenceChannel||!currentUser)return;
+  clearTimeout(typingTimeout);
+  presenceChannel.send({type:'broadcast',event:'typing',payload:{from:currentUser.id,to:activeChatUserId}});
+  typingTimeout=setTimeout(()=>{},1200);
+}
+
 function insertTag(tag){
   const ta=$('postContent');
   ta.value=(ta.value?(ta.value.endsWith(' ')?ta.value:ta.value+' '):'')+tag+' ';
@@ -557,34 +657,26 @@ function formatPostText(text){
     .replace(/(^|\s)(@[\w.-]+)/g,(m,sp,handle)=>`${sp}<span class="mention-link" onclick="openProfileByUsername('${handle.slice(1)}')">${handle}</span>`);
 }
 function filterByTag(tag){
-  $('scopeFeedSearch').value=tag;
-  $('clearFilterBtn').style.display='inline-flex';
-  navigateScope('feed');
-  renderFeed();
+  $('scopeFeedSearch').value=tag;$('clearFilterBtn').style.display='inline-flex';
+  navigateScope('feed');renderFeed();
 }
 function clearFeedFilter(){
-  $('scopeFeedSearch').value='';
-  $('clearFilterBtn').style.display='none';
-  renderFeed();
+  $('scopeFeedSearch').value='';$('clearFilterBtn').style.display='none';renderFeed();
 }
 async function openProfileByUsername(username){
   const local=allMembers.find(m=>String(m.username||'').toLowerCase()===username.toLowerCase());
   if(local){openScopeProfile(local.id);return}
   const {data}=await db.from('profiles').select('id').ilike('username',username).maybeSingle();
-  if(data?.id)openScopeProfile(data.id);
-  else notify('Member @'+username+' not found.',true);
+  if(data?.id)openScopeProfile(data.id);else notify('Member @'+username+' not found.',true);
 }
 
 function toggleMoreMenu(){
-  const sb=$('appSidebar');
-  if(!sb)return;
+  const sb=$('appSidebar');if(!sb)return;
   const open=sb.style.display==='block';
   sb.style.display=open?'none':'block';
   sb.style.position='fixed';sb.style.zIndex='45';sb.style.top='58px';sb.style.bottom='64px';sb.style.width='250px';
 }
-function closeMoreMenu(){
-  if(window.innerWidth<=850&&$('appSidebar'))$('appSidebar').style.display='none';
-}
+function closeMoreMenu(){if(window.innerWidth<=850&&$('appSidebar'))$('appSidebar').style.display='none'}
 function notify(msg,error=false){
   const t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.style.display='block';
   clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',3200);
@@ -634,12 +726,16 @@ async function showDashboard(user){
   document.body.classList.add('scope-app');
   $('topLogout').style.display='inline-flex';
   $('topProfileBtn').style.display='inline-flex';
+  initPresence();
   await loadMembers();
   await Promise.allSettled([loadFeed(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),checkScopeOwner()]);
   navigateScope('feed');
 }
 
 async function logout(){
+  await touchLastSeen();
+  if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null}
+  if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null}
   await db.auth.signOut();
   currentUser=null;currentProfile=null;allMembers=[];memberMap.clear();
   document.body.classList.remove('scope-app');
@@ -665,7 +761,7 @@ function navigateScope(id){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
-/* MEMBERS & DIRECTORY */
+/* MEMBERS */
 async function loadMembers(){
   if(!currentUser)return;
   const [{data:profs,error},{data:follows}]=await Promise.all([
@@ -686,13 +782,13 @@ function renderMembers(){
   const rows=allMembers.filter(m=>[m.display_name,m.username,m.bio,m.location,m.occupation].some(v=>String(v||'').toLowerCase().includes(q)));
   if(!rows.length){box.innerHTML='<div class="empty">No members found.</div>';return}
   box.innerHTML='<div class="directory-grid">'+rows.map(m=>{
-    const name=memberDisplayName(m),photo=publicProfileImage(memberImage(m));
+    const name=memberDisplayName(m),st=statusTextFor(m.id);
     return `<article class="member-card" onclick="openScopeProfile('${m.id}')">
       <div class="member-top">
-        ${photo?`<img class="member-avatar" src="${esc(photo)}" alt="${esc(name)}" onerror="this.style.display='none'">`:`<div class="member-avatar member-avatar-fallback">${esc(scopeInitials(name))}</div>`}
+        ${avatarHtml(memberImage(m),name,'member-avatar',m.id)}
         <div style="min-width:0;flex:1">
           <h3 class="member-name">${esc(name)} ${m.creator_badge?'<span class="recognition">✦ Creator</span>':''}</h3>
-          <div class="scope-mini">@${esc(m.username||'member')}${m.location?' · '+esc(m.location):''}</div>
+          <div class="scope-mini">@${esc(m.username||'member')} · <span class="${st.cls==='online'?'gold':''}">${esc(st.text)}</span></div>
         </div>
       </div>
       <p style="margin:4px 0;font-size:13px">${esc(m.occupation||m.bio||'SCOPE member')}</p>
@@ -719,7 +815,7 @@ async function toggleFollow(id,btn){
   }catch(e){notify(e.message,true)}finally{btn.disabled=false}
 }
 
-/* MEMBER PROFILE MODAL (Includes Member's Posts) */
+/* MEMBER PROFILE MODAL */
 async function openScopeProfile(id){
   if(!currentUser||!id)return;
   const modal=$('scopeProfileModal'),box=$('scopeProfileContent');
@@ -730,19 +826,19 @@ async function openScopeProfile(id){
       db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',id),
       db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',id),
       db.from('follows').select('id').eq('follower_id',currentUser.id).eq('following_id',id).maybeSingle(),
-      db.from('posts').select('id,content,image_url,created_at').eq('user_id',id).order('created_at',{ascending:false}).limit(30)
+      db.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(30)
     ]);
     if(error||!p)throw Error('Profile unavailable.');
     scopeActiveProfile=p;
-    const name=memberDisplayName(p),cover=publicProfileImage(p.cover_url||''),avatar=publicProfileImage(memberImage(p));
+    const name=memberDisplayName(p),cover=publicProfileImage(p.cover_url||''),st=statusTextFor(id);
     const details=[['Bio',p.bio],['Occupation',p.occupation],['Location',p.location],['Education',p.education],['Interests',p.interests]].filter(x=>x[1]);
     box.innerHTML=`
       ${cover?`<img class="scope-profile-cover" src="${esc(cover)}" onerror="this.style.display='none'">`:'<div class="scope-profile-cover"></div>'}
       <div class="profile-hero">
-        ${avatarHtml(avatar,name,'scope-avatar')}
+        ${avatarHtml(memberImage(p),name,'scope-avatar',id)}
         <div>
           <h2 style="margin:0;font-size:20px">${esc(name)} ${p.creator_badge?'<span class="recognition">✦ SCOPE Creator</span>':''}</h2>
-          <div class="scope-mini">@${esc(p.username||'member')}${p.location?' · '+esc(p.location):''}</div>
+          <div class="scope-mini">@${esc(p.username||'member')}${p.location?' · '+esc(p.location):''} · ${esc(st.text)}</div>
         </div>
       </div>
       <div class="stats" style="margin-top:10px"><span><b>${followers||0}</b> Followers</span><span><b>${following||0}</b> Following</span><span><b>${(userPosts||[]).length}</b> Posts</span></div>
@@ -760,7 +856,7 @@ async function openScopeProfile(id){
         <div class="feed-card" style="margin-top:8px">
           <div class="scope-mini">${new Date(post.created_at).toLocaleString()}</div>
           <div class="post-text">${formatPostText(post.content||'')}</div>
-          ${post.image_url?`<img class="post-image" src="${esc(scopeSafeUrl(post.image_url))}" loading="lazy">`:''}
+          ${renderPostMedia(post.image_url||post.media_url||post.video_url||post.photo_url)}
         </div>
       `).join(''):'<div class="empty">No posts yet.</div>'}
     `;
@@ -805,12 +901,13 @@ async function scopeUploadProfileMedia(){
 /* FEED */
 async function createPost(){
   const content=$('postContent').value.trim(),file=$('postImage').files[0];
-  if(!content&&!file){notify('Write something or attach a photo.',true);return}
+  if(!content&&!file){notify('Write something or attach media.',true);return}
   const b=$('publishPost');b.disabled=true;
   try{
     let image_url=null;
     if(file){
-      const path=`${currentUser.id}/${crypto.randomUUID()}.${file.name.split('.').pop().toLowerCase()}`;
+      const ext=(file.name.split('.').pop()||'bin').toLowerCase();
+      const path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
       const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});
       if(error)throw error;
       image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
@@ -824,7 +921,7 @@ async function createPost(){
 
 async function loadFeed(){
   if(!currentUser)return;
-  const {data:posts,error}=await db.from('posts').select('id,user_id,content,image_url,created_at').order('created_at',{ascending:false}).limit(100);
+  const {data:posts,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).limit(100);
   if(error){$('feedList').innerHTML='<div class="empty">Feed error: '+esc(error.message)+'</div>';return}
   scopeFeedCache=posts||[];
   const postIds=scopeFeedCache.map(p=>p.id);
@@ -832,8 +929,7 @@ async function loadFeed(){
     postIds.length?db.from('post_reactions').select('id,post_id,user_id').in('post_id',postIds):{data:[]},
     postIds.length?db.from('post_comments').select('id,post_id,user_id,content,created_at,audio_url').in('post_id',postIds).order('created_at'):{data:[]}
   ]);
-  window._reactions=rr.data||[];
-  window._comments=cr.data||[];
+  window._reactions=rr.data||[];window._comments=cr.data||[];
   renderFeed();
 }
 
@@ -848,16 +944,17 @@ function renderFeed(){
     const reactions=(window._reactions||[]).filter(r=>r.post_id===p.id);
     const mine=reactions.some(r=>r.user_id===currentUser.id);
     const comments=(window._comments||[]).filter(c=>c.post_id===p.id);
+    const media=p.image_url||p.media_url||p.video_url||p.photo_url;
     return `<article class="feed-card" id="scope-post-${p.id}">
       <div class="byline" onclick="openScopeProfile('${p.user_id}')">
-        ${avatarHtml(memberImage(prof),memberDisplayName(prof))}
+        ${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}
         <div style="flex:1;min-width:0">
           <b>${esc(memberDisplayName(prof))}</b> ${prof.creator_badge?'<span class="recognition">✦ Creator</span>':''}
           <div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div>
         </div>
       </div>
       <div class="post-text">${formatPostText(p.content||'')}</div>
-      ${p.image_url?`<img class="post-image" src="${esc(scopeSafeUrl(p.image_url))}" loading="lazy">`:''}
+      ${renderPostMedia(media)}
       <div class="post-actions">
         <button class="btn secondary small" id="scope-react-${p.id}" onclick="scopeToggleReaction('${p.id}')">${mine?'♥':'♡'} ${reactions.length}</button>
         <button class="btn secondary small" onclick="$('scope-comments-${p.id}').classList.toggle('hidden')">💬 ${comments.length}</button>
@@ -866,7 +963,7 @@ function renderFeed(){
       <div id="scope-comments-${p.id}" class="scope-editbox hidden">
         ${comments.map(c=>{
           const cp=memberMap.get(c.user_id)||{};
-          return `<div class="comment"><b>${esc(memberDisplayName(cp))}</b> <span class="scope-mini">${new Date(c.created_at).toLocaleString()}</span><div class="post-text">${formatPostText(c.content||'')}</div>${c.audio_url?`<audio controls class="scope-inline-audio" src="${esc(scopeSafeUrl(c.audio_url))}"></audio>`:''}</div>`;
+          return `<div class="comment"><b>${esc(memberDisplayName(cp))}</b> <span class="scope-mini">${new Date(c.created_at).toLocaleString()}</span><div class="post-text">${formatPostText(c.content||'')}</div>${c.audio_url?`<audio controls class="scope-inline-audio" src="${esc(scopeSafeUrl(publicProfileImage(c.audio_url)))}"></audio>`:''}</div>`;
         }).join('')}
         <div class="inline" style="margin-top:8px">
           <input id="scope-comment-${p.id}" placeholder="Write a comment…">
@@ -892,8 +989,7 @@ async function scopeAddComment(id){
   const input=$('scope-comment-'+id),content=input.value.trim();if(!content)return;
   const {error}=await db.from('post_comments').insert({post_id:id,user_id:currentUser.id,content});
   if(error){notify(error.message,true);return}
-  input.value='';await loadFeed();
-  $('scope-comments-'+id)?.classList.remove('hidden');
+  input.value='';await loadFeed();$('scope-comments-'+id)?.classList.remove('hidden');
 }
 async function scopeEditPost(id){
   const p=scopeFeedCache.find(x=>x.id===id);if(!p)return;
@@ -907,16 +1003,30 @@ async function deletePost(id){
   notify('Deleted.');loadFeed();
 }
 
-/* GROUPED MESSAGES INBOX (Craig, Sean, Stacy -> Tap to chat) */
+/* MESSAGES (Grouped Inbox + Online/Last Seen/Typing/Delivered/Read) */
 async function loadMessages(){
   if(!currentUser)return;
   const {data,error}=await db.from('direct_messages')
-    .select('id,sender_id,recipient_id,content,created_at,read_at')
+    .select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at')
     .or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`)
     .order('created_at',{ascending:false})
     .limit(200);
-  if(error){$('conversationList').innerHTML='<div class="empty">Messages unavailable.</div>';return}
-  allMessagesCache=data||[];
+  if(error){
+    // Fallback if delivered_at column isn't created yet
+    const r2=await db.from('direct_messages')
+      .select('id,sender_id,recipient_id,content,created_at,read_at')
+      .or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`)
+      .order('created_at',{ascending:false})
+      .limit(200);
+    if(r2.error){$('conversationList').innerHTML='<div class="empty">Messages unavailable.</div>';return}
+    allMessagesCache=r2.data||[];
+  }else{
+    allMessagesCache=data||[];
+  }
+  renderConversationList();
+}
+
+function renderConversationList(){
   const groups=new Map();
   let totalUnread=0;
   for(const m of allMessagesCache){
@@ -934,18 +1044,26 @@ async function loadMessages(){
   list.innerHTML=[...groups.values()].map(g=>{
     const prof=memberMap.get(g.userId)||{display_name:'SCOPE Member'};
     const name=memberDisplayName(prof);
+    const isTyping=typingUsers.has(g.userId);
+    const tick=g.latest.sender_id===currentUser.id?messageTickHtml(g.latest)+' ':'';
     return `<div class="convo-item" onclick="openChatWith('${g.userId}')">
-      ${avatarHtml(memberImage(prof),name)}
+      ${avatarHtml(memberImage(prof),name,'scope-avatar',g.userId)}
       <div class="convo-meta">
         <div class="convo-name">
           <span>${esc(name)}</span>
           <span class="scope-mini">${new Date(g.latest.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
         </div>
-        <div class="convo-preview">${g.latest.sender_id===currentUser.id?'You: ':''}${esc(g.latest.content)}</div>
+        <div class="convo-preview ${isTyping?'typing':''}">${isTyping?'typing…':tick+(g.latest.sender_id===currentUser.id?'You: ':'')+esc(g.latest.content)}</div>
       </div>
       ${g.unread>0?`<span class="unread-dot">${g.unread}</span>`:''}
     </div>`;
   }).join('');
+}
+
+function messageTickHtml(m){
+  if(m.read_at)return '<span class="tick-read" title="Read">✓✓</span>';
+  if(m.delivered_at||onlineUsers.has(m.recipient_id))return '<span class="tick-delivered" title="Delivered">✓✓</span>';
+  return '<span title="Sent">✓</span>';
 }
 
 async function openChatWith(userId){
@@ -957,19 +1075,28 @@ async function openChatWith(userId){
 
   const prof=memberMap.get(userId)||{display_name:'SCOPE Member'};
   $('chatHeaderName').textContent=memberDisplayName(prof);
-  $('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof));
+  $('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId);
+  updateChatHeaderStatus();
 
-  // Mark incoming messages from this person as read
   await db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null);
-  const {data}=await db.from('direct_messages')
-    .select('id,sender_id,recipient_id,content,created_at')
+  let res=await db.from('direct_messages')
+    .select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at')
     .or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUser.id})`)
     .order('created_at',{ascending:true});
+  if(res.error){
+    res=await db.from('direct_messages')
+      .select('id,sender_id,recipient_id,content,created_at,read_at')
+      .or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUser.id})`)
+      .order('created_at',{ascending:true});
+  }
   const box=$('chatMessages');
-  box.innerHTML=(data||[]).map(m=>`
+  box.innerHTML=(res.data||[]).map(m=>`
     <div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'}">
       ${esc(m.content)}
-      <span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
+      <span class="btime">
+        ${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+        ${m.sender_id===currentUser.id?messageTickHtml(m):''}
+      </span>
     </div>
   `).join('')||'<div class="empty">Say hi! Start the conversation.</div>';
   box.scrollTop=box.scrollHeight;
@@ -984,7 +1111,8 @@ async function sendActiveChatMessage(){
   const input=$('chatInput'),content=input.value.trim();
   if(!content||!activeChatUserId)return;
   input.value='';
-  const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:activeChatUserId,content});
+  const payload={sender_id:currentUser.id,recipient_id:activeChatUserId,content};
+  const {error}=await db.from('direct_messages').insert(payload);
   if(error){notify(error.message,true);return}
   await openChatWith(activeChatUserId);
 }
@@ -1116,6 +1244,7 @@ async function scopeAwardCreator(id,enabled){
 }
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeScopeProfile()});
+window.addEventListener('beforeunload',()=>{if(currentUser)touchLastSeen()});
 window.addEventListener('DOMContentLoaded',async()=>{
   const {data}=await db.auth.getSession();
   if(data.session)await showDashboard(data.session.user);
