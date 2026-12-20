@@ -55,9 +55,13 @@ textarea{min-height:80px;resize:vertical}label{font-size:12px;color:var(--muted)
 .small{font-size:12px}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 8px;font-size:11px;color:var(--muted)}
 .empty{padding:18px;text-align:center;color:var(--muted);background:#101d31;border-radius:12px;font-size:13px;margin-top:10px}
 .post-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
-.react-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.react-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);align-items:center}
 .react-btn{background:#16263d;border:1px solid var(--line);color:var(--white);border-radius:20px;padding:5px 10px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
 .react-btn.active{background:#3a3020;border-color:var(--gold);color:var(--gold)}
+.react-total-btn{margin-left:auto;background:none;border:0;color:var(--muted);font-size:12px;font-weight:700;padding:4px 6px;border-radius:8px;cursor:pointer}
+.react-total-btn:hover{color:var(--gold);background:#16263d}
+.reactor-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:#101d31;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer}
+.reactor-item:hover{border-color:var(--gold)}
 .comment{border-top:1px solid var(--line);padding:8px 0;font-size:13px}
 .comment-actions{display:flex;gap:10px;margin-top:4px;font-size:11px;color:var(--muted)}
 .comment-actions button{background:none;border:0;color:var(--gold);padding:0;font-size:11px;font-weight:700}
@@ -275,8 +279,8 @@ body.scope-app #dashboard{display:block!important}
   <button data-view="feed" onclick="navigateScope('feed')" class="active">
     <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Feed</span>
   </button>
-  <button data-view="library" onclick="navigateScope('library')">
-    <svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Library</span>
+  <button data-view="members" onclick="navigateScope('members')">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span>
   </button>
   <button data-view="messages" onclick="navigateScope('messages')">
     <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><b id="mobileMsgBadge" class="dock-badge zero">0</b></span><span>Chats</span>
@@ -740,6 +744,13 @@ body.scope-app #dashboard{display:block!important}
 
 <div id="toast" class="toast"></div>
 
+<div id="reactionsModal" class="scope-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="scope-modal-inner" style="max-width:440px">
+    <div class="split"><b id="reactionsModalTitle">Reactions</b><button class="btn secondary small" onclick="$('reactionsModal').classList.remove('open')">Close ✕</button></div>
+    <div id="reactionsModalList" style="margin-top:10px"></div>
+  </div>
+</div>
+
 <div id="scopeProfileModal" class="scope-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeScopeProfile()">
   <div class="scope-modal-inner">
     <div class="split"><b>PROFILE</b>
@@ -1146,10 +1157,32 @@ async function toggleFollow(id,btn){
 }
 function toggleBlockUser(userId){if(blockedIds.has(userId)){blockedIds.delete(userId);notify('Member unblocked.')}else{blockedIds.add(userId);notify('Member blocked.')}localStorage.setItem('scope_blocked_ids',JSON.stringify([...blockedIds]));$('profileDropdown')?.classList.add('hidden');renderFeed();renderMembers();closeScopeProfile()}
 
-/* REACTIONS, REPOST, REPORT, COMMENTS */
+/* REACTIONS (total count + view who reacted), REPOST, REPORT, COMMENTS */
 function renderReactionRow(postId,domId){
   const list=(window._reactions||[]).filter(r=>r.post_id===postId),myR=list.find(r=>r.user_id===currentUser.id)?.reaction||'';
-  return `<div class="react-row" id="react-row-${domId}">${REACTIONS.map(r=>`<button class="react-btn ${myR===r.key?'active':''}" onclick="setPostReaction('${postId}','${r.key}','${domId}')">${r.emoji} <span>${list.filter(x=>x.reaction===r.key).length}</span></button>`).join('')}</div>`;
+  const total=list.length;
+  const activeEmojis=REACTIONS.filter(r=>list.some(x=>x.reaction===r.key)).map(r=>r.emoji).join('');
+  return `<div class="react-row" id="react-row-${domId}">
+    ${REACTIONS.map(r=>`<button class="react-btn ${myR===r.key?'active':''}" onclick="setPostReaction('${postId}','${r.key}','${domId}')">${r.emoji} <span>${list.filter(x=>x.reaction===r.key).length}</span></button>`).join('')}
+    ${total>0?`<button type="button" class="react-total-btn" onclick="openReactionsModal('${postId}')">${activeEmojis} ${total} total</button>`:''}
+  </div>`;
+}
+function openReactionsModal(postId){
+  const list=(window._reactions||[]).filter(r=>r.post_id===postId);
+  $('reactionsModalTitle').textContent=`Reactions (${list.length})`;
+  const box=$('reactionsModalList');
+  if(!list.length){box.innerHTML='<div class="empty">No reactions yet.</div>'}
+  else{
+    box.innerHTML=list.map(r=>{
+      const prof=memberMap.get(r.user_id)||{display_name:'SCOPE Member'};
+      const meta=REACTIONS.find(x=>x.key===r.reaction)||{emoji:'👍',label:r.reaction};
+      return `<div class="reactor-item" onclick="$('reactionsModal').classList.remove('open');openScopeProfile('${r.user_id}')">
+        <div class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',r.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">@${esc(prof.username||'member')}</div></div></div>
+        <span style="font-size:20px" title="${esc(meta.label)}">${meta.emoji}</span>
+      </div>`;
+    }).join('');
+  }
+  $('reactionsModal').classList.add('open');
 }
 async function setPostReaction(postId,reaction,domId){
   const row=$('react-row-'+domId);
@@ -1194,7 +1227,7 @@ function renderPostCardHtml(p,prefix='feed'){
       <button class="btn secondary small" onclick="$('scope-comments-${domId}').classList.toggle('hidden')">💬 ${comments.length}</button>
       <button class="btn secondary small" onclick="repostPost('${p.id}')">🔁 Repost</button>
       <button class="btn secondary small" onclick="openReportModal('${p.id}')">⚑ Report</button>
-      ${p.user_id===currentUser.id?`<button class="btn secondary small" onclick="scopeEditPost('${p.id}')">Edit</button><button class="btn danger small" onclick="deletePost('${p.id}')">Delete</button>`:`<button class="btn secondary small" onclick="closeScopeProfile();openChatWith('${p.user_id}')">Message</button>`}
+      ${p.user_id===currentUser.id?`<button class="btn secondary small" onclick="scopeEditPost('${p.id}')">Edit</button><button class="btn danger small" onclick="deletePost('${p.id}')">Delete</button>`:''}
     </div>
     <div id="scope-comments-${domId}" class="scope-editbox hidden">
       ${comments.map(c=>{const cp=memberMap.get(c.user_id)||{},cname=memberDisplayName(cp),handle=(cp.username||cname.replace(/\s+/g,'').toLowerCase());return `<div class="comment"><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile('${c.user_id}')">${esc(cname)}</b> <span class="scope-mini">${new Date(c.created_at).toLocaleString()}</span></div><div class="post-text">${formatPostText(c.content||'')}</div>${c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):''}<div class="comment-actions"><button onclick="replyToComment('${domId}','${esc(handle)}')">Reply</button>${c.user_id===currentUser.id?`<button style="color:var(--red)" onclick="deleteComment('${c.id}')">Delete</button>`:''}</div></div>`}).join('')}
@@ -1611,7 +1644,7 @@ async function scopeAwardCreator(id,enabled){
   }catch(e){notify(e.message,true)}
 }
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeScopeProfile();endInAppCall();$('statusModal')?.classList.remove('open');$('reportModal')?.classList.remove('open')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeScopeProfile();endInAppCall();$('reactionsModal')?.classList.remove('open');$('statusModal')?.classList.remove('open');$('reportModal')?.classList.remove('open')}});
 window.addEventListener('beforeunload',()=>{if(currentUser)touchLastSeen()});
 window.addEventListener('DOMContentLoaded',async()=>{loadSavedLogo();const {data}=await db.auth.getSession();if(data.session)await showDashboard(data.session.user)});
 </script>
