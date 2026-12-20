@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Install SCOPE and discover beyond the ordinary.">
+  <link rel="manifest" href="/manifest.json">
+  <title>Install SCOPE</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #101827;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .logo {
+      width: 112px;
+      height: 112px;
+      object-fit: cover;
+      border-radius: 25px;
+      margin-bottom: 20px;
+      border: 2px solid rgba(255,255,255,.15);
+    }
+
+    h1 {
+      font-size: 36px;
+      margin: 0 0 8px;
+      letter-spacing: 2px;
+    }
+
+    .tagline {
+      color: #aab8cc;
+      margin-bottom: 30px;
+      font-size: 15px;
+    }
+
+    .description {
+      color: #d5deea;
+      line-height: 1.6;
+      margin-bottom: 26px;
+    }
+
+    .install-button {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 13px;
+      padding: 17px;
+      background: #ffffff;
+      color: #101827;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+
+    .open-button {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      border: 1px solid #718096;
+      border-radius: 13px;
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .instructions {
+      display: none;
+      margin-top: 24px;
+      padding: 18px;
+      background: #1c293b;
+      border-radius: 14px;
+      text-align: left;
+      line-height: 1.7;
+      color: #e4ebf5;
+    }
+
+    .instructions h2 {
+      font-size: 18px;
+      margin-top: 0;
+      color: white;
+    }
+
+    .footer {
+      margin-top: 30px;
+      font-size: 12px;
+      color: #8493a8;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <img
+      class="logo"
+      src="/1797803228713.jpg"
+      alt="SCOPE logo"
+    >
+
+    <h1>SCOPE</h1>
+    <p class="tagline">Discover Beyond the Ordinary</p>
+
+    <p class="description">
+      Discover opportunities, connect with people,
+      explore ideas, share creativity and grow with SCOPE.
+      Install the app for a convenient experience.
+    </p>
+
+    <button class="install-button" id="installButton">
+      Install SCOPE
+    </button>
+
+    <a class="open-button" href="/">
+      Open SCOPE
+    </a>
+
+    <section class="instructions" id="instructions">
+      <h2 id="instructionTitle">Install SCOPE</h2>
+      <div id="instructionText"></div>
+    </section>
+
+    <p class="footer">
+      Discover. Connect. Create. Grow.
+    </p>
+  </main>
+
+  <script>
+    let installPrompt = null;
+
+    const installButton = document.getElementById("installButton");
+    const instructions = document.getElementById("instructions");
+    const instructionTitle = document.getElementById("instructionTitle");
+    const instructionText = document.getElementById("instructionText");
+
+    const isIOS =
+      /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    const isInstalled =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      navigator.standalone === true;
+
+    function showInstructions(title, message) {
+      instructionTitle.textContent = title;
+      instructionText.innerHTML = message;
+      instructions.style.display = "block";
+    }
+
+    if (isInstalled) {
+      installButton.textContent = "SCOPE is already installed";
+      installButton.disabled = true;
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.textContent = "Install SCOPE";
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (isInstalled) {
+        showInstructions(
+          "SCOPE is installed",
+          "You can open SCOPE from your phone's home screen or app list."
+        );
+        return;
+      }
+
+      if (installPrompt) {
+        installPrompt.prompt();
+
+        const result = await installPrompt.userChoice;
+
+        if (result.outcome === "accepted") {
+          installButton.textContent = "Installation started";
+          showInstructions(
+            "Welcome to SCOPE",
+            "Follow the prompt on your device to complete installation."
+          );
+        }
+
+        installPrompt = null;
+        return;
+      }
+
+      if (isIOS) {
+        showInstructions(
+          "Install SCOPE on iPhone",
+          "1. Open this page in Safari.<br>" +
+          "2. Tap the Share icon.<br>" +
+          "3. Select Add to Home Screen.<br>" +
+          "4. Tap Add.<br>" +
+          "SCOPE will appear on your home screen."
+        );
+        return;
+      }
+
+      showInstructions(
+        "Install SCOPE on Android",
+        "1. Open this page in Google Chrome.<br>" +
+        "2. Tap the three-dot menu in the top corner.<br>" +
+        "3. Select Install app or Add to Home screen.<br>" +
+        "4. Confirm the installation."
+      );
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installButton.textContent = "SCOPE installed successfully";
+      installButton.disabled = true;
+
+      showInstructions(
+        "Installation complete",
+        "SCOPE has been installed. Look for its icon on your home screen."
+      );
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/service-worker.js")
+          .catch(error => console.error("SCOPE service worker:", error));
+      });
+    }
+  </script>
+</body>
+</html>
