@@ -66,8 +66,10 @@ textarea{min-height:80px;resize:vertical}label{font-size:12px;color:var(--muted)
 .reactor-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:#101d31;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer}
 .reactor-item:hover{border-color:var(--gold)}
 .comment{border-top:1px solid var(--line);padding:8px 0;font-size:13px}
-.comment-actions{display:flex;gap:10px;margin-top:4px;font-size:11px;color:var(--muted)}
+.comment-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:5px;font-size:11px;color:var(--muted)}
 .comment-actions button{background:none;border:0;color:var(--gold);padding:0;font-size:11px;font-weight:700}
+.comment-react-chip{background:#122138;border:1px solid var(--line);color:var(--white);border-radius:14px;padding:1px 6px;font-size:11px;cursor:pointer}
+.comment-react-chip.mine{border-color:var(--gold);color:var(--gold)}
 .repost-header{font-size:12px;color:var(--green);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
 .repost-embed{border:1px solid var(--line);background:#0c1728;border-radius:12px;padding:10px;margin-top:6px}
 .toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--green);color:#10251e;padding:10px 16px;border-radius:9px;font-size:13px;font-weight:bold;display:none;z-index:300;max-width:92%;text-align:center}
@@ -439,7 +441,7 @@ body.scope-app #dashboard{display:block!important}
         <div id="reelsList"><div class="empty">Loading Reels…</div></div>
       </div>
 
-      <!-- GO LIVE SECTION (WITH REAL WEBRTC AUDIO + VIDEO + FLIP CAMERA) -->
+      <!-- GO LIVE SECTION (WITH REAL WEBRTC AUDIO + VIDEO + TURN RELAY + FLIP CAMERA) -->
       <div id="liveSection" class="hidden">
         <div class="card">
           <div class="split">
@@ -447,7 +449,7 @@ body.scope-app #dashboard{display:block!important}
             <button class="btn live small" id="toggleLiveBtn" onclick="startLiveBroadcast()">🔴 Go Live Now</button>
           </div>
           <input id="liveTitleInput" placeholder="Live title (e.g. Poetry Reading, Lab Q&A, Music Session...)" style="margin-top:10px">
-          <div class="notice">Tip: Allow Camera & Microphone when prompted. Viewers receive live audio & video directly.</div>
+          <div class="notice">Tip: Allow Camera & Microphone when prompted. Uses TURN relay so viewers on mobile data hear and see you clearly.</div>
         </div>
 
         <div id="liveStageWrap" class="live-stage hidden">
@@ -461,6 +463,7 @@ body.scope-app #dashboard{display:block!important}
               <button class="btn secondary small" id="liveFlipBtn" onclick="switchLiveCamera()" title="Flip Front/Back Camera">🔄</button>
               <button class="btn secondary small hidden" id="liveViewerAudioBtn" onclick="toggleViewerLiveAudio()" title="Unmute/Mute Live Audio">🔊</button>
               <button class="btn secondary small" onclick="sendLiveReaction('❤️')">❤️</button>
+              <button class="btn secondary small" onclick="sendLiveReaction('😂')">😂</button>
               <button class="btn secondary small" onclick="sendLiveReaction('⭐')">⭐</button>
               <button class="btn danger small" onclick="endLiveBroadcast()">End / Leave</button>
             </div>
@@ -1011,6 +1014,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const REACTIONS=[
   {key:'like',emoji:'👍',label:'Like'},
   {key:'love',emoji:'❤️',label:'Love'},
+  {key:'laugh',emoji:'😂',label:'Laugh'},
   {key:'sad',emoji:'😢',label:'Sad'},
   {key:'star',emoji:'⭐',label:'Star'}
 ];
@@ -1035,17 +1039,26 @@ let presenceChannel=null,onlineUsers=new Set(),typingUsers=new Map(),lastSeenMap
 let commentRecorders={},commentAudioBlobs={},dmRecorder=null,dmChunks=[],dmAudioBlob=null;
 let activeFeedTab='posts',mediaObserver=null;
 
-/* WebRTC Calls + Outgoing/Incoming Ringtone + Camera Flip + Speaker + Go Live Audio */
+/* WebRTC Calls + TURN Relay + Outgoing/Incoming Ringtone + Camera Flip + Speaker + Go Live Audio */
 let activeCallStream=null,callTimerInt=null,callSeconds=0,callMuted=false,callVideoOn=false,callSpeakerOn=true,callFacingMode='user';
 let peerConn=null,activeCallPeerId=null,activeCallKind='dm',activeCallIsVideo=false,incomingCallPayload=null,pendingIceCandidates=[];
 let ringInterval=null,ringAudioCtx=null;
 let activeLiveStreams=new Map(),myLiveId=null,liveStream=null,liveMuted=false,liveCamOn=true,liveFacingMode='user';
 let watchingLiveId=null,liveViewerMuted=false,liveHostPeers=new Map(),liveViewerPc=null;
-const RTC_CONFIG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'}]};
+const RTC_CONFIG={
+  iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'},
+    {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+  ]
+};
 
 let commCache=[],commMembersCache=[],activeCommIsAdmin=false,activeCommMuted=false,commReplyTo=null;
 let commLocalReacts=JSON.parse(localStorage.getItem('scope_comm_reacts')||'{}');
 let dmLocalReacts=JSON.parse(localStorage.getItem('scope_dm_reacts')||'{}');
+let commentLocalReacts=JSON.parse(localStorage.getItem('scope_comment_reacts')||'{}');
 let viewedChatPeers=new Set(JSON.parse(localStorage.getItem('scope_viewed_peers')||'[]'));
 
 const referralFromUrl=new URLSearchParams(location.search).get('ref');
@@ -1056,7 +1069,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const scopeSafeUrl=v=>{if(!v)return '';try{const u=new URL(v,location.origin);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}};
 const scopeInitials=n=>String(n||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
 
-/* AUDIO UNLOCK & RINGTONES (Incoming chime + Outgoing caller ringback) */
+/* AUDIO UNLOCK & RINGTONES */
 function ensureAudioUnlocked(){
   try{
     if(!ringAudioCtx||ringAudioCtx.state==='closed')ringAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -1240,9 +1253,9 @@ function initPresence(){
       await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp));
       for(const cand of pendingIceCandidates){try{await peerConn.addIceCandidate(new RTCIceCandidate(cand))}catch(_){}}
       pendingIceCandidates=[];
-      startCallTimer();$('callHint').textContent='Connected — live audio/video active.';
-      forcePlayMedia($('remoteCallAudio'));
+      startCallTimer();$('callHint').textContent='Connecting media…';
       if(activeCallIsVideo)forcePlayMedia($('remoteCallVideo'));
+      else forcePlayMedia($('remoteCallAudio'));
     }catch(e){console.warn('call_answer err',e)}
   });
   presenceChannel.on('broadcast',{event:'call_ice'},async({payload})=>{
@@ -1259,7 +1272,7 @@ function initPresence(){
     stopRingtone();$('incomingCallOverlay').classList.remove('open');endInAppCall(false);
   });
 
-  /* GO LIVE signaling (Host sends real WebRTC audio+video to every viewer!) */
+  /* GO LIVE signaling (Host sends real WebRTC audio+video via TURN to every viewer!) */
   presenceChannel.on('broadcast',{event:'live_start'},({payload})=>{
     if(!payload||payload.hostId===currentUser.id)return;
     activeLiveStreams.set(payload.liveId,payload);
@@ -1294,8 +1307,13 @@ function initPresence(){
       liveViewerPc.ontrack=e=>{
         const stream=e.streams[0];if(!stream)return;
         const vid=$('liveVideoEl'),aud=$('liveRemoteAudio');
-        vid.srcObject=stream;vid.muted=liveViewerMuted;vid.volume=1;vid.play().catch(()=>{});
-        aud.srcObject=stream;aud.muted=liveViewerMuted;aud.volume=1;aud.play().catch(()=>{});
+        if(aud)aud.srcObject=null;
+        if(vid){
+          vid.srcObject=stream;
+          vid.muted=liveViewerMuted;
+          vid.volume=1;
+          vid.play().catch(()=>{});
+        }
       };
       await liveViewerPc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
       const answer=await liveViewerPc.createAnswer();
@@ -1335,7 +1353,7 @@ async function createNotification(recipientId,title,message,type='activity'){
   try{await db.from('notifications').insert({recipient_id:recipientId,title,message,type})}catch(_){}
 }
 
-/* GO LIVE LOGIC (With Real WebRTC Audio+Video & Front/Back Camera Flip) */
+/* GO LIVE LOGIC */
 function appendLiveComment(sender,text){
   const box=$('liveCommentsBox');if(!box)return;
   const div=document.createElement('div');div.style.marginTop='4px';
@@ -1377,9 +1395,8 @@ function watchLive(liveId){
 }
 function toggleViewerLiveAudio(){
   liveViewerMuted=!liveViewerMuted;
-  const vid=$('liveVideoEl'),aud=$('liveRemoteAudio');
-  vid.muted=liveViewerMuted;aud.muted=liveViewerMuted;
-  if(!liveViewerMuted){vid.play().catch(()=>{});aud.play().catch(()=>{})}
+  const vid=$('liveVideoEl');
+  if(vid){vid.muted=liveViewerMuted;if(!liveViewerMuted)vid.play().catch(()=>{})}
   $('liveViewerAudioBtn').textContent=liveViewerMuted?'🔇':'🔊';
 }
 async function switchLiveCamera(){
@@ -1670,7 +1687,7 @@ function renderBlockedMembers(){
   box.innerHTML=ids.map(id=>{const p=memberMap.get(id);return `<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p?memberDisplayName(p):id)}</span><button class="btn secondary small" onclick="toggleBlockUser('${id}')">Unblock</button></div>`}).join('');
 }
 
-/* REACTIONS, REPOST, REPORT, COMMENTS */
+/* REACTIONS, REPOST, REPORT, COMMENTS (With 😂 on Posts & Comments!) */
 function renderReactionRow(postId,domId){
   const list=(window._reactions||[]).filter(r=>r.post_id===postId),myR=list.find(r=>r.user_id===currentUser.id)?.reaction||'';
   const total=list.length,activeEmojis=REACTIONS.filter(r=>list.some(x=>x.reaction===r.key)).map(r=>r.emoji).join('');
@@ -1706,6 +1723,17 @@ async function setPostReaction(postId,reaction,domId){
     if(row)row.outerHTML=renderReactionRow(postId,domId);
   }catch(e){notify(e.message,true)}
 }
+function toggleCommentReact(commentId,emoji,postId,domId){
+  if(!commentLocalReacts[commentId])commentLocalReacts[commentId]={};
+  commentLocalReacts[commentId][emoji]=(commentLocalReacts[commentId][emoji]||0)+1;
+  localStorage.setItem('scope_comment_reacts',JSON.stringify(commentLocalReacts));
+  const box=$('scope-comments-'+domId);
+  if(box){
+    const wasOpen=!box.classList.contains('hidden');
+    box.outerHTML=renderCommentsBoxHtml(postId,domId);
+    if(wasOpen)$('scope-comments-'+domId)?.classList.remove('hidden');
+  }
+}
 async function repostPost(postId){
   const orig=scopeFeedCache.find(p=>p.id===postId);if(!orig)return;
   if(scopeFeedCache.some(p=>p.user_id===currentUser.id&&p.repost_of===postId)){notify('You already reposted this.',true);return}
@@ -1725,7 +1753,12 @@ async function submitReport(){
 function renderCommentsBoxHtml(postId,domId){
   const comments=(window._comments||[]).filter(c=>c.post_id===postId);
   return `<div id="scope-comments-${domId}" class="scope-editbox hidden">
-    ${comments.map(c=>{const cp=memberMap.get(c.user_id)||{},cname=memberDisplayName(cp),handle=(cp.username||cname.replace(/\s+/g,'').toLowerCase());return `<div class="comment"><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile('${c.user_id}')">${esc(cname)}</b> <span class="scope-mini">${new Date(c.created_at).toLocaleString()}</span></div><div class="post-text">${formatPostText(c.content||'')}</div>${c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):''}<div class="comment-actions"><button onclick="replyToComment('${domId}','${esc(handle)}')">Reply</button>${c.user_id===currentUser.id?`<button style="color:var(--red)" onclick="deleteComment('${c.id}')">Delete</button>`:''}</div></div>`}).join('')}
+    ${comments.map(c=>{
+      const cp=memberMap.get(c.user_id)||{},cname=memberDisplayName(cp),handle=(cp.username||cname.replace(/\s+/g,'').toLowerCase());
+      const rx=commentLocalReacts[c.id]||{};
+      const rxBtns=REACTIONS.map(r=>`<button type="button" class="comment-react-chip ${rx[r.emoji]?'mine':''}" onclick="toggleCommentReact('${c.id}','${r.emoji}','${postId}','${domId}')">${r.emoji}${rx[r.emoji]?' '+rx[r.emoji]:''}</button>`).join('');
+      return `<div class="comment"><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile('${c.user_id}')">${esc(cname)}</b> <span class="scope-mini">${new Date(c.created_at).toLocaleString()}</span></div><div class="post-text">${formatPostText(c.content||'')}</div>${c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):''}<div class="comment-actions">${rxBtns}<button onclick="replyToComment('${domId}','${esc(handle)}')">Reply</button>${c.user_id===currentUser.id?`<button style="color:var(--red)" onclick="deleteComment('${c.id}')">Delete</button>`:''}</div></div>`;
+    }).join('')}
     <div id="comment-audio-preview-${domId}" class="hidden" style="margin-top:6px"></div>
     <div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-${domId}" onclick="toggleCommentAudio('${postId}','${domId}')">🎙</button><input id="scope-comment-${domId}" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment('${postId}','${domId}')">Send</button></div>
   </div>`;
@@ -1993,24 +2026,55 @@ async function sendActiveChatMessage(){
   }catch(e){notify(e.message,true)}finally{btn.disabled=false}
 }
 
-/* WEBRTC AUDIO & VIDEO CALLS (With Outgoing Ringback + Real Audio + Flip Camera + Speaker) */
+/* WEBRTC AUDIO & VIDEO CALLS (With TURN Relay + Outgoing Ringback + Flip Camera + Speaker) */
 function startCallTimer(){
   callSeconds=0;$('callTimer').textContent='00:00';clearInterval(callTimerInt);
   callTimerInt=setInterval(()=>{callSeconds++;$('callTimer').textContent=`${String(Math.floor(callSeconds/60)).padStart(2,'0')}:${String(callSeconds%60).padStart(2,'0')}`},1000);
 }
 function createPeerConnection(targetId){
   const pc=new RTCPeerConnection(RTC_CONFIG);
-  pc.onicecandidate=e=>{if(e.candidate&&targetId)presenceChannel?.send({type:'broadcast',event:'call_ice',payload:{to:targetId,from:currentUser.id,candidate:e.candidate}})};
+
+  pc.onicecandidate=e=>{
+    if(e.candidate&&targetId){
+      presenceChannel?.send({
+        type:'broadcast',
+        event:'call_ice',
+        payload:{to:targetId,from:currentUser.id,candidate:e.candidate}
+      });
+    }
+  };
+
+  pc.onconnectionstatechange=()=>{
+    const st=pc.connectionState;
+    if(st==='connected')$('callHint').textContent='Connected — audio & video live.';
+    else if(st==='connecting')$('callHint').textContent='Connecting media…';
+    else if(st==='failed')$('callHint').textContent='Media connection failed. Tap end and retry.';
+  };
+
   pc.ontrack=e=>{
-    const stream=e.streams[0];if(!stream)return;
-    const a=$('remoteCallAudio');
-    if(a){a.srcObject=stream;a.muted=!callSpeakerOn;a.volume=1;a.play().catch(()=>{})}
+    const stream=e.streams[0];
+    if(!stream)return;
     if(activeCallIsVideo){
       const v=$('remoteCallVideo');
-      if(v){v.srcObject=stream;v.muted=!callSpeakerOn;v.volume=1;v.play().catch(()=>{})}
+      if(v){
+        v.srcObject=stream;
+        v.muted=!callSpeakerOn;
+        v.volume=1;
+        v.play().catch(()=>{});
+      }
+      const a=$('remoteCallAudio');
+      if(a)a.srcObject=null;
+    }else{
+      const a=$('remoteCallAudio');
+      if(a){
+        a.srcObject=stream;
+        a.muted=!callSpeakerOn;
+        a.volume=1;
+        a.play().catch(()=>{});
+      }
     }
-    $('callHint').textContent='Live audio connected.';
   };
+
   return pc;
 }
 async function startInAppCall(kind,targetId,title,withVideo=false,communityName=''){
@@ -2080,9 +2144,9 @@ async function acceptIncomingCall(){
     const answer=await peerConn.createAnswer();
     await peerConn.setLocalDescription(answer);
     presenceChannel?.send({type:'broadcast',event:'call_answer',payload:{to:payload.from,from:currentUser.id,sdp:answer}});
-    startCallTimer();$('callHint').textContent='Connected — live audio/video active.';
-    forcePlayMedia($('remoteCallAudio'));
+    startCallTimer();$('callHint').textContent='Connecting media…';
     if(activeCallIsVideo)forcePlayMedia($('remoteCallVideo'));
+    else forcePlayMedia($('remoteCallAudio'));
   }catch(e){notify('Could not answer call: '+e.message,true);endInAppCall(true)}
   incomingCallPayload=null;
 }
@@ -2104,8 +2168,11 @@ function toggleCallMute(){
 function toggleCallSpeaker(){
   callSpeakerOn=!callSpeakerOn;
   const a=$('remoteCallAudio'),v=$('remoteCallVideo');
-  if(a){a.muted=!callSpeakerOn;if(callSpeakerOn)a.play().catch(()=>{})}
-  if(v){v.muted=!callSpeakerOn;if(callSpeakerOn)v.play().catch(()=>{})}
+  if(activeCallIsVideo){
+    if(v){v.muted=!callSpeakerOn;if(callSpeakerOn)v.play().catch(()=>{})}
+  }else{
+    if(a){a.muted=!callSpeakerOn;if(callSpeakerOn)a.play().catch(()=>{})}
+  }
   $('callSpeakerBtn').classList.toggle('active',callSpeakerOn);
   $('callSpeakerBtn').textContent=callSpeakerOn?'🔊':'🔈';
   $('callHint').textContent=callSpeakerOn?'Speaker unmuted.':'Speaker muted.';
