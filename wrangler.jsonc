@@ -1,4 +1,3 @@
-
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "scope-social",
@@ -7,6 +6,9 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
+  },
+  "ai": {
+    "binding": "AI"
   },
   "vars": {
     "SUPABASE_URL": "https://djhatdgbqfxtzwposail.supabase.co"
