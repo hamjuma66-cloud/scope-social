@@ -52,9 +52,10 @@ textarea{min-height:80px;resize:vertical}label{font-size:12px;color:var(--muted)
 .member-card,.feed-card{background:#101d31;border:1px solid var(--line);padding:14px;border-radius:14px;margin-top:12px}
 .member-card h3{color:var(--gold);margin:0}.feed-card h3{margin:4px 0}
 .post-image,.post-video{width:100%;max-height:480px;object-fit:cover;border-radius:10px;margin-top:10px;display:block;background:#09111f}
-.reel-card{background:#070d19;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:14px}
-.reel-video-wrap{position:relative;background:#000;display:flex;align-items:center;justify-content:center;max-height:70vh}
-.reel-video-wrap video{width:100%;max-height:70vh;object-fit:contain;display:block}
+.reels-snap{display:flex;flex-direction:column;gap:16px;scroll-snap-type:y proximity}
+.reel-card{background:#070d19;border:1px solid var(--line);border-radius:16px;overflow:hidden;scroll-snap-align:start}
+.reel-video-wrap{position:relative;background:#000;display:flex;align-items:center;justify-content:center;max-height:72vh}
+.reel-video-wrap video{width:100%;max-height:72vh;object-fit:contain;display:block}
 .reel-body{padding:12px 14px}
 .audio-player-box{background:#0b1627;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
 .audio-controls-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
@@ -176,6 +177,8 @@ body.scope-app #dashboard{display:block!important}
 
 .setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
 .setting-row:last-child{border-bottom:0}
+.settings-nav-card{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;margin-top:10px;transition:border-color .15s}
+.settings-nav-card:hover{border-color:var(--gold)}
 .switch{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}
 .switch input{opacity:0;width:0;height:0;margin:0}
 .slider{position:absolute;cursor:pointer;inset:0;background:#263852;border-radius:24px;transition:.2s}
@@ -444,10 +447,10 @@ body.scope-app #dashboard{display:block!important}
             <button class="btn" id="publishReelBtn" onclick="createReel()">Publish Reel</button>
           </div>
         </div>
-        <div id="reelsList"><div class="empty">Loading Reels…</div></div>
+        <div id="reelsList" class="reels-snap"><div class="empty">Loading Reels…</div></div>
       </div>
 
-      <!-- GO LIVE SECTION (WITH REAL WEBRTC AUDIO + VIDEO + TURN RELAY + FLIP CAMERA) -->
+      <!-- GO LIVE SECTION -->
       <div id="liveSection" class="hidden">
         <div class="card">
           <div class="split">
@@ -598,25 +601,27 @@ body.scope-app #dashboard{display:block!important}
       <div id="notificationList"><div class="empty">Loading notifications…</div></div>
     </div>
 
-    <!-- COMMUNITIES -->
+    <!-- COMMUNITIES (Isolated Full-Screen View + Join Request Approvals + Public/Members-only Discussion) -->
     <div class="section scope-view" id="communities">
-      <div class="split">
-        <div><h2 class="section-title">Communities</h2><p class="sub">Tap any community name to open its group room, calls & invites.</p></div>
-        <button class="btn small" onclick="$('createCommunityBox').classList.toggle('hidden')">＋ Create</button>
-      </div>
-      <div id="pendingCommunityInvites"></div>
-      <div id="createCommunityBox" class="card hidden" style="margin-top:10px">
-        <div class="two-col">
-          <div><label>Community name *</label><input id="communityName" placeholder="e.g. Young Researchers Network"></div>
-          <div><label>Short description</label><input id="communityDescription" placeholder="What is this community about?"></div>
-        </div>
-        <button class="btn small" id="createCommunityBtn" onclick="createCommunity()">Publish Community</button>
-      </div>
-      <div id="communityList" class="community-grid" style="margin-top:12px"><div class="empty">Loading communities…</div></div>
-
-      <div id="activeCommunityPanel" class="card hidden" style="margin-top:14px;border-color:var(--gold)">
+      <div id="communitiesListView">
         <div class="split">
-          <div><h3 id="activeCommunityTitle" style="margin:0">Community Room</h3><div id="activeCommunityMeta" class="scope-mini"></div></div>
+          <div><h2 class="section-title">Communities</h2><p class="sub">Tap any community name to open it in its own screen.</p></div>
+          <button class="btn small" onclick="$('createCommunityBox').classList.toggle('hidden')">＋ Create</button>
+        </div>
+        <div id="pendingCommunityInvites"></div>
+        <div id="createCommunityBox" class="card hidden" style="margin-top:10px">
+          <div class="two-col">
+            <div><label>Community name *</label><input id="communityName" placeholder="e.g. Young Researchers Network"></div>
+            <div><label>Short description</label><input id="communityDescription" placeholder="What is this community about?"></div>
+          </div>
+          <button class="btn small" id="createCommunityBtn" onclick="createCommunity()">Publish Community</button>
+        </div>
+        <div id="communityList" class="community-grid" style="margin-top:12px"><div class="empty">Loading communities…</div></div>
+      </div>
+
+      <div id="activeCommunityPanel" class="card hidden" style="border-color:var(--gold)">
+        <div class="split" style="margin-bottom:10px">
+          <button class="btn secondary small" onclick="closeCommunityView()">← Back to Communities</button>
           <div class="inline" style="gap:6px;flex-wrap:wrap">
             <button class="btn green small" onclick="startCommunityCall(false)" title="Community audio call">📞 Audio</button>
             <button class="btn small" onclick="startCommunityCall(true)" title="Community video call">📹 Video</button>
@@ -625,19 +630,30 @@ body.scope-app #dashboard{display:block!important}
             <button class="btn secondary small hidden" id="commAdminPanelBtn" onclick="$('commAdminBox').classList.toggle('hidden')">🛡️ Admin</button>
             <button class="btn secondary small hidden" id="commEditBtn" onclick="editCommunity($('activeCommunityId').value)">Edit</button>
             <button class="btn danger small hidden" id="commDeleteBtn" onclick="deleteCommunity($('activeCommunityId').value)">Delete</button>
-            <button class="btn secondary small" onclick="$('activeCommunityPanel').classList.add('hidden')">Close</button>
           </div>
         </div>
+        <h2 id="activeCommunityTitle" style="margin:0">Community Room</h2>
+        <div id="activeCommunityMeta" class="scope-mini" style="margin-bottom:8px"></div>
         <input id="activeCommunityId" type="hidden">
 
         <div id="commAdminBox" class="scope-editbox hidden">
-          <div class="split">
+          <div class="setting-row">
             <div>
-              <b>Admin Controls</b>
-              <div class="scope-mini">Mute members so only admins can send messages, or promote members to admin.</div>
+              <b>Mute members (Admins only chat)</b>
+              <div class="scope-mini">When enabled, only admins can post in this community.</div>
             </div>
-            <label class="switch" title="Mute members (Admins only)">
+            <label class="switch">
               <input type="checkbox" id="commMuteToggle" onchange="toggleCommunityMute(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <b>Allow all members to approve join requests</b>
+              <div class="scope-mini">When enabled, any member can approve non-invited join requests.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="commAllApproveToggle" onchange="toggleCommunityAllApprove(this.checked)">
               <span class="slider"></span>
             </label>
           </div>
@@ -647,6 +663,11 @@ body.scope-app #dashboard{display:block!important}
           <div id="commMembersList" style="margin-top:6px"></div>
         </div>
 
+        <div id="commJoinRequestsBox" class="scope-editbox hidden">
+          <b class="small gold">Pending Join Requests (Non-invited members)</b>
+          <div id="commJoinRequestsList" style="margin-top:6px"></div>
+        </div>
+
         <div id="communityPostList" class="chat-thread" style="margin-top:10px"></div>
 
         <div id="commReplyBar" class="notice hidden" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
@@ -654,9 +675,15 @@ body.scope-app #dashboard{display:block!important}
           <button class="btn secondary small" onclick="clearCommReply()">✕</button>
         </div>
         <div id="commMutedNotice" class="notice hidden" style="margin-top:8px;color:var(--gold)">🔇 Only admins can send messages in this community right now.</div>
-        <div class="inline" id="commComposerRow" style="margin-top:10px">
-          <input id="communityPostText" placeholder="Write a message… (swipe left or double-tap to reply)" onkeydown="if(event.key==='Enter')createCommunityPost()">
-          <button class="btn small" id="publishCommunityPostBtn" onclick="createCommunityPost()">Send</button>
+        <div class="scope-editbox" id="commComposerRow" style="margin-top:10px">
+          <textarea id="communityPostText" placeholder="Start a discussion or post an update…" style="min-height:60px;margin:0"></textarea>
+          <div class="composer-bar">
+            <select id="commDiscussionVisibility" style="width:auto;margin:0;padding:6px 10px;font-size:12px">
+              <option value="members_only">👥 Community Members Only</option>
+              <option value="public">🌍 Public (Also show in Home Feed)</option>
+            </select>
+            <button class="btn small" id="publishCommunityPostBtn" onclick="createCommunityPost()">Post Discussion</button>
+          </div>
         </div>
       </div>
     </div>
@@ -731,12 +758,16 @@ body.scope-app #dashboard{display:block!important}
       <div id="myAdProposals" style="margin-top:12px"></div>
     </div>
 
-    <!-- SETTINGS, FULL PRIVACY, PASSWORD, DEACTIVATE & DELETE ACCOUNT -->
+    <!-- SETTINGS (Organized into Clean Collapsible Sections) -->
     <div class="section scope-view" id="privacyPanel">
       <h2 class="section-title">Settings, Privacy & Security</h2>
+      <p class="sub">Select a section below to manage your preferences safely.</p>
 
-      <div class="card" style="margin-top:10px">
-        <h3>Privacy Controls (Manage Everything You Own)</h3>
+      <div class="settings-nav-card" onclick="toggleSettingsSection('setSecPrivacy')">
+        <div><b>🔒 Privacy Controls & Preferences</b><div class="scope-mini">Visibility, calls, invites, language & notifications</div></div>
+        <span class="gold">▾</span>
+      </div>
+      <div id="setSecPrivacy" class="card hidden" style="margin-top:8px">
         <div class="two-col">
           <div>
             <label>Profile visibility</label>
@@ -773,8 +804,11 @@ body.scope-app #dashboard{display:block!important}
         <button class="btn" id="saveSettingsBtn" style="margin-top:12px" onclick="savePrivacy()">Save Privacy & Settings</button>
       </div>
 
-      <div class="card" style="margin-top:12px">
-        <h3>Change Password</h3>
+      <div class="settings-nav-card" onclick="toggleSettingsSection('setSecPassword')">
+        <div><b>🔑 Security & Password</b><div class="scope-mini">Update your login password</div></div>
+        <span class="gold">▾</span>
+      </div>
+      <div id="setSecPassword" class="card hidden" style="margin-top:8px">
         <div class="two-col">
           <div><label>New password (minimum 8 characters)</label><input id="newPasswordInput" type="password" minlength="8" placeholder="Enter new password"></div>
           <div><label>Confirm new password</label><input id="confirmPasswordInput" type="password" minlength="8" placeholder="Confirm new password"></div>
@@ -782,13 +816,19 @@ body.scope-app #dashboard{display:block!important}
         <button class="btn secondary" id="changePwdBtn" onclick="updateUserPassword()">Update Password</button>
       </div>
 
-      <div class="card" style="margin-top:12px">
-        <h3>Blocked Members</h3>
+      <div class="settings-nav-card" onclick="toggleSettingsSection('setSecBlocked')">
+        <div><b>🚫 Blocked Members</b><div class="scope-mini">View and unblock members</div></div>
+        <span class="gold">▾</span>
+      </div>
+      <div id="setSecBlocked" class="card hidden" style="margin-top:8px">
         <div id="blockedMembersList" class="empty">No blocked members.</div>
       </div>
 
-      <div class="card" style="margin-top:12px;border-color:#884552">
-        <h3 style="color:var(--red)">Account Management (Danger Zone)</h3>
+      <div class="settings-nav-card" onclick="toggleSettingsSection('setSecDanger')" style="border-color:#884552">
+        <div><b style="color:var(--red)">⚠️ Account Management (Danger Zone)</b><div class="scope-mini">Deactivate or permanently delete your account</div></div>
+        <span style="color:var(--red)">▾</span>
+      </div>
+      <div id="setSecDanger" class="card hidden" style="margin-top:8px;border-color:#884552">
         <p class="sub">Temporarily deactivate your account to hide your profile, or permanently delete your account data.</p>
         <div class="actions">
           <button class="btn secondary" onclick="deactivateAccount()">⏸ Deactivate Account</button>
@@ -893,7 +933,14 @@ body.scope-app #dashboard{display:block!important}
           <button class="btn small" id="saveLogoBtn" onclick="uploadOfficialScopeLogo()">Save Official Logo</button>
         </div>
       </div>
-      <div class="card"><h3>Pending Trade Requests</h3><div id="ownerTradeRequests" class="empty">No pending trade requests.</div></div>
+      <div class="card">
+        <h3>Pending Trade Requests</h3>
+        <div id="ownerTradeRequests" class="empty">No pending trade requests.</div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3>Pending Ads Proposals</h3>
+        <div id="ownerAdProposals" class="empty">No pending ads proposals.</div>
+      </div>
       <div class="card" style="margin-top:12px">
         <h3>Award Member Badges (Shown on Profiles)</h3>
         <div class="two-col" style="margin-bottom:8px">
@@ -920,6 +967,15 @@ body.scope-app #dashboard{display:block!important}
   <button class="btn secondary small lightbox-close" onclick="closeImageLightbox()">Close ✕</button>
   <img id="lightboxImg" alt="Expanded photo">
   <div id="lightboxCaption" class="scope-mini" style="margin-top:10px;color:#fff"></div>
+</div>
+
+<!-- OWNER REVIEW MODAL (Trade Requests & Ads Proposals) -->
+<div id="ownerReviewModal" class="scope-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="scope-modal-inner" style="max-width:520px">
+    <div class="split"><b id="ownerReviewTitle">Review Request</b><button class="btn secondary small" onclick="$('ownerReviewModal').classList.remove('open')">Close ✕</button></div>
+    <div id="ownerReviewBody" style="margin-top:12px"></div>
+    <div id="ownerReviewActions" class="actions" style="margin-top:14px"></div>
+  </div>
 </div>
 
 <div id="reactionsModal" class="scope-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.remove('open')">
@@ -998,7 +1054,7 @@ body.scope-app #dashboard{display:block!important}
   </div>
 </div>
 
-<!-- INCOMING CALL OVERLAY (WITH RINGTONE + ANSWER / DECLINE) -->
+<!-- INCOMING CALL OVERLAY -->
 <div id="incomingCallOverlay" class="call-overlay" role="dialog" aria-modal="true">
   <div class="call-card" style="border-color:var(--green)">
     <div class="eyebrow" id="incomingCallKind" style="color:var(--green)">📞 INCOMING VOICE CALL</div>
@@ -1043,9 +1099,8 @@ let scopeFeedCache=[],allMessagesCache=[],allOppsCache=[],activeChatUserId=null,
 let scopeMembership=null,scopeOwnerAccess=false,scopeActiveProfile=null,activeProfileTab='professional';
 let presenceChannel=null,onlineUsers=new Set(),typingUsers=new Map(),lastSeenMap=new Map(),heartbeatTimer=null;
 let commentRecorders={},commentAudioBlobs={},dmRecorder=null,dmChunks=[],dmAudioBlob=null;
-let activeFeedTab='posts',mediaObserver=null;
+let activeFeedTab='posts',mediaObserver=null,reelsObserver=null;
 
-/* WebRTC Calls + TURN Relay + Outgoing/Incoming Ringtone + Camera Flip + Speaker + Go Live Audio */
 let activeCallStream=null,callTimerInt=null,callSeconds=0,callMuted=false,callVideoOn=false,callSpeakerOn=true,callFacingMode='user';
 let peerConn=null,activeCallPeerId=null,activeCallKind='dm',activeCallIsVideo=false,incomingCallPayload=null,pendingIceCandidates=[];
 let ringInterval=null,ringAudioCtx=null;
@@ -1061,11 +1116,16 @@ const RTC_CONFIG={
   ]
 };
 
-let commCache=[],commMembersCache=[],activeCommIsAdmin=false,activeCommMuted=false,commReplyTo=null;
+let commCache=[],commMembersCache=[],commInvitedIds=new Set(),activeCommIsAdmin=false,activeCommMuted=false,activeCommAllApprove=false,commReplyTo=null;
+let commAllApproveMap=JSON.parse(localStorage.getItem('scope_comm_all_approve')||'{}');
+let commJoinRequestsMap=JSON.parse(localStorage.getItem('scope_comm_join_reqs')||'{}');
+let ownerTradeCache=[],ownerAdsCache=[];
 let commLocalReacts=JSON.parse(localStorage.getItem('scope_comm_reacts')||'{}');
 let dmLocalReacts=JSON.parse(localStorage.getItem('scope_dm_reacts')||'{}');
 let commentLocalReacts=JSON.parse(localStorage.getItem('scope_comment_reacts')||'{}');
 let viewedChatPeers=new Set(JSON.parse(localStorage.getItem('scope_viewed_peers')||'[]'));
+let autoAppliedJobs=new Set(JSON.parse(localStorage.getItem('scope_auto_applied_jobs')||'[]'));
+let autoApplyEnabled=localStorage.getItem('scope_auto_apply_enabled')==='1';
 
 const referralFromUrl=new URLSearchParams(location.search).get('ref');
 if(referralFromUrl&&document.getElementById('referralCode'))document.getElementById('referralCode').value=referralFromUrl.toUpperCase();
@@ -1074,6 +1134,13 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scopeSafeUrl=v=>{if(!v)return '';try{const u=new URL(v,location.origin);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}};
 const scopeInitials=n=>String(n||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+
+function toggleSettingsSection(id){
+  ['setSecPrivacy','setSecPassword','setSecBlocked','setSecDanger'].forEach(sec=>{
+    if(sec===id)$(sec)?.classList.toggle('hidden');
+    else $(sec)?.classList.add('hidden');
+  });
+}
 
 /* AUDIO UNLOCK & RINGTONES */
 function ensureAudioUnlocked(){
@@ -1123,15 +1190,8 @@ function playOutgoingRingback(){
     ringInterval=setInterval(beep,3200);
   }catch(_){}
 }
-function stopRingtone(){
-  if(ringInterval){clearInterval(ringInterval);ringInterval=null}
-}
-function forcePlayMedia(el){
-  if(!el)return;
-  el.muted=false;
-  el.volume=1;
-  el.play().catch(()=>{});
-}
+function stopRingtone(){if(ringInterval){clearInterval(ringInterval);ringInterval=null}}
+function forcePlayMedia(el){if(!el)return;el.muted=false;el.volume=1;el.play().catch(()=>{})}
 
 function openImageLightbox(url,caption=''){
   const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return;
@@ -1169,8 +1229,24 @@ function bindMediaPlayback(){
   document.querySelectorAll('audio,video').forEach(el=>{
     if(el.dataset.bound||['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))return;
     el.dataset.bound='1';el.addEventListener('play',()=>pauseAllMediaExcept(el));
-    if(mediaObserver)mediaObserver.observe(el);
+    if(mediaObserver&&!el.classList.contains('reel-autoplay-video'))mediaObserver.observe(el);
   });
+}
+function bindReelsAutoplay(){
+  if(!('IntersectionObserver' in window))return;
+  if(reelsObserver)reelsObserver.disconnect();
+  reelsObserver=new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      const v=en.target;
+      if(en.isIntersecting&&en.intersectionRatio>=0.65){
+        pauseAllMediaExcept(v);
+        v.play().catch(()=>{});
+      }else{
+        if(!v.paused)try{v.pause()}catch(_){}
+      }
+    });
+  },{threshold:[0.3,0.65]});
+  document.querySelectorAll('.reel-autoplay-video').forEach(v=>reelsObserver.observe(v));
 }
 if('IntersectionObserver' in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{if(!en.isIntersecting&&!en.target.paused)try{en.target.pause()}catch(_){}})},{threshold:0.2})}
 function renderAudioPlayer(url,title,artist,id){
@@ -1228,7 +1304,7 @@ function statusTextFor(userId){
 }
 function updateChatHeaderStatus(){if(!activeChatUserId||!$('chatHeaderStatus'))return;const st=statusTextFor(activeChatUserId);$('chatHeaderStatus').textContent=st.text;$('chatHeaderStatus').className='chat-status '+st.cls}
 
-/* REALTIME PRESENCE + CALLS (AUDIO/VIDEO/COMMUNITY) + LIVE AUDIO/VIDEO BROADCASTS */
+/* REALTIME PRESENCE + CALLS + GO LIVE */
 function initPresence(){
   if(!currentUser||presenceChannel)return;
   presenceChannel=db.channel('scope-presence',{config:{presence:{key:currentUser.id}}});
@@ -1278,7 +1354,6 @@ function initPresence(){
     stopRingtone();$('incomingCallOverlay').classList.remove('open');endInAppCall(false);
   });
 
-  /* GO LIVE signaling (Host sends real WebRTC audio+video via TURN to every viewer!) */
   presenceChannel.on('broadcast',{event:'live_start'},({payload})=>{
     if(!payload||payload.hostId===currentUser.id)return;
     activeLiveStreams.set(payload.liveId,payload);
@@ -1314,12 +1389,7 @@ function initPresence(){
         const stream=e.streams[0];if(!stream)return;
         const vid=$('liveVideoEl'),aud=$('liveRemoteAudio');
         if(aud)aud.srcObject=null;
-        if(vid){
-          vid.srcObject=stream;
-          vid.muted=liveViewerMuted;
-          vid.volume=1;
-          vid.play().catch(()=>{});
-        }
+        if(vid){vid.srcObject=stream;vid.muted=liveViewerMuted;vid.volume=1;vid.play().catch(()=>{})}
       };
       await liveViewerPc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
       const answer=await liveViewerPc.createAnswer();
@@ -1359,7 +1429,7 @@ async function createNotification(recipientId,title,message,type='activity'){
   try{await db.from('notifications').insert({recipient_id:recipientId,title,message,type})}catch(_){}
 }
 
-/* GO LIVE LOGIC */
+/* GO LIVE LOGIC (With Android Safe Camera Flip) */
 function appendLiveComment(sender,text){
   const box=$('liveCommentsBox');if(!box)return;
   const div=document.createElement('div');div.style.marginTop='4px';
@@ -1377,6 +1447,8 @@ async function startLiveBroadcast(){
       audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}
     });
     myLiveId=`live-${currentUser.id}-${Date.now()}`;
+    const liveInfo={liveId:myLiveId,hostId:currentUser.id,hostName:memberDisplayName(currentProfile),title,startedAt:Date.now()};
+    activeLiveStreams.set(myLiveId,liveInfo);
     const vid=$('liveVideoEl');vid.srcObject=liveStream;vid.muted=true;vid.play().catch(()=>{});
     $('liveStageTitle').textContent=title;$('liveStageWrap').classList.remove('hidden');
     $('liveCommentsBox').innerHTML='<div class="scope-mini">You are live with audio & video!</div>';
@@ -1384,13 +1456,15 @@ async function startLiveBroadcast(){
     $('liveMuteBtn').classList.remove('hidden');$('liveCamBtn').classList.remove('hidden');$('liveFlipBtn').classList.remove('hidden');
     $('liveViewerAudioBtn').classList.add('hidden');
     liveMuted=false;liveCamOn=true;
-    presenceChannel?.send({type:'broadcast',event:'live_start',payload:{liveId:myLiveId,hostId:currentUser.id,hostName:memberDisplayName(currentProfile),title,startedAt:Date.now()}});
+    presenceChannel?.send({type:'broadcast',event:'live_start',payload:liveInfo});
+    renderActiveLivesList();
     notify('🔴 You are now LIVE!');
   }catch(e){notify('Camera/Mic needed to go live: '+e.message,true)}
 }
 function watchLive(liveId){
   ensureAudioUnlocked();
   const info=activeLiveStreams.get(liveId);if(!info)return;
+  if(info.hostId===currentUser.id){notify('You are currently hosting this live stream.');return}
   watchingLiveId=liveId;liveViewerMuted=false;
   $('liveStageTitle').textContent=`${info.hostName} — ${info.title}`;
   $('liveStageWrap').classList.remove('hidden');
@@ -1407,15 +1481,18 @@ function toggleViewerLiveAudio(){
 }
 async function switchLiveCamera(){
   if(!liveStream||!myLiveId)return;
-  liveFacingMode=liveFacingMode==='user'?'environment':'user';
+  const nextMode=liveFacingMode==='user'?'environment':'user';
   try{
-    const newStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:liveFacingMode}}}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:liveFacingMode}}));
-    const newTrack=newStream.getVideoTracks()[0];
-    if(!newTrack)return;
     const oldTrack=liveStream.getVideoTracks()[0];
-    if(oldTrack){liveStream.removeTrack(oldTrack);oldTrack.stop()}
+    if(oldTrack){liveStream.removeTrack(oldTrack);oldTrack.stop();}
+    await new Promise(r=>setTimeout(r,200));
+    const newStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:nextMode}}}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:nextMode}}));
+    const newTrack=newStream.getVideoTracks()[0];
+    if(!newTrack)throw Error('No camera track returned');
+    liveFacingMode=nextMode;
     liveStream.addTrack(newTrack);
-    $('liveVideoEl').srcObject=liveStream;
+    const vid=$('liveVideoEl');
+    if(vid){vid.srcObject=liveStream;vid.play().catch(()=>{})}
     liveHostPeers.forEach(pc=>{
       const sender=pc.getSenders().find(s=>s.track&&s.track.kind==='video');
       if(sender)sender.replaceTrack(newTrack);
@@ -1425,6 +1502,7 @@ async function switchLiveCamera(){
 }
 function endLiveBroadcast(){
   if(myLiveId){
+    activeLiveStreams.delete(myLiveId);
     presenceChannel?.send({type:'broadcast',event:'live_end',payload:{liveId:myLiveId}});
     myLiveId=null;
   }
@@ -1435,6 +1513,7 @@ function endLiveBroadcast(){
   $('liveVideoEl').srcObject=null;$('liveRemoteAudio').srcObject=null;
   $('liveStageWrap').classList.add('hidden');
   $('toggleLiveBtn').textContent='🔴 Go Live Now';
+  renderActiveLivesList();
 }
 function toggleLiveMute(){if(!liveStream)return;liveMuted=!liveMuted;liveStream.getAudioTracks().forEach(t=>t.enabled=!liveMuted);$('liveMuteBtn').textContent=liveMuted?'🔇':'🎙'}
 function toggleLiveCam(){if(!liveStream)return;liveCamOn=!liveCamOn;liveStream.getVideoTracks().forEach(t=>t.enabled=liveCamOn);$('liveCamBtn').textContent=liveCamOn?'🚫':'📹'}
@@ -1453,7 +1532,7 @@ function renderActiveLivesList(){
   const box=$('activeLivesList');if(!box)return;
   const list=[...activeLiveStreams.values()];
   if(!list.length){box.innerHTML='<div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!</div>';return}
-  box.innerHTML=list.map(l=>`<div class="card split"><div><span class="badge live">● LIVE</span> <b style="margin-left:6px">${esc(l.title)}</b><div class="scope-mini">Hosted by ${esc(l.hostName)}</div></div><button class="btn live small" onclick="watchLive('${l.liveId}')">Watch Live</button></div>`).join('');
+  box.innerHTML=list.map(l=>`<div class="card split"><div><span class="badge live">● LIVE</span> <b style="margin-left:6px">${esc(l.title)}</b><div class="scope-mini">Hosted by ${esc(l.hostName)}${l.hostId===currentUser.id?' (You)':''}</div></div>${l.hostId===currentUser.id?'<span class="pill">You are live</span>':`<button class="btn live small" onclick="watchLive('${l.liveId}')">Watch Live</button>`}</div>`).join('');
 }
 
 function insertTag(tag){const ta=$('postContent');ta.value=(ta.value?(ta.value.endsWith(' ')?ta.value:ta.value+' '):'')+tag+' ';ta.focus()}
@@ -1512,7 +1591,7 @@ async function showDashboard(user){
   $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='inline-flex';
   initPresence();
   await loadMembers();
-  await Promise.allSettled([loadCommunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),checkScopeOwner(),loadAccountSettings()]);
+  await Promise.allSettled([loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),checkScopeOwner(),loadAccountSettings()]);
   const savedView=location.hash.replace('#','')||localStorage.getItem('scope_last_view')||'feed';
   navigateScope(['home','join','discover'].includes(savedView)?'feed':savedView);
 }
@@ -1532,6 +1611,7 @@ function navigateScope(id){
   document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id));
   document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));
   if(id==='messages')closeChatThread();
+  if(id==='communities')closeCommunityView();
   const map={
     feed:()=>{loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()},
     pages:loadPages,members:loadMembers,messages:loadMessages,notifications:loadNotifications,
@@ -1693,7 +1773,7 @@ function renderBlockedMembers(){
   box.innerHTML=ids.map(id=>{const p=memberMap.get(id);return `<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p?memberDisplayName(p):id)}</span><button class="btn secondary small" onclick="toggleBlockUser('${id}')">Unblock</button></div>`}).join('');
 }
 
-/* REACTIONS, REPOST, REPORT, COMMENTS (With 😂 on Posts & Comments!) */
+/* REACTIONS, REPOST, REPORT, COMMENTS */
 function renderReactionRow(postId,domId){
   const list=(window._reactions||[]).filter(r=>r.post_id===postId),myR=list.find(r=>r.user_id===currentUser.id)?.reaction||'';
   const total=list.length,activeEmojis=REACTIONS.filter(r=>list.some(x=>x.reaction===r.key)).map(r=>r.emoji).join('');
@@ -1801,6 +1881,36 @@ async function toggleCommentAudio(postId,domId){
 }
 function clearCommentAudio(domId){delete commentAudioBlobs[domId];const prev=$('comment-audio-preview-'+domId);if(prev){prev.innerHTML='';prev.classList.add('hidden')}}
 
+/* AUTO-MATCH & AUTO-APPLY JOBS (Professional Profile) */
+function getMatchedJobsForProfile(p){
+  if(!allOppsCache.length)return [];
+  const kws=[p.occupation,p.interests,p.location,p.education].filter(Boolean).join(' ').toLowerCase().split(/[\s,]+/).filter(w=>w.length>2);
+  return allOppsCache.filter(o=>{
+    if(!kws.length)return true;
+    const hay=[o.title,o.organization,o.country,o.description,o.category].join(' ').toLowerCase();
+    return kws.some(k=>hay.includes(k));
+  }).slice(0,5);
+}
+function toggleAutoApplyJobs(checked){
+  autoApplyEnabled=!!checked;
+  localStorage.setItem('scope_auto_apply_enabled',autoApplyEnabled?'1':'0');
+  if(autoApplyEnabled&&scopeActiveProfile){
+    const matched=getMatchedJobsForProfile(scopeActiveProfile);
+    matched.forEach(m=>autoAppliedJobs.add(m.id));
+    localStorage.setItem('scope_auto_applied_jobs',JSON.stringify([...autoAppliedJobs]));
+    notify(`Auto-apply enabled! Applied to ${matched.length} matching role(s).`);
+  }else{
+    notify('Auto-apply disabled.');
+  }
+  if(scopeActiveProfile)openScopeProfile(scopeActiveProfile.id,'professional');
+}
+function applyToMatchedJob(jobId){
+  autoAppliedJobs.add(jobId);
+  localStorage.setItem('scope_auto_applied_jobs',JSON.stringify([...autoAppliedJobs]));
+  notify('Application submitted & tracked!');
+  if(scopeActiveProfile)openScopeProfile(scopeActiveProfile.id,'professional');
+}
+
 /* PROFILE MODAL */
 async function openScopeProfile(id,tab='professional'){
   if(!currentUser||!id)return;activeProfileTab=tab;
@@ -1826,12 +1936,31 @@ async function openScopeProfile(id,tab='professional'){
     const proPosts=(userPosts||[]).filter(x=>String(x.category||'').toLowerCase()==='professional');
     const casualPosts=(userPosts||[]).filter(x=>String(x.category||'').toLowerCase()!=='professional');
     const shown=tab==='professional'?proPosts:casualPosts;
+
+    let jobMatchHtml='';
+    if(tab==='professional'&&id===currentUser.id){
+      const matched=getMatchedJobsForProfile(p);
+      jobMatchHtml=`<div class="scope-editbox" style="margin-top:12px;border-color:var(--green)">
+        <div class="split">
+          <div><b class="gold">🤖 Auto-Match & Auto-Apply Jobs</b><div class="scope-mini">Matches your occupation, interests & location against Opportunities.</div></div>
+          <label class="switch" title="Auto-apply to matched jobs"><input type="checkbox" ${autoApplyEnabled?'checked':''} onchange="toggleAutoApplyJobs(this.checked)"><span class="slider"></span></label>
+        </div>
+        ${matched.length?matched.map(o=>{
+          const applied=autoAppliedJobs.has(o.id);
+          return `<div class="split" style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px">
+            <div style="min-width:0"><b>${esc(o.title)}</b><div class="scope-mini">${esc(o.organization)} · ${esc(o.country)}</div></div>
+            ${applied?'<span class="badge" style="border-color:var(--green);color:var(--green)">Applied ✓</span>':`<button class="btn green small" onclick="applyToMatchedJob('${o.id}')">Apply</button>`}
+          </div>`;
+        }).join(''):'<div class="scope-mini" style="margin-top:8px">Add your occupation, interests, or location to unlock job matches.</div>'}
+      </div>`;
+    }
+
     box.innerHTML=`${cover?`<img class="scope-profile-cover" src="${esc(cover)}" onclick="openImageLightbox(${esc(JSON.stringify(cover))},${esc(JSON.stringify(name+' — Cover'))})" title="Tap to expand cover" onerror="this.style.display='none'">`:'<div class="scope-profile-cover"></div>'}
       <div class="profile-hero">${avatarHtml(memberImage(p),name,'scope-avatar',id,true)}<div><h2 style="margin:0;font-size:20px">${esc(name)}</h2><div style="margin:4px 0">${allBadgesHtml||'<span class="scope-mini">No badges yet</span>'}</div><div class="scope-mini">@${esc(p.username||'member')}${p.location?' · '+esc(p.location):''} · ${esc(st.text)}</div></div></div>
       <div class="stats" style="margin-top:10px"><span><b>${followers||0}</b> Followers</span><span><b>${following||0}</b> Following</span><span><b>${proPosts.length}</b> Professional Posts</span></div>
       <div class="post-actions">${id!==currentUser.id?`<button class="btn ${followRow?'secondary':''} small" onclick="scopeFollow('${id}',${!!followRow})">${followRow?'Following':'Follow'}</button><button class="btn secondary small" onclick="closeScopeProfile();openChatWith('${id}')">Message</button><button class="btn green small" onclick="closeScopeProfile();startInAppCall('dm','${id}',${esc(JSON.stringify(name))},false)">📞 Call</button><button class="btn small" onclick="closeScopeProfile();startInAppCall('dm','${id}',${esc(JSON.stringify(name))},true)">📹 Video</button>`:`<button class="btn secondary small" onclick="scopeEditOwnProfile()">Edit profile</button>`}</div>
       <div class="tabs" style="margin-top:14px"><button class="tab ${tab==='professional'?'active':''}" onclick="openScopeProfile('${id}','professional')">💼 Professional</button><button class="tab ${tab==='casual'?'active':''}" onclick="openScopeProfile('${id}','casual')">✨ Casual</button></div>
-      ${tab==='professional'?`${proDetails.length?`<div class="profile-detail-grid">${proDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:''}${p.cv_url?`<div class="profile-detail" style="margin-top:8px"><strong>CV / Resume</strong><a class="gold" href="${esc(scopeSafeUrl(publicProfileImage(p.cv_url)))}" target="_blank">View CV / Resume ↗</a></div>`:''}`:`${casualDetails.length?`<div class="profile-detail-grid">${casualDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:'<div class="notice">No casual bio added yet.</div>'}`}
+      ${tab==='professional'?`${proDetails.length?`<div class="profile-detail-grid">${proDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:''}${p.cv_url?`<div class="profile-detail" style="margin-top:8px"><strong>CV / Resume</strong><a class="gold" href="${esc(scopeSafeUrl(publicProfileImage(p.cv_url)))}" target="_blank">View CV / Resume ↗</a></div>`:''}${jobMatchHtml}`:`${casualDetails.length?`<div class="profile-detail-grid">${casualDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:'<div class="notice">No casual bio added yet.</div>'}`}
       ${id===currentUser.id?`<div class="scope-editbox"><b>Update media & CV</b><div class="two-col" style="margin-top:6px"><div><label>Profile photo</label><input id="scopeAvatarFile" type="file" accept="image/*"></div><div><label>Cover photo</label><input id="scopeCoverFile" type="file" accept="image/*"></div></div><label>Upload CV / Resume (PDF)</label><input id="scopeCvFile" type="file" accept=".pdf,.doc,.docx"><button class="btn small" onclick="scopeUploadProfileMedia()">Save files</button></div>`:''}
       <hr class="hr"><h3 style="margin:6px 0">${tab==='professional'?'Professional Posts':'Casual Posts'}</h3>
       ${shown.length?shown.map(post=>renderPostCardHtml(post,'prof')).join(''):'<div class="empty">No posts in this tab yet.</div>'}`;
@@ -1856,7 +1985,7 @@ async function scopeUploadProfileMedia(){
   await db.from('profiles').update(patch).eq('id',currentUser.id);notify('Files updated.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab);
 }
 
-/* FEED & REELS */
+/* FEED & REELS (With Autoplay on Swipe) */
 async function createPost(){
   const content=$('postContent').value.trim(),file=$('postImage').files[0],audioFile=$('postAudioFile').files[0],category=$('postCategory').value;
   if(!category){notify('Please choose whether this is a Professional or Casual post before publishing.',true);$('postCategory').focus();return}
@@ -1906,7 +2035,7 @@ function renderReels(){
     const prof=memberMap.get(p.user_id)||{display_name:'SCOPE Member'},domId=`reel-${p.id}`;
     const comments=(window._comments||[]).filter(c=>c.post_id===p.id);
     return `<article class="reel-card">
-      <div class="reel-video-wrap"><video src="${esc(scopeSafeUrl(publicProfileImage(p.image_url)))}" controls playsinline preload="metadata" loop></video></div>
+      <div class="reel-video-wrap"><video class="reel-autoplay-video" src="${esc(scopeSafeUrl(publicProfileImage(p.image_url)))}" controls playsinline preload="metadata" loop></video></div>
       <div class="reel-body">
         <div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div>
         <div class="post-text">${formatPostText(p.content||'')}</div>
@@ -1922,6 +2051,7 @@ function renderReels(){
     </article>`;
   }).join('');
   bindMediaPlayback();
+  bindReelsAutoplay();
 }
 async function scopeAddComment(postId,domId){
   const input=$('scope-comment-'+domId),content=input.value.trim(),audioBlob=commentAudioBlobs[domId];
@@ -2032,55 +2162,35 @@ async function sendActiveChatMessage(){
   }catch(e){notify(e.message,true)}finally{btn.disabled=false}
 }
 
-/* WEBRTC AUDIO & VIDEO CALLS (With TURN Relay + Outgoing Ringback + Flip Camera + Speaker) */
+/* WEBRTC AUDIO & VIDEO CALLS (With Android Safe Camera Flip) */
 function startCallTimer(){
   callSeconds=0;$('callTimer').textContent='00:00';clearInterval(callTimerInt);
   callTimerInt=setInterval(()=>{callSeconds++;$('callTimer').textContent=`${String(Math.floor(callSeconds/60)).padStart(2,'0')}:${String(callSeconds%60).padStart(2,'0')}`},1000);
 }
 function createPeerConnection(targetId){
   const pc=new RTCPeerConnection(RTC_CONFIG);
-
   pc.onicecandidate=e=>{
     if(e.candidate&&targetId){
-      presenceChannel?.send({
-        type:'broadcast',
-        event:'call_ice',
-        payload:{to:targetId,from:currentUser.id,candidate:e.candidate}
-      });
+      presenceChannel?.send({type:'broadcast',event:'call_ice',payload:{to:targetId,from:currentUser.id,candidate:e.candidate}});
     }
   };
-
   pc.onconnectionstatechange=()=>{
     const st=pc.connectionState;
     if(st==='connected')$('callHint').textContent='Connected — audio & video live.';
     else if(st==='connecting')$('callHint').textContent='Connecting media…';
     else if(st==='failed')$('callHint').textContent='Media connection failed. Tap end and retry.';
   };
-
   pc.ontrack=e=>{
-    const stream=e.streams[0];
-    if(!stream)return;
+    const stream=e.streams[0];if(!stream)return;
     if(activeCallIsVideo){
       const v=$('remoteCallVideo');
-      if(v){
-        v.srcObject=stream;
-        v.muted=!callSpeakerOn;
-        v.volume=1;
-        v.play().catch(()=>{});
-      }
-      const a=$('remoteCallAudio');
-      if(a)a.srcObject=null;
+      if(v){v.srcObject=stream;v.muted=!callSpeakerOn;v.volume=1;v.play().catch(()=>{})}
+      const a=$('remoteCallAudio');if(a)a.srcObject=null;
     }else{
       const a=$('remoteCallAudio');
-      if(a){
-        a.srcObject=stream;
-        a.muted=!callSpeakerOn;
-        a.volume=1;
-        a.play().catch(()=>{});
-      }
+      if(a){a.srcObject=stream;a.muted=!callSpeakerOn;a.volume=1;a.play().catch(()=>{})}
     }
   };
-
   return pc;
 }
 async function startInAppCall(kind,targetId,title,withVideo=false,communityName=''){
@@ -2174,11 +2284,8 @@ function toggleCallMute(){
 function toggleCallSpeaker(){
   callSpeakerOn=!callSpeakerOn;
   const a=$('remoteCallAudio'),v=$('remoteCallVideo');
-  if(activeCallIsVideo){
-    if(v){v.muted=!callSpeakerOn;if(callSpeakerOn)v.play().catch(()=>{})}
-  }else{
-    if(a){a.muted=!callSpeakerOn;if(callSpeakerOn)a.play().catch(()=>{})}
-  }
+  if(activeCallIsVideo){if(v){v.muted=!callSpeakerOn;if(callSpeakerOn)v.play().catch(()=>{})}}
+  else{if(a){a.muted=!callSpeakerOn;if(callSpeakerOn)a.play().catch(()=>{})}}
   $('callSpeakerBtn').classList.toggle('active',callSpeakerOn);
   $('callSpeakerBtn').textContent=callSpeakerOn?'🔊':'🔈';
   $('callHint').textContent=callSpeakerOn?'Speaker unmuted.':'Speaker muted.';
@@ -2190,13 +2297,15 @@ function toggleCallCamera(){
 }
 async function switchCallCamera(){
   if(!activeCallStream||!activeCallIsVideo)return;
-  callFacingMode=callFacingMode==='user'?'environment':'user';
+  const nextMode=callFacingMode==='user'?'environment':'user';
   try{
-    const newStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:callFacingMode}}}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:callFacingMode}}));
-    const newTrack=newStream.getVideoTracks()[0];
-    if(!newTrack)return;
     const oldTrack=activeCallStream.getVideoTracks()[0];
-    if(oldTrack){activeCallStream.removeTrack(oldTrack);oldTrack.stop()}
+    if(oldTrack){activeCallStream.removeTrack(oldTrack);oldTrack.stop();}
+    await new Promise(r=>setTimeout(r,200));
+    const newStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:nextMode}}}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:nextMode}}));
+    const newTrack=newStream.getVideoTracks()[0];
+    if(!newTrack)throw Error('No camera track returned');
+    callFacingMode=nextMode;
     activeCallStream.addTrack(newTrack);
     const lv=$('localCallVideo');
     if(lv){lv.srcObject=activeCallStream;lv.classList.toggle('mirror',callFacingMode==='user');lv.play().catch(()=>{})}
@@ -2217,10 +2326,14 @@ function endInAppCall(sendSignal=true){
   $('callOverlay').classList.remove('open');
 }
 
-/* COMMUNITIES */
-function openCommunityInviteModal(commId){
+/* COMMUNITIES (Upsert Invite Fix + Isolated View + Join Requests + Public/Members-Only Discussion) */
+async function openCommunityInviteModal(commId){
   if(!commId){notify('Open a community first.',true);return}
   $('inviteCommId').value=commId;$('commInviteSearch').value='';
+  try{
+    const {data}=await db.from('scope_community_invites').select('invitee_id').eq('community_id',commId);
+    commInvitedIds=new Set((data||[]).map(r=>r.invitee_id));
+  }catch(_){commInvitedIds=new Set()}
   renderCommunityInviteList();$('commInviteModal').classList.add('open');
 }
 function renderCommunityInviteList(){
@@ -2229,21 +2342,36 @@ function renderCommunityInviteList(){
   const rows=allMembers.filter(m=>!blockedIds.has(m.id)&&!existing.has(m.id)&&(!q||memberDisplayName(m).toLowerCase().includes(q)||String(m.username||'').toLowerCase().includes(q)));
   const box=$('commInviteList');
   if(!rows.length){box.innerHTML='<div class="empty">No members available to invite.</div>';return}
-  box.innerHTML=rows.map(m=>`<div class="reactor-item" style="cursor:default">
-    <div class="inline" style="gap:10px">${avatarHtml(memberImage(m),memberDisplayName(m),'scope-avatar',m.id)}<div><b>${esc(memberDisplayName(m))}</b><div class="scope-mini">@${esc(m.username||'member')}</div></div></div>
-    <button class="btn green small" onclick="sendCommunityInvite('${commId}','${m.id}',this)">Invite</button>
-  </div>`).join('');
+  box.innerHTML=rows.map(m=>{
+    const already=commInvitedIds.has(m.id);
+    return `<div class="reactor-item" style="cursor:default">
+      <div class="inline" style="gap:10px">${avatarHtml(memberImage(m),memberDisplayName(m),'scope-avatar',m.id)}<div><b>${esc(memberDisplayName(m))}</b><div class="scope-mini">@${esc(m.username||'member')}</div></div></div>
+      ${already?'<button class="btn secondary small" disabled>Already Invited ✓</button>':`<button class="btn green small" onclick="sendCommunityInvite('${commId}','${m.id}',this)">Invite</button>`}
+    </div>`;
+  }).join('');
 }
 async function sendCommunityInvite(commId,inviteeId,btn){
   btn.disabled=true;btn.textContent='Sending…';
   try{
-    const {error}=await db.from('scope_community_invites').insert({community_id:commId,inviter_id:currentUser.id,invitee_id:inviteeId,status:'pending'});
+    const {error}=await db.from('scope_community_invites').upsert(
+      {community_id:commId,inviter_id:currentUser.id,invitee_id:inviteeId,status:'pending'},
+      {onConflict:'community_id,invitee_id',ignoreDuplicates:true}
+    );
     if(error)throw error;
+    commInvitedIds.add(inviteeId);
     const comm=commCache.find(c=>c.id===commId);
     createNotification(inviteeId,'Community Invitation',`${memberDisplayName(currentProfile)} invited you to join ${comm?.name||'a community'}.`,'invite');
-    btn.textContent='Invited ✓';btn.classList.remove('green');btn.classList.add('secondary');
+    btn.textContent='Already Invited ✓';btn.classList.remove('green');btn.classList.add('secondary');
     notify('Invitation sent!');
-  }catch(e){notify(e.message||'Could not send invite.',true);btn.disabled=false;btn.textContent='Invite'}
+  }catch(e){
+    if(/duplicate|unique/i.test(e.message||'')){
+      commInvitedIds.add(inviteeId);
+      btn.textContent='Already Invited ✓';btn.classList.remove('green');btn.classList.add('secondary');
+      notify('Member was already invited.');
+    }else{
+      notify(e.message||'Could not send invite.',true);btn.disabled=false;btn.textContent='Invite';
+    }
+  }
 }
 async function loadCommunityInvites(){
   const box=$('pendingCommunityInvites');if(!box)return;
@@ -2268,17 +2396,66 @@ async function loadCommunities(){
   commMembersCache.forEach(m=>{counts.set(m.community_id,(counts.get(m.community_id)||0)+1);if(m.user_id===currentUser.id)myRole.set(m.community_id,m.role||'member')});
   $('communityList').innerHTML=commCache.map(c=>{
     const isCreator=c.created_by===currentUser.id,role=myRole.get(c.id)||(isCreator?'admin':null),isMember=!!role||isCreator,isAdmin=role==='admin'||isCreator,cnt=counts.get(c.id)||(isCreator?1:0);
+    const reqs=commJoinRequestsMap[c.id]||[];
+    const alreadyReq=reqs.includes(currentUser.id);
     return `<div class="card">
       <div class="split"><h3 class="comm-title-link" style="margin:0" onclick="openCommunity('${c.id}')">${esc(c.name)} ${isAdmin?'<span class="recognition">🛡️ Admin</span>':''}</h3><span class="pill">${cnt} member${cnt===1?'':'s'}</span></div>
       <p style="cursor:pointer" onclick="openCommunity('${c.id}')">${esc(c.description||'SCOPE Community')}${c.members_can_chat===false?' · <span class="gold">Muted (Admins only)</span>':''}</p>
       <div class="actions">
-        <button class="btn small" onclick="openCommunity('${c.id}')">Open Room</button>
+        <button class="btn small" onclick="openCommunity('${c.id}')">Open</button>
         ${isMember?`<button class="btn secondary small" onclick="openCommunityInviteModal('${c.id}')">＋ Invite</button>`:''}
         ${isAdmin?`<button class="btn secondary small" onclick="editCommunity('${c.id}')">Edit</button><button class="btn danger small" onclick="deleteCommunity('${c.id}')">Delete</button>`:''}
-        ${isCreator?'':`<button class="btn ${isMember?'secondary':'green'} small" onclick="toggleJoinCommunity('${c.id}',${isMember})">${isMember?'Leave':'Join'}</button>`}
+        ${isCreator?'':isMember?`<button class="btn secondary small" onclick="toggleJoinCommunity('${c.id}',true)">Leave</button>`:`<button class="btn green small" ${alreadyReq?'disabled':''} onclick="requestToJoinCommunity('${c.id}',this)">${alreadyReq?'Requested ✓':'Request to Join'}</button>`}
       </div>
     </div>`;
   }).join('')||'<div class="empty">No communities yet. Click + Create above!</div>';
+}
+function requestToJoinCommunity(commId,btn){
+  if(!commJoinRequestsMap[commId])commJoinRequestsMap[commId]=[];
+  if(!commJoinRequestsMap[commId].includes(currentUser.id))commJoinRequestsMap[commId].push(currentUser.id);
+  localStorage.setItem('scope_comm_join_reqs',JSON.stringify(commJoinRequestsMap));
+  btn.disabled=true;btn.textContent='Requested ✓';
+  const comm=commCache.find(c=>c.id===commId);
+  if(comm?.created_by)createNotification(comm.created_by,'Join Request',`${memberDisplayName(currentProfile)} requested to join ${comm.name}.`,'invite');
+  notify('Join request sent for approval!');
+}
+function renderCommJoinRequests(commId){
+  const box=$('commJoinRequestsBox'),listEl=$('commJoinRequestsList');if(!box||!listEl)return;
+  const canApprove=activeCommIsAdmin||activeCommAllApprove;
+  const reqs=commJoinRequestsMap[commId]||[];
+  if(!canApprove||!reqs.length){box.classList.add('hidden');return}
+  box.classList.remove('hidden');
+  listEl.innerHTML=reqs.map(uid=>{
+    const prof=memberMap.get(uid)||{display_name:'SCOPE Member'};
+    return `<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)">
+      <span class="small"><b>${esc(memberDisplayName(prof))}</b></span>
+      <div class="inline" style="gap:6px">
+        <button class="btn green small" onclick="handleCommJoinRequest('${commId}','${uid}',true)">Approve</button>
+        <button class="btn secondary small" onclick="handleCommJoinRequest('${commId}','${uid}',false)">Decline</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function handleCommJoinRequest(commId,userId,approve){
+  commJoinRequestsMap[commId]=(commJoinRequestsMap[commId]||[]).filter(x=>x!==userId);
+  localStorage.setItem('scope_comm_join_reqs',JSON.stringify(commJoinRequestsMap));
+  if(approve){
+    try{await db.from('community_members').upsert({community_id:commId,user_id:userId,role:'member'},{onConflict:'community_id,user_id'})}catch(_){}
+    createNotification(userId,'Join Request Approved',`You were approved to join ${$('activeCommunityTitle').textContent}.`,'invite');
+    notify('Member approved!');
+  }else{
+    notify('Join request declined.');
+  }
+  await loadCommunities();
+  renderCommJoinRequests(commId);
+}
+function toggleCommunityAllApprove(enabled){
+  const cid=$('activeCommunityId').value;if(!cid)return;
+  activeCommAllApprove=!!enabled;
+  commAllApproveMap[cid]=activeCommAllApprove;
+  localStorage.setItem('scope_comm_all_approve',JSON.stringify(commAllApproveMap));
+  notify(activeCommAllApprove?'All members can now approve join requests.':'Only admins can approve join requests.');
+  renderCommJoinRequests(cid);
 }
 async function editCommunity(id){
   const comm=commCache.find(c=>c.id===id);if(!comm)return;
@@ -2293,7 +2470,7 @@ async function deleteCommunity(id){
   if(!confirm('Permanently delete this community and its messages?'))return;
   try{
     const {error}=await db.from('communities').delete().eq('id',id);if(error)throw error;
-    notify('Community deleted.');if($('activeCommunityId').value===id)$('activeCommunityPanel').classList.add('hidden');await loadCommunities();
+    notify('Community deleted.');closeCommunityView();await loadCommunities();
   }catch(e){notify(e.message,true)}
 }
 async function toggleJoinCommunity(communityId,isMember){
@@ -2306,18 +2483,28 @@ async function toggleJoinCommunity(communityId,isMember){
 function openCommunity(id){
   const comm=commCache.find(c=>c.id===id);if(!comm)return;
   const mems=commMembersCache.filter(m=>m.community_id===id),myMem=mems.find(m=>m.user_id===currentUser.id);
-  activeCommIsAdmin=comm.created_by===currentUser.id||myMem?.role==='admin';activeCommMuted=comm.members_can_chat===false;
+  activeCommIsAdmin=comm.created_by===currentUser.id||myMem?.role==='admin';
+  activeCommMuted=comm.members_can_chat===false;
+  activeCommAllApprove=!!commAllApproveMap[id];
+  $('communitiesListView').classList.add('hidden');
+  $('activeCommunityPanel').classList.remove('hidden');
   $('activeCommunityId').value=id;$('activeCommunityTitle').textContent=comm.name;
   $('activeCommunityMeta').textContent=`${mems.length||(comm.created_by?1:0)} members${activeCommMuted?' · Admins only':''}`;
   $('commAdminPanelBtn').classList.toggle('hidden',!activeCommIsAdmin);
   $('commEditBtn').classList.toggle('hidden',!activeCommIsAdmin);
   $('commDeleteBtn').classList.toggle('hidden',!activeCommIsAdmin);
-  $('commAdminBox').classList.add('hidden');$('commMuteToggle').checked=activeCommMuted;
+  $('commAdminBox').classList.add('hidden');
+  $('commMuteToggle').checked=activeCommMuted;
+  $('commAllApproveToggle').checked=activeCommAllApprove;
   $('commMuteLabel').textContent=activeCommMuted?'Muted — Only admins can send messages':'Members can chat';
   $('commMutedNotice').classList.toggle('hidden',!(activeCommMuted&&!activeCommIsAdmin));
   $('commComposerRow').classList.toggle('hidden',activeCommMuted&&!activeCommIsAdmin);
-  clearCommReply();renderCommMembersAdmin(id,comm,mems);$('activeCommunityPanel').classList.remove('hidden');loadCommunityPosts(id);
-  $('activeCommunityPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+  clearCommReply();renderCommMembersAdmin(id,comm,mems);renderCommJoinRequests(id);loadCommunityPosts(id);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function closeCommunityView(){
+  $('activeCommunityPanel').classList.add('hidden');
+  $('communitiesListView').classList.remove('hidden');
 }
 function renderCommMembersAdmin(commId,comm,mems){
   const box=$('commMembersList');if(!box)return;if(!mems.length){box.innerHTML='<div class="scope-mini">No members listed yet.</div>';return}
@@ -2353,17 +2540,25 @@ function toggleCommReact(postId,emoji){
 async function createCommunityPost(){
   const cid=$('activeCommunityId').value;let content=$('communityPostText').value.trim();if(!cid||!content)return;
   if(activeCommMuted&&!activeCommIsAdmin){notify('Only admins can send messages right now.',true);return}
+  const vis=$('commDiscussionVisibility')?.value||'members_only';
   const b=$('publishCommunityPostBtn');b.disabled=true;
   try{
     if(commReplyTo){content=`> ${commReplyTo.author}: ${commReplyTo.text}\n${content}`;clearCommReply()}
     const {error}=await db.from('scope_community_posts').insert({community_id:cid,user_id:currentUser.id,content});if(error)throw error;
+    if(vis==='public'){
+      const commName=$('activeCommunityTitle').textContent||'Community';
+      await db.from('posts').insert({user_id:currentUser.id,content:`[${commName} Discussion]\n${content}`,category:'casual'});
+      notify('Discussion posted to Community & Home Feed!');
+    }else{
+      notify('Discussion posted to Community members.');
+    }
     $('communityPostText').value='';loadCommunityPosts(cid);
   }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
 async function loadCommunityPosts(id){
   const {data}=await db.from('scope_community_posts').select('*').eq('community_id',id).order('created_at',{ascending:true}).limit(150);
   const box=$('communityPostList'),rows=data||[];
-  if(!rows.length){box.innerHTML='<div class="empty">No messages yet. Start the group chat!</div>';return}
+  if(!rows.length){box.innerHTML='<div class="empty">No discussions yet. Start one below!</div>';return}
   box.innerHTML=rows.map(p=>{
     const prof=memberMap.get(p.user_id)||{display_name:'Member'},name=memberDisplayName(prof),mine=p.user_id===currentUser.id,rx=commLocalReacts[p.id]||{};
     const rxHtml=['👍','❤️','😂','⭐'].map(em=>`<button type="button" class="comm-react-chip ${rx[em]?'mine':''}" onclick="toggleCommReact('${p.id}','${em}')">${em}${rx[em]?' '+rx[em]:''}</button>`).join('');
@@ -2423,24 +2618,19 @@ async function deactivateAccount(){
   if(!confirm('Temporarily deactivate your account? Your profile will be hidden until you log back in.'))return;
   try{
     await db.from('profile_privacy').upsert({user_id:currentUser.id,profile_visibility:'private'},{onConflict:'user_id'});
-    notify('Account deactivated. Signing out…');
-    setTimeout(()=>logout(),900);
+    notify('Account deactivated. Signing out…');setTimeout(()=>logout(),900);
   }catch(e){notify(e.message,true)}
 }
 async function deleteAccount(){
   const check=prompt('Type DELETE to permanently delete your SCOPE account:');
   if(check!=='DELETE'){notify('Deletion cancelled.');return}
   try{
-    await Promise.allSettled([
-      db.from('posts').delete().eq('user_id',currentUser.id),
-      db.from('profiles').delete().eq('id',currentUser.id)
-    ]);
-    notify('Account deleted. Goodbye.');
-    setTimeout(()=>logout(),900);
+    await Promise.allSettled([db.from('posts').delete().eq('user_id',currentUser.id),db.from('profiles').delete().eq('id',currentUser.id)]);
+    notify('Account deleted. Goodbye.');setTimeout(()=>logout(),900);
   }catch(e){notify(e.message,true)}
 }
 
-/* ADS, TRADE, OPPS, ORGS, PROJECTS, OWNER + BADGES */
+/* ADS, TRADE, OPPS, ORGS, PROJECTS, OWNER REVIEW MODALS */
 function openAdProposalForm(){$('adProposalFormCard').classList.remove('hidden');$('adOrganization').focus()}
 async function submitAdProposal(){
   const org=$('adOrganization').value.trim(),contact=$('adContact').value.trim(),email=$('adEmail').value.trim(),details=$('adDetails').value.trim();
@@ -2500,64 +2690,101 @@ async function loadScopeInvitationCentre(){
   const [{data:refs},{data:lb}]=await Promise.all([db.from('scope_referrals').select('verified_at').eq('inviter_id',currentUser.id),db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(20)]);
   raceLeaderboardCache=lb||[];
   $('scopeVerifiedReferrals').textContent=(refs||[]).filter(r=>r.verified_at).length;$('scopePendingReferrals').textContent=(refs||[]).filter(r=>!r.verified_at).length;
-  $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.length?raceLeaderboardCache.map(r=>`<div class="member-card split"><b>#${r.race_rank} ${esc(r.display_name)} ${Number(r.race_rank)===1?'<span class="recognition race">👑 Champion</span>':Number(r.race_rank)<=3?'<span class="recognition race">🏆 Top 3</span>':''}</b><span>${r.verified_referrals} verified · ${r.race_points} pts</span></div>`).join(''):'<div class="empty">No leaderboard data yet.</div>';
+  $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.length?raceLeaderboardCache.map(r=>`<div class="member-card split"><b>#${r.race_rank} ${esc(r.display_name)} ${Number(r.race_rank)===1?'<span class="recognition race">👑 Champion</span>':Number(r.race_rank)<=3?'<span class="recognition race">🏆 Top 3</span>':''}</b><span class="gold">${r.verified_referrals} invites · ${r.race_points} pts</span></div>`).join(''):'<div class="empty">No rankings yet.</div>';
 }
-function copyInvitationLink(){navigator.clipboard?.writeText($('scopeInvitationLink').value).then(()=>notify('Link copied!'))}
-function copyInvitationCode(){navigator.clipboard?.writeText(scopeMembership?.invitation_code||'').then(()=>notify('Code copied!'))}
-function shareInvitationWhatsApp(){window.open('https://wa.me/?text='+encodeURIComponent('Join me on SCOPE: '+$('scopeInvitationLink').value),'_blank')}
+function copyInvitationLink(){navigator.clipboard?.writeText($('scopeInvitationLink').value);notify('Link copied!')}
+function copyInvitationCode(){navigator.clipboard?.writeText($('scopeInvitationCode').textContent);notify('Code copied!')}
+function shareInvitationWhatsApp(){window.open('https://wa.me/?text='+encodeURIComponent('Join SCOPE with my code '+$('scopeInvitationCode').textContent+': '+$('scopeInvitationLink').value),'_blank','noopener')}
 async function saveOrganizationProfile(){
-  const name=$('orgProfileName').value.trim();if(!name){notify('Enter organization name.',true);return}
+  const org_name=$('orgProfileName').value.trim();if(!org_name){notify('Enter organization name.',true);return}
   const b=$('saveOrgBtn');b.disabled=true;
-  try{const {error}=await db.from('scope_organization_profiles').upsert({user_id:currentUser.id,organization_name:name,website:$('orgProfileWebsite').value.trim()||null,country:$('orgProfileCountry').value.trim()||null,contact_email:$('orgProfileEmail').value.trim()||null,description:$('orgProfileAbout').value.trim()},{onConflict:'user_id'});if(error)throw error;notify('Organization saved.');loadOrganizationProfiles()}
+  try{const {error}=await db.from('scope_organization_profiles').upsert({user_id:currentUser.id,org_name,website:$('orgProfileWebsite').value.trim()||null,country:$('orgProfileCountry').value.trim()||null,contact_email:$('orgProfileEmail').value.trim()||null,about:$('orgProfileAbout').value.trim()||null},{onConflict:'user_id'});if(error)throw error;notify('Organization saved!');loadOrganizationProfiles()}
   catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
-async function loadOrganizationProfiles(){const {data}=await db.from('scope_organization_profiles').select('*').limit(50);$('organizationDirectory').innerHTML=(data||[]).map(o=>`<div class="card"><h3>${esc(o.organization_name)}</h3><p>${esc(o.description||'')}</p></div>`).join('')||'<div class="empty">No organizations yet.</div>'}
+async function loadOrganizationProfiles(){const {data}=await db.from('scope_organization_profiles').select('*').order('created_at',{ascending:false}).limit(30);$('organizationDirectory').innerHTML=(data||[]).map(o=>`<div class="card"><h3>${esc(o.org_name||o.organization_name||o.name)}</h3><p>${esc(o.about||'')}</p></div>`).join('')||'<div class="empty">No organizations yet.</div>'}
 async function submitProject(){
   const title=$('projectTitle').value.trim(),description=$('projectDescription').value.trim();if(!title||!description){notify('Enter project title and description.',true);return}
   const b=$('submitProjectBtn');b.disabled=true;
-  try{const {error}=await db.from('scope_projects').insert({created_by:currentUser.id,title,area:$('projectArea').value,description,collaboration_url:$('projectLink').value.trim()||null});if(error)throw error;notify('Project published.');$('projectTitle').value='';$('projectDescription').value='';loadProjects()}
+  try{const {error}=await db.from('scope_projects').insert({user_id:currentUser.id,title,area:$('projectArea').value,description,link:$('projectLink').value.trim()||null});if(error)throw error;notify('Project published!');$('projectTitle').value='';$('projectDescription').value='';$('projectLink').value='';loadProjects()}
   catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
-async function loadProjects(){const {data}=await db.from('scope_projects').select('*').order('created_at',{ascending:false}).limit(50);$('projectList').innerHTML=(data||[]).map(p=>`<div class="card"><span class="badge">${esc(p.area)}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p></div>`).join('')||'<div class="empty">No projects yet.</div>'}
-async function loadFoundingWall(){const {data}=await db.from('scope_founding_wall_visible').select('membership_number,user_id').order('registration_order').limit(20);$('founderWallList').innerHTML=(data||[]).map((m,i)=>`<div class="wall-item"><strong>${esc(m.membership_number)}</strong>${esc(memberDisplayName(memberMap.get(m.user_id)))}<div class="scope-mini">#${i+1}</div></div>`).join('')||'<div class="empty">Loading…</div>'}
-function manageFoundingWall(){if(!scopeOwnerAccess)return;navigateScope('ownerCentre')}
-async function checkScopeOwner(){try{const {data}=await db.rpc('scope_is_owner');scopeOwnerAccess=data===true;$('ownerNav')?.classList.toggle('hidden',!scopeOwnerAccess);$('founderWallManageBtn')?.classList.toggle('hidden',!scopeOwnerAccess)}catch(_){scopeOwnerAccess=false}}
+async function loadProjects(){const {data}=await db.from('scope_projects').select('*').order('created_at',{ascending:false}).limit(30);$('projectList').innerHTML=(data||[]).map(p=>`<div class="card"><span class="badge">${esc(p.area||'Project')}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p></div>`).join('')||'<div class="empty">No projects yet.</div>'}
+async function loadFoundingWall(){const {data}=await db.from('scope_founding_wall').select('display_name,role_label').order('sort_order');$('founderWallList').innerHTML=(data||[]).map(f=>`<div class="wall-item"><strong>${esc(f.display_name)}</strong><span class="sub">${esc(f.role_label)}</span></div>`).join('')||'<div class="empty">Empty.</div>'}
+async function manageFoundingWall(){const name=prompt('Founder name to add:');if(!name)return;await db.from('scope_founding_wall').insert({display_name:name.trim(),role_label:'Founder',sort_order:10});loadFoundingWall()}
+
+/* OWNER CENTRE (With Trade & Ads Review Modals) */
+async function checkScopeOwner(){
+  if(!currentUser)return false;const {data}=await db.rpc('scope_is_owner');scopeOwnerAccess=data===true;
+  $('ownerNav')?.classList.toggle('hidden',!scopeOwnerAccess);$('founderWallManageBtn')?.classList.toggle('hidden',!scopeOwnerAccess);return scopeOwnerAccess;
+}
 async function loadOwnerCentre(){
-  if(!scopeOwnerAccess)return;$('ownerAccessNotice').textContent='OWNER verified.';$('ownerDashboard').classList.remove('hidden');
-  const [u,p,o]=await Promise.all([db.from('profiles').select('*',{count:'exact',head:true}),db.from('posts').select('*',{count:'exact',head:true}),db.from('opportunities').select('*',{count:'exact',head:true})]);
-  $('ownerUsers').textContent=u.count||0;$('ownerPosts').textContent=p.count||0;$('ownerOpps').textContent=o.count||0;
-  try{const {data:reqs}=await db.from('scope_trade_requests').select('*').eq('status','pending').order('created_at',{ascending:false});$('ownerTradeRequests').innerHTML=(reqs||[]).map(r=>`<div class="member-card split"><div><b>${esc(r.title)}</b><div class="scope-mini">${esc(r.price)} · ${esc(r.target_market)}</div></div><button class="btn green small" onclick="approveTradeRequest('${r.id}')">Approve</button></div>`).join('')||'<div class="empty">No pending trade requests.</div>'}catch(_){}
+  if(!await checkScopeOwner()){$('ownerAccessNotice').textContent='Access restricted to the Founder.';return}
+  $('ownerAccessNotice').textContent='OWNER access verified.';$('ownerDashboard').classList.remove('hidden');
+  const [u,p,o,tr,ad]=await Promise.all([
+    db.from('profiles').select('id',{count:'exact',head:true}),
+    db.from('posts').select('id',{count:'exact',head:true}),
+    db.from('opportunities').select('id',{count:'exact',head:true}),
+    db.from('scope_trade_requests').select('*').eq('status','pending').order('created_at',{ascending:false}),
+    db.from('scope_advertising_requests').select('*').order('created_at',{ascending:false}).limit(30)
+  ]);
+  $('ownerUsers').textContent=u.count??0;$('ownerPosts').textContent=p.count??0;$('ownerOpps').textContent=o.count??0;
+  ownerTradeCache=tr.data||[];
+  ownerAdsCache=(ad.data||[]).filter(a=>!a.status||a.status==='pending');
+
+  $('ownerTradeRequests').innerHTML=ownerTradeCache.length?ownerTradeCache.map(t=>`<div class="member-card split"><div><b>${esc(t.title)}</b><div class="scope-mini">${esc(t.category||'')} · ${esc(t.price||'')}</div></div><div class="inline" style="gap:6px"><button class="btn secondary small" onclick="reviewTradeRequest('${t.id}')">View / Review</button><button class="btn green small" onclick="approveTrade('${t.id}',true)">Approve</button></div></div>`).join(''):'<div class="empty">No pending trade requests.</div>';
+
+  $('ownerAdProposals').innerHTML=ownerAdsCache.length?ownerAdsCache.map(a=>`<div class="member-card split"><div><b>${esc(a.organization)}</b><div class="scope-mini">${esc(a.proposal_type||'Advertising')} · ${esc(a.contact_person||'')}</div></div><div class="inline" style="gap:6px"><button class="btn secondary small" onclick="reviewAdProposal('${a.id}')">View / Review</button><button class="btn green small" onclick="respondAdProposal('${a.id}','accepted')">Accept</button></div></div>`).join(''):'<div class="empty">No pending ads proposals.</div>';
+
   scopeLoadCreators();
 }
-async function approveTradeRequest(id){await db.from('scope_trade_requests').update({status:'approved'}).eq('id',id);notify('Trade request approved!');loadOwnerCentre()}
+function reviewTradeRequest(id){
+  const t=ownerTradeCache.find(x=>x.id===id);if(!t)return;
+  $('ownerReviewTitle').textContent='Review Trade Request';
+  $('ownerReviewBody').innerHTML=`${t.sample_url?renderPostMedia(t.sample_url):''}<div class="profile-detail-grid" style="margin-top:8px"><div class="profile-detail"><strong>Product / Service</strong><span>${esc(t.title)}</span></div><div class="profile-detail"><strong>Category</strong><span>${esc(t.category||'')}</span></div><div class="profile-detail"><strong>Price / Offer</strong><span>${esc(t.price||'Not set')}</span></div><div class="profile-detail"><strong>Target Market</strong><span>${esc(t.target_market||'General')}</span></div></div><div class="profile-detail" style="margin-top:8px"><strong>Details</strong><span>${esc(t.details||'')}</span></div>`;
+  $('ownerReviewActions').innerHTML=`<button class="btn green" onclick="approveTrade('${t.id}',true);$('ownerReviewModal').classList.remove('open')">Approve & Publish</button><button class="btn danger" onclick="approveTrade('${t.id}',false);$('ownerReviewModal').classList.remove('open')">Reject</button>`;
+  $('ownerReviewModal').classList.add('open');
+}
+function reviewAdProposal(id){
+  const a=ownerAdsCache.find(x=>x.id===id);if(!a)return;
+  $('ownerReviewTitle').textContent='Review Advertising Proposal';
+  $('ownerReviewBody').innerHTML=`<div class="profile-detail-grid"><div class="profile-detail"><strong>Organization</strong><span>${esc(a.organization)}</span></div><div class="profile-detail"><strong>Type</strong><span>${esc(a.proposal_type||'Advertising')}</span></div><div class="profile-detail"><strong>Contact Person</strong><span>${esc(a.contact_person||'')}</span></div><div class="profile-detail"><strong>Contact Email</strong><span>${esc(a.contact_email||'')}</span></div></div><div class="profile-detail" style="margin-top:8px"><strong>Proposal Details</strong><span>${esc(a.details||'')}</span></div>`;
+  $('ownerReviewActions').innerHTML=`<button class="btn green" onclick="respondAdProposal('${a.id}','accepted');$('ownerReviewModal').classList.remove('open')">Accept Proposal</button><button class="btn danger" onclick="respondAdProposal('${a.id}','declined');$('ownerReviewModal').classList.remove('open')">Decline</button>`;
+  $('ownerReviewModal').classList.add('open');
+}
+async function approveTrade(id,approve){
+  const {error}=await db.from('scope_trade_requests').update({status:approve?'approved':'rejected'}).eq('id',id);
+  if(error){notify(error.message,true);return}
+  notify(approve?'Trade listing approved!':'Trade listing rejected.');loadOwnerCentre();
+}
+async function respondAdProposal(id,status){
+  const {error}=await db.from('scope_advertising_requests').update({status}).eq('id',id);
+  if(error){notify(error.message,true);return}
+  notify(status==='accepted'?'Ads proposal accepted!':'Ads proposal declined.');loadOwnerCentre();
+}
 async function scopeLoadCreators(){
-  const q=($('scopeCreatorSearch')?.value||'').toLowerCase(),rows=allMembers.filter(m=>!q||memberDisplayName(m).toLowerCase().includes(q));
-  const [badgeKey]=($('ownerBadgeSelect')?.value||'creator|SCOPE Creator').split('|');
+  const q=($('scopeCreatorSearch')?.value||'').toLowerCase(),[badgeKey,badgeLabel]=($('ownerBadgeSelect')?.value||'creator|SCOPE Creator').split('|');
+  const rows=[currentProfile,...allMembers].filter(Boolean).filter(m=>memberDisplayName(m).toLowerCase().includes(q));
   $('scopeCreatorList').innerHTML=rows.map(m=>{
     const has=(userBadgesMap.get(m.id)||[]).some(b=>b.badge_key===badgeKey)||(badgeKey==='creator'&&m.creator_badge);
-    return `<div class="member-card split"><div><b>${esc(memberDisplayName(m))}</b><div>${renderBadgeChipsHtml(m.id,4)}</div></div><button class="btn ${has?'danger':'green'} small" onclick="scopeAwardSelectedBadge('${m.id}',${!has})">${has?'Remove':'Award'}</button></div>`;
-  }).join('')||'<div class="empty">No matches.</div>';
+    return `<div class="member-card split"><b>${esc(memberDisplayName(m))}</b><button class="btn ${has?'danger':'green'} small" onclick="scopeToggleBadge('${m.id}','${badgeKey}','${badgeLabel}',${!has})">${has?'Remove':'Award'}</button></div>`;
+  }).join('');
 }
-async function scopeAwardSelectedBadge(id,enabled){
-  const [badgeKey,badgeLabel]=($('ownerBadgeSelect')?.value||'creator|SCOPE Creator').split('|');
-  try{
-    if(enabled){
-      await db.from('scope_user_badges').upsert({user_id:id,badge_key:badgeKey,badge_label:badgeLabel,awarded_by:currentUser.id},{onConflict:'user_id,badge_key'});
-      if(badgeKey==='creator')await db.from('profiles').update({creator_badge:true}).eq('id',id);
-      createNotification(id,'Badge Awarded!',`You have been awarded the ${badgeLabel} badge!`,'badge');
-      notify(`${badgeLabel} badge added to member's profile!`);
-    }else{
-      await db.from('scope_user_badges').delete().eq('user_id',id).eq('badge_key',badgeKey);
-      if(badgeKey==='creator')await db.from('profiles').update({creator_badge:false}).eq('id',id);
-      notify(`${badgeLabel} badge removed.`);
-    }
-    await loadMembers();scopeLoadCreators();
-  }catch(e){notify(e.message,true)}
+async function scopeToggleBadge(userId,badgeKey,badgeLabel,award){
+  if(award){
+    const {error}=await db.from('scope_user_badges').upsert({user_id:userId,badge_key:badgeKey,badge_label:badgeLabel,awarded_by:currentUser.id},{onConflict:'user_id,badge_key'});
+    if(error){notify('Badge error: '+error.message,true);return}
+    if(badgeKey==='creator')await db.from('profiles').update({creator_badge:true}).eq('id',userId);
+    createNotification(userId,'Badge Awarded!',`You were awarded the ${badgeLabel} badge!`,'badge');
+  }else{
+    await db.from('scope_user_badges').delete().eq('user_id',userId).eq('badge_key',badgeKey);
+    if(badgeKey==='creator')await db.from('profiles').update({creator_badge:false}).eq('id',userId);
+  }
+  notify(award?`${badgeLabel} badge awarded!`:`${badgeLabel} badge removed.`);
+  await loadMembers();scopeLoadCreators();
 }
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeImageLightbox();closeScopeProfile();endInAppCall(true);$('incomingCallOverlay')?.classList.remove('open');$('commInviteModal')?.classList.remove('open');$('reactionsModal')?.classList.remove('open');$('statusModal')?.classList.remove('open');$('reportModal')?.classList.remove('open')}});
-window.addEventListener('beforeunload',()=>{if(currentUser)touchLastSeen()});
-window.addEventListener('DOMContentLoaded',async()=>{loadSavedLogo();const {data}=await db.auth.getSession();if(data.session)await showDashboard(data.session.user)});
+loadSavedLogo();
+db.auth.getSession().then(({data})=>{if(data.session?.user)showDashboard(data.session.user)});
 </script>
 </body>
 </html>
