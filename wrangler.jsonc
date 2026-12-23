@@ -12,5 +12,8 @@
   },
   "vars": {
     "SUPABASE_URL": "https://djhatdgbqfxtzwposail.supabase.co"
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
   }
 }

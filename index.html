@@ -12,7 +12,7 @@
 <link id="scopeFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23101b32%22/%3E%3Cpath d=%22M45 17c-4-4-9-6-15-6-10 0-17 6-17 14 0 8 6 11 16 13 7 2 10 3 10 6 0 3-3 5-8 5-6 0-11-2-16-7l-6 7c5 5 12 8 21 8 11 0 18-6 18-15 0-7-5-11-16-13-7-2-10-3-10-6 0-3 3-4 7-4 5 0 9 2 13 5z%22 fill=%22%23e9b94e%22/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#0b1220;--panel:#142139;--panel2:#1b2b45;--gold:#e9b94e;--white:#f5f7fc;--muted:#a8b4c8;--green:#47d6a0;--line:#2b3b54;--red:#ff6b78;--sidebar:246px}
+:root{--bg:#0b1220;--panel:#142139;--panel2:#1b2b45;--gold:#e9b94e;--white:#f5f7fc;--muted:#a8b4c8;--green:#47d6a0;--line:#2b3b54;--red:#ff6b78;--sidebar:246px;--bubble-mine-bg:#e9b94e;--bubble-mine-fg:#141d2e;--bubble-theirs-bg:#1b2b45;--bubble-theirs-fg:#f5f7fc}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.5 Arial,sans-serif}
 button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
 header{position:sticky;top:0;z-index:25;background:#101b32f5;border-bottom:1px solid var(--line);padding:10px 16px;min-height:58px;display:flex;justify-content:space-between;align-items:center}
@@ -174,10 +174,10 @@ body.scope-app #dashboard{display:block!important}
 .convo-preview.typing{color:var(--green);font-weight:600}
 .unread-dot{background:var(--gold);color:#101b32;font-size:10px;font-weight:900;padding:2px 7px;border-radius:20px}
 .chat-status{font-size:11px;color:var(--muted)}.chat-status.online{color:var(--green);font-weight:600}.chat-status.typing{color:var(--gold);font-weight:600}
-.chat-thread{background:#0d1728;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}
-.bubble{max-width:82%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.45;word-wrap:break-word;position:relative;touch-action:pan-y;transition:transform .15s}
-.bubble.mine{align-self:flex-end;background:#e9b94e;color:#141d2e;border-bottom-right-radius:4px}
-.bubble.theirs{align-self:flex-start;background:#1b2b45;color:var(--white);border-bottom-left-radius:4px}
+.chat-thread{background:#0d1728;border:1px solid var(--line);border-radius:14px;padding:12px 12px 22px;margin-top:10px;display:flex;flex-direction:column;gap:22px;max-height:52vh;overflow-y:auto}
+.bubble{width:fit-content;max-width:min(82%,620px);min-width:0;padding:9px 13px 24px;border-radius:14px;font-size:14px;line-height:1.45;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;position:relative;touch-action:pan-y;transition:transform .15s}
+.bubble.mine{align-self:flex-end;background:var(--bubble-mine-bg);color:var(--bubble-mine-fg);border-bottom-right-radius:4px}
+.bubble.theirs{align-self:flex-start;background:var(--bubble-theirs-bg);color:var(--bubble-theirs-fg);border-bottom-left-radius:4px}
 .bubble.ai-msg{align-self:flex-start;background:#123029;border:1px solid var(--green);color:#eafff6;border-bottom-left-radius:4px}
 .bubble .btime{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:10px;opacity:.75;margin-top:3px}
 .tick-read{color:#0a66ff;font-weight:900}.tick-delivered{opacity:.9;font-weight:700}
@@ -247,6 +247,34 @@ body.auth-pending main:after{content:'Opening SCOPE…';position:fixed;inset:0;d
 .scope-comment-tools button{border:0;border-radius:50%;padding:7px;background:var(--panel2);color:var(--white)}
 .scope-report-row{padding:9px;border:1px solid var(--line);border-radius:10px;margin:7px 0}
 .paused-banner{padding:8px 12px;background:#473618;border:1px solid var(--gold);border-radius:10px;color:#ffd970;font-size:12px;margin-bottom:10px}
+body[data-bubble-theme="ocean"]{--bubble-mine-bg:#8bcdf5;--bubble-mine-fg:#0b2940;--bubble-theirs-bg:#163f5d;--bubble-theirs-fg:#ecf8ff}
+body[data-bubble-theme="forest"]{--bubble-mine-bg:#72ddb0;--bubble-mine-fg:#0b3022;--bubble-theirs-bg:#163c30;--bubble-theirs-fg:#e9fff6}
+body[data-bubble-theme="rose"]{--bubble-mine-bg:#f3a5bd;--bubble-mine-fg:#3a1724;--bubble-theirs-bg:#4a2637;--bubble-theirs-fg:#fff0f5}
+body[data-bubble-theme="lavender"]{--bubble-mine-bg:#c9b0f4;--bubble-mine-fg:#28183e;--bubble-theirs-bg:#34274d;--bubble-theirs-fg:#f5efff}
+.post-style-picker{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:6px 10px;align-items:center;margin:10px 0}
+.post-style-picker label{margin:0}.post-style-picker select{margin:0}.post-style-picker .post-copy{grid-column:1/-1}
+.post-copy{border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.post-template-classic{background:#101d31;color:var(--white)}
+.post-template-rose,.post-template-lavender,.post-template-sky,.post-template-mint,.post-template-peach{--flower:#b76578;background-color:#fff1f4;color:#29232a;background-image:radial-gradient(ellipse 4px 7px at 50% 32%,color-mix(in srgb,var(--flower) 18%,transparent) 98%,transparent 100%),radial-gradient(ellipse 4px 7px at 68% 50%,color-mix(in srgb,var(--flower) 18%,transparent) 98%,transparent 100%),radial-gradient(ellipse 4px 7px at 50% 68%,color-mix(in srgb,var(--flower) 18%,transparent) 98%,transparent 100%),radial-gradient(ellipse 4px 7px at 32% 50%,color-mix(in srgb,var(--flower) 18%,transparent) 98%,transparent 100%),radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--flower) 22%,transparent) 0 2px,transparent 2.5px);background-size:52px 52px}
+.post-template-lavender{--flower:#8665ac;background-color:#f4efff}
+.post-template-sky{--flower:#4a82aa;background-color:#edf7ff}
+.post-template-mint{--flower:#4f9477;background-color:#edfaf2}
+.post-template-peach{--flower:#b9794f;background-color:#fff3e9}
+.post-style-picker .post-copy{min-height:44px}
+.audio-download{margin-top:5px}
+@media(max-width:520px){.post-style-picker{grid-template-columns:1fr}.post-style-picker .post-copy{grid-column:auto}}
+</style>
+<style id="scope-bubble-page-refinements">
+.brand-logo-img,#headerLogoImgHero,#authLogoImg,#ownerLogoPreview{object-fit:contain!important;background:#101b32;padding:4px}
+.scope-comment{background:var(--bubble-theirs-bg);color:var(--bubble-theirs-fg);border:1px solid var(--line);border-radius:13px;padding:10px 12px 28px;margin:10px 0 20px}
+.scope-comment .post-text{overflow-wrap:anywhere}
+.scope-comment-reaction-pill{position:absolute;left:12px;bottom:-14px;z-index:2;padding:2px 8px;border:1px solid var(--line);border-radius:14px;background:#182943;color:#fff;font-size:11px}
+.scope-comment-reaction-pill:before,.message-reaction-summary:before{content:"";position:absolute;top:-4px;left:11px;width:7px;height:7px;background:inherit;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.bubble .message-reaction-summary{position:absolute;right:10px;bottom:-14px;z-index:2;margin:0}
+.bubble.theirs .message-reaction-summary{left:10px;right:auto}
+#chatMessages{min-height:240px;max-height:62vh;overflow-y:auto;padding:12px;background:#0d1728;border:1px solid var(--line);border-radius:14px}
+.reactor-item{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;text-align:left;cursor:pointer}
+.reactor-item:hover{background:#1b2b45}
 </style>
 </head>
 <body class="auth-pending">
@@ -348,7 +376,8 @@ body.auth-pending main:after{content:'Opening SCOPE…';position:fixed;inset:0;d
     </div>
     <div id="postsSection">
       <div class="composer-card">
-        <div class="composer-top"><div id="composerAvatar"></div><textarea id="postContent" maxlength="5000" placeholder="What's on your mind? Use #hashtags and @mentions (mutual followers only)..."></textarea></div>
+        <div class="composer-top"><div id="composerAvatar"></div><textarea id="postContent" maxlength="5000" oninput="previewPostTemplate()" placeholder="What's on your mind? Use #hashtags and @mentions (mutual followers only)..."></textarea></div>
+        <div class="post-style-picker"><label for="postTemplate">Written post style</label><select id="postTemplate" onchange="previewPostTemplate()"><option value="classic">Classic</option><option value="rose">Rose</option><option value="lavender">Lavender</option><option value="sky">Sky</option><option value="mint">Mint</option><option value="peach">Peach</option></select><div id="postTemplatePreview" class="post-copy post-template-rose">Your written post will use this soft floral style.</div></div>
         <div class="quick-tags">
           <button type="button" class="tag-btn" onclick="insertTag('#SCOPE')">#SCOPE</button>
           <button type="button" class="tag-btn" onclick="insertTag('#Opportunities')">#Opportunities</button>
@@ -364,7 +393,7 @@ body.auth-pending main:after{content:'Opening SCOPE…';position:fixed;inset:0;d
             <button type="button" class="btn secondary small" onclick="searchRealMusic()">Search Song</button>
           </div>
           <div id="musicSearchResults" class="music-search-results hidden"></div>
-          <div id="selectedMusicBanner" class="notice hidden" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center">
+                <div id="selectedMusicBanner" class="notice hidden" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center">
             <span id="selectedMusicText">No song selected</span>
             <button type="button" class="btn danger small" onclick="clearSelectedMusic()">✕</button>
           </div>
@@ -491,7 +520,7 @@ body.auth-pending main:after{content:'Opening SCOPE…';position:fixed;inset:0;d
     <div id="chatThreadView" class="hidden">
       <div class="split" style="background:var(--panel);padding:10px 12px;border-radius:12px;border:1px solid var(--line)">
         <div class="inline" style="gap:10px"><button class="btn secondary small" onclick="closeChatThread()">←</button><div id="chatHeaderAvatar"></div><div><b id="chatHeaderName" style="cursor:pointer" onclick="openScopeProfile(activeChatUserId)">Member</b><div id="chatHeaderStatus" class="chat-status">Offline</div></div></div>
-        <div class="inline" style="gap:6px;flex-wrap:wrap"><button class="btn green small" onclick="startInAppCall('dm',activeChatUserId,$('chatHeaderName').textContent,false)" title="Voice call">📞</button><button class="btn small" onclick="startInAppCall('dm',activeChatUserId,$('chatHeaderName').textContent,true)" title="Video call">📹</button><button class="btn secondary small" onclick="openScopeProfile(activeChatUserId)">Profile</button></div>
+        <div class="inline" style="gap:6px;flex-wrap:wrap"><button class="btn green small" onclick="startInAppCall('dm',activeChatUserId,$('chatHeaderName').textContent,false)" title="Voice call">📞</button><button class="btn small" onclick="startInAppCall('dm',activeChatUserId,$('chatHeaderName').textContent,true)" title="Video call">📹</button><button class="btn secondary small" onclick="openScopeProfile(activeChatUserId)">Profile</button><button class="btn danger small" onclick="reportCurrentConversation()">⚑ Report</button></div>
       </div>
       <div id="chatMessages" class="chat-thread"></div>
       <div id="dmReplyBar" class="notice hidden" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span id="dmReplyText">Replying to…</span><button class="btn secondary small" onclick="clearDmReply()">✕</button></div>
@@ -686,6 +715,7 @@ body.auth-pending main:after{content:'Opening SCOPE…';position:fixed;inset:0;d
         <div><label>Who can invite me to communities</label><select id="privacyCommInvites"><option value="everyone">Everyone</option><option value="followers">Followers only</option><option value="nobody">Nobody</option></select></div>
         <div><label>Language preference</label><select id="setLanguage"><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option></select></div>
         <div><label>Promotional Content / Ad Frequency</label><select id="setUserAdFreq"><option value="default">Normal (Platform Default)</option><option value="low">Reduced (Every 8 posts)</option><option value="off">Paused in my Feed</option></select></div>
+        <div><label>Message and comment bubble colours</label><select id="bubbleTheme" onchange="applyBubbleTheme(this.value)"><option value="classic">Classic gold & navy</option><option value="ocean">Ocean blue</option><option value="forest">Forest green</option><option value="rose">Rose</option><option value="lavender">Lavender</option></select></div>
       </div>
       <div class="setting-row"><div><b>Login alerts</b><div class="scope-mini">Notify when your account logs in.</div></div><label class="switch"><input type="checkbox" id="setLoginAlerts"><span class="slider"></span></label></div>
       <div class="setting-row"><div><b>Email notifications</b><div class="scope-mini">Receive important alerts by email.</div></div><label class="switch"><input type="checkbox" id="setEmailNotifs"><span class="slider"></span></label></div>
@@ -833,7 +863,9 @@ body.auth-pending main:after{content:'Opening SCOPE…';position:fixed;inset:0;d
   <div id="ownerAccessNotice" class="notice">Checking OWNER permissions…</div>
   <div id="ownerDashboard" class="hidden">
     <div class="card" style="margin:12px 0;border-color:var(--red)"><div class="split"><div><h3>🛡️ Safety & Moderation Reports</h3><p class="sub">Review member reports and automated safety flags. Private message content is not silently exposed to the founder.</p></div><button class="btn secondary small" onclick="scopeLoadModerationReports()">Refresh reports</button></div><div class="two-col"><div><b>Member reports</b><div id="scopeMemberReports" class="sub">Loading reports…</div></div><div><b>Automated flags</b><div id="scopeAutoReports" class="sub">Loading reports…</div></div></div></div>
-    <div class="card" style="margin:12px 0;border-color:var(--gold)"><h3>📣 Founder Announcement</h3><p class="sub">Write a message yourself and send it to all SCOPE members.</p><textarea id="founderBroadcastText" maxlength="2000" placeholder="Write an announcement for all SCOPE members…"></textarea><button class="btn" id="founderBroadcastBtn" onclick="sendFounderBroadcast()">Send to All Members</button></div>
+    <div class="card" style="margin:12px 0;border-color:var(--gold)"><h3>📣 Founder Announcement</h3><p class="sub">Send a notification to every member now or schedule it for later.</p><input id="founderBroadcastTitle" maxlength="120" placeholder="Announcement title"><textarea id="founderBroadcastText" maxlength="2000" placeholder="Write an announcement for all SCOPE members…"></textarea><label>Schedule (leave blank to send as soon as the scheduler runs)</label><input id="founderBroadcastAt" type="datetime-local"><button class="btn" id="founderBroadcastBtn" onclick="sendFounderBroadcast()">Send / Schedule</button><div id="ownerAnnouncementsList" class="empty" style="margin-top:10px">Loading announcements…</div></div>
+    <div class="card" style="margin:12px 0"><h3>👋 Welcome automation</h3><p class="sub">Automatically send a private notification when a new member signs up.</p><label class="setting-check"><input id="ownerWelcomeEnabled" type="checkbox"> Enable welcome message</label><input id="ownerWelcomeTitle" maxlength="120" placeholder="Welcome message title"><textarea id="ownerWelcomeMessage" maxlength="2000" placeholder="Welcome message for new members…"></textarea><button class="btn secondary small" id="saveWelcomeAutomationBtn" onclick="saveWelcomeAutomation()">Save welcome automation</button></div>
+    <div class="card" style="margin:12px 0"><h3>🕶 Founder profile privacy</h3><p class="sub">Hide the owner’s profile from everyone else. Your own account can still access it.</p><label class="setting-check"><input id="ownerHideFounderProfile" type="checkbox" onchange="setFounderProfileHidden(this.checked)"> Hide my profile from other members</label></div>
     <div class="metric-grid"><div class="metric"><span class="sub">Profiles</span><strong id="ownerUsers">—</strong></div><div class="metric"><span class="sub">Posts</span><strong id="ownerPosts">—</strong></div><div class="metric"><span class="sub">Opportunities</span><strong id="ownerOpps">—</strong></div></div>
     <div class="card" style="margin-bottom:12px;border-color:var(--gold)"><h3>⚙️ Feed & App Controls</h3><div class="two-col"><div><label>Default Home Feed Ranking</label><select id="ownerFeedRanking" onchange="saveOwnerAppControls()"><option value="smart">Smart Engagement + Shuffle</option><option value="newest">Newest First (Chronological)</option><option value="badged">Badged Creators First</option></select></div><div><label>Sponsored Ad Frequency (every N posts)</label><select id="ownerAdFrequency" onchange="saveOwnerAppControls()"><option value="3">Every 3 posts</option><option value="4">Every 4 posts</option><option value="6">Every 6 posts</option><option value="0">Ads Paused Globally</option></select></div></div></div>
     <div class="card" style="margin-bottom:12px"><h3>Official SCOPE Logo & Branding</h3><div class="inline" style="gap:12px;flex-wrap:wrap"><img id="ownerLogoPreview" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--gold);display:none" alt="Logo preview"><input id="ownerLogoInput" type="file" accept="image/*" style="width:auto;margin:0" onchange="previewOwnerLogo()"><button class="btn small" id="saveLogoBtn" onclick="uploadOfficialScopeLogo()">Save Official Logo</button></div></div>
@@ -841,6 +873,14 @@ body.auth-pending main:after{content:'Opening SCOPE…';position:fixed;inset:0;d
     <div class="card" style="margin-top:12px"><h3>Ads Proposals & Active Feed Ads</h3><div id="ownerAdProposals" class="empty">No pending ads proposals.</div><hr class="hr"><b class="small gold">Active Approved Ads (Running in Home Feed)</b><div id="ownerActiveAdsList" class="empty">No approved ads running.</div></div>
     <div class="card" style="margin-top:12px"><h3>Award Member & Organization Badges</h3><div class="two-col" style="margin-bottom:8px"><div><label>Search member</label><input id="scopeCreatorSearch" placeholder="Search member..." oninput="scopeLoadCreators()"></div><div><label>Badge to award</label><select id="ownerBadgeSelect" onchange="scopeLoadCreators()"><option value="founder|Founder">👑 Founder</option><option value="co_founder|Co-Founder">🤝 Co-Founder</option><option value="senior_ambassador|Senior Ambassador">🌟 Senior Ambassador</option><option value="junior_ambassador|Junior Ambassador">✨ Junior Ambassador</option><option value="creator|SCOPE Creator">✦ SCOPE Creator</option><option value="pillar|Community Pillar">💬 Community Pillar</option><option value="trader|Verified Trader">🛍️ Verified Trader</option><option value="active_voice|Active Voice">🔥 Active Voice</option><option value="verified_org|Verified Organization">✅ Verified Organization</option><option value="verified_employer|Verified Employer">💼 Verified Employer</option><option value="top_partner|Top Partner">🤝 Top Partner</option></select></div></div><div id="scopeCreatorList" class="empty">Loading…</div></div>
   </div>
+</section>
+<section class="section scope-view" id="memberProfilePage">
+  <div class="workspace-head"><button class="btn secondary small" onclick="closeScopeProfile()">← Back</button><div class="more-menu-wrap" id="profilePageMoreWrap"><button class="btn secondary small" onclick="$('profilePageDropdown')?.classList.toggle('hidden')" aria-label="Profile options">⋮</button><div id="profilePageDropdown" class="dropdown-menu hidden"></div></div></div>
+  <div id="scopeProfilePageContent" class="card"><div class="empty">Loading profile…</div></div>
+</section>
+<section class="section scope-view" id="connectionsPage">
+  <div class="workspace-head"><button class="btn secondary small" onclick="navigateScopeBack()">← Back to profile</button><h2 class="section-title" id="connectionsPageTitle">Connections</h2></div>
+  <div id="connectionsPageContent" class="card"><div class="empty">Loading…</div></div>
 </section>
 </main>
 
@@ -883,17 +923,18 @@ let blockedIds=new Set(JSON.parse(localStorage.getItem('scope_blocked_ids')||'[]
 let hiddenPostIds=new Set(JSON.parse(localStorage.getItem('scope_hidden_posts')||'[]'));
 let savedLibIds=new Set(),reportedPostIds=new Set(JSON.parse(localStorage.getItem('scope_reported_posts')||'[]'));
 let scopeFeedCache=[],feedShuffleSeed=Math.random(),activeFeedPref='all';
-let allMessagesCache=[],allOppsCache=[],activeChatUserId=null,dmReplyTo=null;
+let allMessagesCache=[],allCallHistoryCache=[],allOppsCache=[],activeChatUserId=null,dmReplyTo=null;
 let scopeMembership=null,scopeOwnerAccess=false,scopeActiveProfile=null,activeProfileTab='professional';
-let presenceChannel=null,notifChannel=null,onlineUsers=new Set(),typingUsers=new Map(),lastSeenMap=new Map(),heartbeatTimer=null;
+let presenceChannel=null,notifChannel=null,onlineUsers=new Set(),typingUsers=new Map(),lastSeenMap=new Map(),heartbeatTimer=null,notificationPollTimer=null;
 let commentRecorders={},commentAudioBlobs={},dmRecorder=null,dmChunks=[],dmAudioBlob=null;
 let activeFeedTab='posts',mediaObserver=null,reelsObserver=null;
 let activeLightboxMeta=null,activeFeedAdsCache=[];
-let ownerFeedRanking=localStorage.getItem('scope_owner_feed_ranking')||'smart';
-let ownerAdFrequency=Number(localStorage.getItem('scope_owner_ad_freq')??'3');
+let ownerFeedRanking='smart';
+let ownerAdFrequency=3;
 let userAdFrequency=localStorage.getItem('scope_user_ad_freq')||'default';
 let tradeSubmitting=false;
-let activeCallStream=null,callTimerInt=null,callSeconds=0,callMuted=false,callVideoOn=false,callSpeakerOn=true,callFacingMode='user';
+let activeCallStream=null,callTimerInt=null,callTimeoutTimer=null,incomingCallTimeout=null,activeCallHistoryId=null,activeCallStatus='ringing',callSeconds=0,callMuted=false,callVideoOn=false,callSpeakerOn=true,callFacingMode='user';
+let callHistoryLoadWarned=false;
 let peerConn=null,activeCallPeerId=null,activeCallKind='dm',activeCallIsVideo=false,incomingCallPayload=null,pendingIceCandidates=[];
 let ringInterval=null,ringAudioCtx=null;
 let activeLiveStreams=new Map(),myLiveId=null,liveStream=null,liveMuted=false,liveCamOn=true,liveFacingMode='user';
@@ -902,6 +943,7 @@ const RTC_CONFIG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:
 let commCache=[],commMembersCache=[],commInvitedIds=new Set(),activeCommIsAdmin=false,activeCommMuted=false,activeCommAllApprove=false,activeCommAllInvite=true,activeCommTab='chats',commReplyTo=null;
 let commAllApproveMap=JSON.parse(localStorage.getItem('scope_comm_all_approve')||'{}');
 let commAllInviteMap=JSON.parse(localStorage.getItem('scope_comm_all_invite')||'{}');
+let communityChatChannel=null,communityChatPollTimer=null,communityChatRequest=0,communityChatSendInProgress=false,syncedCommunityChatId=null;
 let commJoinRequestsMap=JSON.parse(localStorage.getItem('scope_comm_join_reqs')||'{}');
 let commDiscussionsMap=JSON.parse(localStorage.getItem('scope_comm_discussions')||'{}');
 let commPostsMetaMap=JSON.parse(localStorage.getItem('scope_comm_posts_meta')||'{}');
@@ -916,7 +958,6 @@ let commDiscussionReacts=JSON.parse(localStorage.getItem('scope_comm_discussion_
 let dmUserReacts=JSON.parse(localStorage.getItem('scope_dm_user_reacts')||'{}');
 let commentUserReacts=JSON.parse(localStorage.getItem('scope_comment_user_reacts')||'{}');
 let photoCaptionsMap=JSON.parse(localStorage.getItem('scope_photo_captions')||'{}');
-let viewedChatPeers=new Set(JSON.parse(localStorage.getItem('scope_viewed_peers')||'[]'));
 let autoAppliedJobs=new Set(JSON.parse(localStorage.getItem('scope_auto_applied_jobs')||'[]'));
 let autoApplyEnabled=localStorage.getItem('scope_auto_apply_enabled')==='1';
 let aiChatHistory=[{role:'ai',text:'Hi! I\'m **SCOPE AI Help** 🤖. Ask me about real music search, badges, organizations, projects & auto-research, opportunities, Trade, Ads, or Privacy!'}];
@@ -931,17 +972,21 @@ const scopeInitials=n=>String(n||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]
 function toggleSettingsSection(id){['setSecPrivacy','setSecPassword','setSecBlocked','setSecDanger'].forEach(sec=>{if(sec===id)$(sec)?.classList.toggle('hidden');else $(sec)?.classList.add('hidden')})}
 
 /* REAL MUSIC DISCOVERY (iTunes Search API — real songs, artists, previews) */
+let musicSearchTracks=[];
 async function searchRealMusic(){
   const q=($('musicSearchInput')?.value||'').trim(),box=$('musicSearchResults');
   if(!q){notify('Type a song title or artist name.',true);return}
   box.classList.remove('hidden');box.innerHTML='<div class="scope-mini" style="padding:10px">Searching real songs…</div>';
   try{
     const res=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=8`);
-    const data=await res.json();const tracks=(data.results||[]).filter(t=>t.previewUrl);
+    if(!res.ok)throw new Error(`Music search returned ${res.status}.`);
+    const data=await res.json();const tracks=(data.results||[]).filter(t=>t.previewUrl);musicSearchTracks=tracks;
     if(!tracks.length){box.innerHTML='<div class="scope-mini" style="padding:10px">No songs found. Try another search.</div>';return}
-    box.innerHTML=tracks.map(t=>`<div class="music-result-item" onclick='selectRealSong(${JSON.stringify(t.previewUrl)},${JSON.stringify(t.trackName+" — "+t.artistName)})'><img src="${esc(t.artworkUrl60||'')}" alt=""><div style="min-width:0;flex:1"><b style="font-size:13px">${esc(t.trackName)}</b><div class="scope-mini">${esc(t.artistName)} · ${esc(t.collectionName||'')}</div></div><span class="gold small">Select</span></div>`).join('');
+    box.innerHTML=tracks.map((t,i)=>`<div class="music-result-item"><img src="${esc(t.artworkUrl60||'')}" alt=""><div style="min-width:0;flex:1"><b style="font-size:13px">${esc(t.trackName)}</b><div class="scope-mini">${esc(t.artistName)} · ${esc(t.collectionName||'')}</div><audio id="music-preview-${i}" src="${esc(scopeSafeUrl(t.previewUrl))}" preload="none" controls aria-label="Preview ${esc(t.trackName)}"></audio></div><button type="button" class="btn secondary small" onclick="selectMusicResult(${i})">Attach</button></div>`).join('');
+    bindMediaPlayback();
   }catch(e){box.innerHTML=`<div class="scope-mini" style="padding:10px">Search error: ${esc(e.message)}</div>`}
 }
+function selectMusicResult(index){const track=musicSearchTracks[index];if(!track?.previewUrl){notify('That song preview is no longer available.',true);return}$(`music-preview-${index}`)?.pause();selectRealSong(track.previewUrl,`${track.trackName} — ${track.artistName}`)}
 function selectRealSong(url,label){
   $('postOnlineSong').value=`${url}|${label}`;
   $('selectedMusicText').textContent=`🎵 ${label}`;
@@ -986,11 +1031,34 @@ function previewOwnerLogo(){const f=$('ownerLogoInput')?.files[0];if(!f)return;c
 async function uploadOfficialScopeLogo(){if(!scopeOwnerAccess){notify('Only the authorized Founder can change the logo.',true);return}const f=$('ownerLogoInput')?.files[0];if(!f){notify('Choose a logo image first.',true);return}const b=$('saveLogoBtn');b.disabled=true;try{const path=`brand/scope-logo-${Date.now()}.${(f.name.split('.').pop()||'png').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,f,{contentType:f.type,upsert:true});if(error)throw error;const url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;localStorage.setItem('scope_official_logo',url);applyBrandLogo(url);notify('Official SCOPE logo updated!')}catch(e){notify(e.message||'Logo upload failed.',true)}finally{b.disabled=false}}
 function publicProfileImage(value){if(!value)return '';const s=String(value).trim();if(/^https?:\/\//i.test(s)||s.startsWith('data:')||s.startsWith('blob:'))return s;const clean=s.replace(/^\/+/,'').replace(/^public\//,'').replace(/^scope-media\//,'');return db.storage.from('scope-media').getPublicUrl(clean).data.publicUrl}
 function pauseAllMediaExcept(activeEl){document.querySelectorAll('audio,video').forEach(el=>{if(el!==activeEl&&!el.paused&&!['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))try{el.pause()}catch(_){}})}
-function bindMediaPlayback(){document.querySelectorAll('audio,video').forEach(el=>{if(el.dataset.bound||['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))return;el.dataset.bound='1';el.addEventListener('play',()=>pauseAllMediaExcept(el));if(mediaObserver&&!el.classList.contains('reel-autoplay-video'))mediaObserver.observe(el)})}
+function bindMediaPlayback(){document.querySelectorAll('audio,video').forEach(el=>{if(el.dataset.bound||['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))return;el.dataset.bound='1';el.addEventListener('play',()=>{if(el.dataset.scrollAudio==='true')el.dataset.userPaused='false';pauseAllMediaExcept(el)});el.addEventListener('pause',()=>{if(el.dataset.scrollAudio==='true'&&el.dataset.inView==='true'&&el.dataset.autoPause!=='true')el.dataset.userPaused='true'});if(mediaObserver&&!el.classList.contains('reel-autoplay-video'))mediaObserver.observe(el)})}
 function bindReelsAutoplay(){if(!('IntersectionObserver' in window))return;if(reelsObserver)reelsObserver.disconnect();reelsObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const v=en.target;if(en.isIntersecting&&en.intersectionRatio>=0.65){pauseAllMediaExcept(v);v.play().catch(()=>{})}else{if(!v.paused)try{v.pause()}catch(_){}}})},{threshold:[0.3,0.65]});document.querySelectorAll('.reel-autoplay-video').forEach(v=>reelsObserver.observe(v))}
-if('IntersectionObserver' in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{if(!en.isIntersecting&&!en.target.paused)try{en.target.pause()}catch(_){}})},{threshold:0.2})}
-function renderAudioPlayer(url,title,artist,id){const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return '';return `<div class="audio-player-box"><div class="split"><b>🎵 ${esc(title||'Audio Track')}</b><span class="scope-mini">${esc(artist||'')}</span></div><audio id="aud-${id}" src="${esc(safe)}" preload="metadata" style="width:100%;margin-top:4px" controls></audio><div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.muted=!a.muted">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" oninput="$('aud-${id}').volume=this.value"></div></div>`}
-function renderPostMedia(rawUrl){if(!rawUrl)return '';const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return '';const low=safe.toLowerCase().split('?')[0];if(/\.(mp4|webm|mov|m4v)$/.test(low))return `<video class="post-video" src="${esc(safe)}" controls playsinline preload="metadata"></video>`;if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,'Audio','SCOPE',Math.random().toString(36).slice(2,8));return `<img class="post-image expandable-img" src="${esc(safe)}" alt="Post media" loading="lazy" onclick="openImageLightbox(${esc(JSON.stringify(safe))})" onerror="this.onerror=null;this.style.display='none';">`}
+if('IntersectionObserver' in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const el=en.target;if(el.dataset.scrollAudio==='true'){el.dataset.inView=String(en.isIntersecting);if(en.isIntersecting&&el.dataset.userPaused!=='true'){pauseAllMediaExcept(el);el.play().catch(()=>{})}else if(!en.isIntersecting&&!el.paused){el.dataset.autoPause='true';el.pause();el.dataset.autoPause='false'}return}if(!en.isIntersecting&&!el.paused)try{el.pause()}catch(_){}})},{threshold:0.2})}
+function isScopeMediaUrl(rawUrl){try{const u=new URL(scopeSafeUrl(publicProfileImage(rawUrl)));return u.origin===new URL(SUPABASE_URL).origin&&u.pathname.startsWith('/storage/v1/object/public/scope-media/')}catch(_){return false}}
+async function downloadPostMedia(rawUrl,baseName='scope-media'){
+  try{
+    const url=new URL(scopeSafeUrl(rawUrl));
+    if(url.origin!==new URL(SUPABASE_URL).origin||!url.pathname.startsWith('/storage/v1/object/public/scope-media/'))throw new Error('Downloads are available for files uploaded to SCOPE.');
+    const response=await fetch(url.href);if(!response.ok)throw new Error(`Download failed (${response.status}).`);
+    const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),link=document.createElement('a');
+    const extension=url.pathname.split('.').pop()?.replace(/[^a-z0-9]/gi,'')||'bin',safeName=String(baseName).replace(/[^\w.-]+/g,'-').replace(/^-+|-+$/g,'')||'scope-media';
+    link.href=objectUrl;link.download=`${safeName}.${extension}`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+  }catch(e){notify(`Could not download file: ${e.message}`,true)}
+}
+function toggleAudioMute(id){const audio=$(id);if(!audio)return;audio.muted=!audio.muted;if(!audio.muted&&audio.volume===0)audio.volume=.75;if(!audio.muted&&audio.paused)audio.play().catch(e=>notify(`Audio could not play: ${e.message}`,true))}
+function setAudioVolume(id,value){const audio=$(id);if(!audio)return;audio.volume=Number(value);if(audio.volume>0){audio.muted=false;if(audio.paused)audio.play().catch(e=>notify(`Audio could not play: ${e.message}`,true))}}
+function renderAudioPlayer(url,title,artist,id,scrollPlay=false){
+  const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return '';
+  const audioId=`aud-${id}`,isStored=isScopeMediaUrl(safe);
+  return `<div class="audio-player-box"><div class="split"><b>🎵 ${esc(title||'Audio Track')}</b><span class="scope-mini">${esc(artist||'')}</span></div><audio id="${esc(audioId)}" class="${scrollPlay?'scope-scroll-audio':''}" data-scroll-audio="${scrollPlay?'true':'false'}" src="${esc(safe)}" preload="metadata" style="width:100%;margin-top:4px" controls ${scrollPlay?'muted':''}></audio><div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('${esc(audioId)}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="toggleAudioMute('${esc(audioId)}')">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" aria-label="Audio volume" oninput="setAudioVolume('${esc(audioId)}',this.value)"></div>${isStored?`<button type="button" class="btn secondary small audio-download" onclick="downloadPostMedia(${esc(JSON.stringify(safe))},${esc(JSON.stringify(title||'scope-audio'))})">⬇ Download</button>`:''}</div>`
+}
+function renderPostMedia(rawUrl,downloadName='scope-media'){
+  if(!rawUrl)return '';const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return '';
+  const low=safe.toLowerCase().split('?')[0],download=isScopeMediaUrl(safe)?`<button type="button" class="btn secondary small audio-download" onclick="downloadPostMedia(${esc(JSON.stringify(safe))},${esc(JSON.stringify(downloadName))})">⬇ Download</button>`:'';
+  if(/\.(mp4|webm|mov|m4v)$/.test(low))return `<div><video class="post-video" src="${esc(safe)}" controls playsinline preload="metadata"></video>${download}</div>`;
+  if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,'Audio','SCOPE',Math.random().toString(36).slice(2,8));
+  return `<div><img class="post-image expandable-img" src="${esc(safe)}" alt="Post media" loading="lazy" onclick="openImageLightbox(${esc(JSON.stringify(safe))})" onerror="this.onerror=null;this.style.display='none';">${download}</div>`
+}
 
 /* BADGES & UTILS */
 function getScopeRaceBadgesForUser(userId,displayName){const row=raceLeaderboardCache.find(r=>r.user_id===userId||(displayName&&String(r.display_name||'').toLowerCase()===String(displayName).toLowerCase()));if(!row)return [];const out=[];if(Number(row.race_rank)===1)out.push({badge_key:'race_champ',badge_label:'👑 SCOPE Race Champion',cls:'race'});else if(Number(row.race_rank)<=3)out.push({badge_key:'race_top3',badge_label:'🏆 Top Connector',cls:'race'});if(Number(row.verified_referrals)>=1)out.push({badge_key:'race_builder',badge_label:`🚀 Race Builder (${row.verified_referrals})`,cls:'race'});return out}
@@ -1003,6 +1071,12 @@ function setBadgeCount(elId,count){const el=$(elId);if(!el)return;el.textContent
 function formatLastSeen(iso){if(!iso)return 'Offline';const d=new Date(iso),diff=(Date.now()-d.getTime())/1000;if(diff<60)return 'Last seen just now';if(diff<3600)return `Last seen ${Math.floor(diff/60)}m ago`;if(diff<86400)return `Last seen ${Math.floor(diff/3600)}h ago`;return 'Last seen '+d.toLocaleDateString()}
 function statusTextFor(userId){if(typingUsers.has(userId))return {text:'typing…',cls:'typing'};if(onlineUsers.has(userId))return {text:'Online',cls:'online'};const prof=memberMap.get(userId);return {text:formatLastSeen(lastSeenMap.get(userId)||prof?.last_seen||prof?.updated_at),cls:''}}
 function updateChatHeaderStatus(){if(!activeChatUserId||!$('chatHeaderStatus'))return;const st=statusTextFor(activeChatUserId);$('chatHeaderStatus').textContent=st.text;$('chatHeaderStatus').className='chat-status '+st.cls}
+async function updateCallHistory(id,patch){
+  if(!id)return;
+  const {error}=await db.from('scope_call_history').update(patch).eq('id',id);
+  if(error){notify('Call history could not be updated: '+error.message,true);return}
+  await loadMessages();
+}
 
 /* PRESENCE, CALLS & GO LIVE */
 function initPresence(){
@@ -1010,12 +1084,12 @@ function initPresence(){
   presenceChannel=db.channel('scope-presence',{config:{presence:{key:currentUser.id}}});
   presenceChannel.on('presence',{event:'sync'},()=>{onlineUsers=new Set(Object.keys(presenceChannel.presenceState()));updateChatHeaderStatus();if($('messages').classList.contains('active')&&!activeChatUserId)renderConversationList()});
   presenceChannel.on('broadcast',{event:'typing'},({payload})=>{if(!payload||payload.from===currentUser.id||(payload.to&&payload.to!==currentUser.id))return;if(typingUsers.has(payload.from))clearTimeout(typingUsers.get(payload.from));typingUsers.set(payload.from,setTimeout(()=>{typingUsers.delete(payload.from);updateChatHeaderStatus();renderConversationList()},3000));updateChatHeaderStatus();if($('messages').classList.contains('active')&&!activeChatUserId)renderConversationList()});
-  presenceChannel.on('broadcast',{event:'notif_ping'},({payload})=>{if(payload&&payload.to===currentUser.id)loadNotifications()});
-  presenceChannel.on('broadcast',{event:'call_invite'},({payload})=>{if(!payload)return;const isForMe=payload.to===currentUser.id||(payload.kind==='community'&&payload.from!==currentUser.id&&commMembersCache.some(m=>m.community_id===payload.communityId&&m.user_id===currentUser.id));if(!isForMe)return;incomingCallPayload=payload;const prof=memberMap.get(payload.from);$('incomingCallKind').textContent=(payload.kind==='community'?'👥 COMMUNITY ':'')+(payload.video?'📹 INCOMING VIDEO CALL':'📞 INCOMING VOICE CALL');$('incomingCallTitle').textContent=payload.kind==='community'?`${payload.communityName||'Community'} (${payload.fromName||'Member'})`:(payload.fromName||(prof?memberDisplayName(prof):'SCOPE Member'));$('incomingCallSub').textContent='Ringing… Tap Answer to talk & hear';$('incomingCallAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',payload.fromName||'C','scope-avatar');$('incomingCallOverlay').classList.add('open');playRingtone()});
-  presenceChannel.on('broadcast',{event:'call_answer'},async({payload})=>{if(!payload||payload.to!==currentUser.id||!peerConn)return;stopRingtone();try{await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp));for(const cand of pendingIceCandidates){try{await peerConn.addIceCandidate(new RTCIceCandidate(cand))}catch(_){}}pendingIceCandidates=[];startCallTimer();$('callHint').textContent='Connecting media…';if(activeCallIsVideo)forcePlayMedia($('remoteCallVideo'));else forcePlayMedia($('remoteCallAudio'))}catch(e){console.warn('call_answer err',e)}});
+  presenceChannel.on('broadcast',{event:'notif_ping'},({payload})=>{if(payload&&payload.to===currentUser.id){loadNotifications();loadMessages()}});
+  presenceChannel.on('broadcast',{event:'call_invite'},({payload})=>{if(!payload)return;const isForMe=payload.to===currentUser.id||(payload.kind==='community'&&payload.from!==currentUser.id&&commMembersCache.some(m=>m.community_id===payload.communityId&&m.user_id===currentUser.id));if(!isForMe)return;incomingCallPayload=payload;activeCallHistoryId=payload.callId||null;activeCallStatus='ringing';const prof=memberMap.get(payload.from);$('incomingCallKind').textContent=(payload.kind==='community'?'👥 COMMUNITY ':'')+(payload.video?'📹 INCOMING VIDEO CALL':'📞 INCOMING VOICE CALL');$('incomingCallTitle').textContent=payload.kind==='community'?`${payload.communityName||'Community'} (${payload.fromName||'Member'})`:(payload.fromName||(prof?memberDisplayName(prof):'SCOPE Member'));$('incomingCallSub').textContent='Ringing… Tap Answer to talk & hear';$('incomingCallAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',payload.fromName||'C','scope-avatar');$('incomingCallOverlay').classList.add('open');playRingtone();clearTimeout(incomingCallTimeout);incomingCallTimeout=setTimeout(()=>{if(incomingCallPayload?.callId!==payload.callId)return;presenceChannel?.send({type:'broadcast',event:'call_decline',payload:{to:payload.from,from:currentUser.id}});updateCallHistory(payload.callId,{status:'missed',ended_at:new Date().toISOString()});incomingCallPayload=null;activeCallHistoryId=null;activeCallStatus='missed';stopRingtone();$('incomingCallOverlay').classList.remove('open');notify('Missed call from '+(payload.fromName||'SCOPE member'))},30000)});
+  presenceChannel.on('broadcast',{event:'call_answer'},async({payload})=>{if(!payload||payload.to!==currentUser.id||!peerConn)return;stopRingtone();clearTimeout(callTimeoutTimer);activeCallStatus='answered';if(activeCallHistoryId)updateCallHistory(activeCallHistoryId,{status:'answered',answered_at:new Date().toISOString()});try{await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp));for(const cand of pendingIceCandidates){try{await peerConn.addIceCandidate(new RTCIceCandidate(cand))}catch(_){}}pendingIceCandidates=[];startCallTimer();$('callHint').textContent='Connecting media…';if(activeCallIsVideo)forcePlayMedia($('remoteCallVideo'));else forcePlayMedia($('remoteCallAudio'))}catch(e){console.warn('call_answer err',e)}});
   presenceChannel.on('broadcast',{event:'call_ice'},async({payload})=>{if(!payload||payload.to!==currentUser.id||!payload.candidate)return;if(!peerConn||!peerConn.remoteDescription){pendingIceCandidates.push(payload.candidate);return}try{await peerConn.addIceCandidate(new RTCIceCandidate(payload.candidate))}catch(_){}});
-  presenceChannel.on('broadcast',{event:'call_decline'},({payload})=>{if(!payload||payload.to!==currentUser.id)return;stopRingtone();notify('Call declined.');endInAppCall(false)});
-  presenceChannel.on('broadcast',{event:'call_end'},({payload})=>{if(!payload||payload.to!==currentUser.id)return;stopRingtone();$('incomingCallOverlay').classList.remove('open');endInAppCall(false)});
+  presenceChannel.on('broadcast',{event:'call_decline'},({payload})=>{if(!payload||payload.to!==currentUser.id)return;stopRingtone();clearTimeout(callTimeoutTimer);activeCallStatus='declined';if(activeCallHistoryId)updateCallHistory(activeCallHistoryId,{status:'declined',ended_at:new Date().toISOString()});notify('Call declined.');endInAppCall(false)});
+  presenceChannel.on('broadcast',{event:'call_end'},({payload})=>{if(!payload||payload.to!==currentUser.id)return;stopRingtone();clearTimeout(incomingCallTimeout);$('incomingCallOverlay').classList.remove('open');if(activeCallHistoryId)updateCallHistory(activeCallHistoryId,{status:callSeconds?'ended':'missed',ended_at:new Date().toISOString(),duration_seconds:callSeconds});activeCallStatus=callSeconds?'ended':'missed';endInAppCall(false)});
   presenceChannel.on('broadcast',{event:'live_start'},({payload})=>{if(!payload||payload.hostId===currentUser.id)return;activeLiveStreams.set(payload.liveId,payload);renderActiveLivesList();notify(`🔴 ${payload.hostName} is LIVE: ${payload.title||'Live Session'}`)});
   presenceChannel.on('broadcast',{event:'live_end'},({payload})=>{if(!payload)return;activeLiveStreams.delete(payload.liveId);if(watchingLiveId===payload.liveId){endLiveBroadcast();notify('Live broadcast ended.')}renderActiveLivesList()});
   presenceChannel.on('broadcast',{event:'live_watch'},async({payload})=>{if(!payload||!myLiveId||payload.liveId!==myLiveId||!liveStream)return;const viewerId=payload.viewerId;try{const pc=new RTCPeerConnection(RTC_CONFIG);liveHostPeers.set(viewerId,pc);liveStream.getTracks().forEach(t=>pc.addTrack(t,liveStream));pc.onicecandidate=e=>{if(e.candidate)presenceChannel?.send({type:'broadcast',event:'live_ice',payload:{liveId:myLiveId,to:viewerId,from:currentUser.id,candidate:e.candidate}})};const offer=await pc.createOffer();await pc.setLocalDescription(offer);presenceChannel?.send({type:'broadcast',event:'live_offer',payload:{liveId:myLiveId,to:viewerId,from:currentUser.id,sdp:offer}});$('liveViewerCount').textContent=`${liveHostPeers.size} watching`}catch(e){console.warn('live_watch err',e)}});
@@ -1045,6 +1119,9 @@ function sendLiveReaction(emoji){const liveId=myLiveId||watchingLiveId;if(!liveI
 function renderActiveLivesList(){const box=$('activeLivesList');if(!box)return;const list=[...activeLiveStreams.values()];if(!list.length){box.innerHTML='<div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!</div>';return}box.innerHTML=list.map(l=>`<div class="card split"><div><span class="badge live">● LIVE</span> <b style="margin-left:6px">${esc(l.title)}</b><div class="scope-mini">Hosted by ${esc(l.hostName)}${l.hostId===currentUser.id?' (You)':''}</div></div>${l.hostId===currentUser.id?'<span class="pill">You are live</span>':`<button class="btn live small" onclick="watchLive('${l.liveId}')">Watch Live</button>`}</div>`).join('')}
 
 function insertTag(tag){const ta=$('postContent');ta.value=(ta.value?(ta.value.endsWith(' ')?ta.value:ta.value+' '):'')+tag+' ';ta.focus()}
+const POST_TEMPLATES=new Set(['classic','rose','lavender','sky','mint','peach']);
+function normalizePostTemplate(value){return POST_TEMPLATES.has(value)?value:'classic'}
+function previewPostTemplate(){const template=normalizePostTemplate($('postTemplate')?.value),preview=$('postTemplatePreview');if(!preview)return;preview.className=`post-copy post-template-${template}`;preview.textContent=$('postContent')?.value.trim()||'Your written post will use this soft floral style.'}
 function formatPostText(text){return esc(text||'').replace(/(^|\s)(#[\w-]+)/g,(m,sp,tag)=>`${sp}<span class="scope-chip" onclick="filterByTag('${tag}')">${tag}</span>`).replace(/(^|\s)(@[\w.-]+)/g,(m,sp,handle)=>`${sp}<span class="mention-link" onclick="openProfileByUsername('${handle.slice(1)}')">${handle}</span>`)}
 function filterByTag(tag){$('scopeFeedSearch').value=tag;$('clearFilterBtn').style.display='inline-flex';navigateScope('feed');switchFeedView('posts');renderFeed()}
 function hidePostFromFeed(id){hiddenPostIds.add(id);localStorage.setItem('scope_hidden_posts',JSON.stringify([...hiddenPostIds]));renderFeed();notify('Post removed from your feed.')}
@@ -1081,21 +1158,22 @@ async function showDashboard(user){
   currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'};
   $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile));
   $('dashboard').classList.remove('hidden');$('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='inline-flex';
-  await checkScopeOwner();initPresence();await loadMembers();
+  await checkScopeOwner();await loadGlobalOwnerControls();initPresence();await loadMembers();
   await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings()]);
-  if(communityFromUrl){navigateScope('communities');setTimeout(()=>openCommunity(communityFromUrl),400)}
-  else{
-    const lastView=localStorage.getItem('scope_last_view');
-    const hashView=location.hash?location.hash.slice(1):'';
-    const targetView=(hashView&&$(hashView)?.classList.contains('scope-view'))?hashView:(lastView&&$(lastView)?.classList.contains('scope-view')?lastView:'feed');
-    navigateScope(targetView);
-  }
+  if(scopeOwnerAccess)await loadOwnerCentre();
+  const navigationType=performance.getEntriesByType('navigation')[0]?.type;
+  if(communityFromUrl&&navigationType!=='reload'){navigateScope('communities');setTimeout(()=>openCommunity(communityFromUrl),400)}
+  else navigateScope('feed');
+  startNotificationPolling();
 }
+function startNotificationPolling(){if(notificationPollTimer)clearInterval(notificationPollTimer);notificationPollTimer=setInterval(()=>{if(!document.hidden&&currentUser){loadNotifications();loadMessages()}},30000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser){loadNotifications();loadMessages()}});
 async function logout(){
-  await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu();
+  await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();stopCommunityChatSync();closeMoreMenu();
   if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null}
   if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null}
   if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null}
+  if(notificationPollTimer){clearInterval(notificationPollTimer);notificationPollTimer=null}
   await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear();
   localStorage.removeItem('scope_last_view');
   document.body.classList.remove('scope-app','auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none';
@@ -1105,6 +1183,8 @@ function navigateScope(id){
   if(!currentUser)return;closeMoreMenu();
   if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return}
   const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed';
+  if(id!=='communities')stopCommunityChatSync();
+  if(id!=='memberProfilePage'&&id!=='connectionsPage')scopeDetailPageStack=[];
   localStorage.setItem('scope_last_view',id);if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
   document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id));
   document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));
@@ -1112,6 +1192,7 @@ function navigateScope(id){
   const map={feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()},members:loadMembers,messages:loadMessages,notifications:loadNotifications,communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities,saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles,projects:loadProjects,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre};
   if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true));window.scrollTo({top:0,behavior:'smooth'});
 }
+function refreshCurrentView(){if(!currentUser)return;navigateScope('feed')}
 function switchFeedView(tab){activeFeedTab=tab;$('tabPostsBtn').classList.toggle('active',tab==='posts');$('tabReelsBtn').classList.toggle('active',tab==='reels');$('tabLiveBtn').classList.toggle('active',tab==='live');$('postsSection').classList.toggle('hidden',tab!=='posts');$('reelsSection').classList.toggle('hidden',tab!=='reels');$('liveSection').classList.toggle('hidden',tab!=='live');if(tab==='reels')renderReels();else if(tab==='live')renderActiveLivesList();else renderFeed()}
 function setFeedPreference(mode){activeFeedPref=mode;document.querySelectorAll('.feed-pref-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));renderFeed()}
 function refreshSmartFeed(){feedShuffleSeed=Math.random();loadActiveAdsForFeed();loadFeed();notify('Feed refreshed!')}
@@ -1174,7 +1255,33 @@ function renderMembers(){const box=$('memberDirectory');if(!box)return;const q=(
 async function toggleFollow(id,btn){btn.disabled=true;try{if(followingIds.has(id)){await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);followingIds.delete(id);notify('Unfollowed.')}else{await db.from('follows').insert({follower_id:currentUser.id,following_id:id});followingIds.add(id);notify('Following!');createNotification(id,'New follower',`${memberDisplayName(currentProfile)} started following you.`,'follow')}renderSuggestedMembers();renderMembers()}catch(e){notify(e.message,true)}finally{btn.disabled=false}}
 function toggleBlockUser(userId){if(blockedIds.has(userId)){blockedIds.delete(userId);notify('Member unblocked.')}else{blockedIds.add(userId);notify('Member blocked.')}localStorage.setItem('scope_blocked_ids',JSON.stringify([...blockedIds]));$('profileDropdown')?.classList.add('hidden');renderFeed();renderMembers();renderBlockedMembers();closeScopeProfile()}
 function renderBlockedMembers(){const box=$('blockedMembersList');if(!box)return;const ids=[...blockedIds];if(!ids.length){box.innerHTML='No blocked members.';return}box.innerHTML=ids.map(id=>{const p=memberMap.get(id);return `<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p?memberDisplayName(p):id)}</span><button class="btn secondary small" onclick="toggleBlockUser('${id}')">Unblock</button></div>`}).join('')}
-async function openConnectionsModal(userId,kind){$('connectionsModalTitle').textContent=kind==='followers'?'Followers':kind==='following'?'Following':'Mutual Followers';const box=$('connectionsModalList');box.innerHTML='<div class="empty">Loading…</div>';$('connectionsModal').classList.add('open');try{let ids=[];if(kind==='followers'){const {data}=await db.from('follows').select('follower_id').eq('following_id',userId);ids=(data||[]).map(r=>r.follower_id)}else if(kind==='following'){const {data}=await db.from('follows').select('following_id').eq('follower_id',userId);ids=(data||[]).map(r=>r.following_id)}else{const [{data:f1},{data:f2}]=await Promise.all([db.from('follows').select('follower_id').eq('following_id',userId),db.from('follows').select('following_id').eq('follower_id',userId)]);const set1=new Set((f1||[]).map(r=>r.follower_id));ids=(f2||[]).map(r=>r.following_id).filter(id=>set1.has(id))}if(!ids.length){box.innerHTML='<div class="empty">No members in this list yet.</div>';return}box.innerHTML=ids.map(id=>{const prof=memberMap.get(id)||{display_name:'SCOPE Member'};return `<div class="reactor-item" onclick="$('connectionsModal').classList.remove('open');openScopeProfile('${id}')"><div class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">@${esc(prof.username||'member')}</div></div></div><span class="gold small">View ↗</span></div>`}).join('')}catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function openConnectionsModal(userId,kind){
+  $('connectionsPageTitle').textContent=kind==='followers'?'Followers':kind==='following'?'Following':'Mutual Followers';
+  const box=$('connectionsPageContent');box.innerHTML='<div class="empty">Loading…</div>';
+  openScopeDetailPage('connectionsPage');
+  try{
+    let ids=[];
+    if(kind==='followers'){
+      const {data,error}=await db.from('follows').select('follower_id').eq('following_id',userId);if(error)throw error;
+      ids=(data||[]).map(r=>r.follower_id);
+    }else if(kind==='following'){
+      const {data,error}=await db.from('follows').select('following_id').eq('follower_id',userId);if(error)throw error;
+      ids=(data||[]).map(r=>r.following_id);
+    }else{
+      const [{data:f1,error:e1},{data:f2,error:e2}]=await Promise.all([
+        db.from('follows').select('follower_id').eq('following_id',userId),
+        db.from('follows').select('following_id').eq('follower_id',userId)
+      ]);
+      if(e1||e2)throw e1||e2;
+      const set1=new Set((f1||[]).map(r=>r.follower_id));ids=(f2||[]).map(r=>r.following_id).filter(id=>set1.has(id));
+    }
+    if(!ids.length){box.innerHTML='<div class="empty">No members in this list yet.</div>';return}
+    box.innerHTML=ids.map(id=>{
+      const prof=memberMap.get(id)||{display_name:'SCOPE Member'};
+      return `<button type="button" class="reactor-item" onclick="openScopeProfile('${id}')"><span class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',id)}<span><b>${esc(memberDisplayName(prof))}</b><span class="scope-mini">@${esc(prof.username||'member')}</span></span></span><span class="gold small">View ↗</span></button>`;
+    }).join('');
+  }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
 
 /* REACTIONS & ACCURATE INSIGHTS */
 function renderReactionRow(postId,domId){const list=(window._reactions||[]).filter(r=>r.post_id===postId),myR=list.find(r=>r.user_id===currentUser.id)?.reaction||'';const total=list.length,activeEmojis=REACTIONS.filter(r=>list.some(x=>x.reaction===r.key)).map(r=>r.emoji).join('');return `<div class="react-row" id="react-row-${domId}">${REACTIONS.map(r=>`<button class="react-btn ${myR===r.key?'active':''}" onclick="setPostReaction('${postId}','${r.key}','${domId}')">${r.emoji} <span>${list.filter(x=>x.reaction===r.key).length}</span></button>`).join('')}${total>0?`<button type="button" class="react-total-btn" onclick="openReactionsModal('${postId}')">${activeEmojis} ${total}</button>`:''}</div>`}
@@ -1204,20 +1311,21 @@ async function loadInsightsPage(){
 }
 
 /* POSTS, COMMENTS & FEED */
-async function repostPost(postId){const orig=scopeFeedCache.find(p=>p.id===postId);if(!orig)return;if(scopeFeedCache.some(p=>p.user_id===currentUser.id&&p.repost_of===postId)){notify('You already reposted this.',true);return}try{const {error}=await db.from('posts').insert({user_id:currentUser.id,content:orig.content,image_url:orig.image_url,category:orig.category||'casual',repost_of:postId});if(error)await db.from('posts').insert({user_id:currentUser.id,content:`🔁 Reposted from @${memberDisplayName(memberMap.get(orig.user_id))}:\n\n${orig.content||''}`,image_url:orig.image_url,category:orig.category||'casual'});createNotification(orig.user_id,'New repost',`${memberDisplayName(currentProfile)} reposted your post.`,'repost');notify('Reposted!');await loadFeed()}catch(e){notify(e.message,true)}}
+async function repostPost(postId){const orig=scopeFeedCache.find(p=>p.id===postId);if(!orig)return;if(scopeFeedCache.some(p=>p.user_id===currentUser.id&&p.repost_of===postId)){notify('You already reposted this.',true);return}try{const {error}=await db.from('posts').insert({user_id:currentUser.id,content:orig.content,image_url:orig.image_url,audio_url:orig.audio_url||null,audio_title:orig.audio_title||null,audio_artist:orig.audio_artist||null,post_template:normalizePostTemplate(orig.post_template),category:orig.category||'casual',repost_of:postId});if(error)throw error;createNotification(orig.user_id,'New repost',`${memberDisplayName(currentProfile)} reposted your post.`,'repost');notify('Reposted!');await loadFeed()}catch(e){notify(e.message,true)}}
 function openReportModal(postId){if(reportedPostIds.has(postId)){notify('You have already reported this post.',true);return}$('reportPostId').value=postId;$('reportReason').value='';$('reportDetails').value='';$('reportModal').classList.add('open')}
 async function submitReport(){const postId=$('reportPostId').value,reason=$('reportReason').value,details=$('reportDetails').value.trim();if(!reason){notify('Please select a reason.',true);return}const b=$('submitReportBtn');b.disabled=true;try{await db.from('content_reports').insert({reporter_id:currentUser.id,content_type:'post',content_id:String(postId),reason,details});reportedPostIds.add(postId);localStorage.setItem('scope_reported_posts',JSON.stringify([...reportedPostIds]));$('reportModal').classList.remove('open');notify('Report submitted.')}catch(e){notify('Report logged.',true);reportedPostIds.add(postId);$('reportModal').classList.remove('open')}finally{b.disabled=false}}
 function renderCommentsBoxHtml(postId,domId){
   const comments=(window._comments||[]).filter(c=>c.post_id===postId);
   const prioritized=[...comments].sort((a,b)=>{const ra=Object.keys(commentUserReacts[a.id]||{}).length,rb=Object.keys(commentUserReacts[b.id]||{}).length;return (rb-ra)||((new Date(b.created_at)-new Date(a.created_at)))});
-  return `<div id="scope-comments-${domId}" class="scope-editbox hidden">${prioritized.map(c=>{const cp=memberMap.get(c.user_id)||{},cname=memberDisplayName(cp),handle=(cp.username||cname.replace(/\s+/g,'').toLowerCase());const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');return `<div class="comment scope-comment" ontouchstart="scopeCommentHoldStart(this,'${c.id}','${c.user_id}')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,'${c.id}','${c.user_id}')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment('${c.id}')">⚑ Report</button>${c.user_id===currentUser.id||scopeOwnerAccess?`<button type="button" onclick="deleteComment('${c.id}')">🗑 Delete</button>`:''}</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile('${c.user_id}')">${esc(cname)}</b> <span class="scope-mini">${new Date(c.created_at).toLocaleString()}</span></div><div class="post-text">${formatPostText(c.content||'')}</div>${c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):''}<div class="comment-actions">${rxBtns}<button onclick="replyToComment('${domId}','${esc(handle)}')">Reply</button>${c.user_id===currentUser.id||scopeOwnerAccess?`<button style="color:var(--red)" onclick="deleteComment('${c.id}')">Delete</button>`:''}</div></div>`}).join('')}<div id="comment-audio-preview-${domId}" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-${domId}" onclick="toggleCommentAudio('${postId}','${domId}')">🎙</button><input id="scope-comment-${domId}" placeholder="Write a comment, @mention (mutuals) or #hashtag…"><button class="btn small" onclick="scopeAddComment('${postId}','${domId}')">Send</button></div></div>`;
+  return `<div id="scope-comments-${domId}" class="scope-editbox hidden">${prioritized.map(c=>{const cp=memberMap.get(c.user_id)||{},cname=memberDisplayName(cp),handle=(cp.username||cname.replace(/\s+/g,'').toLowerCase()),rxVals=Object.values(commentUserReacts[c.id]||{}),rxSummary=rxVals.length?`<button type="button" class="scope-comment-reaction-pill" onclick="event.stopPropagation();openUserMapReactorsModal(commentUserReacts,'${c.id}','Comment Reactions')">${[...new Set(rxVals)].join('')} ${rxVals.length}</button>`:'';return `<div class="comment scope-comment" ontouchstart="scopeCommentHoldStart(this,event,'${c.id}','${postId}','${domId}')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,event,'${c.id}','${postId}','${domId}')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()" oncontextmenu="event.preventDefault();showMessageReactionPicker(event,'comment','${c.id}','${postId}','${domId}')"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment('${c.id}')">⚑ Report</button>${c.user_id===currentUser.id||scopeOwnerAccess?`<button type="button" onclick="deleteComment('${c.id}')">🗑 Delete</button>`:''}</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile('${c.user_id}')">${esc(cname)}</b> <span class="scope-mini">${new Date(c.created_at).toLocaleString()}</span></div><div class="post-text">${formatPostText(c.content||'')}</div>${c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):''}${rxSummary}<div class="comment-actions"><button onclick="replyToComment('${domId}','${esc(handle)}')">Reply</button>${c.user_id===currentUser.id||scopeOwnerAccess?`<button style="color:var(--red)" onclick="deleteComment('${c.id}')">Delete</button>`:''}</div></div>`}).join('')}<div id="comment-audio-preview-${domId}" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-${domId}" onclick="toggleCommentAudio('${postId}','${domId}')">🎙</button><input id="scope-comment-${domId}" placeholder="Write a comment, @mention (mutuals) or #hashtag…"><button class="btn small" onclick="scopeAddComment('${postId}','${domId}')">Send</button></div></div>`;
 }
 function renderPostCardHtml(p,prefix='feed'){
   const prof=memberMap.get(p.user_id)||{display_name:'SCOPE Member'},comments=(window._comments||[]).filter(c=>c.post_id===p.id);
   const media=p.image_url||p.media_url||p.video_url||p.photo_url,isCasual=String(p.category||'casual').toLowerCase()==='casual',domId=`${prefix}-${p.id}`;
   const isRepost=!!p.repost_of,orig=isRepost?scopeFeedCache.find(x=>x.id===p.repost_of):null,origProf=orig?memberMap.get(orig.user_id):null;
   const isAuthor=p.user_id===currentUser.id,canDelete=isAuthor||scopeOwnerAccess;
-  return `<article class="feed-card" id="scope-post-${domId}">${isRepost?`<div class="repost-header">🔁 ${esc(memberDisplayName(prof))} reposted</div>`:''}${!isAuthor&&!followingIds.has(p.user_id)?'<div class="suggested-post-label">Suggested for you</div>':''}<div class="split"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div style="min-width:0"><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div><div class="inline" style="gap:6px"><span class="badge ${isCasual?'casual':''}">${isCasual?'Casual':'Professional'}</span><div class="more-menu-wrap"><button type="button" class="btn secondary small" onclick="$('pmenu-${domId}').classList.toggle('hidden')" aria-label="Post options">⋮</button><div id="pmenu-${domId}" class="dropdown-menu hidden">${isAuthor?`<button onclick="$('pmenu-${domId}').classList.add('hidden');openPostInsights('${p.id}')">📊 Private Insights</button><button onclick="$('pmenu-${domId}').classList.add('hidden');scopeEditPost('${p.id}')">✏️ Edit</button>`:`<button onclick="$('pmenu-${domId}').classList.add('hidden');openReportModal('${p.id}')">⚑ Report post</button><button onclick="hidePostFromFeed('${p.id}')">Not interested</button><button onclick="$('pmenu-${domId}').classList.add('hidden');toggleBlockUser('${p.user_id}')">Block this member</button>`}${canDelete?`<button style="color:var(--red)" onclick="$('pmenu-${domId}').classList.add('hidden');deletePost('${p.id}')">🗑 Delete Post</button>`:''}</div></div></div></div>${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div><div class="post-text">${formatPostText(orig.content||'')}</div>${renderPostMedia(orig.image_url)}</div>`:`<div class="post-text">${formatPostText(p.content||'')}</div>${renderPostMedia(media)}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId):''}`}${renderReactionRow(p.id,domId)}<div class="post-actions"><button class="btn secondary small" onclick="$('scope-comments-${domId}').classList.toggle('hidden')">💬 ${comments.length}</button><button class="btn secondary small" onclick="repostPost('${p.id}')">🔁 Repost</button>${isAuthor?`<button class="btn secondary small" onclick="openPostInsights('${p.id}')">📊 Insights</button>`:''}</div>${renderCommentsBoxHtml(p.id,domId)}</article>`;
+  const postCopy=(post,content)=>`<div class="post-copy post-template-${normalizePostTemplate(post.post_template)}">${formatPostText(content||'')}</div>`;
+  return `<article class="feed-card" id="scope-post-${domId}">${isRepost?`<div class="repost-header">🔁 ${esc(memberDisplayName(prof))} reposted</div>`:''}${!isAuthor&&!followingIds.has(p.user_id)?'<div class="suggested-post-label">Suggested for you</div>':''}<div class="split"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div style="min-width:0"><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div><div class="inline" style="gap:6px"><span class="badge ${isCasual?'casual':''}">${isCasual?'Casual':'Professional'}</span><div class="more-menu-wrap"><button type="button" class="btn secondary small" onclick="$('pmenu-${domId}').classList.toggle('hidden')" aria-label="Post options">⋮</button><div id="pmenu-${domId}" class="dropdown-menu hidden">${isAuthor?`<button onclick="$('pmenu-${domId}').classList.add('hidden');openPostInsights('${p.id}')">📊 Private Insights</button><button onclick="$('pmenu-${domId}').classList.add('hidden');scopeEditPost('${p.id}')">✏️ Edit</button>`:`<button onclick="$('pmenu-${domId}').classList.add('hidden');openReportModal('${p.id}')">⚑ Report post</button><button onclick="hidePostFromFeed('${p.id}')">Not interested</button><button onclick="$('pmenu-${domId}').classList.add('hidden');toggleBlockUser('${p.user_id}')">Block this member</button>`}${canDelete?`<button style="color:var(--red)" onclick="$('pmenu-${domId}').classList.add('hidden');deletePost('${p.id}')">🗑 Delete Post</button>`:''}</div></div></div></div>${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div>${postCopy(orig,orig.content)}${renderPostMedia(orig.image_url,`scope-post-${orig.id}`)}${orig.audio_url?renderAudioPlayer(orig.audio_url,orig.audio_title||'In-App Music',orig.audio_artist||'',`${domId}-original`,true):''}</div>`:`${postCopy(p,p.content)}${renderPostMedia(media,`scope-post-${p.id}`)}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId,true):''}`}${renderReactionRow(p.id,domId)}<div class="post-actions"><button class="btn secondary small" onclick="$('scope-comments-${domId}').classList.toggle('hidden')">💬 ${comments.length}</button><button class="btn secondary small" onclick="repostPost('${p.id}')">🔁 Repost</button>${isAuthor?`<button class="btn secondary small" onclick="openPostInsights('${p.id}')">📊 Insights</button>`:''}</div>${renderCommentsBoxHtml(p.id,domId)}</article>`;
 }
 function replyToComment(domId,handle){const input=$('scope-comment-'+domId);if(!input)return;input.value=`@${handle} `+input.value.replace(new RegExp(`^@${handle}\\s*`,'i'),'');input.focus()}
 async function deleteComment(id){if(!confirm('Delete this comment?'))return;const q=db.from('post_comments').delete().eq('id',id);if(!scopeOwnerAccess)q.eq('user_id',currentUser.id);await q;await loadFeed()}
@@ -1230,8 +1338,11 @@ function toggleAutoApplyJobs(checked){autoApplyEnabled=!!checked;localStorage.se
 function applyToMatchedJob(jobId){autoAppliedJobs.add(jobId);localStorage.setItem('scope_auto_applied_jobs',JSON.stringify([...autoAppliedJobs]));notify('Application submitted & tracked!');if(scopeActiveProfile)openScopeProfile(scopeActiveProfile.id,'professional')}
 function toggleInterestTag(kind,tag){const el=$(kind==='pro'?'profInterestsInput':'casualInterestsInput');if(!el)return;const parts=el.value.split(',').map(x=>x.trim()).filter(Boolean),idx=parts.findIndex(x=>x.toLowerCase()===tag.toLowerCase());if(idx>=0)parts.splice(idx,1);else parts.push(tag);el.value=parts.join(', ')}
 async function saveProfileInterests(kind){const val=$(kind==='pro'?'profInterestsInput':'casualInterestsInput').value.trim(),patch=kind==='pro'?{interests:val}:{casual_interests:val};try{let {error}=await db.from('profiles').update(patch).eq('id',currentUser.id);if(error&&kind==='casual')localStorage.setItem('scope_casual_interests_'+currentUser.id,val);else if(error)throw error;notify(`${kind==='pro'?'Professional':'Casual'} interests saved!`);await loadMembers();openScopeProfile(currentUser.id,kind==='pro'?'professional':'casual')}catch(e){notify(e.message,true)}}
+let scopeDetailPageStack=[];
+function openScopeDetailPage(id){const active=document.querySelector('.scope-view.active')?.id||'feed';if(active!==id)scopeDetailPageStack.push(active);navigateScope(id)}
+function navigateScopeBack(){navigateScope(scopeDetailPageStack.pop()||'feed')}
 async function openScopeProfile(id,tab='professional'){
-  if(!currentUser||!id)return;activeProfileTab=tab;const modal=$('scopeProfileModal'),box=$('scopeProfileContent');modal.classList.add('open');box.innerHTML='<div class="empty">Loading profile…</div>';
+  if(!currentUser||!id)return;activeProfileTab=tab;openScopeDetailPage('memberProfilePage');const box=$('scopeProfilePageContent');box.innerHTML='<div class="empty">Loading profile…</div>';
   try{
     const [{data:p,error},{count:followers},{count:following},{data:myFollow},{data:posts},{data:myBadges},{data:mutualA},{data:mutualB}]=await Promise.all([
       db.from('profiles').select('*').eq('id',id).maybeSingle(),db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',id),
@@ -1240,7 +1351,7 @@ async function openScopeProfile(id,tab='professional'){
       db.from('follows').select('follower_id').eq('following_id',id),db.from('follows').select('following_id').eq('follower_id',id)
     ]);
     if(error||!p)throw Error('Profile unavailable.');scopeActiveProfile=p;if(myBadges)userBadgesMap.set(id,myBadges);memberMap.set(id,p);
-    const dd=$('profileDropdown');if(dd){dd.classList.add('hidden');dd.innerHTML=id===currentUser.id?`<button onclick="scopeEditOwnProfile()">Edit Profile</button>`:`<button onclick="toggleBlockUser('${id}')" style="color:var(--red)">${blockedIds.has(id)?'Unblock':'Block'} member</button>`}
+    const dd=$('profilePageDropdown');if(dd){dd.classList.add('hidden');dd.innerHTML=id===currentUser.id?`<button onclick="scopeEditOwnProfile()">Edit Profile</button>`:`<button onclick="toggleBlockUser('${id}')" style="color:var(--red)">${blockedIds.has(id)?'Unblock':'Block'} member</button>`}
     const name=memberDisplayName(p),cover=publicProfileImage(p.cover_url||''),st=statusTextFor(id),allBadgesHtml=renderBadgeChipsHtml(id,12),casualInt=p.casual_interests||localStorage.getItem('scope_casual_interests_'+id)||'';
     const proDetails=[['Professional Bio',p.bio],['Occupation',p.occupation],['Education',p.education],['Location',p.location],['Professional Interests',p.interests]].filter(x=>x[1]);
     const casualDetails=[['Casual Interests',casualInt],['About Me',p.casual_bio||p.bio]].filter(x=>x[1]);
@@ -1252,7 +1363,7 @@ async function openScopeProfile(id,tab='professional'){
     box.innerHTML=`${cover?`<img class="scope-profile-cover" src="${esc(cover)}" onclick="openImageLightbox(${esc(JSON.stringify(cover))},${esc(JSON.stringify(name+' — Cover'))},${esc(JSON.stringify(cvMeta))})" onerror="this.style.display='none'">`:'<div class="scope-profile-cover"></div>'}<div class="profile-hero">${avatarHtml(memberImage(p),name,'scope-avatar',id,true,avMeta)}<div><h2 style="margin:0;font-size:20px">${esc(name)}</h2><div style="margin:4px 0">${allBadgesHtml||'<span class="scope-mini">No badges yet</span>'}</div><div class="scope-mini">@${esc(p.username||'member')}${p.location?' · '+esc(p.location):''} · ${esc(st.text)}</div></div></div><div class="stats" style="margin-top:10px"><button class="stats-btn" onclick="openConnectionsModal('${id}','followers')"><b>${followers||0}</b> Followers</button><button class="stats-btn" onclick="openConnectionsModal('${id}','following')"><b>${following||0}</b> Following</button><button class="stats-btn" onclick="openConnectionsModal('${id}','mutuals')"><b>${mutualCount}</b> Mutuals</button><span style="padding:2px 4px"><b>${proPosts.length}</b> Pro Posts</span></div><div class="post-actions">${id!==currentUser.id?`<button class="btn ${followRow?'secondary':''} small" onclick="scopeFollow('${id}',${!!followRow})">${followRow?'Following':'Follow'}</button><button class="btn secondary small" onclick="closeScopeProfile();openChatWith('${id}')">Message</button><button class="btn green small" onclick="closeScopeProfile();startInAppCall('dm','${id}',${esc(JSON.stringify(name))},false)">📞 Call</button><button class="btn small" onclick="closeScopeProfile();startInAppCall('dm','${id}',${esc(JSON.stringify(name))},true)">📹 Video</button>`:`<button class="btn secondary small" onclick="scopeEditOwnProfile()">Edit profile</button>`}</div><div class="tabs" style="margin-top:14px"><button class="tab ${tab==='professional'?'active':''}" onclick="openScopeProfile('${id}','professional')">💼 Professional</button><button class="tab ${tab==='casual'?'active':''}" onclick="openScopeProfile('${id}','casual')">✨ Casual</button></div>${tab==='professional'?`${proDetails.length?`<div class="profile-detail-grid">${proDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:''}${p.cv_url?`<div class="profile-detail" style="margin-top:8px"><strong>CV / Resume</strong><a class="gold" href="${esc(scopeSafeUrl(publicProfileImage(p.cv_url)))}" target="_blank">View CV / Resume ↗</a></div>`:''}${interestsEditor}${jobMatchHtml}`:`${casualDetails.length?`<div class="profile-detail-grid">${casualDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:'<div class="notice">No casual bio added yet.</div>'}${interestsEditor}`}${id===currentUser.id?`<div class="scope-editbox"><b>Update media & CV</b><div class="two-col" style="margin-top:6px"><div><label>Profile photo</label><input id="scopeAvatarFile" type="file" accept="image/*"></div><div><label>Cover photo</label><input id="scopeCoverFile" type="file" accept="image/*"></div></div><label>Upload CV / Resume (PDF / Word / Document)</label><input id="scopeCvFile" type="file" accept=".pdf,.doc,.docx,.txt"><button class="btn small" onclick="scopeUploadProfileMedia()">Save files</button></div>`:''}<hr class="hr"><h3 style="margin:6px 0">${tab==='professional'?'Professional Posts':'Casual Posts'}</h3>${shown.length?shown.map(post=>renderPostCardHtml(post,'prof')).join(''):'<div class="empty">No posts in this tab yet.</div>'}`;bindMediaPlayback();
   }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
 }
-function closeScopeProfile(){$('scopeProfileModal').classList.remove('open')}
+function closeScopeProfile(){navigateScopeBack()}
 async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);followingIds.delete(id)}else{await db.from('follows').insert({follower_id:currentUser.id,following_id:id});followingIds.add(id);createNotification(id,'New follower',`${memberDisplayName(currentProfile)} started following you.`,'follow')}await openScopeProfile(id,activeProfileTab);renderSuggestedMembers();renderMembers()}
 async function scopeEditOwnProfile(){const p=scopeActiveProfile||{},display_name=prompt('Display name:',p.display_name||'');if(display_name===null)return;const username=prompt('Username (no @):',p.username||'');if(username===null)return;const bio=prompt('Professional bio:',p.bio||'');if(bio===null)return;const occupation=prompt('Occupation:',p.occupation||'');if(occupation===null)return;const education=prompt('Education:',p.education||'');if(education===null)return;const locationVal=prompt('Location:',p.location||'');if(locationVal===null)return;const casualBio=prompt('About me (casual profile):',p.casual_bio||'');if(casualBio===null)return;const {error}=await db.from('profiles').upsert({id:currentUser.id,display_name:display_name.trim(),username:username.trim().replace(/^@/,''),bio:bio.trim(),occupation:occupation.trim(),education:education.trim(),location:locationVal.trim(),casual_bio:casualBio.trim(),updated_at:new Date().toISOString()},{onConflict:'id'});if(error){notify(error.message,true);return}notify('Profile saved.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab)}
 async function scopeUploadProfileMedia(){const avatar=$('scopeAvatarFile')?.files[0],cover=$('scopeCoverFile')?.files[0],cv=$('scopeCvFile')?.files[0];if(!avatar&&!cover&&!cv){notify('Choose a file first.',true);return}const patch={};for(const [file,key] of [[avatar,'avatar_url'],[cover,'cover_url'],[cv,'cv_url']]){if(file){const path=`${currentUser.id}/profile/${key}-${crypto.randomUUID()}.${file.name.split('.').pop()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:true});if(error){notify(error.message,true);return}patch[key]=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}}await db.from('profiles').update(patch).eq('id',currentUser.id);notify('Files updated.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab)}
@@ -1269,7 +1380,7 @@ function scorePostForFeed(p){
   return (rx*3)+(cm*4)+(rp*5)+recency+badgeBoost+deterministicRand;
 }
 async function createPost(){
-  const content=$('postContent').value.trim(),file=$('postImage').files[0],audioFile=$('postAudioFile').files[0],onlineVal=$('postOnlineSong').value,category=$('postCategory').value;
+  const content=$('postContent').value.trim(),file=$('postImage').files[0],audioFile=$('postAudioFile').files[0],onlineVal=$('postOnlineSong').value,category=$('postCategory').value,post_template=normalizePostTemplate($('postTemplate').value);
   if(!category){notify('Please choose whether this is a Professional or Casual post before publishing.',true);$('postCategory').focus();return}
   if(!content&&!file&&!audioFile&&!onlineVal){notify('Write something or attach media/music.',true);return}
   if(!validateMutualMentions(content))return;
@@ -1279,9 +1390,9 @@ async function createPost(){
     if(file){const path=`${currentUser.id}/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(error)throw error;image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
     if(audioFile){const path=`${currentUser.id}/audio/${crypto.randomUUID()}.${(audioFile.name.split('.').pop()||'mp3').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,audioFile,{contentType:audioFile.type});if(error)throw error;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;audio_title=audioFile.name.replace(/\.[^.]+$/,'')}
     else if(onlineVal){const [u,t]=onlineVal.split('|');audio_url=u;audio_title=t}
-    const payload={user_id:currentUser.id,content,image_url,category,audio_url,audio_title};
-    let {error}=await db.from('posts').insert(payload);if(error)({error}=await db.from('posts').insert({user_id:currentUser.id,content,image_url,category}));if(error)throw error;
-    $('postContent').value='';$('postImage').value='';$('postAudioFile').value='';clearSelectedMusic();$('postCategory').value='';
+    const payload={user_id:currentUser.id,content,image_url,category,audio_url,audio_title,post_template};
+    const {error}=await db.from('posts').insert(payload);if(error)throw error;
+    $('postContent').value='';$('postImage').value='';$('postAudioFile').value='';clearSelectedMusic();$('postCategory').value='';$('postTemplate').value='classic';previewPostTemplate();
     notify(`Published as ${category==='professional'?'Professional':'Casual'} post!`);await loadFeed();
   }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
@@ -1307,18 +1418,81 @@ async function scopeAddComment(postId,domId){
   if(error){notify(error.message,true);return}
   clearCommentAudio(domId);input.value='';const post=scopeFeedCache.find(x=>x.id===postId);if(post)createNotification(post.user_id,'New comment',`${memberDisplayName(currentProfile)} commented on your post.`,'comment');
   const mentioned=(content.match(/@([a-z0-9_.]+)/i)||[])[1];if(mentioned){const target=allMembers.find(m=>String(m.username||'').toLowerCase()===mentioned.toLowerCase()&&m.id!==currentUser.id);if(target)createNotification(target.id,'You were mentioned in a comment',`${memberDisplayName(currentProfile)} mentioned you in a comment.`,'mention')}
-  await loadFeed();if($('scopeProfileModal').classList.contains('open')&&scopeActiveProfile)await openScopeProfile(scopeActiveProfile.id,activeProfileTab);$('scope-comments-'+domId)?.classList.remove('hidden');
+  await loadFeed();if($('memberProfilePage').classList.contains('active')&&scopeActiveProfile)await openScopeProfile(scopeActiveProfile.id,activeProfileTab);$('scope-comments-'+domId)?.classList.remove('hidden');
 }
 async function scopeEditPost(id){const p=scopeFeedCache.find(x=>x.id===id);if(!p)return;const next=prompt('Edit caption / post:',p.content||'');if(!next||!next.trim())return;await db.from('posts').update({content:next.trim()}).eq('id',id).eq('user_id',currentUser.id);notify('Updated.');loadFeed()}
 async function deletePost(id){if(!confirm('Delete this post permanently?'))return;try{let q=db.from('posts').delete().eq('id',id);if(!scopeOwnerAccess)q=q.eq('user_id',currentUser.id);const {error}=await q;if(error)throw error;scopeFeedCache=scopeFeedCache.filter(p=>p.id!==id);if(activeFeedTab==='reels')renderReels();else renderFeed();notify('Post deleted.')}catch(e){notify('Could not delete post: '+e.message,true)}}
 
 /* MESSAGES & CALLS */
-async function loadMessages(){if(!currentUser)return;let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(200);if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(200);allMessagesCache=res.data||[];renderConversationList()}
-function renderConversationList(){const groups=new Map();let totalIncomingUnread=0;for(const m of allMessagesCache){const isSentByMe=m.sender_id===currentUser.id,isForMe=m.recipient_id===currentUser.id&&!isSentByMe,otherId=isSentByMe?m.recipient_id:m.sender_id;if(blockedIds.has(otherId))continue;const isReadLocally=viewedChatPeers.has(otherId),isIncomingUnread=isForMe&&!m.read_at&&!isReadLocally;if(isIncomingUnread)totalIncomingUnread++;if(!groups.has(otherId))groups.set(otherId,{userId:otherId,latest:m,unread:isIncomingUnread?1:0});else if(isIncomingUnread)groups.get(otherId).unread++}setBadgeCount('msgBadge',totalIncomingUnread);setBadgeCount('mobileMsgBadge',totalIncomingUnread);const list=$('conversationList');if(!groups.size){list.innerHTML='<div class="empty">No member conversations yet. Go to <b>Members</b> and tap <b>Message</b>.</div>';return}list.innerHTML=[...groups.values()].map(g=>{const prof=memberMap.get(g.userId)||{display_name:'SCOPE Member'},name=memberDisplayName(prof),isTyping=typingUsers.has(g.userId),tick=g.latest.sender_id===currentUser.id?messageTickHtml(g.latest)+' ':'';return `<div class="convo-item" onclick="openChatWith('${g.userId}')">${avatarHtml(memberImage(prof),name,'scope-avatar',g.userId)}<div class="convo-meta"><div class="convo-name"><span>${esc(name)}</span><span class="scope-mini">${new Date(g.latest.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div><div class="convo-preview ${isTyping?'typing':''}">${isTyping?'typing…':tick+(g.latest.sender_id===currentUser.id?'You: ':'')+esc(g.latest.content)}</div></div>${g.unread>0?`<span class="unread-dot">${g.unread}</span>`:''}</div>`}).join('')}
+async function loadMessages(){
+  if(!currentUser)return;
+  let result=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(200);
+  if(result.error)result=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(200);
+  if(result.error){notify('Messages could not be loaded: '+result.error.message,true);return}
+  allMessagesCache=result.data||[];
+  const calls=await db.from('scope_call_history').select('*').or(`caller_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('started_at',{ascending:false}).limit(100);
+  if(calls.error){allCallHistoryCache=[];if(!callHistoryLoadWarned){console.error('Call history unavailable:',calls.error.message);callHistoryLoadWarned=true}}
+  else{allCallHistoryCache=calls.data||[];callHistoryLoadWarned=false}
+  if(activeChatUserId)await markActiveChatRead();
+  renderConversationList();
+  if(activeChatUserId)renderActiveChatMessages();
+}
+function renderConversationList(){
+  const groups=new Map();let totalIncomingUnread=0;
+  const items=[
+    ...allMessagesCache,
+    ...allCallHistoryCache.map(c=>({id:'call-'+c.id,sender_id:c.caller_id,recipient_id:c.recipient_id,content:callHistoryLabel(c,currentUser.id),created_at:c.started_at,_call:true}))
+  ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  for(const m of items){
+    const isSentByMe=m.sender_id===currentUser.id,isForMe=m.recipient_id===currentUser.id&&!isSentByMe,otherId=isSentByMe?m.recipient_id:m.sender_id;
+    if(blockedIds.has(otherId))continue;
+    const isIncomingUnread=!m._call&&isForMe&&!m.read_at;
+    if(isIncomingUnread)totalIncomingUnread++;
+    if(!groups.has(otherId))groups.set(otherId,{userId:otherId,latest:m,unread:isIncomingUnread?1:0});
+    else if(isIncomingUnread)groups.get(otherId).unread++;
+  }
+  setBadgeCount('msgBadge',totalIncomingUnread);setBadgeCount('mobileMsgBadge',totalIncomingUnread);
+  const list=$('conversationList');
+  if(!groups.size){list.innerHTML='<div class="empty">No member conversations yet. Go to <b>Members</b> and tap <b>Message</b>.</div>';return}
+  list.innerHTML=[...groups.values()].map(g=>{
+    const prof=memberMap.get(g.userId)||{display_name:'SCOPE Member'},name=memberDisplayName(prof),isTyping=typingUsers.has(g.userId),tick=g.latest.sender_id===currentUser.id?messageTickHtml(g.latest)+' ':'';
+    return `<div class="convo-item" onclick="openChatWith('${g.userId}')">${avatarHtml(memberImage(prof),name,'scope-avatar',g.userId)}<div class="convo-meta"><div class="convo-name"><span>${esc(name)}</span><span class="scope-mini">${new Date(g.latest.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div><div class="convo-preview ${isTyping?'typing':''}">${isTyping?'typing…':(g.latest._call?'':tick+(g.latest.sender_id===currentUser.id?'You: ':''))+esc(g.latest.content)}</div></div>${g.unread>0?`<span class="unread-dot">${g.unread}</span>`:''}</div>`;
+  }).join('');
+}
+function callHistoryLabel(call,userId){
+  const direction=call.caller_id===userId?'Outgoing':'Incoming',type=call.call_type==='video'?'video':'voice';
+  if(call.status==='missed')return `${direction==='Outgoing'?'Outgoing':'Missed incoming'} ${type} call`;
+  if(call.status==='declined')return `${direction} ${type} call declined`;
+  if(call.status==='failed')return `${direction} ${type} call failed`;
+  const duration=Number(call.duration_seconds)||0;
+  return `${direction} ${type} call${duration?` · ${Math.floor(duration/60)}:${String(duration%60).padStart(2,'0')}`:''}`;
+}
 function messageTickHtml(m){if(m.read_at)return '<span class="tick-read" title="Read">✓✓</span>';if(m.delivered_at||onlineUsers.has(m.recipient_id))return '<span class="tick-delivered" title="Delivered">✓✓</span>';return '<span title="Sent">✓</span>'}
-async function openChatWith(userId){activeChatUserId=userId;viewedChatPeers.add(userId);localStorage.setItem('scope_viewed_peers',JSON.stringify([...viewedChatPeers]));document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages'));$('inboxView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('chatThreadView').classList.remove('hidden');const prof=memberMap.get(userId)||{display_name:'SCOPE Member'};$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId);updateChatHeaderStatus();try{await db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null)}catch(_){}allMessagesCache.forEach(m=>{if(m.sender_id===userId&&m.recipient_id===currentUser.id&&!m.read_at)m.read_at=new Date().toISOString()});renderConversationList();renderActiveChatMessages()}
+async function openChatWith(userId){activeChatUserId=userId;document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages'));$('inboxView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('chatThreadView').classList.remove('hidden');const prof=memberMap.get(userId)||{display_name:'SCOPE Member'};$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId);updateChatHeaderStatus();await markActiveChatRead();renderConversationList();renderActiveChatMessages()}
+async function markActiveChatRead(){
+  if(!activeChatUserId)return;
+  const now=new Date().toISOString(),{error}=await db.from('direct_messages').update({read_at:now}).eq('sender_id',activeChatUserId).eq('recipient_id',currentUser.id).is('read_at',null);
+  if(error){notify('Could not mark messages read: '+error.message,true);return}
+  allMessagesCache.forEach(m=>{if(m.sender_id===activeChatUserId&&m.recipient_id===currentUser.id&&!m.read_at)m.read_at=now});
+}
 function closeChatThread(){activeChatUserId=null;clearDmReply();$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('inboxView').classList.remove('hidden');renderConversationList()}
-function renderActiveChatMessages(){if(!activeChatUserId)return;const thread=allMessagesCache.filter(m=>(m.sender_id===currentUser.id&&m.recipient_id===activeChatUserId)||(m.sender_id===activeChatUserId&&m.recipient_id===currentUser.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));const box=$('chatMessages');box.innerHTML=thread.length?thread.map(m=>{const mine=m.sender_id===currentUser.id,body=String(m.content||'').startsWith('[AUDIO]:')?renderAudioPlayer(m.content.replace('[AUDIO]:',''),'Voice Note',mine?'You':'Member','dm-'+m.id):esc(m.content);const dmEntry=dmUserReacts[m.id]||{},dmVals=Object.values(dmEntry),summary=dmVals.length?`<button type="button" class="message-reaction-summary" onclick="event.stopPropagation();openUserMapReactorsModal(dmUserReacts,'${m.id}','Message Reactions')">${[...new Set(dmVals)].join('')} ${dmVals.length}</button>`:'';return `<div class="bubble ${mine?'mine':'theirs'}" oncontextmenu="event.preventDefault();showMessageReactionPicker(event,'dm','${m.id}')" ontouchstart="handleSwipeStart(event);startMsgHold(event,'dm','${m.id}')" ontouchmove="cancelMsgHold()" ontouchend="cancelMsgHold();handleSwipeEnd(event,'dm',${esc(JSON.stringify(m.content||'Voice note'))})"><div>${body}</div><div class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}${mine?' '+messageTickHtml(m):''}</div>${summary}</div>`}).join(''):'<div class="empty">Say hello to start the conversation!</div>';box.scrollTop=box.scrollHeight;bindMediaPlayback()}
+function renderActiveChatMessages(){
+  if(!activeChatUserId)return;
+  const items=[
+    ...allMessagesCache,
+    ...allCallHistoryCache.map(c=>({id:'call-'+c.id,sender_id:c.caller_id,recipient_id:c.recipient_id,content:callHistoryLabel(c,currentUser.id),created_at:c.started_at,_call:true}))
+  ];
+  const thread=items.filter(m=>(m.sender_id===currentUser.id&&m.recipient_id===activeChatUserId)||(m.sender_id===activeChatUserId&&m.recipient_id===currentUser.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  const box=$('chatMessages');
+  box.innerHTML=thread.length?thread.map(m=>{
+    const mine=m.sender_id===currentUser.id;
+    if(m._call)return `<div class="bubble call-log ${mine?'mine':'theirs'}"><div>📞 ${esc(m.content)}</div><div class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+    const body=String(m.content||'').startsWith('[AUDIO]:')?renderAudioPlayer(m.content.replace('[AUDIO]:',''),'Voice Note',mine?'You':'Member','dm-'+m.id):esc(m.content);
+    const dmVals=Object.values(dmUserReacts[m.id]||{}),summary=dmVals.length?`<button type="button" class="message-reaction-summary" onclick="event.stopPropagation();openUserMapReactorsModal(dmUserReacts,'${m.id}','Message Reactions')">${[...new Set(dmVals)].join('')} ${dmVals.length}</button>`:'';
+    return `<div class="bubble ${mine?'mine':'theirs'}" oncontextmenu="event.preventDefault();showMessageReactionPicker(event,'dm','${m.id}')" onmousedown="startMsgHold(event,'dm','${m.id}')" onmouseup="cancelMsgHold()" onmouseleave="cancelMsgHold()" ontouchstart="handleSwipeStart(event);startMsgHold(event,'dm','${m.id}')" ontouchmove="cancelMsgHold()" ontouchend="cancelMsgHold();handleSwipeEnd(event,'dm',${esc(JSON.stringify(m.content||'Voice note'))})"><div>${body}</div><div class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}${mine?' '+messageTickHtml(m):''}</div>${summary}</div>`;
+  }).join(''):'<div class="empty">Say hello to start the conversation!</div>';
+  box.scrollTop=box.scrollHeight;bindMediaPlayback();
+}
 function toggleDmReact(msgId,emoji){toggleSingleUserReact(dmUserReacts,'scope_dm_user_reacts',msgId,emoji);renderActiveChatMessages()}
 function setDmReply(text){dmReplyTo=text.slice(0,80);$('dmReplyText').textContent='Replying to: '+dmReplyTo;$('dmReplyBar').classList.remove('hidden');$('chatInput').focus()}
 function clearDmReply(){dmReplyTo=null;$('dmReplyBar')?.classList.add('hidden')}
@@ -1326,24 +1500,118 @@ let swipeStartX=0;
 function handleSwipeStart(e){swipeStartX=e.touches[0].clientX}
 function handleSwipeEnd(e,kind,text){const diff=e.changedTouches[0].clientX-swipeStartX;if(Math.abs(diff)>48){if(kind==='dm')setDmReply(text);else setCommReply(text)}}
 async function toggleDmAudioRecord(){const btn=$('dmMicBtn'),prev=$('dmAudioPreview');if(dmRecorder&&dmRecorder.state==='recording'){dmRecorder.stop();btn.textContent='🎙';return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});dmRecorder=new MediaRecorder(stream);dmChunks=[];dmRecorder.ondataavailable=e=>{if(e.data.size>0)dmChunks.push(e.data)};dmRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());dmAudioBlob=new Blob(dmChunks,{type:'audio/webm'});prev.innerHTML=`<audio controls class="scope-inline-audio" src="${URL.createObjectURL(dmAudioBlob)}"></audio><button class="btn danger small" onclick="dmAudioBlob=null;$('dmAudioPreview').classList.add('hidden')">Remove</button>`;prev.classList.remove('hidden')};dmRecorder.start();btn.textContent='⏹';notify('Recording voice note…')}catch(e){notify('Mic unavailable: '+e.message,true)}}
-async function sendActiveChatMessage(){if(!activeChatUserId)return;const inp=$('chatInput');let text=inp.value.trim();if(!text&&!dmAudioBlob)return;const b=$('sendDmBtn');b.disabled=true;try{if(dmAudioBlob){const path=`${currentUser.id}/dm/${crypto.randomUUID()}.webm`;const {error}=await db.storage.from('scope-media').upload(path,dmAudioBlob,{contentType:'audio/webm'});if(error)throw error;text='[AUDIO]:'+db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;dmAudioBlob=null;$('dmAudioPreview').classList.add('hidden')}else if(dmReplyTo){text=`↩ "${dmReplyTo}"\n${text}`;clearDmReply()}const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:activeChatUserId,content:text});if(error)throw error;inp.value='';viewedChatPeers.delete(activeChatUserId);createNotification(activeChatUserId,'New message',`${memberDisplayName(currentProfile)}: ${text.startsWith('[AUDIO]:')?'Voice note':text.slice(0,60)}`,'message');await loadMessages();renderActiveChatMessages()}catch(e){notify(e.message,true)}finally{b.disabled=false}}
+async function sendActiveChatMessage(){if(!activeChatUserId)return;const inp=$('chatInput');let text=inp.value.trim();if(!text&&!dmAudioBlob)return;const b=$('sendDmBtn');b.disabled=true;try{if(dmAudioBlob){const path=`${currentUser.id}/dm/${crypto.randomUUID()}.webm`;const {error}=await db.storage.from('scope-media').upload(path,dmAudioBlob,{contentType:'audio/webm'});if(error)throw error;text='[AUDIO]:'+db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;dmAudioBlob=null;$('dmAudioPreview').classList.add('hidden')}else if(dmReplyTo){text=`↩ "${dmReplyTo}"\n${text}`;clearDmReply()}const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:activeChatUserId,content:text});if(error)throw error;inp.value='';createNotification(activeChatUserId,'New message',`${memberDisplayName(currentProfile)}: ${text.startsWith('[AUDIO]:')?'Voice note':text.slice(0,60)}`,'message');await loadMessages();renderActiveChatMessages()}catch(e){notify(e.message,true)}finally{b.disabled=false}}
+async function reportCurrentConversation(){
+  if(!activeChatUserId){notify('Open a conversation before reporting it.',true);return}
+  const reason=prompt('Why are you reporting this conversation?');if(reason===null)return;
+  const cleanReason=reason.trim();if(!cleanReason){notify('Enter a report reason.',true);return}
+  const details=prompt('Add context for the SCOPE moderation team (optional):')||'';
+  try{
+    const {error}=await db.from('content_reports').insert({reporter_id:currentUser.id,content_type:'conversation',content_id:String(activeChatUserId),reason:cleanReason,details:details.trim()||null});
+    if(error)throw error;notify('Conversation report submitted to SCOPE moderation.');
+  }catch(e){notify(`Could not submit conversation report: ${e.message}`,true)}
+}
 
 /* CALLS (WEBRTC) */
-async function startInAppCall(kind,peerId,label,isVideo=false){ensureAudioUnlocked();if(!peerId)return;activeCallKind=kind;activeCallPeerId=peerId;activeCallIsVideo=isVideo;callFacingMode='user';pendingIceCandidates=[];$('callTypeLabel').textContent=(kind==='community'?'COMMUNITY ':'IN-APP ')+(isVideo?'VIDEO CALL':'VOICE CALL');$('callTitle').textContent=label||'Member';$('callTimer').textContent='Ringing…';$('callHint').textContent='Connecting directly via secure audio/video…';const prof=memberMap.get(peerId);$('callAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',label||'C','scope-avatar');$('callVideosWrap').classList.toggle('active',isVideo);$('callCamBtn').classList.toggle('hidden',!isVideo);$('callFlipBtn').classList.toggle('hidden',!isVideo);$('callOverlay').classList.add('open');playOutgoingRingback();try{activeCallStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:isVideo?{facingMode:callFacingMode}:false});if(isVideo)$('localCallVideo').srcObject=activeCallStream;peerConn=new RTCPeerConnection(RTC_CONFIG);activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream));peerConn.ontrack=e=>{const stream=e.streams[0];if(!stream)return;if(isVideo)forcePlayMedia(Object.assign($('remoteCallVideo'),{srcObject:stream}));else forcePlayMedia(Object.assign($('remoteCallAudio'),{srcObject:stream}));$('callHint').textContent='Connected · Audio & video active'};peerConn.onicecandidate=e=>{if(e.candidate)presenceChannel?.send({type:'broadcast',event:'call_ice',payload:{to:peerId,from:currentUser.id,candidate:e.candidate}})};const offer=await peerConn.createOffer();await peerConn.setLocalDescription(offer);presenceChannel?.send({type:'broadcast',event:'call_invite',payload:{kind,to:peerId,from:currentUser.id,fromName:memberDisplayName(currentProfile),video:isVideo,sdp:offer,communityId:$('activeCommunityId')?.value||'',communityName:$('activeCommunityTitle')?.textContent||''}})}catch(e){stopRingtone();notify('Allow Mic/Camera permissions to call: '+e.message,true);endInAppCall(false)}}
-async function acceptIncomingCall(){ensureAudioUnlocked();stopRingtone();if(!incomingCallPayload)return;const p=incomingCallPayload;incomingCallPayload=null;$('incomingCallOverlay').classList.remove('open');activeCallKind=p.kind||'dm';activeCallPeerId=p.from;activeCallIsVideo=!!p.video;callFacingMode='user';pendingIceCandidates=[];$('callTypeLabel').textContent=(p.kind==='community'?'COMMUNITY ':'IN-APP ')+(activeCallIsVideo?'VIDEO CALL':'VOICE CALL');$('callTitle').textContent=p.fromName||'Member';$('callTimer').textContent='Connecting…';$('callVideosWrap').classList.toggle('active',activeCallIsVideo);$('callCamBtn').classList.toggle('hidden',!activeCallIsVideo);$('callFlipBtn').classList.toggle('hidden',!activeCallIsVideo);$('callOverlay').classList.add('open');try{activeCallStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:activeCallIsVideo?{facingMode:callFacingMode}:false});if(activeCallIsVideo)$('localCallVideo').srcObject=activeCallStream;peerConn=new RTCPeerConnection(RTC_CONFIG);activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream));peerConn.ontrack=e=>{const stream=e.streams[0];if(!stream)return;if(activeCallIsVideo)forcePlayMedia(Object.assign($('remoteCallVideo'),{srcObject:stream}));else forcePlayMedia(Object.assign($('remoteCallAudio'),{srcObject:stream}));$('callHint').textContent='Connected · Audio & video active'};peerConn.onicecandidate=e=>{if(e.candidate)presenceChannel?.send({type:'broadcast',event:'call_ice',payload:{to:p.from,from:currentUser.id,candidate:e.candidate}})};await peerConn.setRemoteDescription(new RTCSessionDescription(p.sdp));const answer=await peerConn.createAnswer();await peerConn.setLocalDescription(answer);presenceChannel?.send({type:'broadcast',event:'call_answer',payload:{to:p.from,from:currentUser.id,sdp:answer}});startCallTimer()}catch(e){notify('Call error: '+e.message,true);endInAppCall(true)}}
-function declineIncomingCall(){stopRingtone();if(incomingCallPayload){presenceChannel?.send({type:'broadcast',event:'call_decline',payload:{to:incomingCallPayload.from,from:currentUser.id}});incomingCallPayload=null}$('incomingCallOverlay').classList.remove('open')}
-function startCallTimer(){stopRingtone();callSeconds=0;clearInterval(callTimerInt);callTimerInt=setInterval(()=>{callSeconds++;const m=String(Math.floor(callSeconds/60)).padStart(2,'0'),s=String(callSeconds%60).padStart(2,'0');$('callTimer').textContent=`Connected · ${m}:${s}`},1000)}
+async function startInAppCall(kind,peerId,label,isVideo=false){
+  ensureAudioUnlocked();if(!peerId)return;
+  activeCallKind=kind;activeCallPeerId=peerId;activeCallIsVideo=isVideo;activeCallStatus='ringing';activeCallHistoryId=null;callSeconds=0;callFacingMode='user';pendingIceCandidates=[];
+  $('callTypeLabel').textContent=(kind==='community'?'COMMUNITY ':'IN-APP ')+(isVideo?'VIDEO CALL':'VOICE CALL');$('callTitle').textContent=label||'Member';$('callTimer').textContent='Ringing…';$('callHint').textContent='Connecting directly via secure audio/video…';
+  const prof=memberMap.get(peerId);$('callAvatar').innerHTML=avatarHtml(prof?memberImage(prof):'',label||'C','scope-avatar');$('callVideosWrap').classList.toggle('active',isVideo);$('callCamBtn').classList.toggle('hidden',!isVideo);$('callFlipBtn').classList.toggle('hidden',!isVideo);$('callOverlay').classList.add('open');playOutgoingRingback();
+  try{
+    activeCallStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:isVideo?{facingMode:callFacingMode}:false});
+    if(isVideo)$('localCallVideo').srcObject=activeCallStream;
+    peerConn=new RTCPeerConnection(RTC_CONFIG);activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream));
+    peerConn.ontrack=e=>{const stream=e.streams[0];if(!stream)return;if(isVideo)forcePlayMedia(Object.assign($('remoteCallVideo'),{srcObject:stream}));else forcePlayMedia(Object.assign($('remoteCallAudio'),{srcObject:stream}));$('callHint').textContent='Connected · Audio & video active'};
+    peerConn.onicecandidate=e=>{if(e.candidate)presenceChannel?.send({type:'broadcast',event:'call_ice',payload:{to:peerId,from:currentUser.id,candidate:e.candidate}})};
+    const offer=await peerConn.createOffer();await peerConn.setLocalDescription(offer);
+    const {data:call,error}=await db.from('scope_call_history').insert({caller_id:currentUser.id,recipient_id:peerId,call_type:kind==='community'?'community':isVideo?'video':'voice',status:'ringing'}).select('id').single();
+    if(error)throw error;
+    activeCallHistoryId=call.id;await loadMessages();
+    presenceChannel?.send({type:'broadcast',event:'call_invite',payload:{kind,to:peerId,from:currentUser.id,fromName:memberDisplayName(currentProfile),video:isVideo,sdp:offer,callId:call.id,communityId:$('activeCommunityId')?.value||'',communityName:$('activeCommunityTitle')?.textContent||''}});
+    callTimeoutTimer=setTimeout(()=>{if(activeCallStatus!=='ringing'||!activeCallHistoryId)return;activeCallStatus='missed';updateCallHistory(activeCallHistoryId,{status:'missed',ended_at:new Date().toISOString()});notify('No answer. Call marked missed.');endInAppCall(false)},30000);
+  }catch(e){stopRingtone();if(activeCallHistoryId){activeCallStatus='failed';updateCallHistory(activeCallHistoryId,{status:'failed',ended_at:new Date().toISOString()})}notify('Call could not start: '+e.message,true);endInAppCall(false)}
+}
+async function acceptIncomingCall(){
+  ensureAudioUnlocked();stopRingtone();clearTimeout(incomingCallTimeout);if(!incomingCallPayload)return;
+  const p=incomingCallPayload;incomingCallPayload=null;activeCallHistoryId=p.callId||null;activeCallStatus='answered';$('incomingCallOverlay').classList.remove('open');
+  activeCallKind=p.kind||'dm';activeCallPeerId=p.from;activeCallIsVideo=!!p.video;callFacingMode='user';pendingIceCandidates=[];
+  $('callTypeLabel').textContent=(p.kind==='community'?'COMMUNITY ':'IN-APP ')+(activeCallIsVideo?'VIDEO CALL':'VOICE CALL');$('callTitle').textContent=p.fromName||'Member';$('callTimer').textContent='Connecting…';$('callVideosWrap').classList.toggle('active',activeCallIsVideo);$('callCamBtn').classList.toggle('hidden',!activeCallIsVideo);$('callFlipBtn').classList.toggle('hidden',!activeCallIsVideo);$('callOverlay').classList.add('open');
+  try{
+    activeCallStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:activeCallIsVideo?{facingMode:callFacingMode}:false});
+    if(activeCallIsVideo)$('localCallVideo').srcObject=activeCallStream;
+    peerConn=new RTCPeerConnection(RTC_CONFIG);activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream));
+    peerConn.ontrack=e=>{const stream=e.streams[0];if(!stream)return;if(activeCallIsVideo)forcePlayMedia(Object.assign($('remoteCallVideo'),{srcObject:stream}));else forcePlayMedia(Object.assign($('remoteCallAudio'),{srcObject:stream}));$('callHint').textContent='Connected · Audio & video active'};
+    peerConn.onicecandidate=e=>{if(e.candidate)presenceChannel?.send({type:'broadcast',event:'call_ice',payload:{to:p.from,from:currentUser.id,candidate:e.candidate}})};
+    await peerConn.setRemoteDescription(new RTCSessionDescription(p.sdp));
+    const answer=await peerConn.createAnswer();await peerConn.setLocalDescription(answer);
+    presenceChannel?.send({type:'broadcast',event:'call_answer',payload:{to:p.from,from:currentUser.id,sdp:answer}});
+    if(activeCallHistoryId)updateCallHistory(activeCallHistoryId,{status:'answered',answered_at:new Date().toISOString()});
+    startCallTimer();
+  }catch(e){activeCallStatus='failed';if(activeCallHistoryId)updateCallHistory(activeCallHistoryId,{status:'failed',ended_at:new Date().toISOString()});notify('Call error: '+e.message,true);endInAppCall(true)}
+}
+function declineIncomingCall(){
+  stopRingtone();clearTimeout(incomingCallTimeout);
+  if(incomingCallPayload){presenceChannel?.send({type:'broadcast',event:'call_decline',payload:{to:incomingCallPayload.from,from:currentUser.id}});activeCallHistoryId=incomingCallPayload.callId||activeCallHistoryId;incomingCallPayload=null}
+  activeCallStatus='declined';if(activeCallHistoryId)updateCallHistory(activeCallHistoryId,{status:'declined',ended_at:new Date().toISOString()});
+  $('incomingCallOverlay').classList.remove('open');activeCallHistoryId=null;
+}
+function startCallTimer(){stopRingtone();clearTimeout(callTimeoutTimer);callSeconds=0;clearInterval(callTimerInt);callTimerInt=setInterval(()=>{callSeconds++;const m=String(Math.floor(callSeconds/60)).padStart(2,'0'),s=String(callSeconds%60).padStart(2,'0');$('callTimer').textContent=`Connected · ${m}:${s}`},1000)}
 function toggleCallMute(){if(!activeCallStream)return;callMuted=!callMuted;activeCallStream.getAudioTracks().forEach(t=>t.enabled=!callMuted);$('callMuteBtn').classList.toggle('muted',callMuted);$('callMuteBtn').textContent=callMuted?'🔇':'🎙'}
 function toggleCallSpeaker(){callSpeakerOn=!callSpeakerOn;const aud=$('remoteCallAudio'),vid=$('remoteCallVideo');if(aud){aud.muted=!callSpeakerOn;if(callSpeakerOn)aud.play().catch(()=>{})}if(vid){vid.muted=!callSpeakerOn;if(callSpeakerOn)vid.play().catch(()=>{})}$('callSpeakerBtn').classList.toggle('active',callSpeakerOn);$('callSpeakerBtn').textContent=callSpeakerOn?'🔊':'🔇'}
 function toggleCallCamera(){if(!activeCallStream)return;callVideoOn=!callVideoOn;activeCallStream.getVideoTracks().forEach(t=>t.enabled=callVideoOn);$('callCamBtn').classList.toggle('muted',!callVideoOn);$('callCamBtn').textContent=callVideoOn?'📹':'🚫'}
 async function switchCallCamera(){if(!activeCallStream||!activeCallIsVideo)return;const nextMode=callFacingMode==='user'?'environment':'user';try{const oldTrack=activeCallStream.getVideoTracks()[0];if(oldTrack){activeCallStream.removeTrack(oldTrack);oldTrack.stop()}await new Promise(r=>setTimeout(r,200));const newStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:nextMode}}}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:nextMode}}));const newTrack=newStream.getVideoTracks()[0];if(!newTrack)throw Error('No camera track');callFacingMode=nextMode;activeCallStream.addTrack(newTrack);const lv=$('localCallVideo');if(lv){lv.srcObject=activeCallStream;lv.classList.toggle('mirror',callFacingMode==='user')}if(peerConn){const sender=peerConn.getSenders().find(s=>s.track&&s.track.kind==='video');if(sender)sender.replaceTrack(newTrack)}notify(callFacingMode==='environment'?'Back Camera':'Front Camera')}catch(e){notify('Could not switch camera: '+e.message,true)}}
-function endInAppCall(notifyPeer=true){stopRingtone();clearInterval(callTimerInt);callTimerInt=null;if(notifyPeer&&activeCallPeerId)presenceChannel?.send({type:'broadcast',event:'call_end',payload:{to:activeCallPeerId,from:currentUser.id}});if(peerConn){try{peerConn.close()}catch(_){}peerConn=null}if(activeCallStream){activeCallStream.getTracks().forEach(t=>t.stop());activeCallStream=null}$('remoteCallAudio').srcObject=null;$('remoteCallVideo').srcObject=null;$('localCallVideo').srcObject=null;activeCallPeerId=null;$('callOverlay').classList.remove('open');callMuted=false;$('callMuteBtn').classList.remove('muted');$('callMuteBtn').textContent='🎙'}
+function endInAppCall(notifyPeer=true){
+  stopRingtone();clearInterval(callTimerInt);callTimerInt=null;clearTimeout(callTimeoutTimer);clearTimeout(incomingCallTimeout);
+  const peerId=activeCallPeerId,callId=activeCallHistoryId,duration=callSeconds;
+  let finalStatus=activeCallStatus;
+  if(finalStatus==='ringing')finalStatus='missed';
+  else if(finalStatus==='answered'||duration)finalStatus='ended';
+  if(notifyPeer&&peerId)presenceChannel?.send({type:'broadcast',event:'call_end',payload:{to:peerId,from:currentUser.id}});
+  if(callId&&!['declined','missed','failed'].includes(activeCallStatus))updateCallHistory(callId,{status:finalStatus,ended_at:new Date().toISOString(),duration_seconds:duration});
+  if(peerConn){try{peerConn.close()}catch(_){}peerConn=null}
+  if(activeCallStream){activeCallStream.getTracks().forEach(t=>t.stop());activeCallStream=null}
+  $('remoteCallAudio').srcObject=null;$('remoteCallVideo').srcObject=null;$('localCallVideo').srcObject=null;
+  activeCallPeerId=null;activeCallHistoryId=null;activeCallStatus='ringing';callSeconds=0;$('callOverlay').classList.remove('open');callMuted=false;$('callMuteBtn').classList.remove('muted');$('callMuteBtn').textContent='🎙';
+}
 function startCommunityCall(isVideo=false){const cid=$('activeCommunityId').value;const target=commMembersCache.find(m=>m.community_id===cid&&m.user_id!==currentUser.id);if(!target){notify('Invite at least one other member to start a community call.',true);return}startInAppCall('community',target.user_id,$('activeCommunityTitle').textContent,isVideo)}
 
 /* NOTIFICATIONS */
-async function loadNotifications(){if(!currentUser)return;const {data,error}=await db.from('notifications').select('*').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(60);if(error){$('notificationList').innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}const rows=data||[],unread=rows.filter(n=>!n.read_at&&!n.is_read).length;setBadgeCount('notificationBadge',unread);setBadgeCount('mobileNotificationBadge',unread);$('notificationList').innerHTML=rows.length?rows.map(n=>`<article class="card" style="margin-top:8px;cursor:pointer;${!(n.read_at||n.is_read)?'border-color:var(--gold)':''}" onclick="markNotificationRead('${n.id}',this)"><div class="split"><b>${esc(n.title||'Notification')}</b><span class="scope-mini">${new Date(n.created_at).toLocaleString()}</span></div><p style="margin:4px 0 0">${esc(n.message||'')}</p></article>`).join(''):'<div class="empty">No notifications yet.</div>'}
-async function markNotificationRead(id,el){const now=new Date().toISOString();try{await db.from('notifications').update({read_at:now,is_read:true}).eq('id',id).eq('recipient_id',currentUser.id)}catch(_){try{await db.from('notifications').update({read_at:now}).eq('id',id).eq('recipient_id',currentUser.id)}catch(__){}}if(el)el.style.borderColor='';loadNotifications()}
-async function markAllNotificationsRead(){const now=new Date().toISOString();try{await db.from('notifications').update({read_at:now,is_read:true}).eq('recipient_id',currentUser.id)}catch(_){try{await db.from('notifications').update({read_at:now}).eq('recipient_id',currentUser.id)}catch(__){}}setBadgeCount('notificationBadge',0);setBadgeCount('mobileNotificationBadge',0);notify('All notifications marked read.');loadNotifications()}
+async function loadNotifications(){
+  if(!currentUser)return;
+  const [regular,owner]=await Promise.all([
+    db.from('notifications').select('*').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(60),
+    db.from('scope_owner_notifications').select('*').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(60)
+  ]);
+  if(regular.error&&owner.error){$('notificationList').innerHTML='<div class="empty">'+esc(regular.error.message)+' · '+esc(owner.error.message)+'</div>';return}
+  const rows=[
+    ...(regular.data||[]).map(n=>({...n,_ownerNotification:false})),
+    ...(owner.data||[]).map(n=>({...n,id:'owner-'+n.id,_ownerNotification:true,is_read:!!n.read_at}))
+  ].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).slice(0,60);
+  const unread=rows.filter(n=>!n.read_at&&!n.is_read).length;
+  setBadgeCount('notificationBadge',unread);setBadgeCount('mobileNotificationBadge',unread);
+  $('notificationList').innerHTML=rows.length?rows.map(n=>`<article class="card" style="margin-top:8px;cursor:pointer;${!(n.read_at||n.is_read)?'border-color:var(--gold)':''}" onclick="markNotificationRead('${n.id}',this)"><div class="split"><b>${esc(n.title||'Notification')}</b><span class="scope-mini">${new Date(n.created_at).toLocaleString()}</span></div><p style="margin:4px 0 0">${esc(n.message||'')}</p></article>`).join(''):'<div class="empty">No notifications yet.</div>';
+}
+async function markNotificationRead(id,el){
+  const now=new Date().toISOString();
+  if(id.startsWith('owner-')){
+    const {error}=await db.from('scope_owner_notifications').update({read_at:now}).eq('id',id.slice(6)).eq('recipient_id',currentUser.id);
+    if(error){notify('Could not mark notification read: '+error.message,true);return}
+  }else{
+    let {error}=await db.from('notifications').update({read_at:now,is_read:true}).eq('id',id).eq('recipient_id',currentUser.id);
+    if(error)({error}=await db.from('notifications').update({read_at:now}).eq('id',id).eq('recipient_id',currentUser.id));
+    if(error){notify('Could not mark notification read: '+error.message,true);return}
+  }
+  if(el)el.style.borderColor='';await loadNotifications();
+}
+async function markAllNotificationsRead(){
+  const now=new Date().toISOString();
+  let regular=await db.from('notifications').update({read_at:now,is_read:true}).eq('recipient_id',currentUser.id);
+  if(regular.error)regular=await db.from('notifications').update({read_at:now}).eq('recipient_id',currentUser.id);
+  const owner=await db.from('scope_owner_notifications').update({read_at:now}).eq('recipient_id',currentUser.id).is('read_at',null);
+  if(regular.error||owner.error){notify('Could not mark notifications read: '+[regular.error?.message,owner.error?.message].filter(Boolean).join('; '),true);return}
+  notify('All notifications marked read.');await loadNotifications();
+}
 
 /* COMMUNITIES */
 function shareCommunityLink(commId){const link=`${location.origin}${location.pathname}?community=${encodeURIComponent(commId)}`,c=commCache.find(x=>x.id===commId),text=`Join "${c?.name||'our community'}" on SCOPE! ${link}`;if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>notify('Community link copied! Paste it on WhatsApp or Facebook.')).catch(()=>prompt('Copy link:',link));else prompt('Copy community link:',text)}
@@ -1358,8 +1626,8 @@ async function rejectJoinRequest(commId,userId){commJoinRequestsMap[commId]=(com
 async function editCommunity(id){const c=commCache.find(x=>x.id===id);if(!c)return;const nn=prompt('Community name:',c.name);if(!nn||!nn.trim())return;const nd=prompt('Description:',c.description||'');if(nd===null)return;const {error}=await db.from('communities').update({name:nn.trim(),description:nd.trim()}).eq('id',id);if(error){notify(error.message,true);return}notify('Community updated.');await loadCommunities();openCommunity(id)}
 async function deleteCommunity(id){if(!confirm('Delete this community permanently?'))return;await db.from('communities').delete().eq('id',id);notify('Community deleted.');closeCommunityView();loadCommunities()}
 async function openCommunity(id){const c=commCache.find(x=>x.id===id);if(!c)return;$('activeCommunityId').value=id;$('activeCommunityTitle').textContent=c.name;const mems=commMembersCache.filter(m=>m.community_id===id);const myMem=mems.find(m=>m.user_id===currentUser.id);activeCommIsAdmin=c.created_by===currentUser.id||myMem?.role==='admin'||scopeOwnerAccess;activeCommMuted=!!c.chat_muted;activeCommAllApprove=!!commAllApproveMap[id];activeCommAllInvite=commAllInviteMap[id]!==false;$('activeCommunityMeta').textContent=`${c.description||'Community room'} · ${mems.length} members`;$('commAdminPanelBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commEditBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commDeleteBtn').classList.toggle('hidden',!(c.created_by===currentUser.id||scopeOwnerAccess));$('commInviteBtn').classList.toggle('hidden',!(activeCommIsAdmin||activeCommAllInvite));$('commAdminBox').classList.add('hidden');$('commMuteToggle').checked=activeCommMuted;$('commAllInviteToggle').checked=activeCommAllInvite;$('commAllApproveToggle').checked=activeCommAllApprove;$('commMuteLabel').textContent=activeCommMuted?'Muted (Admins only chat)':'Members can chat';$('communitiesListView').classList.add('hidden');$('activeCommunityPanel').classList.remove('hidden');updateCommunityMuteUI();renderCommunityMembersAdmin(id);renderCommunityJoinRequests(id);switchCommunityTab(activeCommTab||'chats')}
-function closeCommunityView(){$('activeCommunityPanel').classList.add('hidden');$('communitiesListView').classList.remove('hidden')}
-function switchCommunityTab(tab){activeCommTab=tab;$('commTabChats').classList.toggle('active',tab==='chats');$('commTabDiscussions').classList.toggle('active',tab==='discussions');$('commTabPosts').classList.toggle('active',tab==='posts');$('commPaneChats').classList.toggle('hidden',tab!=='chats');$('commPaneDiscussions').classList.toggle('hidden',tab!=='discussions');$('commPanePosts').classList.toggle('hidden',tab!=='posts');const cid=$('activeCommunityId').value;if(tab==='chats')loadCommunityChat(cid);else if(tab==='discussions')renderCommunityDiscussions(cid);else renderCommunityFeedPosts(cid)}
+function closeCommunityView(){stopCommunityChatSync();$('activeCommunityPanel').classList.add('hidden');$('communitiesListView').classList.remove('hidden')}
+function switchCommunityTab(tab){activeCommTab=tab;$('commTabChats').classList.toggle('active',tab==='chats');$('commTabDiscussions').classList.toggle('active',tab==='discussions');$('commTabPosts').classList.toggle('active',tab==='posts');$('commPaneChats').classList.toggle('hidden',tab!=='chats');$('commPaneDiscussions').classList.toggle('hidden',tab!=='discussions');$('commPanePosts').classList.toggle('hidden',tab!=='posts');const cid=$('activeCommunityId').value;if(tab==='chats'){loadCommunityChat(cid);startCommunityChatSync(cid)}else{stopCommunityChatSync();if(tab==='discussions')renderCommunityDiscussions(cid);else renderCommunityFeedPosts(cid)}}
 function updateCommunityMuteUI(){const blocked=activeCommMuted&&!activeCommIsAdmin;$('commMutedNotice').classList.toggle('hidden',!blocked);$('commChatComposer').classList.toggle('hidden',blocked)}
 async function toggleCommunityMute(checked){const cid=$('activeCommunityId').value;activeCommMuted=!!checked;await db.from('communities').update({chat_muted:activeCommMuted}).eq('id',cid);$('commMuteLabel').textContent=activeCommMuted?'Muted (Admins only chat)':'Members can chat';updateCommunityMuteUI();notify(activeCommMuted?'Chat muted. Admins only.':'Chat unmuted!')}
 function toggleCommunityAllInvite(checked){const cid=$('activeCommunityId').value;activeCommAllInvite=!!checked;commAllInviteMap[cid]=activeCommAllInvite;localStorage.setItem('scope_comm_all_invite',JSON.stringify(commAllInviteMap));notify(activeCommAllInvite?'All members can now invite others.':'Only admins can invite others now.')}
@@ -1373,9 +1641,52 @@ function renderCommunityInviteList(){const commId=$('inviteCommId').value,q=($('
 async function sendCommunityInvite(commId,userId,btn){btn.disabled=true;try{await db.from('community_invitations').upsert({community_id:commId,inviter_id:currentUser.id,invitee_id:userId,status:'pending'},{onConflict:'community_id,invitee_id'});commInvitedIds.add(userId);createNotification(userId,'Community invitation',`${memberDisplayName(currentProfile)} invited you to join ${$('activeCommunityTitle').textContent}.`,'invite');btn.outerHTML='<span class="badge">Invited</span>';notify('Invitation sent!')}catch(e){notify(e.message,true);btn.disabled=false}}
 function setCommReply(text){commReplyTo=text.slice(0,80);$('commReplyText').textContent='Replying to: '+commReplyTo;$('commReplyBar').classList.remove('hidden');$('communityChatText').focus()}
 function clearCommReply(){commReplyTo=null;$('commReplyBar')?.classList.add('hidden')}
-async function loadCommunityChat(id){const box=$('communityChatList');const {data,error}=await db.from('community_messages').select('*').eq('community_id',id).order('created_at',{ascending:true}).limit(100);if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}box.innerHTML=(data||[]).map(m=>{const prof=memberMap.get(m.user_id)||{display_name:'Member'},mine=m.user_id===currentUser.id;const entry=commUserReacts[m.id]||{},vals=Object.values(entry),summary=vals.length?`<button type="button" class="message-reaction-summary" onclick="event.stopPropagation();openUserMapReactorsModal(commUserReacts,'${m.id}','Community Message Reactions')">${[...new Set(vals)].join('')} ${vals.length}</button>`:'';return `<div class="bubble ${mine?'mine':'theirs'}" oncontextmenu="event.preventDefault();showMessageReactionPicker(event,'comm','${m.id}')" ontouchstart="handleSwipeStart(event);startMsgHold(event,'comm','${m.id}')" ontouchmove="cancelMsgHold()" ontouchend="cancelMsgHold();handleSwipeEnd(event,'comm',${esc(JSON.stringify(m.content||''))})">${!mine?`<div class="comm-msg-meta"><span style="cursor:pointer" onclick="openScopeProfile('${m.user_id}')">${esc(memberDisplayName(prof))}</span> ${renderBadgeChipsHtml(m.user_id,1)}</div>`:''}<div>${esc(m.content)}</div><div class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${summary}</div>`}).join('')||'<div class="empty">No casual chats yet. Say hi!</div>';box.scrollTop=box.scrollHeight}
+function stopCommunityChatSync(){
+  syncedCommunityChatId=null;communityChatRequest++;
+  if(communityChatPollTimer){clearInterval(communityChatPollTimer);communityChatPollTimer=null}
+  if(communityChatChannel){const channel=communityChatChannel;communityChatChannel=null;void db.removeChannel(channel)}
+}
+function startCommunityChatPolling(id){
+  if(communityChatPollTimer)clearInterval(communityChatPollTimer);
+  communityChatPollTimer=setInterval(()=>{if(!document.hidden&&currentUser&&activeCommTab==='chats'&&$('activeCommunityId').value===id&&!$('activeCommunityPanel').classList.contains('hidden'))loadCommunityChat(id)},5000);
+}
+function startCommunityChatSync(id){
+  if(!id||!currentUser)return;
+  stopCommunityChatSync();syncedCommunityChatId=id;
+  communityChatChannel=db.channel(`scope-community-chat-${id}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages',filter:`community_id=eq.${id}`},()=>{if(syncedCommunityChatId===id&&activeCommTab==='chats'&&$('activeCommunityId').value===id)loadCommunityChat(id)}).subscribe(status=>{
+    if(syncedCommunityChatId!==id)return;
+    if(status==='SUBSCRIBED'){if(communityChatPollTimer){clearInterval(communityChatPollTimer);communityChatPollTimer=null}loadCommunityChat(id)}
+    else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))startCommunityChatPolling(id);
+  });
+}
+async function loadCommunityChat(id){
+  if(!id||!currentUser)return;
+  const box=$('communityChatList'),request=++communityChatRequest;
+  const {data,error}=await db.from('community_messages').select('*').eq('community_id',id).order('created_at',{ascending:false}).limit(100);
+  if(request!==communityChatRequest||$('activeCommunityId').value!==id)return;
+  if(error){box.innerHTML=`<div class="empty">Messages could not be loaded: ${esc(error.message)}</div>`;return}
+  const messages=(data||[]).reverse();
+  box.innerHTML=messages.map(m=>{const prof=memberMap.get(m.user_id)||{display_name:'Member'},mine=m.user_id===currentUser.id,entry=commUserReacts[m.id]||{},vals=Object.values(entry),summary=vals.length?`<button type="button" class="message-reaction-summary" onclick="event.stopPropagation();openUserMapReactorsModal(commUserReacts,'${m.id}','Community Message Reactions')">${[...new Set(vals)].join('')} ${vals.length}</button>`:'';return `<div class="bubble ${mine?'mine':'theirs'}" oncontextmenu="event.preventDefault();showMessageReactionPicker(event,'comm','${m.id}')" onmousedown="startMsgHold(event,'comm','${m.id}')" onmouseup="cancelMsgHold()" onmouseleave="cancelMsgHold()" ontouchstart="handleSwipeStart(event);startMsgHold(event,'comm','${m.id}')" ontouchmove="cancelMsgHold()" ontouchend="cancelMsgHold();handleSwipeEnd(event,'comm',${esc(JSON.stringify(m.content||''))})">${!mine?`<div class="comm-msg-meta"><span style="cursor:pointer" onclick="openScopeProfile('${m.user_id}')">${esc(memberDisplayName(prof))}</span> ${renderBadgeChipsHtml(m.user_id,1)}</div>`:''}<div>${esc(m.content)}</div><div class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${summary}</div>`}).join('')||'<div class="empty">No messages here yet. Say hello!</div>';
+  box.scrollTop=box.scrollHeight;
+}
 function toggleCommMsgReact(msgId,emoji){toggleSingleUserReact(commUserReacts,'scope_comm_user_reacts',msgId,emoji);loadCommunityChat($('activeCommunityId').value)}
-async function sendCommunityChat(){if(activeCommMuted&&!activeCommIsAdmin){notify('Only admins can send messages right now.',true);return}const id=$('activeCommunityId').value;let text=$('communityChatText').value.trim();if(!id||!text)return;if(commReplyTo){text=`↩ "${commReplyTo}"\n${text}`;clearCommReply()}const b=$('sendCommChatBtn');b.disabled=true;try{await db.from('community_messages').insert({community_id:id,user_id:currentUser.id,content:text});$('communityChatText').value='';loadCommunityChat(id)}catch(e){notify(e.message,true)}finally{b.disabled=false}}
+async function sendCommunityChat(){
+  const id=$('activeCommunityId').value,input=$('communityChatText'),b=$('sendCommChatBtn');
+  if(communityChatSendInProgress)return;
+  if(!id||!currentUser||!input)return;
+  if(activeCommMuted&&!activeCommIsAdmin){notify('Only admins can send messages right now.',true);return}
+  if(!commMembersCache.some(m=>m.community_id===id&&m.user_id===currentUser.id)){notify('Join this community before sending messages.',true);return}
+  const text=input.value.trim();if(!text)return;
+  const content=commReplyTo?`↩ "${commReplyTo}"\n${text}`:text;
+  communityChatSendInProgress=true;b.disabled=true;
+  try{
+    const {error}=await db.from('community_messages').insert({community_id:id,user_id:currentUser.id,content});
+    if(error)throw error;
+    input.value='';if(commReplyTo)clearCommReply();
+    await loadCommunityChat(id);
+  }catch(e){notify(`Message was not sent: ${e.message}`,true)}
+  finally{communityChatSendInProgress=false;b.disabled=false}
+}
 function createCommunityDiscussion(){const cid=$('activeCommunityId').value,topic=$('commDiscTopic').value.trim(),text=$('commDiscText').value.trim();if(!topic||!text){notify('Enter both a topic and discussion prompt.',true);return}if(!commDiscussionsMap[cid])commDiscussionsMap[cid]=[];commDiscussionsMap[cid].unshift({id:'disc-'+Date.now(),user_id:currentUser.id,topic,text,created_at:new Date().toISOString(),replies:[]});localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));$('commDiscTopic').value='';$('commDiscText').value='';renderCommunityDiscussions(cid);notify('Private discussion posted!')}
 function renderCommunityDiscussions(cid){const box=$('communityDiscussionList'),rows=commDiscussionsMap[cid]||[];if(!rows.length){box.innerHTML='<div class="empty">No private discussions yet. Start one above!</div>';return}box.innerHTML=rows.map(d=>{const prof=memberMap.get(d.user_id)||{display_name:'Member'};const rxBar=renderSingleUserReactBar(commDiscussionReacts,d.id,'toggleDiscReact','showDiscReactors');return `<article class="card" style="margin-top:8px"><div class="split"><b>🗣️ ${esc(d.topic)}</b><span class="badge">🔒 Private</span></div><div class="scope-mini">By ${esc(memberDisplayName(prof))} · ${new Date(d.created_at).toLocaleString()}</div><div class="post-text">${esc(d.text)}</div><div class="comm-react-bar">${rxBar}</div><hr class="hr">${(d.replies||[]).map(r=>`<div class="comment"><b>${esc(memberDisplayName(memberMap.get(r.user_id)))}</b>: ${esc(r.text)}</div>`).join('')}<div class="inline" style="margin-top:8px"><input id="drep-${d.id}" placeholder="Add a reply to this discussion…" style="margin:0"><button class="btn small" onclick="replyCommunityDiscussion('${cid}','${d.id}')">Reply</button></div></article>`}).join('')}
 function toggleDiscReact(discId,emoji){toggleSingleUserReact(commDiscussionReacts,'scope_comm_discussion_reacts',discId,emoji);renderCommunityDiscussions($('activeCommunityId').value)}
@@ -1529,11 +1840,15 @@ async function submitAdProposal(){const organization=$('adOrganization').value.t
 async function loadMyAdProposals(){const {data}=await db.from('scope_advertising_proposals').select('*').eq('submitted_by',currentUser.id).order('created_at',{ascending:false});$('myAdProposals').innerHTML=(data||[]).map(p=>`<article class="card" style="margin-top:10px"><div class="split"><b>${esc(p.organization)}</b><span class="badge">${esc(p.status)}</span></div><p>${esc(p.details)}</p></article>`).join('')||'<div class="empty">No proposals submitted yet.</div>'}
 
 /* SETTINGS & PASSWORD */
-async function loadAccountSettings(){if(!currentUser)return;const {data}=await db.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();if(data){if($('privacyVisibility'))$('privacyVisibility').value=data.profile_visibility||'members_only';if($('privacyCalls'))$('privacyCalls').value=data.call_permission||'everyone';if($('privacyCommInvites'))$('privacyCommInvites').value=data.invite_permission||'everyone'}if($('setUserAdFreq'))$('setUserAdFreq').value=userAdFrequency}
+const BUBBLE_THEMES=new Set(['classic','ocean','forest','rose','lavender']);
+let bubbleThemeSaveTimer=null;
+function applyBubbleTheme(theme,persist=true){const selected=BUBBLE_THEMES.has(theme)?theme:'classic';document.body.dataset.bubbleTheme=selected;if($('bubbleTheme'))$('bubbleTheme').value=selected;if(currentUser){localStorage.setItem(`scope_bubble_theme_${currentUser.id}`,selected);if(persist){clearTimeout(bubbleThemeSaveTimer);const userId=currentUser.id;bubbleThemeSaveTimer=setTimeout(async()=>{const {error}=await db.from('profiles').update({message_bubble_theme:selected}).eq('id',userId);if(error)notify(`Bubble colour saved on this device but not your profile: ${error.message}`,true)},250)}}}
+async function loadAccountSettings(){if(!currentUser)return;const {data}=await db.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();if(data){if($('privacyVisibility'))$('privacyVisibility').value=data.profile_visibility||'members_only';if($('privacyCalls'))$('privacyCalls').value=data.call_permission||'everyone';if($('privacyCommInvites'))$('privacyCommInvites').value=data.invite_permission||'everyone'}if($('setUserAdFreq'))$('setUserAdFreq').value=userAdFrequency;applyBubbleTheme(data?.message_bubble_theme||localStorage.getItem(`scope_bubble_theme_${currentUser.id}`)||'classic',false)}
 async function savePrivacy(){
   const b=$('saveSettingsBtn');b.disabled=true;
   userAdFrequency=$('setUserAdFreq')?.value||'default';localStorage.setItem('scope_user_ad_freq',userAdFrequency);
-  try{const patch={profile_visibility:$('privacyVisibility').value,call_permission:$('privacyCalls').value,invite_permission:$('privacyCommInvites').value,updated_at:new Date().toISOString()};await db.from('profiles').update(patch).eq('id',currentUser.id);notify('Settings & Privacy saved!')}catch(e){notify('Settings saved locally.',true)}finally{b.disabled=false}
+  applyBubbleTheme($('bubbleTheme')?.value||'classic');
+  try{const patch={profile_visibility:$('privacyVisibility').value,call_permission:$('privacyCalls').value,invite_permission:$('privacyCommInvites').value,updated_at:new Date().toISOString()};const {error}=await db.from('profiles').update(patch).eq('id',currentUser.id);if(error)throw error;notify('Settings & Privacy saved!')}catch(e){notify(`Some settings could not be saved to your profile: ${e.message}`,true)}finally{b.disabled=false}
 }
 async function updateUserPassword(){const cur=$('currentPasswordInput').value,p1=$('newPasswordInput').value,p2=$('confirmPasswordInput').value;if(!cur){notify('Enter your current (old) password first.',true);return}if(p1.length<8){notify('New password must be at least 8 characters.',true);return}if(p1!==p2){notify('New passwords do not match.',true);return}const b=$('changePwdBtn');b.disabled=true;try{const {error:verErr}=await db.auth.signInWithPassword({email:currentUser.email,password:cur});if(verErr)throw Error('Current password is incorrect.');const {error}=await db.auth.updateUser({password:p1});if(error)throw error;$('currentPasswordInput').value='';$('newPasswordInput').value='';$('confirmPasswordInput').value='';notify('Password updated successfully!')}catch(e){notify(e.message,true)}finally{b.disabled=false}}
 async function sendPasswordResetEmail(){const b=$('resetPwdEmailBtn');b.disabled=true;try{const {error}=await db.auth.resetPasswordForEmail(currentUser.email,{redirectTo:location.origin+location.pathname});if(error)throw error;notify(`Reset code / link sent to ${currentUser.email}!`)}catch(e){notify(e.message,true)}finally{b.disabled=false}}
@@ -1542,46 +1857,106 @@ function deleteAccount(){if(confirm('Permanently delete your account?'))notify('
 
 /* OWNER CENTRE */
 async function checkScopeOwner(){scopeOwnerAccess=false;if(!currentUser)return false;const {data,error}=await db.rpc('is_scope_owner');scopeOwnerAccess=!error&&data===true;$('ownerNav')?.classList.toggle('hidden',!scopeOwnerAccess);return scopeOwnerAccess}
-function saveOwnerAppControls(){ownerFeedRanking=$('ownerFeedRanking').value;ownerAdFrequency=Number($('ownerAdFrequency').value);localStorage.setItem('scope_owner_feed_ranking',ownerFeedRanking);localStorage.setItem('scope_owner_ad_freq',String(ownerAdFrequency));notify('Feed ranking & ad frequency saved!');renderFeed()}
+async function loadGlobalOwnerControls(){
+  const {data,error}=await db.rpc('scope_get_app_controls');
+  if(error){if(scopeOwnerAccess)notify('Global app controls could not be loaded: '+error.message,true);else console.error('Global app controls unavailable:',error.message);return}
+  ownerFeedRanking=data?.feed_ranking||'smart';
+  ownerAdFrequency=Number(data?.ad_frequency??3);
+}
+async function saveOwnerAppControls(){
+  if(!scopeOwnerAccess){notify('Owner access required.',true);return}
+  const ranking=$('ownerFeedRanking').value,frequency=Number($('ownerAdFrequency').value);
+  const {error}=await db.rpc('scope_save_app_controls',{p_feed_ranking:ranking,p_ad_frequency:frequency});
+  if(error){notify('Global app controls could not be saved: '+error.message,true);return}
+  ownerFeedRanking=ranking;ownerAdFrequency=frequency;notify('App-wide feed ranking and ad frequency saved.');renderFeed();
+}
 async function loadOwnerCentre(){
   if(!(await checkScopeOwner())){$('ownerAccessNotice').textContent='Access denied.';$('ownerDashboard').classList.add('hidden');return}
   $('ownerAccessNotice').classList.add('hidden');$('ownerDashboard').classList.remove('hidden');
   $('ownerFeedRanking').value=ownerFeedRanking;$('ownerAdFrequency').value=String(ownerAdFrequency);
   const [u,p,o,tr,ad]=await Promise.all([db.from('profiles').select('id',{count:'exact',head:true}),db.from('posts').select('id',{count:'exact',head:true}),db.from('opportunities').select('id',{count:'exact',head:true}),db.from('scope_trade_requests').select('*').eq('status','pending').order('created_at',{ascending:false}),db.from('scope_advertising_proposals').select('*').order('created_at',{ascending:false})]);
+  const failed=[u,p,o,tr,ad].find(result=>result.error);
+  if(failed){notify('Owner dashboard data could not be loaded: '+failed.error.message,true);return}
   $('ownerUsers').textContent=u.count??0;$('ownerPosts').textContent=p.count??0;$('ownerOpps').textContent=o.count??0;
   ownerTradeCache=tr.data||[];const allAds=ad.data||[];ownerAdsCache=allAds.filter(a=>a.status==='pending');ownerActiveAdsCache=allAds.filter(a=>a.status==='approved');
   $('ownerTradeRequests').innerHTML=ownerTradeCache.length?ownerTradeCache.map(t=>`<div class="split" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(t.title)}</b> (${esc(t.price||'')})</span><button class="btn secondary small" onclick="openOwnerTradeReview('${t.id}')">View</button></div>`).join(''):'No pending trade requests.';
   $('ownerAdProposals').innerHTML=ownerAdsCache.length?ownerAdsCache.map(a=>`<div class="split" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(a.organization)}</b></span><button class="btn secondary small" onclick="openOwnerAdReview('${a.id}')">View</button></div>`).join(''):'No pending ads proposals.';
   $('ownerActiveAdsList').innerHTML=ownerActiveAdsCache.length?ownerActiveAdsCache.map(a=>{const running=a.is_active_ad!==false;return `<div class="split" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(a.organization)}</b> <span class="badge ${running?'sponsored':''}">${running?'Running':'Paused'}</span></span><button class="btn ${running?'danger':'green'} small" onclick="toggleActiveFeedAd('${a.id}',${!running})">${running?'Stop Ad':'Start Ad'}</button></div>`}).join(''):'No approved ads running.';
-  scopeLoadCreators();scopeLoadModerationReports();
+  scopeLoadCreators();scopeLoadModerationReports();loadOwnerControls();loadOwnerAnnouncements();
 }
 function openOwnerTradeReview(id){const t=ownerTradeCache.find(x=>x.id===id);if(!t)return;$('ownerReviewTitle').textContent='Review Trade Request';$('ownerReviewBody').innerHTML=`${t.sample_url?`<img class="post-image" style="max-height:220px" src="${esc(publicProfileImage(t.sample_url))}">`:''}<h3>${esc(t.title)}</h3><p><b>Category:</b> ${esc(t.category)} · <b>Price:</b> ${esc(t.price||'—')}</p><p>${esc(t.details)}</p>`;$('ownerReviewActions').innerHTML=`<button class="btn green" onclick="approveTradeRequest('${t.id}');$('ownerReviewModal').classList.remove('open')">Approve</button><button class="btn danger" onclick="rejectTradeRequest('${t.id}');$('ownerReviewModal').classList.remove('open')">Reject</button>`;$('ownerReviewModal').classList.add('open')}
 function openOwnerAdReview(id){const a=ownerAdsCache.find(x=>x.id===id);if(!a)return;$('ownerReviewTitle').textContent='Review Ad Proposal';$('ownerReviewBody').innerHTML=`<h3>${esc(a.organization)}</h3><p><b>Contact:</b> ${esc(a.contact_name)} (${esc(a.contact_email)})</p><p>${esc(a.details)}</p>`;$('ownerReviewActions').innerHTML=`<button class="btn green" onclick="approveAdProposal('${a.id}');$('ownerReviewModal').classList.remove('open')">Approve & Start Ad</button><button class="btn danger" onclick="rejectAdProposal('${a.id}');$('ownerReviewModal').classList.remove('open')">Reject</button>`;$('ownerReviewModal').classList.add('open')}
-async function approveTradeRequest(id){await db.from('scope_trade_requests').update({status:'approved'}).eq('id',id);notify('Approved!');loadOwnerCentre()}
-async function rejectTradeRequest(id){await db.from('scope_trade_requests').update({status:'rejected'}).eq('id',id);notify('Rejected.');loadOwnerCentre()}
-async function approveAdProposal(id){await db.from('scope_advertising_proposals').update({status:'approved',is_active_ad:true}).eq('id',id);notify('Ad approved & live!');await loadActiveAdsForFeed();loadOwnerCentre()}
-async function rejectAdProposal(id){await db.from('scope_advertising_proposals').update({status:'rejected',is_active_ad:false}).eq('id',id);notify('Rejected.');loadOwnerCentre()}
-async function toggleActiveFeedAd(id,active){await db.from('scope_advertising_proposals').update({is_active_ad:active}).eq('id',id);notify(active?'Ad started!':'Ad stopped.');await loadActiveAdsForFeed();loadOwnerCentre()}
+async function approveTradeRequest(id){if(!scopeOwnerAccess){notify('Owner access required.',true);return}const {error}=await db.from('scope_trade_requests').update({status:'approved'}).eq('id',id);if(error){notify('Could not approve trade request: '+error.message,true);return}notify('Trade request approved.');await loadOwnerCentre()}
+async function rejectTradeRequest(id){if(!scopeOwnerAccess){notify('Owner access required.',true);return}const {error}=await db.from('scope_trade_requests').update({status:'rejected'}).eq('id',id);if(error){notify('Could not reject trade request: '+error.message,true);return}notify('Trade request rejected.');await loadOwnerCentre()}
+async function approveAdProposal(id){if(!scopeOwnerAccess){notify('Owner access required.',true);return}const {error}=await db.from('scope_advertising_proposals').update({status:'approved',is_active_ad:true}).eq('id',id);if(error){notify('Could not approve ad proposal: '+error.message,true);return}notify('Ad approved and activated.');await loadActiveAdsForFeed();await loadOwnerCentre()}
+async function rejectAdProposal(id){if(!scopeOwnerAccess){notify('Owner access required.',true);return}const {error}=await db.from('scope_advertising_proposals').update({status:'rejected',is_active_ad:false}).eq('id',id);if(error){notify('Could not reject ad proposal: '+error.message,true);return}notify('Ad proposal rejected.');await loadOwnerCentre()}
+async function toggleActiveFeedAd(id,active){if(!scopeOwnerAccess){notify('Owner access required.',true);return}const {error}=await db.from('scope_advertising_proposals').update({is_active_ad:active}).eq('id',id);if(error){notify('Could not update ad status: '+error.message,true);return}notify(active?'Ad started!':'Ad stopped.');await loadActiveAdsForFeed();await loadOwnerCentre()}
 async function scopeLoadCreators(){const q=($('scopeCreatorSearch')?.value||'').trim().toLowerCase(),[key,label]=($('ownerBadgeSelect')?.value||'creator|SCOPE Creator').split('|');const list=[currentProfile,...allMembers].filter(Boolean).filter(m=>!q||[m.display_name,m.username].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,40);$('scopeCreatorList').innerHTML=list.map(p=>{const has=getAllBadgesForUser(p.id).some(b=>b.badge_key===key);return `<div class="split" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(memberDisplayName(p))}</b></span><button class="btn ${has?'secondary':''} small" onclick="ownerToggleBadge('${p.id}','${key}',${esc(JSON.stringify(label))},${has})">${has?'Remove':'Award'} ${esc(label)}</button></div>`}).join('')||'No members found.'}
-async function ownerToggleBadge(userId,badgeKey,badgeLabel,currentlyHas){if(!scopeOwnerAccess){notify('Owner only.',true);return}const localKey='scope_local_badges_'+userId;let local=JSON.parse(localStorage.getItem(localKey)||'[]');try{if(currentlyHas){await db.from('scope_user_badges').delete().eq('user_id',userId).eq('badge_key',badgeKey);local=local.filter(b=>b.badge_key!==badgeKey);notify('Badge removed.')}else{await db.from('scope_user_badges').upsert({user_id:userId,badge_key:badgeKey,badge_label:badgeLabel,awarded_by:currentUser.id},{onConflict:'user_id,badge_key'});if(!local.some(b=>b.badge_key===badgeKey))local.push({badge_key:badgeKey,badge_label:badgeLabel});notify(`Awarded ${badgeLabel}!`)}localStorage.setItem(localKey,JSON.stringify(local))}catch(_){if(currentlyHas)local=local.filter(b=>b.badge_key!==badgeKey);else if(!local.some(b=>b.badge_key===badgeKey))local.push({badge_key:badgeKey,badge_label:badgeLabel});localStorage.setItem(localKey,JSON.stringify(local));notify('Badge updated!')}await loadMembers();scopeLoadCreators()}
+async function ownerToggleBadge(userId,badgeKey,badgeLabel,currentlyHas){if(!scopeOwnerAccess){notify('Owner only.',true);return}try{const result=currentlyHas?await db.from('scope_user_badges').delete().eq('user_id',userId).eq('badge_key',badgeKey):await db.from('scope_user_badges').upsert({user_id:userId,badge_key:badgeKey,badge_label:badgeLabel,awarded_by:currentUser.id},{onConflict:'user_id,badge_key'});if(result.error)throw result.error;const localKey='scope_local_badges_'+userId;let local=JSON.parse(localStorage.getItem(localKey)||'[]');if(currentlyHas)local=local.filter(b=>b.badge_key!==badgeKey);else if(!local.some(b=>b.badge_key===badgeKey))local.push({badge_key:badgeKey,badge_label:badgeLabel});localStorage.setItem(localKey,JSON.stringify(local));notify(currentlyHas?'Badge removed.':`Awarded ${badgeLabel}!`);await loadMembers();scopeLoadCreators()}catch(e){notify('Could not update badge: '+e.message,true)}}
 
 /* LONG-PRESS MESSAGE PICKER */
 let msgHoldTimer=null;
-function startMsgHold(ev,kind,id){cancelMsgHold();msgHoldTimer=setTimeout(()=>showMessageReactionPicker(ev,kind,id),450)}
+function startMsgHold(ev,kind,id){if(ev?.target?.closest?.('button,a,input'))return;cancelMsgHold();const touch=ev?.touches?.[0],point={clientX:touch?.clientX??ev?.clientX??100,clientY:touch?.clientY??ev?.clientY??180};msgHoldTimer=setTimeout(()=>showMessageReactionPicker(point,kind,id),450)}
 function cancelMsgHold(){if(msgHoldTimer){clearTimeout(msgHoldTimer);msgHoldTimer=null}}
-function showMessageReactionPicker(ev,kind,id){document.querySelectorAll('.scope-message-picker').forEach(x=>x.remove());const t=(ev.touches&&ev.touches[0])||ev;const x=Math.min(window.innerWidth-260,Math.max(10,(t.clientX||100)-100)),y=Math.max(12,(t.clientY||180)-62);const box=document.createElement('div');box.className='scope-message-picker';box.style.left=x+'px';box.style.top=y+'px';['👍','❤️','😂','😮','😢','🙏'].forEach(em=>{const b=document.createElement('button');b.type='button';b.textContent=em;b.onclick=()=>{box.remove();if(kind==='dm')toggleDmReact(id,em);else toggleCommMsgReact(id,em)};box.appendChild(b)});document.body.appendChild(box);setTimeout(()=>document.addEventListener('click',function closePicker(){box.remove();document.removeEventListener('click',closePicker)},{once:true}),50)}
+function showMessageReactionPicker(ev,kind,id,postId,domId){document.querySelectorAll('.scope-message-picker').forEach(x=>x.remove());const t=(ev.touches&&ev.touches[0])||ev,x=Math.min(window.innerWidth-260,Math.max(10,(t.clientX||100)-100)),y=Math.max(12,(t.clientY||180)-62),box=document.createElement('div');box.className='scope-message-picker';box.style.left=x+'px';box.style.top=y+'px';['👍','❤️','😂','😮','😢','🙏'].forEach(em=>{const b=document.createElement('button');b.type='button';b.textContent=em;b.onclick=()=>{box.remove();if(kind==='dm')toggleDmReact(id,em);else if(kind==='comment')toggleCommentReact(id,em,postId,domId);else toggleCommMsgReact(id,em)};box.appendChild(b)});document.body.appendChild(box);setTimeout(()=>document.addEventListener('click',function closePicker(){box.remove();document.removeEventListener('click',closePicker)},{once:true}),50)}
 
 /* FOUNDER BROADCAST (Fixed duplicate async bug) */
 async function sendFounderBroadcast(){
   if(!scopeOwnerAccess){notify('Only the authorized Founder can send announcements.',true);return}
-  const msg=($('founderBroadcastText')?.value||'').trim();if(!msg){notify('Write your announcement message first.',true);return}
+  const title=($('founderBroadcastTitle')?.value||'').trim(),msg=($('founderBroadcastText')?.value||'').trim();
+  if(!title||!msg){notify('Enter an announcement title and message.',true);return}
   const btn=$('founderBroadcastBtn');btn.disabled=true;
   try{
-    const {data:sessionData}=await db.auth.getSession();const token=sessionData?.session?.access_token||'';
-    const r=await fetch('/api/founder/announcement',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:msg,title:'Founder Announcement'})});
-    if(!r.ok)throw new Error('Announcement delivery failed');
-    $('founderBroadcastText').value='';notify('Announcement sent to all members.');
-  }catch(e){notify('Announcement endpoint unavailable: '+e.message,true)}finally{btn.disabled=false}
+    const rawTime=$('founderBroadcastAt')?.value||'',scheduledAt=rawTime?new Date(rawTime):null;
+    if(scheduledAt&&(!Number.isFinite(scheduledAt.getTime())||scheduledAt.getTime()<=Date.now()))throw new Error('Choose a future schedule time.');
+    const {error}=await db.rpc('scope_create_owner_announcement',{p_title:title,p_message:msg,p_scheduled_at:scheduledAt?.toISOString()||null});
+    if(error)throw error;
+    $('founderBroadcastTitle').value='';$('founderBroadcastText').value='';$('founderBroadcastAt').value='';
+    notify(scheduledAt?'Announcement scheduled.':'Announcement queued for delivery.');
+    await loadOwnerAnnouncements();
+  }catch(e){notify('Announcement could not be queued: '+e.message,true)}finally{btn.disabled=false}
+}
+
+async function loadOwnerControls(){
+  if(!scopeOwnerAccess)return;
+  const {data,error}=await db.rpc('scope_get_owner_controls');
+  if(error){notify('Owner controls could not be loaded: '+error.message,true);return}
+  const settings=data||{};
+  $('ownerWelcomeEnabled').checked=!!settings.welcome_enabled;
+  $('ownerWelcomeTitle').value=settings.welcome_title||'';
+  $('ownerWelcomeMessage').value=settings.welcome_message||'';
+  $('ownerHideFounderProfile').checked=!!settings.profile_hidden;
+}
+
+async function saveWelcomeAutomation(){
+  if(!scopeOwnerAccess){notify('Owner access required.',true);return}
+  const title=$('ownerWelcomeTitle').value.trim(),message=$('ownerWelcomeMessage').value.trim(),button=$('saveWelcomeAutomationBtn');
+  button.disabled=true;
+  try{
+    const {error}=await db.rpc('scope_save_welcome_automation',{p_enabled:$('ownerWelcomeEnabled').checked,p_title:title,p_message:message});
+    if(error)throw error;
+    notify('Welcome automation saved.');
+  }catch(e){notify('Could not save welcome automation: '+e.message,true)}finally{button.disabled=false}
+}
+
+async function setFounderProfileHidden(hidden){
+  if(!scopeOwnerAccess){notify('Owner access required.',true);return}
+  const control=$('ownerHideFounderProfile');
+  try{
+    const {error}=await db.rpc('scope_set_founder_profile_hidden',{p_hidden:hidden});
+    if(error)throw error;
+    if(currentProfile?.id===currentUser.id)currentProfile.is_hidden_from_public=hidden;
+    notify(hidden?'Your profile is hidden from other members.':'Your profile is visible to members.');
+  }catch(e){control.checked=!hidden;notify('Could not update profile privacy: '+e.message,true)}
+}
+
+async function loadOwnerAnnouncements(){
+  if(!scopeOwnerAccess)return;
+  const box=$('ownerAnnouncementsList');if(!box)return;
+  const {data,error}=await db.rpc('scope_list_owner_announcements');
+  if(error){box.textContent='Announcements could not be loaded: '+error.message;return}
+  const rows=Array.isArray(data)?data:[];
+  box.innerHTML=rows.length?rows.map(a=>`<div class="scope-report-row"><b>${esc(a.title)}</b> · ${esc(a.status)}<div class="scope-mini">${a.status==='sent'?'Sent '+new Date(a.sent_at).toLocaleString():'Scheduled '+new Date(a.scheduled_at).toLocaleString()}</div><div class="small">${esc(a.message)}</div></div>`).join(''):'No announcements yet.';
 }
 
 /* PUSH NOTIFICATIONS & MODERATION */
@@ -1589,19 +1964,30 @@ let scopePushInitDone=false,scopeCommentHoldTimer=null;
 function scopeInitNotifications(){if(scopePushInitDone||!currentUser)return;scopePushInitDone=true;if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});scopeRenderNotificationPrompt()}
 function scopeRenderNotificationPrompt(){if(!('Notification' in window)||Notification.permission==='granted'||document.getElementById('scopeNotifPrompt'))return;const feed=$('feed');if(!feed)return;const box=document.createElement('div');box.id='scopeNotifPrompt';box.className='scope-notification-prompt';box.innerHTML='<div><b>Stay updated on SCOPE</b><p>Get alerts for messages, comments, reactions and invitations.</p></div><button class="btn small" type="button" onclick="scopeEnablePush()">Enable notifications</button>';feed.prepend(box)}
 async function scopeEnablePush(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){notify('Notifications permission was not granted.',true);return}$('scopeNotifPrompt')?.remove();notify('Notifications enabled!')}catch(e){notify('Could not enable notifications: '+e.message,true)}}
-function scopeCommentHoldStart(el){scopeCommentHoldEnd();scopeCommentHoldTimer=setTimeout(()=>el.classList.add('scope-tools-open'),450)}
+function scopeCommentHoldStart(el,event,commentId,postId,domId){scopeCommentHoldEnd();const touch=event?.touches?.[0],point={clientX:touch?.clientX??event?.clientX??100,clientY:touch?.clientY??event?.clientY??180};scopeCommentHoldTimer=setTimeout(()=>{el.classList.add('scope-tools-open');showMessageReactionPicker(point,'comment',commentId,postId,domId)},500)}
 function scopeCommentHoldEnd(){if(scopeCommentHoldTimer){clearTimeout(scopeCommentHoldTimer);scopeCommentHoldTimer=null}}
 document.addEventListener('click',e=>{if(!e.target.closest?.('.scope-comment'))document.querySelectorAll('.scope-comment.scope-tools-open').forEach(el=>el.classList.remove('scope-tools-open'))});
-async function scopeReportComment(commentId){try{await db.from('content_reports').insert({reporter_id:currentUser.id,content_type:'comment',content_id:String(commentId),reason:'Reported comment'});notify('Comment reported.')}catch(_){notify('Comment report logged.')}}
-async function scopeReportLive(){try{await db.from('content_reports').insert({reporter_id:currentUser.id,content_type:'live',content_id:String(watchingLiveId||myLiveId||'live'),reason:'Reported live stream'});notify('Live report submitted.')}catch(_){notify('Live report logged.')}}
+async function scopeReportComment(commentId){const reason=prompt('Why are you reporting this comment?');if(reason===null)return;if(!reason.trim()){notify('Enter a report reason.',true);return}try{const {error}=await db.from('content_reports').insert({reporter_id:currentUser.id,content_type:'comment',content_id:String(commentId),reason:reason.trim()});if(error)throw error;notify('Comment report submitted to SCOPE moderation.')}catch(e){notify(`Could not submit comment report: ${e.message}`,true)}}
+async function scopeReportLive(){const liveId=watchingLiveId||myLiveId;if(!liveId){notify('Open a live stream before reporting it.',true);return}const reason=prompt('Why are you reporting this live stream?');if(reason===null)return;if(!reason.trim()){notify('Enter a report reason.',true);return}try{const {error}=await db.from('content_reports').insert({reporter_id:currentUser.id,content_type:'live',content_id:String(liveId),reason:reason.trim()});if(error)throw error;notify('Live report submitted to SCOPE moderation.')}catch(e){notify(`Could not submit live report: ${e.message}`,true)}}
 async function scopeLoadModerationReports(){
   const mBox=$('scopeMemberReports'),aBox=$('scopeAutoReports');if(!mBox||!aBox)return;
   try{
-    const {data}=await db.from('content_reports').select('*').order('created_at',{ascending:false}).limit(30);
-    const rows=data||[];
-    mBox.innerHTML=rows.length?rows.map(r=>`<div class="scope-report-row"><b>${esc(r.content_type)}</b> · ${esc(r.reason||'Flagged')}<div class="scope-mini">${esc(r.details||'')}</div></div>`).join(''):'No pending member reports.';
-    aBox.innerHTML='No automated safety flags.';
-  }catch(_){mBox.innerHTML='Connect content_reports table in Supabase.';aBox.innerHTML='No automated safety flags.'}
+    if(!scopeOwnerAccess)throw new Error('Owner access required.');
+    const {data,error}=await db.rpc('scope_list_owner_reports');
+    if(error)throw error;
+    const rows=Array.isArray(data)?data:[];
+    mBox.innerHTML=rows.length?rows.map(r=>`<div class="scope-report-row"><div class="split"><b>${esc(r.content_type||'content')} · ${esc(r.reason||'Flagged')}</b><span class="pill">${esc(r.status||'open')}</span></div><div class="scope-mini">Content ${esc(r.content_id||'—')} · ${r.created_at?new Date(r.created_at).toLocaleString():''}</div><div class="small">${esc(r.details||'')}</div><div class="actions"><button class="btn secondary small" onclick="scopeUpdateOwnerReport('${esc(r.id)}','reviewed')">Mark reviewed</button><button class="btn green small" onclick="scopeUpdateOwnerReport('${esc(r.id)}','resolved')">Resolve</button><button class="btn danger small" onclick="scopeUpdateOwnerReport('${esc(r.id)}','dismissed')">Dismiss</button></div></div>`).join(''):'No member reports.';
+    aBox.textContent='Automated safety flags are not configured.';
+  }catch(e){mBox.textContent='Reports unavailable: '+e.message;aBox.textContent='Automated safety flags are not configured.'}
+}
+
+async function scopeUpdateOwnerReport(id,status){
+  if(!scopeOwnerAccess){notify('Owner access required.',true);return}
+  const resolution=status==='dismissed'?'Dismissed by owner':status==='resolved'?'Resolved by owner':'Reviewed by owner';
+  const {error}=await db.rpc('scope_update_owner_report',{p_report_id:id,p_status:status,p_resolution:resolution});
+  if(error){notify('Report status could not be updated: '+error.message,true);return}
+  notify('Report marked '+status+'.');
+  await scopeLoadModerationReports();
 }
 
 /* BOOT */
