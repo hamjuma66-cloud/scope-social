@@ -44,5 +44,13 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "/Screenshot_20261223_110049_Chrome.png",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "SCOPE mobile home screen"
+    }
   ]
 }
