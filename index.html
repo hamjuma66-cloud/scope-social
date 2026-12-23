@@ -5558,7 +5558,7 @@ async function loadOpportunities() {
   if(prompt('Type DELETE to permanently delete your account:')!=='DELETE')return;notify('Deletion request submitted. Logging out...');logout()
 }
  /* OWNER CENTRE */
- async async function checkScopeOwner() {
+ async function checkScopeOwner() {
   try {
     let result=await db.rpc('is_scope_owner');
     if(result.error)result=await db.rpc('scope_is_owner');
