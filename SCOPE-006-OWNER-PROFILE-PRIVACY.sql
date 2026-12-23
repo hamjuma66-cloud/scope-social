@@ -16,6 +16,21 @@ using (
   or auth.uid() = '9da0c700-e355-4289-890a-1002f9d93478'::uuid
 );
 
+-- Member-directory view also excludes the OWNER while preserving normal privacy rules.
+create or replace view public.scope_member_directory as
+select p.id, p.display_name, p.username, p.bio, p.avatar_url, p.location, p.occupation
+from public.profiles p
+left join public.profile_privacy pp on pp.user_id = p.id
+where (
+  auth.uid() = p.id
+  or coalesce(pp.profile_visibility, 'members_only') <> 'private'
+)
+and (
+  p.id <> '9da0c700-e355-4289-890a-1002f9d93478'::uuid
+  or auth.uid() = '9da0c700-e355-4289-890a-1002f9d93478'::uuid
+);
+grant select on public.scope_member_directory to authenticated;
+
 -- The public RACE leaderboard must not reveal the hidden OWNER profile either.
 create or replace view public.scope_race_leaderboard_visible as
 select r.*
