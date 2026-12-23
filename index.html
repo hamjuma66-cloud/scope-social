@@ -3726,8 +3726,25 @@ body.auth-pending main:after {
 <div class="metric">
 <span class="sub">Opportunities</span><strong id="ownerOpps">—</strong>
 </div> 
-</div> 
-<div class="card" style="margin-bottom:12px;border-color:var(--gold)"> 
+</div>
+<div class="card" style="margin:12px 0;border-color:var(--green)">
+<h3>💳 Owner Finance Ledger</h3>
+<p class="sub">Record actual transactions only. Totals are calculated from saved ledger entries, not estimates.</p>
+<div class="two-col">
+<div><label>Entry type</label><select id="ownerFinanceType"><option value="income">Income</option><option value="expense">Expense</option></select></div>
+<div><label>Amount</label><input id="ownerFinanceAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
+<div><label>Currency</label><select id="ownerFinanceCurrency"><option value="KES">KES</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select></div>
+<div><label>Description</label><input id="ownerFinanceDescription" maxlength="180" placeholder="What was this transaction for?"></div>
+</div>
+<button class="btn green" id="ownerFinanceSaveBtn" onclick="addOwnerFinanceEntry()">Save transaction</button>
+<div class="metric-grid">
+<div class="metric"><span class="sub">Recorded income</span><strong id="ownerFinanceIncome">KES 0.00</strong></div>
+<div class="metric"><span class="sub">Recorded expenses</span><strong id="ownerFinanceExpense">KES 0.00</strong></div>
+<div class="metric"><span class="sub">Net recorded</span><strong id="ownerFinanceNet">KES 0.00</strong></div>
+</div>
+<div id="ownerFinanceEntries" class="empty">Loading finance ledger…</div>
+</div>
+<div class="card" style="margin-bottom:12px;border-color:var(--gold)">
 <h3>⚙️ Feed & App Controls
 </h3> 
 <div class="two-col"> 
@@ -5583,9 +5600,33 @@ async function loadOwnerCentre() {
     ascending:false
   }), db.from('scope_advertising_proposals').select('*').eq('status','approved').order('created_at', {
     ascending:false
-  }) ]); $('ownerUsers').textContent=u.count??0;$('ownerPosts').textContent=p.count??0;$('ownerOpps').textContent=o.count??0; ownerTradeCache=tr.data||[];ownerAdsCache=ads.data||[];ownerActiveAdsCache=activeAds.data||[]; $('ownerTradeRequests').innerHTML=ownerTradeCache.map(t=>`<div class="card" style="margin-top:8px"><div class="split"><b>${esc(t.title)} — ${esc(t.price||'')}</b><button class="btn secondary small" onclick="openOwnerReview('trade','${t.id}')">👁 Review</button></div></div>`).join('')||'No pending trade requests.'; $('ownerAdProposals').innerHTML=ownerAdsCache.map(a=>`<div class="card" style="margin-top:8px"><div class="split"><b>${esc(a.organization)} (${esc(a.proposal_type||'Ad')})</b><button class="btn secondary small" onclick="openOwnerReview('ad','${a.id}')">👁 Review</button></div></div>`).join('')||'No pending ads proposals.'; $('ownerActiveAdsList').innerHTML=ownerActiveAdsCache.map(a=>`<div class="card" style="margin-top:8px"><div class="split"><div><b>${esc(a.organization)}</b> <span class="badge ${a.is_active_ad===false?'':'sponsored'}">${a.is_active_ad===false?'Paused':'Live in Feed'}</span></div><button class="btn ${a.is_active_ad===false?'green':'danger'} small" onclick="toggleActiveFeedAd('${a.id}',${a.is_active_ad===false})">${a.is_active_ad===false?'▶ Start Ad':'⏸ Stop Ad'}</button></div></div>`).join('')||'No approved ads running.'; scopeLoadCreators();
+  }) ]); $('ownerUsers').textContent=u.count??0;$('ownerPosts').textContent=p.count??0;$('ownerOpps').textContent=o.count??0; ownerTradeCache=tr.data||[];ownerAdsCache=ads.data||[];ownerActiveAdsCache=activeAds.data||[]; $('ownerTradeRequests').innerHTML=ownerTradeCache.map(t=>`<div class="card" style="margin-top:8px"><div class="split"><b>${esc(t.title)} — ${esc(t.price||'')}</b><button class="btn secondary small" onclick="openOwnerReview('trade','${t.id}')">👁 Review</button></div></div>`).join('')||'No pending trade requests.'; $('ownerAdProposals').innerHTML=ownerAdsCache.map(a=>`<div class="card" style="margin-top:8px"><div class="split"><b>${esc(a.organization)} (${esc(a.proposal_type||'Ad')})</b><button class="btn secondary small" onclick="openOwnerReview('ad','${a.id}')">👁 Review</button></div></div>`).join('')||'No pending ads proposals.'; $('ownerActiveAdsList').innerHTML=ownerActiveAdsCache.map(a=>`<div class="card" style="margin-top:8px"><div class="split"><div><b>${esc(a.organization)}</b> <span class="badge ${a.is_active_ad===false?'':'sponsored'}">${a.is_active_ad===false?'Paused':'Live in Feed'}</span></div><button class="btn ${a.is_active_ad===false?'green':'danger'} small" onclick="toggleActiveFeedAd('${a.id}',${a.is_active_ad===false})">${a.is_active_ad===false?'▶ Start Ad':'⏸ Stop Ad'}</button></div></div>`).join('')||'No approved ads running.'; scopeLoadCreators();loadOwnerFinanceLedger();
 }
- async function toggleActiveFeedAd(id,makeActive) {
+ async function loadOwnerFinanceLedger(){
+ if(!scopeOwnerAccess)return;
+ const box=$('ownerFinanceEntries');if(box)box.textContent='Loading finance ledger…';
+ try{
+  const {data,error}=await db.from('scope_finance_ledger').select('id,entry_type,amount,currency,description,created_at').order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  const rows=data||[],totals={};
+  rows.forEach(r=>{const c=r.currency||'KES';if(!totals[c])totals[c]={income:0,expense:0};totals[c][r.entry_type]+=Number(r.amount)||0});
+  const currencies=Object.keys(totals),currency=currencies.length===1?currencies[0]:'KES',t=totals[currency]||{income:0,expense:0};
+  $('ownerFinanceIncome').textContent=currency+' '+t.income.toFixed(2);$('ownerFinanceExpense').textContent=currency+' '+t.expense.toFixed(2);$('ownerFinanceNet').textContent=currency+' '+(t.income-t.expense).toFixed(2);
+  box.innerHTML=rows.map(r=>'<div class="split" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(r.entry_type.toUpperCase())+' · '+esc(r.currency||'KES')+' '+Number(r.amount).toFixed(2)+'</b><div class="scope-mini">'+esc(r.description)+' · '+new Date(r.created_at).toLocaleString()+'</div></div></div>').join('')||'<div class="empty">No finance entries recorded yet.</div>';
+ }catch(e){if(box)box.innerHTML='<div class="empty">Finance ledger unavailable: '+esc(e.message)+'</div>'}
+}
+async function addOwnerFinanceEntry(){
+ if(!scopeOwnerAccess){notify('Owner access only.',true);return}
+ const amount=Number($('ownerFinanceAmount').value),description=$('ownerFinanceDescription').value.trim();
+ if(!Number.isFinite(amount)||amount<=0||!description){notify('Enter a positive amount and a description.',true);return}
+ const b=$('ownerFinanceSaveBtn');b.disabled=true;
+ try{
+  const {error}=await db.from('scope_finance_ledger').insert({entry_type:$('ownerFinanceType').value,amount,currency:$('ownerFinanceCurrency').value,description,created_by:currentUser.id});
+  if(error)throw error;
+  $('ownerFinanceAmount').value='';$('ownerFinanceDescription').value='';notify('Finance entry saved.');await loadOwnerFinanceLedger();
+ }catch(e){notify('Finance entry failed: '+e.message,true)}finally{b.disabled=false}
+}
+async function toggleActiveFeedAd(id,makeActive) {
   await db.from('scope_advertising_proposals').update( {
     is_active_ad:makeActive
   }).eq('id',id); notify(makeActive?'Ad is now running in Home Feed!':'Ad paused from Home Feed.');await loadActiveAdsForFeed();loadOwnerCentre();
