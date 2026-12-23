@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Install SCOPE</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#101827;
+ color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:22px;
+}
+.container{max-width:440px;width:100%;text-align:center}
+.logo{font-size:42px;font-weight:900;letter-spacing:8px;color:#55D6C2}
+.tagline{color:#b9c7d8;margin:12px 0 35px}
+.panel{
+ background:#1b293d;
+ border:1px solid #30425b;
+ border-radius:18px;
+ padding:23px;
+ margin:18px 0;
+ text-align:left;
+}
+h2{font-size:19px;margin-top:0}
+p{color:#c5d0de;line-height:1.65;font-size:14px}
+button,a{
+ display:block;
+ width:100%;
+ padding:15px;
+ border-radius:11px;
+ border:0;
+ text-align:center;
+ text-decoration:none;
+ font-weight:bold;
+ font-size:15px;
+ cursor:pointer;
+}
+.primary{background:#55D6C2;color:#101827}
+.secondary{background:#30425b;color:white;margin-top:12px}
+.footer{color:#8292a8;font-size:12px;margin-top:30px}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="logo">SCOPE</div>
+<div class="tagline">Discover Beyond the Ordinary.</div>
+
+<div class="panel">
+<h2>Install SCOPE</h2>
+<p>
+Experience SCOPE from your home screen.
+Discover, connect, create and grow.
+</p>
+<button class="primary" id="installButton">
+Install SCOPE
+</button>
+<p id="installStatus" aria-live="polite"></p>
+</div>
+
+<div class="panel">
+<h2>Android installation</h2>
+<p>
+If the install button is unavailable,
+open your browser menu and select
+Install app or Add to Home screen,
+if offered.
+</p>
+</div>
+
+<div class="panel">
+<h2>iPhone installation</h2>
+<p>
+1. Open this page in Safari.<br>
+2. Tap the Share icon.<br>
+3. Select Add to Home Screen.<br>
+4. Tap Add.
+</p>
+</div>
+
+<a class="secondary" href="/">
+Open SCOPE
+</a>
+
+<div class="footer">
+Discover. Connect. Create. Grow.
+</div>
+
+</div>
+
+<script src="/pwa-register.js" defer></script>
+
+<script>
+document.getElementById("installButton")
+.addEventListener("click", async () => {
+ const status = document.getElementById("installStatus");
+
+ if (typeof window.scopeInstallApp !== "function") {
+   status.textContent = "Please open SCOPE in a supported browser.";
+   return;
+ }
+
+ const result = await window.scopeInstallApp();
+
+ if (!result.available) {
+   status.textContent = result.message;
+ } else {
+   status.textContent = result.outcome === "accepted"
+     ? "Thank you for installing SCOPE."
+     : "Installation was not completed.";
+ }
+});
+</script>
+
+</body>
+</html>
