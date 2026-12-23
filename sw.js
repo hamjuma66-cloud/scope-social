@@ -2,17 +2,18 @@
 /* =========================================================
    SCOPE SERVICE WORKER
    Discover Beyond the Ordinary
-   PWA + Android installation support
+   PWA • Offline • Push Notifications
    ========================================================= */
 
-const CACHE_VERSION = "scope-v3";
+const CACHE_VERSION = "scope-v4";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/manifest.json"
+  "/manifest.json",
+  "/offline.html"
 ];
 
 /* INSTALL */
@@ -57,19 +58,19 @@ self.addEventListener("fetch", event => {
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
+
             caches.open(DYNAMIC_CACHE)
               .then(cache => cache.put(request, copy));
           }
+
           return response;
         })
-        .catch(async () =>
-          await caches.match(request) ||
-          await caches.match("/index.html") ||
-          new Response("SCOPE is currently offline.", {
-            headers: { "Content-Type": "text/plain" }
-          })
-        )
+        .catch(async () => {
+          return await caches.match(request) ||
+            await caches.match("/offline.html");
+        })
     );
+
     return;
   }
 
@@ -78,9 +79,11 @@ self.addEventListener("fetch", event => {
       const network = fetch(request).then(response => {
         if (response.ok && response.type === "basic") {
           const copy = response.clone();
+
           caches.open(DYNAMIC_CACHE)
             .then(cache => cache.put(request, copy));
         }
+
         return response;
       });
 
@@ -102,21 +105,21 @@ self.addEventListener("push", event => {
     };
   }
 
-  const title = data.title || "SCOPE";
-  const options = {
-    body: data.body || "You have a new update.",
-    icon: data.icon || "/icons/icon-192.png",
-    badge: data.badge || "/icons/icon-192.png",
-    tag: data.tag || "scope-update",
-    renotify: true,
-    data: {
-      url: data.url || "/",
-      type: data.type || "general"
-    }
-  };
-
   event.waitUntil(
-    self.registration.showNotification(title, options)
+    self.registration.showNotification(
+      data.title || "SCOPE",
+      {
+        body: data.body || "You have a new update.",
+        icon: data.icon || "/icons/icon-192.png",
+        badge: data.badge || "/icons/icon-192.png",
+        tag: data.tag || "scope-update",
+        renotify: true,
+        data: {
+          url: data.url || "/",
+          type: data.type || "general"
+        }
+      }
+    )
   );
 });
 
@@ -146,9 +149,7 @@ self.addEventListener("notificationclick", event => {
 });
 
 /* NOTIFICATION CLOSE */
-self.addEventListener("notificationclose", event => {
-  // Notification dismissed by the user.
-});
+self.addEventListener("notificationclose", () => {});
 
 /* BACKGROUND MESSAGE */
 self.addEventListener("message", event => {
