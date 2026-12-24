@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -309,6 +310,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
     var members by remember { mutableStateOf<List<ScopeMember>>(emptyList()) }
     var directMessages by remember { mutableStateOf<List<ScopeDirectMessage>>(emptyList()) }
+    var currentUserId by remember { mutableStateOf<String?>(null) }
+    var replyingToMessage by remember { mutableStateOf<ScopeDirectMessage?>(null) }
     var selectedRecipientId by rememberSaveable { mutableStateOf<String?>(null) }
     var messageDraft by rememberSaveable { mutableStateOf("") }
     var memberSearch by rememberSaveable { mutableStateOf("") }
@@ -344,7 +347,15 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     members = ScopeRepository.loadMembers()
                 }
                 2 -> communities = ScopeRepository.loadCommunities()
-                3 -> directMessages = ScopeRepository.loadDirectMessages()
+                3 -> {
+                    currentUserId = ScopeRepository.currentUserId()
+                    directMessages = ScopeRepository.loadDirectMessages()
+                    selectedRecipientId?.let { recipient ->
+                        ScopeRepository.markConversationDelivered(recipient)
+                        ScopeRepository.markConversationRead(recipient)
+                        directMessages = ScopeRepository.loadDirectMessages()
+                    }
+                }
                 4 -> ScopeRepository.loadOwnProfile()?.let { profile ->
                     profileName = profile.displayName
                     profileUsername = profile.username.orEmpty()
