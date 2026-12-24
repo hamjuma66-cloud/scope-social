@@ -273,8 +273,9 @@ object ScopeRepository {
 
     suspend fun savePushToken(token: String, deviceName: String) {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return
+        val pushEnabled = loadNotificationPreferences().pushEnabled
         ScopeBackend.client.from("scope_mobile_push_tokens").insert(
-            ScopeMobilePushToken(userId, token, deviceName = deviceName),
+            ScopeMobilePushToken(userId, token, deviceName = deviceName, isActive = pushEnabled),
             upsert = true,
             onConflict = "fcm_token"
         )
@@ -435,7 +436,7 @@ object ScopeRepository {
             columns = Columns.list("id", "title", "status", "host_country", "guest_country", "winner_id")
         ) { eq("id", duelId); limit(count = 1) }.decodeList<ScopeLiveDuel>().firstOrNull()
 
-    suspend fun loadNotificationPreferences(): ScopeNotificationPreferences? {
+    suspend fun loadNotificationPreferences(): ScopeNotificationPreferences {
         val userId = currentUserId() ?: return null
         return ScopeBackend.client.from("scope_notification_preferences").select(
             columns = Columns.list("user_id", "in_app_enabled", "push_enabled", "email_enabled", "message_notifications", "comment_notifications", "reply_notifications", "mention_notifications", "reaction_notifications", "opportunity_notifications", "announcement_notifications")
