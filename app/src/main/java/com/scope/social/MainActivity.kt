@@ -12,6 +12,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.VideoView
 import com.google.zxing.BarcodeFormat
+import com.google.firebase.FirebaseApp
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.QRCodeWriter
@@ -1880,6 +1881,16 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                     }
                 }
             } else if (selectedTab == 5) {
+                if (FirebaseApp.getApps(context).isEmpty()) {
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("Remote push setup pending", fontWeight = FontWeight.SemiBold)
+                                Text("In-app alerts work now. Background push needs the Firebase Android configuration and server service-account secret to be added.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
                 if (!loading && notifications.isEmpty()) {
                     item { Text("You're all caught up. New SCOPE activity will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
