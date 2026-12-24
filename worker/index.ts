@@ -52,6 +52,20 @@ export default {
       return { safe: /^safe\b/i.test(verdict), reason: verdict.slice(0, 180) || "The safety classifier did not return a clear result." };
     }
 
+    async function saveGeneratedBytes(bytes: Uint8Array, contentType: string, auth: { user?: any; token?: string }, kind: "image" | "video" | "audio") {
+      const maxBytes = kind === "video" ? 25 * 1024 * 1024 : 12_000_000;
+      if (bytes.byteLength > maxBytes) throw new Error("The generated file is larger than SCOPE's current upload limit.");
+      const ext = kind === "image" ? "jpg" : kind === "video" ? "mp4" : "mp3";
+      const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
+      const uploaded = await fetch(env.SUPABASE_URL + "/storage/v1/object/scope-media/" + path, {
+        method: "POST",
+        headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: "Bearer " + auth.token, "Content-Type": contentType, "x-upsert": "false" },
+        body: bytes
+      });
+      if (!uploaded.ok) throw new Error("Generated media could not be saved to your SCOPE library: " + (await uploaded.text()).slice(0, 300));
+      return env.SUPABASE_URL + "/storage/v1/object/public/scope-media/" + path;
+    }
+
     async function saveGeneratedAsset(remoteUrl: string, auth: { user?: any; token?: string }, kind: "image" | "video" | "audio") {
       const parsed = new URL(remoteUrl);
       const host = parsed.hostname.toLowerCase();
@@ -63,7 +77,7 @@ export default {
         host.endsWith(".googleusercontent.com") ||
         host.endsWith(".lightricks.com") ||
         host.endsWith(".ltx.io") ||
-        host.endsWith(".cloudfront.net");
+        host.endsWith(".cloudfront.net") || host.endsWith(".bytedance.com") || host.endsWith(".byteoversea.com") || host.endsWith(".volces.com") || host.endsWith(".tiktokcdn.com") || host.endsWith(".byteimg.com");
       if (parsed.protocol !== "https:" || !allowed) throw new Error("The AI provider returned an untrusted media URL.");
       const remote = await fetch(remoteUrl);
       if (!remote.ok || !remote.body) throw new Error("The generated media could not be downloaded from its provider.");
@@ -334,51 +348,48 @@ export default {
     if (url.pathname === "/api/ai/image" && request.method === "POST") {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
-      if (!env.AI) return json({ error: "AI image generation is not enabled." }, 503);
-      const body = await request.json().catch(() => ({})) as { prompt?: string; size?: string; negativePrompt?: string };
-      const prompt = String(body.prompt || "").trim().slice(0, 2500);
-      const size = ["768x1024", "1024x768", "1024x1024"].includes(String(body.size)) ? String(body.size) : "1024x1024";
-      if (!prompt) return json({ error: "Describe the image you want to create." }, 400);
+      if (!env.AI) return json({ error: "Workers AI is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { prompt?: string };
+      const prompt = String(body.prompt || "").trim().slice(0, 2048);
+      if (!prompt) return json({ error: "Describe the image you want SCOPE AI to create." }, 400);
       const safety = await checkAiPromptSafety(prompt);
       if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
-      const generated = await env.AI.run("alibaba/wan-2.6-image", {
-        prompt, size, negative_prompt: String(body.negativePrompt || "").slice(0, 800)
-      });
-      const remoteUrl = String(generated?.result?.image || generated?.image || "");
-      if (!remoteUrl) return json({ error: "The image model did not return an image." }, 502);
-      const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "image");
-      return json({ image: savedUrl, model: "alibaba/wan-2.6-image", stored: true });
+      try {
+        const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt, steps: 4 });
+        if (!generated.image) return json({ error: "The image model returned no image." }, 502);
+        const binary = atob(String(generated.image));
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        const image = await saveGeneratedBytes(bytes, "image/jpeg", auth, "image");
+        return json({ image, model: "@cf/black-forest-labs/flux-1-schnell", stored: true });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Image generation failed." }, 502);
+      }
     }
 
     if (url.pathname === "/api/ai/video" && request.method === "POST") {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
-      if (!env.AI) return json({ error: "AI video generation is not enabled." }, 503);
-      const body = await request.json().catch(() => ({})) as { prompt?: string; duration?: number; aspect?: string; imageUrl?: string };
-      const prompt = String(body.prompt || "").trim().slice(0, 3500);
-      const duration = [6, 8, 10].includes(Number(body.duration)) ? Number(body.duration) : 6;
-      const resolution = body.aspect === "portrait" ? "720x1280" : "1280x720";
-      if (!prompt) return json({ error: "Describe the video you want to create." }, 400);
+      if (!env.AI) return json({ error: "Workers AI is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { prompt?: string; aspect?: string };
+      const prompt = String(body.prompt || "").trim().slice(0, 10000);
+      const aspect_ratio = body.aspect === "portrait" ? "9:16" : "16:9";
+      if (!prompt) return json({ error: "Describe the video you want SCOPE AI to create." }, 400);
       const safety = await checkAiPromptSafety(prompt);
       if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
-      let image_uri: string | undefined;
-      if (body.imageUrl) {
-        const imageUrl = new URL(String(body.imageUrl));
-        const expectedOrigin = new URL(env.SUPABASE_URL).origin;
-        const ownMediaPrefix = "/storage/v1/object/public/scope-media/" + auth.user.id + "/";
-        if (imageUrl.protocol !== "https:" || imageUrl.origin !== expectedOrigin || !imageUrl.pathname.startsWith(ownMediaPrefix)) {
-          return json({ error: "Reference images must be uploaded to your own SCOPE media library." }, 400);
+      try {
+        const generated = await env.AI.run("bytedance/seedance-1.5-pro", {
+          prompt, aspect_ratio, duration: 5, resolution: "720p", generate_audio: true
+        });
+        const remoteUrl = String(generated?.result?.video || generated?.video || "");
+        if (!remoteUrl) return json({ error: "The video model did not return a completed video.", state: generated?.state || "unknown" }, 502);
+        let video = remoteUrl, stored = false;
+        try { video = await saveGeneratedAsset(remoteUrl, auth, "video"); stored = true; } catch (storageError) {
+          return json({ video: remoteUrl, videoUrl: remoteUrl, model: "bytedance/seedance-1.5-pro", stored: false, warning: storageError instanceof Error ? storageError.message : "Video could not be copied into your SCOPE library." });
         }
-        image_uri = imageUrl.href;
+        return json({ video, videoUrl: video, model: "bytedance/seedance-1.5-pro", state: generated?.state || "Completed", duration: 5, stored });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Video generation failed." }, 502);
       }
-      const generated = await env.AI.run("lightricks/ltx-2-5-fast", {
-        prompt, duration, resolution, fps: 24, generate_audio: true,
-        ...(image_uri ? { image_uri } : {})
-      });
-      const remoteUrl = String(generated?.result?.video || generated?.video || "");
-      if (!remoteUrl) return json({ error: "The video model did not return a video. Please try a shorter prompt." }, 502);
-      const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "video");
-      return json({ video: savedUrl, model: "lightricks/ltx-2-5-fast", duration, stored: true });
     }
 
     if (url.pathname === "/api/ai/music" && request.method === "POST") {
