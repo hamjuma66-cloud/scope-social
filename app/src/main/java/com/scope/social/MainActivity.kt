@@ -539,8 +539,25 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                             }
                             if (commentsVisible) {
                                 comments.forEach { comment ->
+                                    var commentReactions by remember(comment.id) { mutableStateOf<List<ScopeCommentReaction>>(emptyList()) }
+                                    LaunchedEffect(comment.id) { runCatching { commentReactions = ScopeRepository.loadCommentReactions(comment.id) } }
                                     Column(Modifier.fillMaxWidth().padding(start = if (comment.parentId == null) 0.dp else 18.dp, top = 5.dp, bottom = 5.dp)) {
                                         Text(comment.content, style = MaterialTheme.typography.bodyMedium)
+                                        Row(modifier = Modifier.offset(y = (-3).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            commentReactions.groupBy { it.reaction }.forEach { (reaction, reactionItems) ->
+                                                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                                    Text("$reaction ${reactionItems.size}", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+                                                }
+                                            }
+                                            TextButton(onClick = {
+                                                scope.launch {
+                                                    runCatching {
+                                                        ScopeRepository.toggleCommentReaction(comment.id, "like")
+                                                        commentReactions = ScopeRepository.loadCommentReactions(comment.id)
+                                                    }.onFailure { errorMessage = it.message }
+                                                }
+                                            }) { Text("👍") }
+                                        }
                                         TextButton(onClick = { replyTo = comment.id }) { Text("Reply") }
                                     }
                                 }
