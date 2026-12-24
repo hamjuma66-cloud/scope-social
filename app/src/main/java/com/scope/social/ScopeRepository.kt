@@ -78,6 +78,7 @@ data class ScopePost(
 
 @Serializable
 data class NewScopePost(
+    val id: String = UUID.randomUUID().toString(),
     @SerialName("user_id") val userId: String,
     val content: String,
     val visibility: String = "followers_only",
@@ -504,6 +505,33 @@ data class NewScopeOrganizationQrCode(
     @SerialName("entity_id") val entityId: String?,
     val label: String,
     @SerialName("created_by") val createdBy: String
+)
+
+data class ScopeMusicSearchResult(
+    val providerTrackId: String, val title: String, val artist: String?, val album: String?,
+    val artworkUrl: String?, val previewUrl: String?, val trackUrl: String, val durationSeconds: Int?
+)
+
+@Serializable
+data class ScopeMusicTrack(
+    val id: String, val title: String, val artist: String? = null, val album: String? = null,
+    @SerialName("artwork_url") val artworkUrl: String? = null,
+    @SerialName("preview_url") val previewUrl: String? = null,
+    @SerialName("track_url") val trackUrl: String,
+    @SerialName("duration_seconds") val durationSeconds: Int? = null
+)
+
+@Serializable
+data class ScopeSavedMusicTrack(@SerialName("track_id") val trackId: String)
+
+@Serializable
+data class NewScopeSavedMusicTrack(@SerialName("user_id") val userId: String, @SerialName("track_id") val trackId: String)
+
+@Serializable
+data class NewScopePostMusic(
+    @SerialName("post_id") val postId: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("track_id") val trackId: String
 )
 
 @Serializable
