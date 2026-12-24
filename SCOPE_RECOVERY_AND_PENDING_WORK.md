@@ -36,7 +36,7 @@ Last checked: 24 December 2026 (EAT)
 - **Creator Studio:** drafts, publishing/scheduling, series and episodes, challenges, collaborations, media library and payout-request workflows. Creator mode remains optional at 500 genuine followers; monetization eligibility remains 5,000 genuine followers.
 - **Organization workspace:** organization profiles, departments, staff/member roles and permissions, QR codes for organization/department/role/member/project, project members, status and progress percentage.
 - **Moderation and reports:** content scanning for posts, comments, blogs, lives and profiles; three-report review threshold and temporary hide/review controls.
-- **Age and child safety:** 18+ eligibility gate, Terms acceptance, public Child Safety Standards with zero-tolerance CSAE/CSAM policy and an in-app child-safety report category; account-deletion function and public page.
+- **Age and child safety:** 14+ eligibility gate, Terms acceptance, public Child Safety Standards with zero-tolerance CSAE/CSAM policy and an in-app child-safety report category; account-deletion function and public page.
 
 ## Remaining work — do not claim complete until tested
 1. **Authenticated production smoke test:** refresh while signed in; confirm Feed, Reels and Members; create a harmless comment; send a SCOPE announcement; check the official page, pinning, follow and message-to-AI route.
