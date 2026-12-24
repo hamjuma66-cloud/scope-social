@@ -4638,10 +4638,10 @@ function scopeToggleComments(domId){const panel=$('scope-comments-'+domId);if(!p
 function renderCommentsBoxHtml(postId,domId){
  const all=(window._comments||[]).filter(c=>c.post_id===postId),roots=all.filter(c=>!c.parent_id),children=all.filter(c=>c.parent_id);
  const renderOne=(c,depth)=>{
-  depth=depth||0;const cp=memberMap.get(c.user_id)||{},cname=memberDisplayName(cp),handle=(cp.username||cname.replace(/\s+/g,'').toLowerCase());
+  depth=depth||0;const page=c.page_id?scopePagesById.get(c.page_id):null,cp=memberMap.get(c.user_id)||{},cname=page?.name||memberDisplayName(cp),handle=(page?.username||cp.username||cname.replace(/\s+/g,'').toLowerCase());
   const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');
   const replies=children.filter(r=>r.parent_id===c.id).map(r=>renderOne(r,depth+1)).join('');
-  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile(\''+c.user_id+'\')">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
+  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
@@ -4766,7 +4766,7 @@ async function loadFeed() {
   }
    scopeFeedCache=posts||[];const postIds=scopeFeedCache.map(p=>p.id); const [rr,cr]=await Promise.all([ postIds.length?db.from('post_reactions').select('id,post_id,user_id,reaction').in('post_id',postIds): {
     data:[]
-  }, postIds.length?db.from('post_comments').select('id,post_id,user_id,content,created_at,audio_url,parent_id,moderation_status').in('post_id',postIds).order('created_at'): {
+  }, postIds.length?db.from('post_comments').select('id,post_id,user_id,page_id,content,created_at,audio_url,parent_id,moderation_status').in('post_id',postIds).order('created_at'): {
     data:[]
   }
    ]); window._reactions=rr.data||[];window._comments=cr.data||[];if(activeFeedTab==='reels')renderReels();else renderFeed();
@@ -4802,16 +4802,17 @@ async function scopeAddComment(postId,domId) {
  try{
   const audioData=audioBlob&&audioBlob.size<=2000000?await scopeBlobToDataUri(audioBlob):'';
   let audio_url=null;if(audioBlob){const path=`${currentUser.id}/comments/${crypto.randomUUID()}.webm`;const {error:upErr}=await db.storage.from('scope-media').upload(path,audioBlob,{contentType:'audio/webm'});if(!upErr)audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
-  const payload={post_id:postId,user_id:currentUser.id,content:content||'🎤 Audio comment',audio_url,parent_id:(window.scopeCommentReplyParents||{})[domId]||null};
+  const commentPage=scopeOwnerAccess?await scopeGetOfficialPage():null;
+  const payload={post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment',audio_url,parent_id:(window.scopeCommentReplyParents||{})[domId]||null};
   let inserted=await db.from('post_comments').insert(payload).select('id').single();
   if(inserted.error&&audio_url)throw new Error('Voice comment upload was saved, but could not be attached: '+inserted.error.message);
-  if(inserted.error)inserted=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,content:content||'🎤 Audio comment'}).select('id').single();
+  if(inserted.error)inserted=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment'}).select('id').single();
   if(inserted.error||!inserted.data?.id){notify(inserted.error?.message||'Comment could not be saved.',true);return}
   const moderation=await scopeModerateContent('comment',inserted.data.id,content,[],audioData,Boolean(audioBlob&&!audioData),'comment');
   if(moderation.decision!=='allow')notify('Your comment is held privately for SCOPE safety review.',true);
   clearCommentAudio(domId);input.value='';if(window.scopeCommentReplyParents)delete window.scopeCommentReplyParents[domId];const replyHint=$('comment-reply-hint-'+domId);if(replyHint)replyHint.classList.add('hidden');
-  const post=scopeFeedCache.find(x=>x.id===postId);if(post)createNotification(post.user_id,'New comment',`${memberDisplayName(currentProfile)} commented on your post.`,'comment');
-  const mentioned=(content.match(/@([a-z0-9_.]+)/i)||[])[1];if(mentioned){const target=allMembers.find(m=>String(m.username||'').toLowerCase()===mentioned.toLowerCase()&&m.id!==currentUser.id);if(target)createNotification(target.id,'You were mentioned in a comment',`${memberDisplayName(currentProfile)} mentioned you in a comment.`,'mention')}
+  const post=scopeFeedCache.find(x=>x.id===postId);if(post)createNotification(post.user_id,'New comment',`${(scopeOwnerAccess?'SCOPE':memberDisplayName(currentProfile))} commented on your post.`,'comment');
+  const mentioned=(content.match(/@([a-z0-9_.]+)/i)||[])[1];if(mentioned){const target=allMembers.find(m=>String(m.username||'').toLowerCase()===mentioned.toLowerCase()&&m.id!==currentUser.id);if(target)createNotification(target.id,'You were mentioned in a comment',`${(scopeOwnerAccess?'SCOPE':memberDisplayName(currentProfile))} mentioned you in a comment.`,'mention')}
   await loadFeed();if($('scopeProfileModal').classList.contains('open')&&scopeActiveProfile)await openScopeProfile(scopeActiveProfile.id,activeProfileTab);$('scope-comments-'+domId)?.classList.remove('hidden');
  }catch(e){notify(e.message,true)}
 }
