@@ -144,6 +144,9 @@ data class NewScopeComment(
 )
 
 @Serializable
+data class ScopeRowId(val id: String)
+
+@Serializable
 data class ScopeSafetyControl(
     val id: String,
     @SerialName("user_id") val userId: String,
@@ -429,7 +432,16 @@ object ScopeRepository {
     }
     suspend fun savePost(postId: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
-        ScopeBackend.client.from("saved_posts").insert(NewSavedPost(userId, postId), upsert = true, onConflict = "user_id,post_id")
+        val existing = ScopeBackend.client.from("saved_posts").select(
+            columns = Columns.list("id")
+        ) {
+            eq("user_id", userId)
+            eq("post_id", postId)
+            limit(count = 1)
+        }.decodeList<ScopeRowId>().firstOrNull()
+        if (existing == null) {
+            ScopeBackend.client.from("saved_posts").insert(NewSavedPost(userId, postId))
+        }
     }
     suspend fun loadCommentReactions(commentId: String): List<ScopeCommentReaction> =
         ScopeBackend.client.from("comment_reactions").select(
@@ -647,11 +659,18 @@ object ScopeRepository {
     suspend fun joinCommunity(communityId: String) {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
-        ScopeBackend.client.from("community_members").insert(
-            ScopeCommunityMembership(communityId, userId),
-            upsert = true,
-            onConflict = "community_id,user_id"
-        )
+        val existing = ScopeBackend.client.from("community_members").select(
+            columns = Columns.list("id")
+        ) {
+            eq("community_id", communityId)
+            eq("user_id", userId)
+            limit(count = 1)
+        }.decodeList<ScopeRowId>().firstOrNull()
+        if (existing == null) {
+            ScopeBackend.client.from("community_members").insert(
+                ScopeCommunityMembership(communityId, userId)
+            )
+        }
     }
 
     suspend fun joinLiveDuelQueue(country: String, opponentCountry: String): ScopeDuelQueueResult =
