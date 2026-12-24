@@ -2850,7 +2850,7 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
   <div class="card" style="margin-top:10px">
    <h3>🎨 Edit an uploaded image</h3>
    <p class="scope-mini">Upload a photo or artwork, then describe a style or transformation: cinematic portrait, watercolor, anime-inspired, pencil sketch, 3D illustration, vintage film, studio lighting, and more.</p>
-   <input id="scopeAiEditImageInput" type="file" accept="image/png,image/jpeg,image/webp">
+   <input id="scopeAiEditImageInput" type="file" accept="image/*">
    <div id="scopeAiEditImagePreview" class="scope-ai-generation-result"></div>
    <textarea id="scopeAiEditImagePrompt" rows="3" placeholder="Describe the style or changes. Example: Turn this into a dramatic cinematic football portrait with stadium lights, while preserving the person's face and identity."></textarea>
    <button type="button" class="btn" id="scopeAiEditImageButton" onclick="scopeAiEditUploadedImage()" disabled>Edit image with SCOPE AI</button>
@@ -8680,7 +8680,7 @@ if(fileInput)fileInput.addEventListener('change',async function(){
  const result=document.getElementById('scopeAiEditImageResult');
  if(preview)preview.innerHTML='';if(result)result.innerHTML='';
  if(!file)return;
- if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){notify('Choose a PNG, JPEG or WebP image up to 5 MB.',true);this.value='';return}
+ if(!String(file.type||'').toLowerCase().startsWith('image/')||file.size>10*1024*1024){notify('Choose a supported image up to 10 MB. SCOPE will resize it before editing.',true);this.value='';return}
  try{
   const bitmap=await createImageBitmap(file);
   const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));
