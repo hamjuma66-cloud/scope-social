@@ -7251,7 +7251,7 @@ document.addEventListener('scroll',window.scopeDismissReactionPickers,true);
 document.addEventListener('wheel',window.scopeDismissReactionPickers,{capture:true,passive:true});
 document.addEventListener('touchmove',window.scopeDismissReactionPickers,{capture:true,passive:true});
 document.addEventListener('pointermove',function(e){if(window.scopeCommentHoldTarget&&Math.abs(e.movementY||0)>8)window.scopeCommentHoldEnd()},{capture:true,passive:true});
-document.addEventListener('pointerdown',function(e){if(!e.target.closest('.scope-message-picker,.scope-post-reaction-picker,.scope-comment-reaction-picker,.scope-comment'))window.scopeDismissReactionPickers()},true);
+document.addEventListener('pointerdown',function(e){if(!e.target.closest('.scope-message-picker,.scope-post-reaction-picker,.scope-comment-reaction-picker'))window.scopeDismissReactionPickers()},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')window.scopeDismissReactionPickers()});
 
 /* 2. Status reactions: all choices are visible; selected reaction animates privately. */
