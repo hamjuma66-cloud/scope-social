@@ -1,6 +1,16 @@
 package com.scope.social
 
 import android.os.Bundle
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -73,7 +83,25 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        createScopeNotificationChannel(this)
         setContent { ScopeApp() }
+    }
+}
+
+private const val SCOPE_NOTIFICATION_CHANNEL_ID = "scope_updates"
+
+private fun createScopeNotificationChannel(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            SCOPE_NOTIFICATION_CHANNEL_ID,
+            "SCOPE updates",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = "Messages, community activity, opportunities and account updates from SCOPE."
+            enableVibration(true)
+        }
+        context.getSystemService(NotificationManager::class.java)
+            ?.createNotificationChannel(channel)
     }
 }
 
@@ -251,6 +279,17 @@ private fun ScopeHome(onSignOut: () -> Unit) {
     var publishing by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var notificationGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> notificationGranted = granted }
 
     LaunchedEffect(selectedTab) {
         loading = true
@@ -301,6 +340,24 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                             onSignOut()
                         }
                     }) { Text("Sign out") }
+                }
+            }
+            if (!notificationGranted && Build.VERSION.SDK_INT >= 33) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text("Stay connected", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Allow SCOPE notifications for new messages, replies, community updates and important account alerts—even when the app is closed.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 5.dp)
+                            )
+                            Button(
+                                onClick = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                                modifier = Modifier.padding(top = 10.dp)
+                            ) { Text("Enable notifications") }
+                        }
+                    }
                 }
             }
             item {
