@@ -458,6 +458,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 }
                 3 -> {
                     currentUserId = ScopeRepository.currentUserId()
+                    ScopeRepository.markAllReceivedMessagesDelivered()
                     directMessages = ScopeRepository.loadDirectMessages()
                     selectedRecipientId?.let { recipient ->
                         conversationMuted = ScopeRepository.isConversationMuted(recipient)
