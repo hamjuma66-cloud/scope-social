@@ -7457,8 +7457,22 @@ function renderPrompt(duel,started){
  }else if(p.kind==='debate')body+='<p class="scope-mini">Participant 1: argue in favour. Participant 2: challenge the argument. You can agree on roles before starting.</p>';
  else body+='<p class="scope-mini">Take turns and keep each response concise.</p>';
  panel.innerHTML=body;
- panel.querySelectorAll('[data-quiz-choice]').forEach(function(b){b.onclick=async function(){panel.querySelectorAll('[data-quiz-choice]').forEach(x=>x.classList.remove('active'));b.classList.add('active');const n=Number(b.dataset.quizChoice);const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_answer',content:String.fromCharCode(65+n)});if(error)notify('Answer could not be recorded: '+error.message,true);else $('scopeDuoQuizAnswerStatus').textContent='Your answer has been recorded.'}});
-  const reveal=$('scopeDuoRevealAnswer');if(reveal)reveal.onclick=function(){const answer=String.fromCharCode(65+p.a);db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_reveal',content:answer}).then(function(r){if(r.error)notify(r.error.message,true);else reveal.disabled=true})};
+ panel.querySelectorAll('[data-quiz-choice]').forEach(function(b){
+   b.addEventListener('click',async function(){
+    panel.querySelectorAll('[data-quiz-choice]').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active');
+    const n=Number(b.dataset.quizChoice);
+    const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_answer',content:String.fromCharCode(65+n)});
+    if(error)notify('Answer could not be recorded: '+error.message,true);
+    else $('scopeDuoQuizAnswerStatus').textContent='Your answer has been recorded.';
+   });
+  });
+  const reveal=$('scopeDuoRevealAnswer');
+  if(reveal)reveal.addEventListener('click',async function(){
+   const answer=String.fromCharCode(65+p.a);
+   const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_reveal',content:answer});
+   if(error)notify(error.message,true);else reveal.disabled=true;
+  });
  }
 }
 const oldJoin=window.scopeJoinDuel;
