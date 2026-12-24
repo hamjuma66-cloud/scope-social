@@ -7447,7 +7447,7 @@ function renderPrompt(duel,started){
  const panel=ensurePanel(duel),p=makePrompt(duel);
  if(!started){
   panel.innerHTML='<h3>Ready for your '+(p.kind==='quiz'?'quiz':p.kind==='debate'?'debate':'challenge')+'?</h3><p class="scope-mini">Your activity is prepared automatically. No preparation is needed. Tap Go when both participants are ready.</p><button class="btn" type="button" id="scopeDuoGoButton">Go</button>';
-  $('scopeDuoGoButton').onclick=async function(){this.disabled=true;this.textContent='Starting…';const r=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'activity_start',content:'GO'});if(r.error){this.disabled=false;this.textContent='Go';notify('Could not start the activity: '+r.error.message,true)}else{await scopeLoadDuelEvents(activeScopeDuelId)}};
+  $('scopeDuoGoButton').onclick=async function(){this.disabled=true;this.textContent='Starting…';const r=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[SCOPE_ACTIVITY_START]'});if(r.error){this.disabled=false;this.textContent='Go';notify('Could not start the activity: '+r.error.message,true)}else{await scopeLoadDuelEvents(activeScopeDuelId)}};
   return;
  }
  let body='<h3>'+p.title+'</h3><div class="duo-prompt-question">'+esc(p.question)+'</div>';
@@ -7462,7 +7462,7 @@ function renderPrompt(duel,started){
     panel.querySelectorAll('[data-quiz-choice]').forEach(function(x){x.classList.remove('active')});
     b.classList.add('active');
     const n=Number(b.dataset.quizChoice);
-    const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_answer',content:String.fromCharCode(65+n)});
+    const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[QUIZ_ANSWER] '+String.fromCharCode(65+n)});
     if(error)notify('Answer could not be recorded: '+error.message,true);
     else $('scopeDuoQuizAnswerStatus').textContent='Your answer has been recorded.';
    });
@@ -7470,19 +7470,19 @@ function renderPrompt(duel,started){
   const reveal=$('scopeDuoRevealAnswer');
   if(reveal)reveal.addEventListener('click',async function(){
    const answer=String.fromCharCode(65+p.a);
-   const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_reveal',content:answer});
+   const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[QUIZ_REVEAL] '+answer});
    if(error)notify(error.message,true);else reveal.disabled=true;
   });
 }
 const oldJoin=window.scopeJoinDuel;
-window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='activity_start');renderPrompt(data,started)};
+window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='comment'&&e.content==='[SCOPE_ACTIVITY_START]');renderPrompt(data,started)};
 const oldRenderEvents=window.scopeRenderDuelEvents;
 window.scopeRenderDuelEvents=function(){
- oldRenderEvents();
+ const allEvents=scopeDuelEventCache;scopeDuelEventCache=allEvents.filter(function(e){return !String(e.content||'').startsWith('[SCOPE_ACTIVITY_START]')&&!String(e.content||'').startsWith('[QUIZ_ANSWER] ')&&!String(e.content||'').startsWith('[QUIZ_REVEAL] ')});oldRenderEvents();scopeDuelEventCache=allEvents;
  if(!activeScopeDuelId)return;
  const duel=window.scopeDuoCurrentActivity;
  if(duel){const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='activity_start');renderPrompt(duel,started);
-  const reveal=(scopeDuelEventCache||[]).find(e=>e.event_type==='quiz_reveal');
+  const reveal=(scopeDuelEventCache||[]).find(e=>e.event_type==='comment'&&String(e.content||'').startsWith('[QUIZ_REVEAL] '));
   if(reveal&&$('scopeDuoAutoPrompt')){const p=makePrompt(duel);if(p.kind==='quiz')$('scopeDuoAutoPrompt').insertAdjacentHTML('beforeend','<div class="notice">Correct answer: <b>'+String.fromCharCode(65+p.a)+'. '+esc(p.o[p.a])+'</b></div>')}
  }
 };
@@ -7563,6 +7563,53 @@ window.loadCreatorStudio=async function(){
  if(label)label.textContent='Monetization eligibility';
  const mode=$('creatorModeMessage');if(mode&&mode.textContent)mode.textContent=mode.textContent.replace(/verified followers/g,'genuine followers');
  const mon=$('creatorMonetizationMessage');if(mon&&mon.textContent)mon.textContent=mon.textContent.replace(/verified-follower/g,'genuine-follower').replace(/verified followers/g,'genuine followers');
+};
+})();
+</script>
+
+<script id="scope-persistent-comment-reactions">
+(function(){
+'use strict';
+async function scopeLoadCommentReactions(shouldRender){
+ const ids=[...new Set((window._comments||[]).map(c=>c.id).filter(Boolean))];
+ if(!ids.length){commentUserReacts={};if(shouldRender)renderFeed();return}
+ const {data,error}=await db.from('comment_reactions').select('comment_id,user_id,reaction').in('comment_id',ids);
+ if(error){notify('Comment reactions could not load: '+error.message,true);return}
+ const map={};(data||[]).forEach(function(r){if(!map[r.comment_id])map[r.comment_id]={};map[r.comment_id][r.user_id]=r.reaction});
+ commentUserReacts=map;
+ if(shouldRender)renderFeed();
+}
+window.scopeLoadCommentReactions=scopeLoadCommentReactions;
+const oldLoadFeed=window.loadFeed;
+window.loadFeed=async function(){await oldLoadFeed();await scopeLoadCommentReactions(true)};
+window.toggleCommentReact=async function(commentId,emoji,postId,domId){
+ try{
+  const existing=await db.from('comment_reactions').select('id,reaction').eq('comment_id',commentId).eq('user_id',currentUser.id).maybeSingle();
+  if(existing.error)throw existing.error;
+  if(existing.data&&existing.data.reaction===emoji){
+   const {error}=await db.from('comment_reactions').delete().eq('comment_id',commentId).eq('user_id',currentUser.id);if(error)throw error;
+  }else{
+   const {error}=await db.from('comment_reactions').upsert({comment_id:commentId,user_id:currentUser.id,reaction:emoji},{onConflict:'comment_id,user_id'});if(error)throw error;
+   const comment=(window._comments||[]).find(c=>c.id===commentId);
+   if(comment&&comment.user_id!==currentUser.id)try{await createNotification(comment.user_id,'New comment reaction',memberDisplayName(currentProfile)+' reacted '+emoji+' to your comment.','comment_reaction')}catch(_){}
+  }
+  await scopeLoadCommentReactions(false);
+  const box=$('scope-comments-'+domId);
+  if(box){const wasOpen=!box.classList.contains('hidden');box.outerHTML=renderCommentsBoxHtml(postId,domId);if(wasOpen)$('scope-comments-'+domId)?.classList.remove('hidden')}
+ }catch(e){notify('Comment reaction failed: '+e.message,true)}
+};
+let reactionChannel=null;
+const oldInitPresence=window.initPresence;
+window.initPresence=function(){
+ oldInitPresence();
+ if(reactionChannel&&currentUser)return;
+ if(currentUser)reactionChannel=db.channel('scope-comment-reactions-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'comment_reactions'},function(){scopeLoadCommentReactions(true)}).subscribe();
+};
+const oldLogout=window.logout;
+window.logout=async function(){
+ if(reactionChannel){await db.removeChannel(reactionChannel);reactionChannel=null}
+ await oldLogout();
+ if(currentUser&&!reactionChannel)reactionChannel=db.channel('scope-comment-reactions-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'comment_reactions'},function(){scopeLoadCommentReactions(true)}).subscribe();
 };
 })();
 </script>
