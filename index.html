@@ -3831,15 +3831,16 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </h3>
 <p class="sub">Write a message yourself and send it to all SCOPE members. AI is optional.
 </p>
-<textarea id="founderBroadcastText" maxlength="2000" placeholder="Write an announcement for all SCOPE members…">
+<label>Announcement title</label><input id="founderBroadcastTitle" maxlength="120" placeholder="Announcement title">
+<label>Announcement message</label><textarea id="founderBroadcastText" maxlength="2000" placeholder="Write an announcement for all SCOPE members…">
 </textarea>
+<div class="two-col" style="margin-top:8px"><div><label>Schedule date & time</label><input id="founderBroadcastSchedule" type="datetime-local"></div><div class="scope-mini" style="align-self:end">Scheduled messages are sent by the server when due. You can review them before scheduling.</div></div>
 <div class="two-col" style="margin-top:8px">
  <div><label>AI drafting instruction</label><input id="founderAiInstruction" placeholder="What should this announcement communicate?"></div>
  <div><label>Writing tone</label><select id="founderAiTone"><option value="warm and clear">Warm and clear</option><option value="formal and professional">Formal and professional</option><option value="exciting and encouraging">Exciting and encouraging</option><option value="brief and direct">Brief and direct</option></select></div>
 </div>
 <div class="actions"><button class="btn secondary" id="founderAiDraftBtn" onclick="scopeDraftFounderAnnouncement()">✦ Draft with SCOPE AI</button><span class="scope-mini">AI creates a draft only. Review and edit before sending.</span></div>
-<button class="btn" id="founderBroadcastBtn" onclick="sendFounderBroadcast()">Send to All Members
-</button>
+<div class="actions"><button class="btn" id="founderBroadcastBtn" onclick="sendFounderBroadcast()">Send Now</button><button class="btn secondary" id="founderScheduleBtn" onclick="scopeScheduleFounderAnnouncement()">Schedule Announcement</button><button class="btn secondary small" onclick="scopeLoadFounderAnnouncements()">View Scheduled</button></div><div id="founderScheduledList" class="sub" style="margin-top:8px"></div>
 </div>
 <div class="card" style="margin:12px 0;border-color:var(--gold)"><h3>⚡ Founder Quick Control</h3><p class="sub">Direct access to the platform areas you administer.</p><div class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" onclick="scopeLoadCreators()">Member & badge management</button><button class="btn secondary small" onclick="document.getElementById('ownerTradeRequests').scrollIntoView({behavior:'smooth',block:'center'})">Marketplace reviews</button><button class="btn secondary small" onclick="document.getElementById('ownerAdProposals').scrollIntoView({behavior:'smooth',block:'center'})">Advertising approvals</button><button class="btn secondary small" onclick="document.getElementById('founderBroadcastText').focus()">Send announcement</button></div></div>
 <div class="metric-grid"> 
@@ -5792,7 +5793,32 @@ async function loadOpportunities() {
  function saveOwnerAppControls() {
   ownerFeedRanking=$('ownerFeedRanking').value; ownerAdFrequency=Number($('ownerAdFrequency').value); localStorage.setItem('scope_owner_feed_ranking',ownerFeedRanking); localStorage.setItem('scope_owner_ad_freq',String(ownerAdFrequency)); notify('Feed & Ad controls updated globally!');renderFeed();
 }
- async function scopeDraftFounderAnnouncement(){
+ async function scopeScheduleFounderAnnouncement(){
+ if(!scopeOwnerAccess){notify('Owner access only.',true);return}
+ const title=$('founderBroadcastTitle').value.trim(),message=$('founderBroadcastText').value.trim(),when=$('founderBroadcastSchedule').value;
+ if(!title||!message||!when){notify('Enter a title, message and schedule time.',true);return}
+ const scheduledAt=new Date(when);if(!Number.isFinite(scheduledAt.getTime())||scheduledAt.getTime()<=Date.now()){notify('Choose a future date and time.',true);return}
+ const btn=$('founderScheduleBtn');btn.disabled=true;
+ try{
+  const {error}=await db.from('scope_announcements').insert({title,message,audience:'all',status:'scheduled',scheduled_at:scheduledAt.toISOString(),created_by:currentUser.id});
+  if(error)throw error;
+  $('founderBroadcastTitle').value='';$('founderBroadcastText').value='';$('founderBroadcastSchedule').value='';
+  notify('Announcement scheduled. The server will send it when due.');await scopeLoadFounderAnnouncements();
+ }catch(e){notify('Could not schedule announcement: '+e.message,true)}
+ finally{btn.disabled=false}
+}
+async function scopeLoadFounderAnnouncements(){
+ if(!scopeOwnerAccess)return;const box=$('founderScheduledList');if(!box)return;box.textContent='Loading scheduled announcements…';
+ const {data,error}=await db.from('scope_announcements').select('id,title,status,scheduled_at,recipient_count,delivered_count,failed_count').order('created_at',{ascending:false}).limit(20);
+ if(error){box.textContent='Could not load announcements: '+error.message;return}
+ box.innerHTML=(data||[]).map(a=>'<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(a.title)+'</b><div class="scope-mini">'+esc(a.status)+' · '+(a.scheduled_at?new Date(a.scheduled_at).toLocaleString():'Not scheduled')+' · '+Number(a.delivered_count||0)+' delivered</div></div>'+(a.status==='scheduled'?'<button class="btn danger small" onclick="scopeCancelFounderAnnouncement(\''+a.id+'\')">Cancel</button>':'')+'</div>').join('')||'No announcements yet.';
+}
+async function scopeCancelFounderAnnouncement(id){
+ if(!scopeOwnerAccess||!confirm('Cancel this scheduled announcement?'))return;
+ const {error}=await db.from('scope_announcements').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('id',id).eq('status','scheduled');
+ if(error)notify(error.message,true);else{notify('Scheduled announcement cancelled.');scopeLoadFounderAnnouncements()}
+}
+async function scopeDraftFounderAnnouncement(){
  if(!scopeOwnerAccess){notify('Owner access only.',true);return}
  const instruction=$('founderAiInstruction').value.trim();if(!instruction){notify('Describe what the announcement should say.',true);return}
  const btn=$('founderAiDraftBtn');btn.disabled=true;btn.textContent='Drafting…';
@@ -5834,7 +5860,7 @@ async function sendFounderBroadcast() {
 }
 
 async function loadOwnerCentre() {
-  if(!scopeOwnerAccess)return; $('ownerAccessNotice').textContent='Authorized OWNER access active.';$('ownerDashboard').classList.remove('hidden'); scopeLoadModerationReports(); $('ownerFeedRanking').value=ownerFeedRanking;$('ownerAdFrequency').value=String(ownerAdFrequency); const [u,p,o,tr,ads,activeAds]=await Promise.all([ db.from('profiles').select('id', {
+  if(!scopeOwnerAccess)return; scopeLoadFounderAnnouncements(); $('ownerAccessNotice').textContent='Authorized OWNER access active.';$('ownerDashboard').classList.remove('hidden'); scopeLoadModerationReports(); $('ownerFeedRanking').value=ownerFeedRanking;$('ownerAdFrequency').value=String(ownerAdFrequency); const [u,p,o,tr,ads,activeAds]=await Promise.all([ db.from('profiles').select('id', {
     count:'exact',head:true
   }), db.from('posts').select('id', {
     count:'exact',head:true
