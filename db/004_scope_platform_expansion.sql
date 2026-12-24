@@ -95,3 +95,79 @@ begin
 end;$$;
 revoke all on function public.scope_join_live_duo_activity_queue(text,text,text,text,text) from public,anon;
 grant execute on function public.scope_join_live_duo_activity_queue(text,text,text,text,text) to authenticated;
+
+-- Public SCOPE page posts are readable by signed-in members, while the founder's
+-- ordinary profile posts remain private. Only the page owner may publish to a page.
+drop policy if exists "Followers can view member statuses" on public.posts;
+create policy "Followers can view member statuses" on public.posts for select to authenticated
+using(auth.uid()=user_id or public.scope_is_following(user_id) or exists(select 1 from public.scope_pages pg where pg.id=posts.page_id and pg.visibility='public'));
+create or replace function public.scope_validate_page_post_owner()
+returns trigger language plpgsql set search_path=pg_catalog,public as $$
+begin
+ if new.page_id is not null and not exists(select 1 from public.scope_pages pg where pg.id=new.page_id and pg.owner_id=auth.uid() and pg.visibility='public') then
+  raise exception 'You cannot publish as a page you do not own.';
+ end if;
+ return new;
+end;$$;
+drop trigger if exists scope_validate_page_post_owner on public.posts;
+create trigger scope_validate_page_post_owner before insert or update of page_id,user_id on public.posts for each row execute function public.scope_validate_page_post_owner();
+
+drop policy if exists reports_owner_read on public.content_reports;
+create policy reports_owner_read on public.content_reports for select to authenticated using(public.scope_is_owner());
+
+create or replace function public.scope_guard_professional_connection_update()
+returns trigger language plpgsql set search_path=pg_catalog,public as $$
+begin
+ if auth.uid()=old.requester_id then
+  if new.status<>'withdrawn' then raise exception 'Only the recipient can accept or decline a professional connection request.'; end if;
+ elsif auth.uid()=old.recipient_id then
+  if old.status<>'pending' or new.status not in('accepted','declined') then raise exception 'Only a pending request can be accepted or declined by its recipient.'; end if;
+ else raise exception 'Not authorized to update this professional connection.';
+ end if;
+ if new.requester_id<>old.requester_id or new.recipient_id<>old.recipient_id then raise exception 'Connection participants cannot be changed.'; end if;
+ return new;
+end;$$;
+drop trigger if exists scope_guard_professional_connection_update on public.scope_professional_connections;
+create trigger scope_guard_professional_connection_update before update on public.scope_professional_connections for each row execute function public.scope_guard_professional_connection_update();
+
+alter table public.scope_content_reports drop constraint if exists scope_content_reports_content_type_check;
+alter table public.scope_content_reports add constraint scope_content_reports_content_type_check check(content_type in('post','comment','live','blog','profile','picture','message'));
+alter table public.scope_moderation_review_queue drop constraint if exists scope_moderation_review_queue_content_type_check;
+alter table public.scope_moderation_review_queue add constraint scope_moderation_review_queue_content_type_check check(content_type in('post','comment','live','blog','profile','picture','message'));
+alter table public.post_comments add column if not exists moderation_status text not null default 'visible' check(moderation_status in('visible','under_review','removed'));
+
+create or replace function public.scope_apply_report_threshold()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
+declare v_count integer;
+begin
+ select count(distinct reporter_id) into v_count from public.scope_content_reports where content_type=new.content_type and content_id=new.content_id;
+ if v_count>=3 then
+  insert into public.scope_moderation_review_queue(content_type,content_id,report_count,status,updated_at)
+  values(new.content_type,new.content_id,v_count,'pending',now())
+  on conflict(content_type,content_id) do update set report_count=excluded.report_count,updated_at=now();
+  if new.content_type in('post','picture') then
+   update public.posts set moderation_status='under_review',moderation_report_count=v_count where id::text=new.content_id;
+  elsif new.content_type='comment' then
+   update public.post_comments set moderation_status='under_review' where id::text=new.content_id;
+  elsif new.content_type='profile' then
+   update public.profiles set is_temporarily_hidden=true where id::text=new.content_id;
+  elsif new.content_type='live' then
+   update public.scope_live_sessions set status='under_review' where live_key=new.content_id;
+  elsif new.content_type='blog' then
+   update public.scope_blog_posts set moderation_status='under_review' where id::text=new.content_id;
+  end if;
+ end if;
+ return new;
+end;$$;
+revoke all on function public.scope_apply_report_threshold() from public,anon,authenticated;
+drop trigger if exists scope_content_report_threshold on public.scope_content_reports;
+create trigger scope_content_report_threshold after insert on public.scope_content_reports for each row execute function public.scope_apply_report_threshold();
+
+grant select,insert,update on public.scope_professional_connections to authenticated;
+grant select,insert,update on public.scope_owner_feedback to authenticated;
+grant select,insert,update on public.scope_live_duel_polls to authenticated;
+grant select,insert,update on public.scope_live_duel_poll_votes to authenticated;
+grant select,insert on public.scope_content_reports to authenticated;
+grant select,update on public.scope_moderation_review_queue to authenticated;
+grant select,insert,update on public.scope_live_sessions to authenticated;
+grant select,insert,update on public.scope_blog_posts to authenticated;
