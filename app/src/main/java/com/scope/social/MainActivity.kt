@@ -322,6 +322,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var liveDuel by remember { mutableStateOf<ScopeLiveDuel?>(null) }
     var posts by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
+    var selectedCommunityId by rememberSaveable { mutableStateOf<String?>(null) }
+    var communityMessages by remember { mutableStateOf<List<ScopeCommunityMessage>>(emptyList()) }
+    var communityMessageDraft by rememberSaveable { mutableStateOf("") }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
     var members by remember { mutableStateOf<List<ScopeMember>>(emptyList()) }
@@ -372,7 +375,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         }
     }
 
-    LaunchedEffect(selectedTab, moreSection) {
+    LaunchedEffect(selectedTab, moreSection, selectedCommunityId) {
         loading = true
         errorMessage = null
         try {
@@ -385,7 +388,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     opportunities = ScopeRepository.loadOpportunities()
                     members = ScopeRepository.loadMembers()
                 }
-                2 -> communities = ScopeRepository.loadCommunities()
+                2 -> if (selectedCommunityId == null) communities = ScopeRepository.loadCommunities() else communityMessages = ScopeRepository.loadCommunityMessages(selectedCommunityId!!)
                 3 -> {
                     currentUserId = ScopeRepository.currentUserId()
                     directMessages = ScopeRepository.loadDirectMessages()
