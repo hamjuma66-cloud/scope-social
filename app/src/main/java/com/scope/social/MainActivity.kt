@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,6 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -829,16 +831,37 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     }
                     items(directMessages.filter { it.senderId == selectedRecipientId || it.recipientId == selectedRecipientId }, key = { it.id }) { message ->
                         val isMine = message.senderId == currentUserId
-                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
-                            Card(modifier = Modifier.widthIn(max = 320.dp)) {
-                                Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                                    message.replyToText?.let { Text("↪ $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
-                                    Text(message.content, style = MaterialTheme.typography.bodyMedium)
-                                    if (isMine) {
-                                        val receipt = when { message.readAt != null -> "✓✓"; message.deliveredAt != null -> "✓✓"; else -> "✓" }
-                                        Text(receipt, color = if (message.readAt != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
+                        var reactions by remember(message.id) { mutableStateOf<List<ScopeMessageReaction>>(emptyList()) }
+                        LaunchedEffect(message.id) { runCatching { reactions = ScopeRepository.loadDirectMessageReactions(message.id) } }
+                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
+                            Column(Modifier.widthIn(max = 320.dp)) {
+                                Card {
+                                    Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                                        message.replyToText?.let { Text("↪ $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
+                                        Text(message.content, style = MaterialTheme.typography.bodyMedium)
+                                        if (isMine) {
+                                            val receipt = when { message.readAt != null -> "✓✓"; message.deliveredAt != null -> "✓✓"; else -> "✓" }
+                                            Text(receipt, color = if (message.readAt != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
+                                        }
+                                        TextButton(onClick = { replyingToMessage = message }) { Text("Reply") }
                                     }
-                                    TextButton(onClick = { replyingToMessage = message }) { Text("Reply") }
+                                }
+                                Row(modifier = Modifier.offset(y = (-7).dp).padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    reactions.groupBy { it.emoji }.forEach { (emoji, reactionItems) ->
+                                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                            Text("$emoji ${reactionItems.size}", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                    listOf("👍", "❤️", "😂", "😮").forEach { emoji ->
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                runCatching {
+                                                    ScopeRepository.toggleDirectMessageReaction(message.id, emoji)
+                                                    reactions = ScopeRepository.loadDirectMessageReactions(message.id)
+                                                }.onFailure { errorMessage = it.message }
+                                            }
+                                        }) { Text(emoji) }
+                                    }
                                 }
                             }
                         }
