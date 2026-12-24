@@ -7,7 +7,7 @@ Root `index.html` remains the authoritative production application source. Prese
 Implemented:
 - Dedicated SCOPE Live Duel, separate from normal Live Broadcast.
 - Country preference and username invitations, accept/decline.
-- Automatic country-preference matchmaking queue with join, status polling and leave-queue actions.
+- Automatic country-preference matchmaking queue with join, status polling, leave-queue actions and queue restoration after page refresh.
 - Server-side Supabase queue RPCs: `scope_join_live_duel_queue`, `scope_get_live_duel_queue_status`, `scope_leave_live_duel_queue`.
 - Persistent duel records, authenticated offer/answer/ICE signalling, queued-signal recovery and duplicate-signal protection.
 - Side-by-side participant video stage, persisted comments, reactions and votes.
@@ -43,12 +43,14 @@ Implemented:
 - Post reaction picker opens on a press-and-hold of the star and includes all reaction choices, including star. A normal tap applies the default star.
 - Community chat uses the actual database sender fields (`sender_id`, `message`) and renders messages in bubbles.
 - Community chat supports voice recording/upload, compact voice-message bubbles, swipe-left reply and press-and-hold reactions.
-- Community discussions and their replies render as bubbles and support hold reactions and reply/edit/delete interactions.
+- Community discussions and their replies render as bubbles, are stored in Supabase, and support persistent hold reactions, swipe-left reply, edit/delete and voice replies.
+- Community chat message reactions are stored in Supabase and refreshed in real time.
+- Community messages, discussion posts/replies/reactions and invitations refresh through Supabase Realtime.
 - Community invitations use the app's `community_invites` table with RLS and member/admin invitation checks.
 
 Still required:
 - Test comments, threaded replies, audio playback, reactions and community invitations with two accounts.
-- Community discussion content is currently stored locally in the app's local discussion map; move it to a server table before treating it as cross-device shared discussion.
+- Test database-backed discussions, reactions and voice replies with two accounts to confirm the full realtime experience.
 - Add pagination/virtualization for large threads.
 
 ## 4. Direct messages and chat options
