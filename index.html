@@ -8411,4 +8411,74 @@ body.scope-app .mobile-dock,.mobile-dock{display:none!important}
 </script>
 
 
+
+<script id="scope-dec24-dedicated-reels-live-and-portals-routing">
+(function(){
+ 'use strict';
+ function promoteMediaPages(){
+  const dashboard=document.getElementById('dashboard');
+  if(!dashboard)return;
+  const pairs=[['reelsSection','reelsPage'],['liveSection','livePage']];
+  pairs.forEach(function(pair){
+   const content=document.getElementById(pair[0]);
+   if(!content)return;
+   let page=document.getElementById(pair[1]);
+   if(!page){
+    page=document.createElement('section');
+    page.id=pair[1];
+    page.className='section scope-view';
+    page.appendChild(content);
+    dashboard.appendChild(page);
+   }
+   content.classList.remove('hidden');
+  });
+ }
+ promoteMediaPages();
+ const originalNavigate=window.navigateScope;
+ if(typeof originalNavigate==='function'){
+  window.navigateScope=function(id,fromHistory){
+   promoteMediaPages();
+   const result=originalNavigate.apply(this,arguments);
+   if(id==='portals'&&typeof window.scopeLoadPortals==='function'){
+    Promise.resolve(window.scopeLoadPortals()).catch(function(error){notify(error.message||'Portals could not load.',true)});
+   }
+   if(id==='portalRoomPage'&&typeof window.scopeLoadPortalRoom==='function'){
+    Promise.resolve(window.scopeLoadPortalRoom()).catch(function(error){notify(error.message||'Portal room could not load.',true)});
+   }
+   if(id==='reelsPage'&&typeof window.renderReels==='function')window.renderReels();
+   if(id==='livePage'){
+    if(typeof window.renderActiveLivesList==='function')window.renderActiveLivesList();
+    if(typeof window.scopeLoadDuels==='function')window.scopeLoadDuels();
+   }
+   const key=({feed:'home',reelsPage:'reels',livePage:'live',communities:'community',trade:'market'})[id];
+   document.querySelectorAll('[data-scope-shortcut]').forEach(function(button){
+    button.classList.toggle('active',!!key&&button.dataset.scopeShortcut===key);
+   });
+   return result;
+  };
+ }
+ window.scopeTopGo=function(key){
+  if(!currentUser)return;
+  if(key==='more'){toggleMoreMenu();return}
+  closeMoreMenu();
+  if(key==='home'){navigateScope('feed');return}
+  if(key==='reels'){navigateScope('reelsPage');return}
+  if(key==='live'){navigateScope('livePage');return}
+  if(key==='community'){navigateScope('communities');return}
+  if(key==='market'){navigateScope('trade');return}
+  if(key==='profile'){openScopeProfile(currentUser.id);return}
+ };
+ const originalMore=window.scopeMoreGo;
+ window.scopeMoreGo=function(view){
+  if(view==='portals'){
+   if(!currentUser)return;
+   closeMoreMenu();
+   navigateScope('portals');
+   return;
+  }
+  if(typeof originalMore==='function')return originalMore.apply(this,arguments);
+ };
+})();
+</script>
+
 </body> </html>
