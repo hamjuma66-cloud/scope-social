@@ -2038,58 +2038,58 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <aside class="app-sidebar" id="appSidebar"> 
 <div class="nav-label">Workspace
 </div> 
-<button data-view="feed" onclick="navigateScope('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home Feed, Reels & Live</span> 
+<button data-view="feed" onclick="scopeMoreGo('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home Feed, Reels & Live</span> 
 </button> 
-<button data-view="members" onclick="navigateScope('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
+<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
 </button> 
-<button data-view="messages" onclick="navigateScope('messages')"> <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages & AI Help</span><b id="msgBadge" class="nav-badge zero">0</b> 
+<button data-view="messages" onclick="scopeMoreGo('messages')"> <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages & AI Help</span><b id="msgBadge" class="nav-badge zero">0</b> 
 </button> 
-<button data-view="notifications" onclick="navigateScope('notifications')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Alerts</span><b id="notificationBadge" class="nav-badge zero">0</b> 
+<button data-view="notifications" onclick="scopeMoreGo('notifications')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Alerts</span><b id="notificationBadge" class="nav-badge zero">0</b> 
 </button>  
-<button data-view="communities" onclick="navigateScope('communities')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Communities</span> 
+<button data-view="communities" onclick="scopeMoreGo('communities')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Communities</span> 
 </button> 
 <div class="nav-label">Discover
 </div> 
-<button data-view="library" onclick="navigateScope('library')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Library</span> 
+<button data-view="library" onclick="scopeMoreGo('library')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Library</span> 
 </button> 
-<button data-view="opportunities" onclick="navigateScope('opportunities')"> <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Opportunities</span> 
+<button data-view="opportunities" onclick="scopeMoreGo('opportunities')"> <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Opportunities</span> 
 </button> 
-<button data-view="trade" onclick="navigateScope('trade')"> <svg class="ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Trade</span> 
+<button data-view="trade" onclick="scopeMoreGo('trade')"> <svg class="ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Trade</span> 
 </button> 
-<button data-view="organizations" onclick="navigateScope('organizations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span>Organizations</span> 
+<button data-view="organizations" onclick="scopeMoreGo('organizations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span>Organizations</span> 
 </button> 
-<button data-view="projects" onclick="navigateScope('projects')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 2 14.8 8.5 22 9.3l-5.3 4.8L18.2 21 12 17.5 5.8 21l1.5-6.9L2 9.3l7.2-.8z"/></svg><span>Projects</span> 
+<button data-view="projects" onclick="scopeMoreGo('projects')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 2 14.8 8.5 22 9.3l-5.3 4.8L18.2 21 12 17.5 5.8 21l1.5-6.9L2 9.3l7.2-.8z"/></svg><span>Projects</span> 
 </button> 
 <div class="nav-label">Your SCOPE
 </div> 
-<button data-view="myProfile" onclick="openScopeProfile(currentUser.id)"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>My Profile</span> 
+<button data-view="myProfile" onclick="scopeMoreGo('myProfile')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>My Profile</span> 
 </button> 
-<button data-view="creatorStudio" onclick="navigateScope('creatorStudio')"> <svg class="ico" viewBox="0 0 24 24"><path d="m12 2 2.2 6.2L21 10l-5.2 4.1L17 21l-5-3.4L7 21l1.2-6.9L3 10l6.8-1.8z"/></svg><span>Creator Studio</span></button>
-<button data-view="insights" onclick="navigateScope('insights')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span>Insights (Private)</span> 
+<button data-view="creatorStudio" onclick="scopeMoreGo('creatorStudio')"> <svg class="ico" viewBox="0 0 24 24"><path d="m12 2 2.2 6.2L21 10l-5.2 4.1L17 21l-5-3.4L7 21l1.2-6.9L3 10l6.8-1.8z"/></svg><span>Creator Studio</span></button>
+<button data-view="insights" onclick="scopeMoreGo('insights')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span>Insights (Private)</span> 
 </button> 
-<button data-view="badges" onclick="navigateScope('badges')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg><span>Badges</span> 
+<button data-view="badges" onclick="scopeMoreGo('badges')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg><span>Badges</span> 
 </button> 
-<button data-view="invitations" onclick="navigateScope('invitations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/></svg><span>SCOPE RACE</span> 
+<button data-view="invitations" onclick="scopeMoreGo('invitations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/></svg><span>SCOPE RACE</span> 
 </button> 
-<button data-view="saved" onclick="navigateScope('saved')"> <svg class="ico" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>Saved</span> 
+<button data-view="saved" onclick="scopeMoreGo('saved')"> <svg class="ico" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>Saved</span> 
 </button> 
-<button data-view="privacyPanel" onclick="navigateScope('privacyPanel')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.69.28 1.51.6 1.51 1h.09a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings & Privacy</span> 
+<button data-view="privacyPanel" onclick="scopeMoreGo('privacyPanel')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.69.28 1.51.6 1.51 1h.09a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings & Privacy</span> 
 </button> 
-<button data-view="ads" onclick="navigateScope('ads')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Ads Centre</span> 
+<button data-view="ads" onclick="scopeMoreGo('ads')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Ads Centre</span> 
 </button> 
-<button data-view="support" onclick="navigateScope('support')"> <svg class="ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg><span>Support</span> 
+<button data-view="support" onclick="scopeMoreGo('support')"> <svg class="ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg><span>Support</span> 
 </button> 
-<button data-view="ownerCentre" id="ownerNav" class="hidden" onclick="navigateScope('ownerCentre')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 18h20L19 7l-5 5-2-7-2 7-5-5z"/></svg><span>OWNER Centre</span> 
+<button data-view="ownerCentre" id="ownerNav" class="hidden" onclick="scopeMoreGo('ownerCentre')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 18h20L19 7l-5 5-2-7-2 7-5-5z"/></svg><span>OWNER Centre</span> 
 </button> 
 </aside> 
 <nav class="mobile-dock" id="mobileDock"> 
-<button data-view="feed" onclick="navigateScope('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Feed</span> 
+<button data-view="feed" onclick="scopeMoreGo('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Feed</span> 
 </button> 
-<button data-view="members" onclick="navigateScope('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
+<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
 </button> 
-<button data-view="messages" onclick="navigateScope('messages')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><b id="mobileMsgBadge" class="dock-badge zero">0</b></span><span>Chats</span> 
+<button data-view="messages" onclick="scopeMoreGo('messages')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><b id="mobileMsgBadge" class="dock-badge zero">0</b></span><span>Chats</span> 
 </button> 
-<button data-view="notifications" onclick="navigateScope('notifications')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b id="mobileNotificationBadge" class="dock-badge zero">0</b></span><span>Alerts</span> 
+<button data-view="notifications" onclick="scopeMoreGo('notifications')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b id="mobileNotificationBadge" class="dock-badge zero">0</b></span><span>Alerts</span> 
 </button> 
 <button onclick="toggleMoreMenu()"> <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span> 
 </button> 
@@ -7774,6 +7774,51 @@ window.scopeOpenCreatorStudio=function(){
  };
  document.addEventListener('visibilitychange',function(){if(document.hidden)document.querySelectorAll('.reel-autoplay-video').forEach(v=>v.pause())});
  syncScopeShortcut();
+})();
+</script>
+
+
+<style id="scope-more-navigation-fix">
+#appSidebar{overscroll-behavior:contain}
+#appSidebar button[data-view]{width:100%;cursor:pointer;touch-action:manipulation}
+#appSidebar button[data-view]:focus-visible,#mobileDock button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#appSidebar button[data-view].active{background:rgba(55,145,220,.2)!important;border-color:rgba(89,174,239,.55)!important;color:#e8f5ff!important}
+#appSidebar.open{visibility:visible;pointer-events:auto}
+</style>
+<script id="scope-more-navigation-fix-js">
+(function(){
+ 'use strict';
+ const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
+ window.scopeMoreGo=function(view){
+  if(!currentUser)return;
+  closeMoreMenu();
+  if(view==='myProfile'){openScopeProfile(currentUser.id);return}
+  if(!validViews.has(view)){notify('This SCOPE section is not available yet.',true);return}
+  if(view==='feed'){if(typeof scopeTopGo==='function')scopeTopGo('home');else navigateScope('feed');return}
+  if(view==='members'||view==='messages'||view==='notifications'||view==='communities'||view==='trade'){
+   if(typeof navigateScope==='function')navigateScope(view);
+   return;
+  }
+  if(typeof navigateScope==='function')navigateScope(view);
+ };
+ const oldToggle=window.toggleMoreMenu;
+ if(typeof oldToggle==='function')window.toggleMoreMenu=function(){
+  oldToggle.apply(this,arguments);
+  const open=document.getElementById('appSidebar')?.classList.contains('open')||false;
+  document.querySelectorAll('.menu[aria-label="Open menu"],#mobileDock button:last-child').forEach(b=>b.setAttribute('aria-expanded',String(open)));
+ };
+ const oldClose=window.closeMoreMenu;
+ if(typeof oldClose==='function')window.closeMoreMenu=function(){
+  oldClose.apply(this,arguments);
+  document.querySelectorAll('.menu[aria-label="Open menu"],#mobileDock button:last-child').forEach(b=>b.setAttribute('aria-expanded','false'));
+ };
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMoreMenu()});
+ document.getElementById('appSidebar')?.addEventListener('click',function(e){
+  const b=e.target.closest('button[data-view]');if(!b)return;
+  if(!b.hasAttribute('onclick'))return;
+  /* The inline handler is the single route owner; this listener only closes the drawer. */
+  closeMoreMenu();
+ });
 })();
 </script>
 
