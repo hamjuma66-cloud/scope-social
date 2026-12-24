@@ -3885,6 +3885,18 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="actions"><button class="btn secondary" id="founderAiDraftBtn" onclick="scopeDraftFounderAnnouncement()">✦ Draft with SCOPE AI</button><span class="scope-mini">AI creates a draft only. Review and edit before sending.</span></div>
 <div class="actions"><button class="btn" id="founderBroadcastBtn" onclick="sendFounderBroadcast()">Send Now</button><button class="btn secondary" id="founderScheduleBtn" onclick="scopeScheduleFounderAnnouncement()">Schedule Announcement</button><button class="btn secondary small" onclick="scopeLoadFounderAnnouncements()">View Scheduled</button></div><div id="founderScheduledList" class="sub" style="margin-top:8px"></div>
 </div>
+<div class="card" style="margin:12px 0;border-color:var(--accent)">
+ <h3>✦ SCOPE AI Media Studio</h3>
+ <p class="sub">Create original images and short videos from a prompt. Review the result before using it in SCOPE.</p>
+ <label>What should SCOPE AI create?</label>
+ <textarea id="ownerAiMediaPrompt" maxlength="10000" placeholder="Describe the scene, subject, style, mood and important details…"></textarea>
+ <div class="actions">
+  <button class="btn secondary" id="ownerAiImageBtn" onclick="scopeGenerateOwnerMedia('image')">Create image</button>
+  <button class="btn secondary" id="ownerAiVideoBtn" onclick="scopeGenerateOwnerMedia('video')">Create 5-second video</button>
+ </div>
+ <div id="ownerAiMediaStatus" class="scope-mini" role="status" aria-live="polite"></div>
+ <div id="ownerAiMediaOutput"></div>
+</div>
 <div class="card" style="margin:12px 0;border-color:var(--gold)"><h3>⚡ Founder Quick Control</h3><p class="sub">Direct access to the platform areas you administer.</p><div class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" onclick="scopeLoadCreators()">Member & badge management</button><button class="btn secondary small" onclick="document.getElementById('ownerTradeRequests').scrollIntoView({behavior:'smooth',block:'center'})">Marketplace reviews</button><button class="btn secondary small" onclick="document.getElementById('ownerAdProposals').scrollIntoView({behavior:'smooth',block:'center'})">Advertising approvals</button><button class="btn secondary small" onclick="document.getElementById('founderBroadcastText').focus()">Send announcement</button></div></div>
 <div class="metric-grid"> 
 <div class="metric">
@@ -6088,6 +6100,30 @@ async function scopeCancelFounderAnnouncement(id){
  if(!scopeOwnerAccess||!confirm('Cancel this scheduled announcement?'))return;
  const {error}=await db.from('scope_announcements').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('id',id).eq('status','scheduled');
  if(error)notify(error.message,true);else{notify('Scheduled announcement cancelled.');scopeLoadFounderAnnouncements()}
+}
+async function scopeGenerateOwnerMedia(kind){
+ if(!scopeOwnerAccess){notify("Owner access only.",true);return}
+ const prompt=$("ownerAiMediaPrompt")?.value.trim();if(!prompt){notify("Describe the image or video first.",true);return}
+ const image=kind==="image",btn=$(image?"ownerAiImageBtn":"ownerAiVideoBtn"),status=$("ownerAiMediaStatus"),output=$("ownerAiMediaOutput");
+ if(!btn||!status||!output)return;
+ btn.disabled=true;status.textContent=image?"SCOPE AI is creating your image…":"SCOPE AI is creating your video…";output.innerHTML="";
+ try{
+  let {data:{session}}=await db.auth.getSession();
+  if(!session){const refreshed=await db.auth.refreshSession();session=refreshed.data?.session||null}
+  if(!session)throw new Error("Your session could not be refreshed. Please sign in again.");
+  const endpoint=image?"/api/ai/image":"/api/ai/video";
+  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({prompt,generate_audio:true})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"SCOPE AI media generation failed.");
+  if(image){
+   if(!String(result.dataURI||"").startsWith("data:image/"))throw new Error("SCOPE AI returned an invalid image.");
+   output.innerHTML='<img src="'+result.dataURI+'" alt="Image created by SCOPE AI" style="width:100%;max-height:520px;object-fit:contain;border-radius:12px;margin-top:10px">';
+  }else{
+   const videoUrl=scopeSafeUrl(result.videoUrl);if(!videoUrl)throw new Error("SCOPE AI returned an invalid video URL.");
+   output.innerHTML='<video controls playsinline preload="metadata" src="'+esc(videoUrl)+'" style="width:100%;max-height:520px;border-radius:12px;margin-top:10px"></video>';
+  }
+  status.textContent=image?"Image created.":"Video created. Preview it before publishing.";notify(image?"SCOPE AI image created.":"SCOPE AI video created.");
+ }catch(error){status.textContent=error.message;notify("SCOPE AI: "+error.message,true)}
+ finally{btn.disabled=false}
 }
 async function scopeDraftFounderAnnouncement(){
  if(!scopeOwnerAccess){notify('Owner access only.',true);return}
