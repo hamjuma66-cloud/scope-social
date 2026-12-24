@@ -27,7 +27,7 @@ class ScopeFirebaseMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, "scope_updates")
-            .setSmallIcon(R.drawable.ic_scope_logo)
+            .setSmallIcon(R.drawable.scope_logo)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
