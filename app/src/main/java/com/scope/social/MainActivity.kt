@@ -377,7 +377,10 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         errorMessage = null
         try {
             when (selectedTab) {
-                0 -> posts = ScopeRepository.loadFeed()
+                0 -> {
+                    posts = ScopeRepository.loadFeed()
+                    members = ScopeRepository.loadMembers()
+                }
                 1 -> {
                     opportunities = ScopeRepository.loadOpportunities()
                     members = ScopeRepository.loadMembers()
@@ -562,7 +565,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Column(Modifier.padding(15.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("SCOPE member", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text(members.firstOrNull { it.id == post.userId }?.displayName ?: "SCOPE member", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                                 Box {
                                     IconButton(onClick = { postMenuExpanded = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Post options") }
                                     DropdownMenu(expanded = postMenuExpanded, onDismissRequest = { postMenuExpanded = false }) {
