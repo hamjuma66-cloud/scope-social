@@ -5989,22 +5989,23 @@ async function sendFounderBroadcast() {
   if(!scopeOwnerAccess) {
     notify('Founder access only.',true);return
   }
-  const msg=$('founderBroadcastText').value.trim();if(!msg) {
-    notify('Write your announcement first.',true);return
+  const title=$('founderBroadcastTitle').value.trim();
+  const msg=$('founderBroadcastText').value.trim();
+  if(!title||!msg) {
+    notify('Enter an announcement title and message first.',true);return
   }
-  const b=$('founderBroadcastBtn');b.disabled=true;try {
-    const  {
-      data:users,error
-    }
-    =await db.from('profiles').select('id');if(error)throw error;const rows=(users||[]).filter(u=>u.id).map(u=>( {
-      recipient_id:u.id,title:'Message from SCOPE Founder',message:msg,type:'founder_announcement'
-    }));if(!rows.length)throw Error('No member profiles were found.');for(let i=0;i<rows.length;i+=400) {
-      const  {
-        error:e
-      }
-      =await db.from('notifications').insert(rows.slice(i,i+400));if(e)throw e
-    }
-    $('founderBroadcastText').value='';notify(`Announcement sent to ${rows.length} members.`)
+  const b=$('founderBroadcastBtn');b.disabled=true;
+  try {
+    const {data,error}=await db.rpc('scope_send_founder_announcement',{
+      p_title:title,
+      p_message:msg
+    });
+    if(error)throw error;
+    $('founderBroadcastTitle').value='';
+    $('founderBroadcastText').value='';
+    const sent=Number(data?.recipient_count||0);
+    notify(`Announcement sent to ${sent} SCOPE members.`);
+    await scopeLoadFounderAnnouncements();
   }
   catch(e) {
     notify('Announcement could not be sent: '+e.message,true)
