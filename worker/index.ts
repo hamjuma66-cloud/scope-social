@@ -57,10 +57,12 @@ export default {
       if (bytes.byteLength > maxBytes) throw new Error("The generated file is larger than SCOPE's current upload limit.");
       const ext = kind === "image" ? "jpg" : kind === "video" ? "mp4" : "mp3";
       const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
+      const uploadBuffer = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(uploadBuffer).set(bytes);
       const uploaded = await fetch(env.SUPABASE_URL + "/storage/v1/object/scope-media/" + path, {
         method: "POST",
         headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: "Bearer " + auth.token, "Content-Type": contentType, "x-upsert": "false" },
-        body: bytes
+        body: uploadBuffer
       });
       if (!uploaded.ok) throw new Error("Generated media could not be saved to your SCOPE library: " + (await uploaded.text()).slice(0, 300));
       return env.SUPABASE_URL + "/storage/v1/object/public/scope-media/" + path;
@@ -148,8 +150,7 @@ export default {
         hasColorPostTemplates: html.includes("data-post-template"),
         hasCreatorWorkspace: html.includes("creatorWorkspace"),
         hasOrganizationWorkspace: html.includes("orgWorkspaceManager"),
-        hasOnlineMusicSearch: html.includes("searchOnlineMusic"),
-        hasOfficialScopePage: html.includes("SCOPE Official Page")
+        hasOnlineMusicSearch: html.includes("searchOnlineMusic")
       });
     }
 
