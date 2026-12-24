@@ -456,6 +456,35 @@ data class ScopeOrganizationQrCode(
 )
 
 @Serializable
+data class NewScopeOrganizationDepartment(
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("department_name") val departmentName: String,
+    val description: String?,
+    @SerialName("created_by") val createdBy: String
+)
+
+@Serializable
+data class NewScopeOrganizationProject(
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("created_by") val createdBy: String,
+    @SerialName("project_name") val projectName: String,
+    val description: String?,
+    @SerialName("project_type") val projectType: String,
+    val visibility: String = "members"
+)
+
+@Serializable
+data class NewScopeOrganizationEvent(
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("created_by") val createdBy: String,
+    val title: String,
+    val description: String?,
+    @SerialName("event_type") val eventType: String,
+    val location: String?,
+    @SerialName("starts_at") val startsAt: String
+)
+
+@Serializable
 data class ScopeOrganizationDepartment(
     val id: String,
     @SerialName("organization_id") val organizationId: String,
@@ -1140,6 +1169,29 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_organization_qr_codes").select(
             columns = Columns.list("qr_token", "organization_id", "entity_type", "entity_id", "label", "scan_count", "last_scanned_at", "is_active", "created_at")
         ) { filter { eq("organization_id", organizationId) }; order(column = "created_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
+    suspend fun createOrganizationDepartment(organizationId: String, name: String, description: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        require(name.isNotBlank()) { "Enter a department name." }
+        ScopeBackend.client.from("scope_organization_departments").insert(
+            NewScopeOrganizationDepartment(organizationId, name.trim(), description.trim().ifBlank { null }, userId)
+        )
+    }
+
+    suspend fun createOrganizationProject(organizationId: String, name: String, type: String, description: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        require(name.isNotBlank()) { "Enter a project name." }
+        ScopeBackend.client.from("scope_organization_projects").insert(
+            NewScopeOrganizationProject(organizationId, userId, name.trim(), description.trim().ifBlank { null }, type.trim().ifBlank { "general" })
+        )
+    }
+
+    suspend fun createOrganizationEvent(organizationId: String, title: String, type: String, location: String, description: String, startsAt: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        require(title.isNotBlank()) { "Enter an event title." }
+        ScopeBackend.client.from("scope_organization_events").insert(
+            NewScopeOrganizationEvent(organizationId, userId, title.trim(), description.trim().ifBlank { null }, type.trim().ifBlank { "general" }, location.trim().ifBlank { null }, startsAt)
+        )
+    }
     suspend fun loadOrganizationDepartments(organizationId: String): List<ScopeOrganizationDepartment> =
         ScopeBackend.client.from("scope_organization_departments").select(
             columns = Columns.list("id", "organization_id", "department_name", "description", "is_active")
