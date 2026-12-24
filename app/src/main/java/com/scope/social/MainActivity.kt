@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -79,7 +80,8 @@ private val destinations = listOf(
     ScopeDestination("Communities", Icons.Filled.Groups, "Find communities and conversations."),
     ScopeDestination("Messages", Icons.Filled.Mail, "Your private conversations."),
     ScopeDestination("Profile", Icons.Filled.Person, "Your SCOPE identity and account."),
-    ScopeDestination("Alerts", Icons.Filled.Notifications, "Your SCOPE notifications and activity.")
+    ScopeDestination("Alerts", Icons.Filled.Notifications, "Your SCOPE notifications and activity."),
+    ScopeDestination("More", Icons.Filled.MoreHoriz, "Creator tools, Live, SCOPE RACE and platform centres.")
 )
 
 class MainActivity : ComponentActivity() {
@@ -289,6 +291,12 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
 @Composable
 private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
+    var moreSection by rememberSaveable { mutableStateOf<String?>(null) }
+    var creatorMode by remember { mutableStateOf<ScopeCreatorMode?>(null) }
+    var creatorEligibility by remember { mutableStateOf<ScopeCreatorEligibility?>(null) }
+    var creatorDrafts by remember { mutableStateOf<List<ScopeCreatorDraft>>(emptyList()) }
+    var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
+    var creatorDraftContent by rememberSaveable { mutableStateOf("") }
     var posts by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
@@ -319,7 +327,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         ActivityResultContracts.RequestPermission()
     ) { granted -> notificationGranted = granted }
 
-    LaunchedEffect(selectedTab) {
+    LaunchedEffect(selectedTab, moreSection) {
         loading = true
         errorMessage = null
         try {
@@ -338,6 +346,11 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     profileLocation = profile.location.orEmpty()
                 }
                 5 -> notifications = ScopeRepository.loadNotifications()
+                6 -> if (moreSection == "Creator Studio") {
+                    creatorMode = ScopeRepository.loadCreatorMode()
+                    creatorEligibility = ScopeRepository.loadCreatorEligibility()
+                    creatorDrafts = ScopeRepository.loadCreatorDrafts()
+                }
             }
         } catch (error: Exception) {
             errorMessage = error.message ?: "Unable to load this section."
