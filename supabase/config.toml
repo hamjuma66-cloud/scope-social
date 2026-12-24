@@ -1,0 +1,2 @@
+[functions.scope-moderate-content]
+verify_jwt = true
