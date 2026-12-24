@@ -1,0 +1,1 @@
+drop view if exists public.scope_professional_profiles_visible;
