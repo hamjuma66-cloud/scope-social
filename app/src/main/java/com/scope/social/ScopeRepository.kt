@@ -37,6 +37,16 @@ data class ScopeCommunity(
 )
 
 @Serializable
+data class ScopeActivityNotification(
+    val id: String,
+    val title: String,
+    val message: String? = null,
+    @SerialName("event_type") val eventType: String,
+    @SerialName("is_read") val isRead: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null
+)
+
+@Serializable
 data class ScopeOpportunity(
     val id: String,
     val title: String,
@@ -72,6 +82,14 @@ object ScopeRepository {
     suspend fun loadCommunities(): List<ScopeCommunity> =
         ScopeBackend.client.from("communities").select(
             columns = Columns.list("id", "name", "description", "created_by")
+        ) {
+            order(column = "created_at", order = Order.DESCENDING)
+            limit(count = 60)
+        }.decodeList()
+
+    suspend fun loadNotifications(): List<ScopeActivityNotification> =
+        ScopeBackend.client.from("scope_activity_notifications").select(
+            columns = Columns.list("id", "title", "message", "event_type", "is_read", "created_at")
         ) {
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 60)
