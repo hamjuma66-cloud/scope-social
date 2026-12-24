@@ -353,6 +353,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var organizationQrType by rememberSaveable { mutableStateOf("Organization") }
     var organizationQrTarget by rememberSaveable { mutableStateOf("") }
     var organizationQrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var organizationQrCodes by remember { mutableStateOf<List<ScopeOrganizationQrCode>>(emptyList()) }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
     var creatorDraftContent by rememberSaveable { mutableStateOf("") }
     var liveMode by rememberSaveable { mutableStateOf("Video") }
@@ -527,6 +528,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         organizationProjects = ScopeRepository.loadOrganizationProjects(profile.id)
                         organizationEvents = ScopeRepository.loadOrganizationEvents(profile.id)
                         organizationStaff = ScopeRepository.loadOrganizationStaff(profile.id)
+                        organizationQrCodes = ScopeRepository.loadOrganizationQrCodes(profile.id)
                     }
                 } else if (moreSection == "SCOPE RACE") {
                     raceLeaderboard = ScopeRepository.loadRaceLeaderboard()
@@ -1484,10 +1486,26 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     Button(onClick = {
                                         val orgId = organizationProfile?.id ?: return@Button
                                         val target = organizationQrTarget.trim().ifBlank { orgId }
-                                        val payload = "https://scope-social.hamjuma66.workers.dev/?scope_org=" + orgId + "&scope_type=" + Uri.encode(organizationQrType) + "&scope_target=" + Uri.encode(target)
-                                        runCatching { organizationQrBitmap = makeOrganizationQr(payload) }.onFailure { errorMessage = it.message }
-                                    }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Generate QR code") }
+                                        scope.launch {
+                                            runCatching {
+                                                val token = ScopeRepository.createOrganizationQrCode(orgId, organizationQrType, target, organizationQrType + " QR")
+                                                val payload = "https://scope-social.hamjuma66.workers.dev/?scope_qr=" + token
+                                                organizationQrBitmap = makeOrganizationQr(payload)
+                                                organizationQrCodes = ScopeRepository.loadOrganizationQrCodes(orgId)
+                                            }.onFailure { errorMessage = it.message }
+                                        }
+                                    }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Generate and save QR code") }
                                     organizationQrBitmap?.let { bitmap -> Image(bitmap = bitmap.asImageBitmap(), contentDescription = "Organization QR code", modifier = Modifier.fillMaxWidth().height(280.dp), contentScale = ContentScale.Fit) }
+                                    Text("Saved QR codes: " + organizationQrCodes.size, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                                    items(organizationQrCodes, key = { it.qrToken }) { qr ->
+                                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                                            Column(Modifier.padding(10.dp)) {
+                                                Text(qr.label, fontWeight = FontWeight.SemiBold)
+                                                Text(qr.entityType + " · " + (qr.entityId ?: organizationProfile?.id.orEmpty()), style = MaterialTheme.typography.labelSmall)
+                                                Text("Scans: " + qr.scanCount, style = MaterialTheme.typography.labelSmall)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
