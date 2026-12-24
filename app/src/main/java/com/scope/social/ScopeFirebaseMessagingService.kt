@@ -30,10 +30,14 @@ class ScopeFirebaseMessagingService : FirebaseMessagingService() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
 
+        val eventType = message.data["event_type"]?.lowercase().orEmpty()
+        val peerId = if (eventType == "message" || eventType == "new_message") {
+            message.data["sender_id"] ?: message.data["actor_id"] ?: message.data["peer_id"]
+        } else null
         val openApp = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("scope_notification", true)
-            putExtra("scope_recipient_id", message.data["sender_id"] ?: message.data["actor_id"] ?: message.data["peer_id"])
+            if (!peerId.isNullOrBlank()) putExtra("scope_recipient_id", peerId)
         }
         val pendingIntent = PendingIntent.getActivity(
             this, 1001, openApp,
