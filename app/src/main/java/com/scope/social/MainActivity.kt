@@ -551,6 +551,15 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                         Column(Modifier.padding(15.dp)) {
                             Text(community.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(community.description ?: "A SCOPE community.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        runCatching { ScopeRepository.joinCommunity(community.id) }
+                                            .onFailure { errorMessage = it.message }
+                                    }
+                                },
+                                modifier = Modifier.padding(top = 10.dp)
+                            ) { Text("Join community") }
                         }
                     }
                 }
