@@ -395,6 +395,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     followingIds = ScopeRepository.loadFollowingIds()
                 }
                 1 -> {
+                    currentUserId = ScopeRepository.currentUserId()
                     opportunities = ScopeRepository.loadOpportunities()
                     members = ScopeRepository.loadMembers()
                 }
@@ -752,7 +753,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     Text("Discover members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
                     OutlinedTextField(value = memberSearch, onValueChange = { memberSearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search members") }, singleLine = true)
                 }
-                items(members.filter { it.displayName.contains(memberSearch, ignoreCase = true) || (it.username?.contains(memberSearch, ignoreCase = true) == true) }, key = { it.id }) { member ->
+                items(members.filter { it.id != currentUserId && (it.displayName.contains(memberSearch, ignoreCase = true) || (it.username?.contains(memberSearch, ignoreCase = true) == true)) }, key = { it.id }) { member ->
                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
