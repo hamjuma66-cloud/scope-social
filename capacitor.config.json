@@ -1,0 +1,9 @@
+{
+  "appId": "com.scope.social",
+  "appName": "SCOPE",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
