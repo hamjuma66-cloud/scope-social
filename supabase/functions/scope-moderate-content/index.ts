@@ -85,7 +85,13 @@ Deno.serve(async (req: Request) => {
     if (contentType === "post") updateError = (await admin.from("posts").update({ moderation_status: held ? "under_review" : "visible" }).eq("id", contentId).eq("user_id", user.id)).error;
     else if (contentType === "comment") updateError = (await admin.from("post_comments").update({ moderation_status: held ? "under_review" : "visible" }).eq("id", contentId).eq("user_id", user.id)).error;
     else if (contentType === "blog") updateError = (await admin.from("scope_blog_posts").update({ moderation_status: held ? "under_review" : "visible" }).eq("id", contentId).eq("author_id", user.id)).error;
-    else if (contentType === "live") updateError = (await admin.from("scope_live_sessions").update({ status: held ? "under_review" : "live" }).eq("live_key", contentId).eq("host_id", user.id)).error;
+    else if (contentType === "live") {
+      updateError = (await admin.from("scope_live_sessions").update({ status: held ? "under_review" : "live" }).eq("live_key", contentId).eq("host_id", user.id)).error;
+      if (held && contentId.startsWith("duo-")) {
+        const duelId = contentId.slice(4, 40);
+        await admin.from("scope_live_duels").update({ status: "ended", updated_at: new Date().toISOString() }).eq("id", duelId);
+      }
+    }
     else if (contentType === "profile") updateError = (await admin.from("profiles").update({ is_temporarily_hidden: held }).eq("id", user.id)).error;
     if (updateError) return json({ error: "The moderation result could not be saved. Content remains held." }, 500);
 
