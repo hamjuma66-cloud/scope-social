@@ -8477,6 +8477,9 @@ body.scope-app main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!imp
  body.scope-app .scope-header .scope-top-shortcuts button{font-size:9px!important;padding-left:1px!important;padding-right:1px!important}
  body.scope-app .mobile-dock>button{font-size:9px!important}
 }
+
+/* Signed-out/login pages must never expose the member navigation dock. */
+body:not(.scope-app) #mobileDock{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 
 </body> </html>
