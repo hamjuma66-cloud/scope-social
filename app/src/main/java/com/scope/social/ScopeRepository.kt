@@ -1353,6 +1353,64 @@ object ScopeRepository {
         }
     }
 
+    suspend fun searchOnlineMusic(query: String): List<ScopeMusicSearchResult> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+        val url = URL("https://itunes.apple.com/search?term=" + java.net.URLEncoder.encode(query.trim(), "UTF-8") + "&entity=song&limit=25")
+        val connection = url.openConnection() as HttpURLConnection
+        connection.connectTimeout = 15000; connection.readTimeout = 20000
+        try {
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            val results = JSONObject(text).optJSONArray("results") ?: JSONArray()
+            (0 until results.length()).mapNotNull { index ->
+                val item = results.optJSONObject(index) ?: return@mapNotNull null
+                val trackId = item.optLong("trackId").takeIf { it > 0 }?.toString() ?: return@mapNotNull null
+                val trackUrl = item.optString("trackViewUrl").takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+                ScopeMusicSearchResult(trackId, item.optString("trackName"), item.optString("artistName").ifBlank { null }, item.optString("collectionName").ifBlank { null }, item.optString("artworkUrl100").ifBlank { null }, item.optString("previewUrl").ifBlank { null }, trackUrl, (item.optLong("trackTimeMillis") / 1000).toInt())
+            }
+        } finally { connection.disconnect() }
+    }
+
+    suspend fun registerAppleMusicTrack(track: ScopeMusicSearchResult): String = withContext(Dispatchers.IO) {
+        val accessToken = ScopeBackend.client.auth.currentSessionOrNull()?.accessToken ?: error("Please sign in again.")
+        val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/rest/v1/rpc/scope_register_apple_music_track"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; connectTimeout = 15000; readTimeout = 20000; doOutput = true
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer " + accessToken)
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            val body = JSONObject().put("p_provider_track_id", track.providerTrackId).put("p_title", track.title).put("p_artist", track.artist).put("p_album", track.album).put("p_artwork_url", track.artworkUrl).put("p_preview_url", track.previewUrl).put("p_track_url", track.trackUrl).put("p_duration_seconds", track.durationSeconds).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) throw IllegalStateException("Could not add this song to SCOPE Music: " + response.take(240))
+            response.trim().trim('"')
+        } finally { connection.disconnect() }
+    }
+
+    suspend fun saveMusicTrack(trackId: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val exists = ScopeBackend.client.from("scope_music_saved").select(columns = Columns.list("id")) { filter { eq("user_id", userId) }; filter { eq("track_id", trackId) }; limit(count = 1) }.decodeList<ScopeRowId>().isNotEmpty()
+        if (!exists) ScopeBackend.client.from("scope_music_saved").insert(NewScopeSavedMusicTrack(userId, trackId))
+    }
+
+    suspend fun loadAvailableMusicTracks(): List<ScopeMusicTrack> =
+        ScopeBackend.client.from("scope_music_tracks").select(columns = Columns.list("id", "title", "artist", "album", "artwork_url", "preview_url", "track_url", "duration_seconds")) {
+            filter { eq("is_available", true) }; order(column = "title", order = Order.ASCENDING); limit(count = 200)
+        }.decodeList()
+
+    suspend fun loadSavedMusicTrackIds(): Set<String> {
+        val userId = currentUserId() ?: return emptySet()
+        return ScopeBackend.client.from("scope_music_saved").select(columns = Columns.list("track_id")) { filter { eq("user_id", userId) }; limit(count = 200) }.decodeList<ScopeSavedMusicTrack>().map { it.trackId }.toSet()
+    }
+
+    suspend fun attachMusicToPost(postId: String, trackId: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_post_music").insert(NewScopePostMusic(postId, userId, trackId))
+    }
+
     suspend fun loadMarketProducts(): List<ScopeMarketProduct> =
         ScopeBackend.client.from("scope_market_products").select(
             columns = Columns.list("id", "seller_id", "product_name", "description", "category", "price", "currency", "product_condition", "location", "contact_method", "contact_details", "listing_status")
