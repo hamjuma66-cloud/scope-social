@@ -4311,6 +4311,7 @@ let ownerTradeCache=[],ownerAdsCache=[],ownerActiveAdsCache=[];
 let commUserReacts=JSON.parse(localStorage.getItem('scope_comm_user_reacts')||'{}');
 let communityAudioRecorder=null,communityAudioChunks=[],communityAudioBlob=null;
 let commDiscussionReacts=JSON.parse(localStorage.getItem('scope_comm_discussion_reacts')||'{}');
+let discussionAudioRecorder=null,discussionAudioChunks=[],discussionAudioBlobs={};
 let dmUserReacts=JSON.parse(localStorage.getItem('scope_dm_user_reacts')||'{}');
 let commentUserReacts=JSON.parse(localStorage.getItem('scope_comment_user_reacts')||'{}');
 let photoCaptionsMap=JSON.parse(localStorage.getItem('scope_photo_captions')||'{}');
@@ -4917,7 +4918,7 @@ async function scopeEditHeldMessage(kind,id,oldText){
  try{
   if(kind==='dm'){const {error}=await db.from('direct_messages').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}
   else if(kind==='community'){const {error}=await db.from('community_messages').update({content:next.trim(),message:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}
-  else{const cid=$('activeCommunityId').value,d=(commDiscussionsMap[cid]||[]).find(x=>x.id===id);if(d)d.text=next.trim();else{for(const item of (commDiscussionsMap[cid]||[])){const reply=(item.replies||[]).find(x=>x.id===id);if(reply){reply.text=next.trim();break}}}localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}
+  else{const cid=$('activeCommunityId').value;let r=await db.from('community_discussion_replies').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);if(!r.error&&r.data?.length===0){}const check=await db.from('community_discussions').select('id').eq('id',id).maybeSingle();if(check.data){r=await db.from('community_discussions').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id)}if(r.error)throw r.error;await renderCommunityDiscussions(cid)}
   notify('Message edited.');
  }catch(e){notify('Could not edit message: '+e.message,true)}
 }
@@ -4926,7 +4927,7 @@ async function scopeDeleteHeldMessage(kind,id){
  try{
   if(kind==='dm'){const {error}=await db.from('direct_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}
   else if(kind==='community'){const {error}=await db.from('community_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}
-  else{const cid=$('activeCommunityId').value;commDiscussionsMap[cid]=(commDiscussionsMap[cid]||[]).filter(x=>x.id!==id);for(const item of (commDiscussionsMap[cid]||[]))item.replies=(item.replies||[]).filter(x=>x.id!==id);localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}
+  else{const cid=$('activeCommunityId').value;let r=await db.from('community_discussion_replies').delete().eq('id',id).eq('user_id',currentUser.id);if(r.error)throw r.error;const check=await db.from('community_discussions').select('id').eq('id',id).maybeSingle();if(check.data){r=await db.from('community_discussions').delete().eq('id',id).eq('user_id',currentUser.id);if(r.error)throw r.error}await renderCommunityDiscussions(cid)}
   notify('Message deleted.');
  }catch(e){notify('Could not delete message: '+e.message,true)}
 }
@@ -5375,47 +5376,72 @@ async function sendCommunityChat() {
  }catch(e){notify('Chat error: '+e.message,true)}finally{b.disabled=false}
 }
  /* COMMUNITY DISCUSSIONS */
- function createCommunityDiscussion() {
-  const cid=$('activeCommunityId').value,topic=$('commDiscTopic').value.trim(),text=$('commDiscText').value.trim(); if(!topic||!text) {
-    notify('Enter a topic and discussion prompt.',true);return
-  }
-   if(!commDiscussionsMap[cid])commDiscussionsMap[cid]=[]; commDiscussionsMap[cid].unshift( {
-    id:'disc-'+Date.now(),topic,text,user_id:currentUser.id,created_at:new Date().toISOString(),replies:[]
-  }); localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap)); $('commDiscTopic').value='';$('commDiscText').value='';notify('Private discussion started!');renderCommunityDiscussions(cid);
+ async function createCommunityDiscussion() {
+ const cid=$('activeCommunityId').value,topic=$('commDiscTopic').value.trim(),content=$('commDiscText').value.trim();
+ if(!topic||!content){notify('Enter a topic and discussion prompt.',true);return}
+ try{
+  const {error}=await db.from('community_discussions').insert({community_id:cid,user_id:currentUser.id,topic,content});
+  if(error)throw error;$('commDiscTopic').value='';$('commDiscText').value='';notify('Community discussion started!');await renderCommunityDiscussions(cid);
+ }catch(e){notify('Could not start discussion: '+e.message,true)}
 }
- function addDiscussionReply(cid,discId) {
-  const inp=$('disc-reply-'+discId),text=inp?.value.trim();if(!text)return; const d=(commDiscussionsMap[cid]||[]).find(x=>x.id===discId);if(!d)return; d.replies.push( {
-    id:'reply-'+Date.now(),user_id:currentUser.id,text,created_at:new Date().toISOString()
-  }); localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap)); renderCommunityDiscussions(cid);
+async function toggleDiscussionAudioRecord(discId){
+ const btn=$('disc-mic-'+discId),preview=$('disc-audio-preview-'+discId);
+ if(discussionAudioRecorder&&discussionAudioRecorder.state==='recording'){discussionAudioRecorder.stop();btn.textContent='🎙';return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});discussionAudioRecorder=new MediaRecorder(stream);discussionAudioChunks=[];
+  discussionAudioRecorder.ondataavailable=e=>{if(e.data.size)discussionAudioChunks.push(e.data)};
+  discussionAudioRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());discussionAudioBlobs[discId]=new Blob(discussionAudioChunks,{type:'audio/webm'});preview.innerHTML='<span class="scope-mini">Voice reply ready.</span> <button class="btn danger small" onclick="delete discussionAudioBlobs[\''+discId+'\'];$(\'disc-audio-preview-'+discId+'\').classList.add(\'hidden\')">Discard</button>';preview.classList.remove('hidden')};
+  discussionAudioRecorder.start();btn.textContent='⏹';notify('Recording discussion voice reply…');
+ }catch(e){notify('Microphone unavailable: '+e.message,true)}
 }
- function renderDiscussionReactionSummary(id) {
-  const vals=Object.values(commDiscussionReacts[id]|| {
-    
-  });return vals.length?`<button class="message-reaction-summary" onclick="showDiscussionReactors('${id}')">${[...new Set(vals)].join(' ')} ${vals.length}</button>`:''
+async function addDiscussionReply(cid,discId) {
+ const inp=$('disc-reply-'+discId),content=inp?.value.trim()||'',blob=discussionAudioBlobs[discId];if(!content&&!blob)return;
+ try{
+  let audio_url=null;if(blob){const path=`${currentUser.id}/discussion-audio/${crypto.randomUUID()}.webm`;const {error:upErr}=await db.storage.from('scope-media').upload(path,blob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
+  const body=content||'🎤 Voice reply';const {error}=await db.from('community_discussion_replies').insert({discussion_id:discId,user_id:currentUser.id,content:body,audio_url});
+  if(error)throw error;inp.value='';delete discussionAudioBlobs[discId];$('disc-audio-preview-'+discId).innerHTML='';$('disc-audio-preview-'+discId).classList.add('hidden');await renderCommunityDiscussions(cid);
+ }catch(e){notify('Could not send discussion reply: '+e.message,true)}
 }
- function toggleDiscussionReact(id,emoji) {
-  toggleSingleUserReact(commDiscussionReacts,'scope_comm_discussion_reacts',id,emoji);renderCommunityDiscussions($('activeCommunityId').value)
+function renderDiscussionReactionSummary(id) {
+ const vals=Object.values(commDiscussionReacts[id]||{});return vals.length?`<button class="message-reaction-summary" onclick="showDiscussionReactors('${id}')">${[...new Set(vals)].join(' ')} ${vals.length}</button>`:''
 }
- function showDiscussionReactors(id) {
-  openUserMapReactorsModal(commDiscussionReacts,id,'Discussion Reactions')
+async function toggleDiscussionReact(id,emoji) {
+ const cid=$('activeCommunityId').value;let discussionId=id,replyId=null;
+ const root=(commDiscussionsMap[cid]||[]).find(x=>x.id===id);
+ if(!root){for(const d of (commDiscussionsMap[cid]||[])){if((d.replies||[]).some(r=>r.id===id)){discussionId=d.id;replyId=id;break}}}
+ try{
+  let q=db.from('community_discussion_reactions').select('id,emoji').eq('user_id',currentUser.id).eq('discussion_id',discussionId);
+  q=replyId?q.eq('reply_id',replyId):q.is('reply_id',null);
+  const {data,error}=await q.maybeSingle();if(error)throw error;
+  if(data){if(data.emoji===emoji){const r=await db.from('community_discussion_reactions').delete().eq('id',data.id);if(r.error)throw r.error}else{const r=await db.from('community_discussion_reactions').update({emoji}).eq('id',data.id);if(r.error)throw r.error}}
+  else{const r=await db.from('community_discussion_reactions').insert({discussion_id:discussionId,reply_id:replyId,user_id:currentUser.id,emoji});if(r.error)throw r.error}
+  await renderCommunityDiscussions(cid);
+ }catch(e){notify('Reaction failed: '+e.message,true)}
 }
- function renderCommunityDiscussions(cid) {
-  const box=$('communityDiscussionList'),list=commDiscussionsMap[cid]||[]; box.innerHTML=list.map(d=> {
-    const prof=memberMap.get(d.user_id)|| {
-      display_name:'Member'
-    }; return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div><div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}<hr class="hr">${d.replies.map(r=>`<div class="bubble theirs comment discussion-reaction-target" data-message-id="${r.id||d.id}" data-parent-id="${d.id}" data-owner-id="${r.user_id}" data-text="${esc(String(r.text||'').slice(0,120))}"><b>${
-      esc(memberDisplayName(memberMap.get(r.user_id)))
-    }
-    :</b> ${
-      formatPostText(r.text)
-    }
-    ${
-      renderDiscussionReactionSummary(r.id||d.id)
-    }
-    </div>`).join('')}<div class="inline" style="margin-top:8px"><input id="disc-reply-${d.id}" placeholder="Reply to this discussion…" style="margin:0"><button class="btn small" onclick="addDiscussionReply('${cid}','${d.id}')">Reply</button></div></article>`;
-  }).join('')||'<div class="empty">No private discussions yet. Start one above!</div>';
+function showDiscussionReactors(id){openUserMapReactorsModal(commDiscussionReacts,id,'Discussion Reactions')}
+async function renderCommunityDiscussions(cid) {
+ const box=$('communityDiscussionList');if(!box)return;box.innerHTML='<div class="empty">Loading community discussions…</div>';
+ const {data:rows,error}=await db.from('community_discussions').select('*').eq('community_id',cid).order('created_at',{ascending:false}).limit(100);
+ if(error){box.innerHTML='<div class="empty">Discussion error: '+esc(error.message)+'</div>';return}
+ const ids=(rows||[]).map(d=>d.id);let replies=[],reactions=[];
+ if(ids.length){const [rr,rx]=await Promise.all([db.from('community_discussion_replies').select('*').in('discussion_id',ids).order('created_at',{ascending:true}),db.from('community_discussion_reactions').select('discussion_id,reply_id,user_id,emoji').in('discussion_id',ids)]);if(rr.error){box.innerHTML='<div class="empty">Replies could not load: '+esc(rr.error.message)+'</div>';return}if(rx.error){box.innerHTML='<div class="empty">Discussion reactions could not load: '+esc(rx.error.message)+'</div>';return}replies=rr.data||[];reactions=rx.data||[]}
+ commDiscussionsMap[cid]=(rows||[]).map(d=>({...d,text:d.content,replies:replies.filter(r=>r.discussion_id===d.id).map(r=>({...r,text:r.content}))}));
+ for(const d of commDiscussionsMap[cid]){commDiscussionReacts[d.id]={};for(const r of d.replies)commDiscussionReacts[r.id]={}}
+ for(const r of reactions){const key=r.reply_id||r.discussion_id;(commDiscussionReacts[key]||(commDiscussionReacts[key]={}))[r.user_id]=r.emoji}
+ box.innerHTML=commDiscussionsMap[cid].map(d=>{
+  const prof=memberMap.get(d.user_id)||{display_name:'Member'};
+  return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)">
+   <div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div>
+   <div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}
+   <hr class="hr">
+   ${d.replies.map(r=>{const rp=memberMap.get(r.user_id)||{display_name:'Member'};return `<div class="bubble theirs comment discussion-reaction-target ${r.audio_url?'community-voice-bubble':''}" data-message-id="${r.id}" data-parent-id="${d.id}" data-owner-id="${r.user_id}" data-is-audio="${r.audio_url?'true':'false'}" data-text="${esc(String(r.text||'').slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><b>${esc(memberDisplayName(rp))}:</b> ${r.audio_url?renderAudioPlayer(r.audio_url,'Voice reply','','disc-'+r.id):formatPostText(r.text)}${renderDiscussionReactionSummary(r.id)}<span class="btime">${new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')}
+   <div id="disc-audio-preview-${d.id}" class="hidden" style="margin-top:6px"></div>
+   <div class="inline" style="margin-top:8px"><button class="btn secondary small" id="disc-mic-${d.id}" onclick="toggleDiscussionAudioRecord('${d.id}')">🎙</button><input id="disc-reply-${d.id}" placeholder="Reply to this discussion…" style="margin:0"><button class="btn small" onclick="addDiscussionReply('${cid}','${d.id}')">Reply</button></div>
+  </article>`;
+ }).join('')||'<div class="empty">No community discussions yet. Start one above!</div>';
+ bindMediaPlayback();
 }
- /* COMMUNITY POSTS */
+/* COMMUNITY POSTS */
  async function createCommunityFeedPost() {
   const cid=$('activeCommunityId').value,content=$('commPostContent').value.trim(),vis=$('commPostVisibility').value; const mediaFile=$('commPostMedia').files[0],audioFile=$('commPostAudio').files[0]; if(!content&&!mediaFile&&!audioFile) {
     notify('Write something or attach media/audio.',true);return
