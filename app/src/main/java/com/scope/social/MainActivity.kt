@@ -46,7 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.jan.supabase.gotrue.providers.builtin.Email
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -80,7 +81,7 @@ private fun ScopeApp() {
 
     LaunchedEffect(Unit) {
         signedIn = runCatching {
-            ScopeBackend.client.gotrue.currentSessionOrNull() != null
+            ScopeBackend.client.auth.currentSessionOrNull() != null
         }.getOrDefault(false)
         checkingSession = false
     }
@@ -193,7 +194,7 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
                             message = "Account request submitted. Check your email if confirmation is required, then sign in."
                             registering = false
                         } else {
-                            ScopeBackend.client.gotrue.loginWith(Email) {
+                            ScopeBackend.client.gotrue.signInWith(Email) {
                                 this.email = email.trim()
                                 this.password = password
                             }
@@ -261,7 +262,7 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                     }
                     TextButton(onClick = {
                         scope.launch {
-                            runCatching { ScopeBackend.client.gotrue.logout() }
+                            runCatching { ScopeBackend.client.gotrue.signOut() }
                             onSignOut()
                         }
                     }) { Text("Sign out") }
