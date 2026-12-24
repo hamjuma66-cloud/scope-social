@@ -6053,7 +6053,7 @@ async function scopeDeleteReported(kind,id,reportId) {
   notify(kind+' deleted.');scopeLoadModerationReports();if(kind==='post')loadFeed();
 }
 
-/* INIT + SWIPE-TO-REPLY + AUTO-CLOSE DROPDOWNS */
+document.addEventListener("pointerdown",function(e){const c=e.target.closest(".convo-item");if(!c)return;const f=c.getAttribute("onclick")||"";const id=f.split("openChatWith('")[1]?.split("'")[0];if(!id)return;window.scopeChatPressTimer=setTimeout(function(){scopeChatHoldAction(id)},700)});document.addEventListener("pointerup",function(){clearTimeout(window.scopeChatPressTimer)});document.addEventListener("pointercancel",function(){clearTimeout(window.scopeChatPressTimer)});/* INIT + SWIPE-TO-REPLY + AUTO-CLOSE DROPDOWNS */
  document.addEventListener('click',e=> {
   if(!e.target.closest('.more-menu-wrap'))document.querySelectorAll('.dropdown-menu').forEach(m=>m.classList.add('hidden'));
 }); let touchStartX=0,touchBubble=null; document.addEventListener('touchstart',e=> {
