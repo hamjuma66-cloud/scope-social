@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -1213,54 +1215,85 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     items(directMessages.filter { it.senderId == selectedRecipientId || it.recipientId == selectedRecipientId }, key = { it.id }) { message ->
                         val isMine = message.senderId == currentUserId
                         var reactions by remember(message.id) { mutableStateOf<List<ScopeMessageReaction>>(emptyList()) }
+                        var reactionPickerVisible by remember(message.id) { mutableStateOf(false) }
                         LaunchedEffect(message.id) { runCatching { reactions = ScopeRepository.loadDirectMessageReactions(message.id) } }
-                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
                             Column(Modifier.widthIn(max = 320.dp)) {
-                                Card {
-                                    Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                                        message.replyToText?.let { Text("↪ $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
-                                        Text(message.content, style = MaterialTheme.typography.bodyMedium)
-                                        if (isMine) {
-                                            val receipt = when { message.readAt != null -> "✓✓"; message.deliveredAt != null -> "✓✓"; else -> "✓" }
-                                            Text(receipt, color = if (message.readAt != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
+                                Box {
+                                    Card(
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = if (isMine) Color(0xFF1769D2) else Color(0xFFE7E9ED)
+                                        ),
+                                        modifier = Modifier.combinedClickable(
+                                            onClick = { },
+                                            onLongClick = { reactionPickerVisible = true }
+                                        )
+                                    ) {
+                                        Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                                            message.replyToText?.let {
+                                                Text("↪ $it", style = MaterialTheme.typography.labelSmall,
+                                                    color = if (isMine) Color(0xFFDCEBFF) else Color(0xFF5E6570))
+                                            }
+                                            Text(message.content, style = MaterialTheme.typography.bodyMedium,
+                                                color = if (isMine) Color.White else Color(0xFF20242A))
+                                            if (isMine) {
+                                                val receipt = when {
+                                                    message.readAt != null -> "✓✓"
+                                                    message.deliveredAt != null -> "✓✓"
+                                                    else -> "✓"
+                                                }
+                                                Text(receipt,
+                                                    color = if (message.readAt != null) Color(0xFF8ED0FF) else Color(0xFFDAE2EE),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    modifier = Modifier.align(Alignment.End))
+                                            }
+                                            TextButton(onClick = { replyingToMessage = message }) {
+                                                Text("Reply", color = if (isMine) Color.White else Color(0xFF1769D2))
+                                            }
+                                            if (messageToDelete?.id == message.id) {
+                                                AlertDialog(
+                                                    onDismissRequest = { messageToDelete = null },
+                                                    title = { Text("Delete message?") },
+                                                    text = { Text("This removes the message from the conversation.") },
+                                                    confirmButton = {
+                                                        TextButton(onClick = {
+                                                            scope.launch {
+                                                                runCatching {
+                                                                    ScopeRepository.deleteDirectMessage(message.id)
+                                                                    directMessages = directMessages.filterNot { it.id == message.id }
+                                                                    messageToDelete = null
+                                                                }.onFailure { errorMessage = it.message }
+                                                            }
+                                                        }) { Text("Delete") }
+                                                    },
+                                                    dismissButton = { TextButton(onClick = { messageToDelete = null }) { Text("Cancel") } }
+                                                )
+                                            }
                                         }
-                                        TextButton(onClick = { replyingToMessage = message }) { Text("Reply") }
-                                        if (messageToDelete?.id == message.id) {
-                                            AlertDialog(
-                                                onDismissRequest = { messageToDelete = null },
-                                                title = { Text("Delete message?") },
-                                                text = { Text("This removes the message from the conversation.") },
-                                                confirmButton = {
-                                                    TextButton(onClick = {
-                                                        scope.launch {
-                                                            runCatching {
-                                                                ScopeRepository.deleteDirectMessage(message.id)
-                                                                directMessages = directMessages.filterNot { it.id == message.id }
-                                                                messageToDelete = null
-                                                            }.onFailure { errorMessage = it.message }
-                                                        }
-                                                    }) { Text("Delete") }
-                                                },
-                                                dismissButton = { TextButton(onClick = { messageToDelete = null }) { Text("Cancel") } }
-                                            )
+                                    }
+                                    DropdownMenu(
+                                        expanded = reactionPickerVisible,
+                                        onDismissRequest = { reactionPickerVisible = false }
+                                    ) {
+                                        listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
+                                            DropdownMenuItem(text = { Text(emoji) }, onClick = {
+                                                reactionPickerVisible = false
+                                                scope.launch {
+                                                    runCatching {
+                                                        ScopeRepository.toggleDirectMessageReaction(message.id, emoji)
+                                                        reactions = ScopeRepository.loadDirectMessageReactions(message.id)
+                                                    }.onFailure { errorMessage = it.message }
+                                                }
+                                            })
                                         }
                                     }
                                 }
-                                Row(modifier = Modifier.offset(y = (-7).dp).padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(modifier = Modifier.offset(y = (-6).dp).padding(start = if (isMine) 0.dp else 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     reactions.groupBy { it.emoji }.forEach { (emoji, reactionItems) ->
                                         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                                             Text("$emoji ${reactionItems.size}", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
                                         }
-                                    }
-                                    listOf("👍", "❤️", "😂", "😮").forEach { emoji ->
-                                        TextButton(onClick = {
-                                            scope.launch {
-                                                runCatching {
-                                                    ScopeRepository.toggleDirectMessageReaction(message.id, emoji)
-                                                    reactions = ScopeRepository.loadDirectMessageReactions(message.id)
-                                                }.onFailure { errorMessage = it.message }
-                                            }
-                                        }) { Text(emoji) }
                                     }
                                 }
                             }
