@@ -7660,4 +7660,31 @@ window.switchFeedView=function(tab){
 };
 })();
 </script>
+
+<script id="scope-feed-view-isolation">
+(function(){
+const previousSwitch=window.switchFeedView;
+window.switchFeedView=function(tab){
+ const result=previousSwitch(tab);
+ const target=tab==='live'?'liveSection':tab==='reels'?'reelsSection':'postsSection';
+ ['postsSection','reelsSection','liveSection'].forEach(function(id){
+  const el=$(id);if(!el)return;
+  el.style.setProperty('display',id===target?'block':'none','important');
+  el.classList.toggle('hidden',id!==target);
+ });
+ return result;
+};
+const previousNavigate=window.navigateScope;
+window.navigateScope=function(id,fromHistory){
+ const result=previousNavigate(id,fromHistory);
+ if(id==='feed')window.switchFeedView(activeFeedTab||'posts');
+ return result;
+};
+const creatorOpen=window.scopeOpenCreatorStudio;
+window.scopeOpenCreatorStudio=function(){
+ document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.remove('active'));
+ return creatorOpen();
+};
+})();
+</script>
 </body> </html>
