@@ -10,6 +10,9 @@ This is a release checklist, not a claim that SCOPE is already approved by Googl
 - [x] Current Terms acceptance: new accounts must accept Terms; existing accounts are prompted to accept the current terms version before entering the dashboard.
 - [x] Public Terms page: `/terms.html`.
 - [x] Public Privacy Policy page: `/privacy-policy.html`.
+- [x] Public Child Safety Standards page: `/child-safety.html`, explicitly prohibiting CSAE and CSAM.
+- [x] In-app Child Safety Concern feedback category routes privately to the Owner Centre.
+- [x] Public support no longer exposes the founder's personal WhatsApp number; page messages open SCOPE AI.
 - [x] In-app Terms and Privacy links to the public pages.
 - [x] In-app account deletion entry point calls an authenticated deletion function.
 - [x] Public account deletion resource: `/delete-account.html`.
@@ -44,6 +47,9 @@ This is a release checklist, not a claim that SCOPE is already approved by Googl
 - [ ] Test moderation with English, Kiswahili and other languages actually used by members. AI moderation is an aid, not a guarantee; keep human review and an abuse-response process.
 - [ ] Confirm that held content is not visible through feed queries, public pages, profile views, direct links or cached/offline views.
 - [ ] Add a clear moderator response-time target and a process for appeals and mistaken AI holds.
+- [x] Publish explicit zero-tolerance CSAE/CSAM standards and an in-app child-safety reporting route.
+- [ ] Designate a named child-safety/CSAM point of contact and a monitored contact method in Play Console. This requires the owner to supply or create a real support contact; do not invent an address.
+- [ ] Define the operational CSAM response procedure, including urgent triage, lawful preservation/reporting, staff access controls and documented response ownership.
 - [ ] Keep the prohibited-content policy visible and enforce it consistently.
 - [ ] Do not allow incidental sexual content unless a default-on sensitive-content filter and the required age restrictions are implemented and tested. Current policy intent is to prohibit sexualized content rather than host it.
 - [ ] Verify the Owner Centre queue is accessible only to authorized platform owners and that moderation actions are audited.
@@ -54,6 +60,7 @@ This is a release checklist, not a claim that SCOPE is already approved by Googl
 - [ ] Publish the account-deletion URL in Play Console: `https://scope-social.hamjuma66.workers.dev/delete-account.html`.
 - [ ] Test both URLs from a signed-out browser and from outside the app. The deletion page must remain accessible without installing the app.
 - [ ] Add a monitored privacy/support contact address to the privacy page and store listing. This is still required before submission.
+- [ ] Add the designated child-safety point-of-contact name and monitored contact details in Play Console; the public standards page currently directs users to the in-app support route but does not yet name a responsible individual or external contact address.
 - [ ] Complete the Data safety form accurately for email/account identifiers, profile data, user content, messages, camera/microphone media, optional location, app interactions, technical/security logs and all third-party processing.
 - [ ] Disclose Supabase and Cloudflare processing, including Cloudflare Workers AI moderation of submitted text, image frames and short audio samples.
 - [ ] Verify retention/deletion behavior for every table, storage bucket, backup, log, analytics provider and third-party SDK. Update the privacy policy and Data safety form when integrations change.
