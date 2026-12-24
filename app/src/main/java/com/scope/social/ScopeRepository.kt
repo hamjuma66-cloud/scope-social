@@ -406,6 +406,42 @@ data class NewScopeOrganizationProfile(
 )
 
 @Serializable
+data class NewScopeOrganizationDepartment(
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("department_name") val departmentName: String,
+    val description: String?,
+    @SerialName("created_by") val createdBy: String,
+    @SerialName("is_active") val isActive: Boolean = true
+)
+
+@Serializable
+data class NewScopeOrganizationProject(
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("created_by") val createdBy: String,
+    @SerialName("project_name") val projectName: String,
+    val description: String?,
+    @SerialName("project_type") val projectType: String,
+    val visibility: String = "private",
+    val status: String = "planning",
+    @SerialName("progress_percentage") val progressPercentage: Int = 0
+)
+
+@Serializable
+data class NewScopeOrganizationEvent(
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("created_by") val createdBy: String,
+    val title: String,
+    val description: String?,
+    @SerialName("event_type") val eventType: String,
+    val location: String?,
+    @SerialName("is_online") val isOnline: Boolean = false,
+    @SerialName("starts_at") val startsAt: String,
+    @SerialName("registration_required") val registrationRequired: Boolean = false,
+    val visibility: String = "members",
+    val status: String = "published"
+)
+
+@Serializable
 data class ScopeOrganizationQrCode(
     @SerialName("qr_token") val qrToken: String,
     @SerialName("organization_id") val organizationId: String,
@@ -1013,6 +1049,20 @@ object ScopeRepository {
         ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeOrganizationProfile>().firstOrNull()
     }
 
+    suspend fun createOrganizationDepartment(organizationId: String, name: String, description: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_organization_departments").insert(NewScopeOrganizationDepartment(organizationId, name.trim(), description.trim().ifBlank { null }, userId))
+    }
+
+    suspend fun createOrganizationProject(organizationId: String, name: String, description: String, type: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_organization_projects").insert(NewScopeOrganizationProject(organizationId, userId, name.trim(), description.trim().ifBlank { null }, type.trim().ifBlank { "Other" }))
+    }
+
+    suspend fun createOrganizationEvent(organizationId: String, title: String, description: String, startsAt: String, location: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_organization_events").insert(NewScopeOrganizationEvent(organizationId, userId, title.trim(), description.trim().ifBlank { null }, "General", location.trim().ifBlank { null }, false, startsAt.trim()))
+    }
     suspend fun createOrganizationQrCode(organizationId: String, entityType: String, entityId: String, label: String): String {
         val userId = currentUserId() ?: error("Please sign in again.")
         val token = UUID.randomUUID().toString()
