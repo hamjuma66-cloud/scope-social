@@ -4767,7 +4767,7 @@ function renderPostCardHtml(p,prefix='feed'){ const prof=memberMap.get(p.user_id
       const {data:qrResult,error:qrError}=await db.rpc("scope_track_organization_qr_scan",{p_qr_token:qrToken});
       if(!qrError&&qrResult?.found&&qrResult.organization_id){
         history.replaceState(null,"",location.pathname);
-        const moduleMap={department:"Departments",event:"Events",project:"Projects",staff:"People",person:"People",opportunity:"Opportunities",document:"Documents",research:"Research",training:"Training"};
+        const moduleMap={department:"Departments",event:"Events",project:"Projects",staff:"People",person:"People",opportunity:"Opportunities",document:"Documents",research:"Research",training:"Training",attendance:"Event Attendance",waitlist:"Event Waitlist",campaign:"Campaigns",notice:"Notices",message:"Messages",enquiry:"Enquiries",invite:"Invitations",resource:"Resources",folder:"Resource Folders",certificate:"Certificates",achievement:"Achievements",compliance:"Compliance",verification:"Verification",survey:"Surveys",external_link:"External Links",staff_role:"Staff Roles",staff_assignment:"Staff Assignments"};
         const initialModule=moduleMap[String(qrResult.entity_type||"").toLowerCase()]||"Overview";
         await openOrganizationWorkspace(qrResult.organization_id,initialModule,qrResult.entity_id||null);
       }else if(qrError){notify("This SCOPE QR code could not be verified.",true)}
@@ -5720,7 +5720,7 @@ async function openOrganizationWorkspace(orgId,initialModule="Overview",targetId
     const {data:org,error}=await db.from("scope_organization_profiles").select("*").eq("id",orgId).single();
     if(error||!org)throw error||new Error("Organization profile unavailable.");
     const mine=org.user_id===currentUser.id;
-    box.innerHTML='<div class="card"><button class="btn secondary small" onclick="loadOrganizationProfiles()">← Organizations</button><div class="profile-hero" style="margin-top:12px">'+avatarHtml(org.logo_url,org.organization_name,"scope-avatar",null,true)+'<div><h2 style="margin:0">'+esc(org.organization_name)+'</h2><div class="scope-mini">'+esc(org.category||"Organization")+' · '+esc(org.country||"Global")+'</div></div></div><p>'+esc(org.description||"")+'</p><div class="actions">'+(org.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(org.website))+'" target="_blank">Website ↗</a>':'')+(org.contact_email?'<a class="btn secondary small" href="mailto:'+esc(org.contact_email)+'">Email ↗</a>':'')+(org.phone?'<a class="btn secondary small" href="https://wa.me/'+esc(org.phone.replace(/[^\d]/g,""))+'" target="_blank">WhatsApp</a>':'')+'</div><div class="scope-mini">'+(mine?"You manage this organization from your individual SCOPE account.":"Public organization profile.")+'</div></div><div class="actions" style="margin-top:10px">'+["Overview","Departments","Events","Projects","People","Opportunities","Documents","Research","Training","QR Centre","Analytics"].map(tab=>'<button class="btn secondary small" onclick="loadOrganizationWorkspaceModule(\''+org.id+'\',\''+tab+'\')">'+tab+'</button>').join("")+'</div><div id="orgWorkspaceModule" class="card"><h3>Organization overview</h3></div>';
+    box.innerHTML='<div class="card"><button class="btn secondary small" onclick="loadOrganizationProfiles()">← Organizations</button><div class="profile-hero" style="margin-top:12px">'+avatarHtml(org.logo_url,org.organization_name,"scope-avatar",null,true)+'<div><h2 style="margin:0">'+esc(org.organization_name)+'</h2><div class="scope-mini">'+esc(org.category||"Organization")+' · '+esc(org.country||"Global")+'</div></div></div><p>'+esc(org.description||"")+'</p><div class="actions">'+(org.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(org.website))+'" target="_blank">Website ↗</a>':'')+(org.contact_email?'<a class="btn secondary small" href="mailto:'+esc(org.contact_email)+'">Email ↗</a>':'')+(org.phone?'<a class="btn secondary small" href="https://wa.me/'+esc(org.phone.replace(/[^\d]/g,""))+'" target="_blank">WhatsApp</a>':'')+'</div><div class="scope-mini">'+(mine?"You manage this organization from your individual SCOPE account.":"Public organization profile.")+'</div></div><div class="actions" style="margin-top:10px">'+["Overview","Departments","Events","Event Attendance","Event Waitlist","Projects","People","Staff Roles","Staff Assignments","Opportunities","Recruitment Stages","Interviews","Campaigns","Partnerships","Collaborators","Notices","Messages","Enquiries","Join Requests","Invitations","Followers","Resources","Resource Folders","Documents","Research","Training","Certificates","Achievements","Compliance","Verification","Surveys","Analytics","Activity Log","External Links","Exports","Ownership","Recovery","QR Centre"].map(tab=>'<button class="btn secondary small" onclick="loadOrganizationWorkspaceModule(\''+org.id+'\',\''+tab+'\')">'+tab+'</button>').join("")+'</div><div id="orgWorkspaceModule" class="card"><h3>Organization overview</h3></div>';
     await loadOrganizationWorkspaceModule(orgId,initialModule,targetId);
   }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
@@ -5735,7 +5735,34 @@ async function loadOrganizationWorkspaceModule(orgId,module,targetId=null){
     Opportunities:{table:"scope_organization_opportunities",columns:"id,title,description,category,status",name:"title"},
     Documents:{table:"scope_organization_documents",columns:"id,title,document_type,created_at",name:"title"},
     Research:{table:"scope_organization_research",columns:"id,title,description",name:"title"},
-    Training:{table:"scope_organization_training_programs",columns:"id,program_name,description,status",name:"program_name"}
+    Training:{table:"scope_organization_training_programs",columns:"id,program_name,description,status",name:"program_name"},
+    Campaigns:{table:"scope_organization_campaigns",columns:"id,title,description,campaign_type,target_amount,currency,amount_raised,status",name:"title"},
+    Notices:{table:"scope_organization_notices",columns:"id,title,message,notice_type,audience,is_pinned,publish_status,publish_at,expires_at",name:"title"},
+    Compliance:{table:"scope_organization_compliance_records",columns:"id,document_type,document_title,issuing_authority,reference_number,expiry_date,record_status",name:"document_title"},
+    Certificates:{table:"scope_organization_certificates",columns:"id,certificate_title,recipient_name,certificate_number,issued_at,expires_at,certificate_status",name:"certificate_title"},
+    Resources:{table:"scope_organization_resources",columns:"id,resource_name,description,resource_type,storage_path,external_url,folder_name,visibility,is_pinned",name:"resource_name"},
+    Surveys:{table:"scope_organization_surveys",columns:"id,title,description,survey_type,audience,is_anonymous,status,opens_at,closes_at",name:"title"},
+    Achievements:{table:"scope_organization_achievements",columns:"id,achievement_title,achievement_description,achievement_type,achievement_date,is_public",name:"achievement_title"},
+    Analytics:{table:"scope_organization_analytics",columns:"id,metric_date,profile_views,post_views,post_reactions,comments_count,new_members,applications_received,opportunity_views,link_clicks",name:"metric_date"},
+    Invitations:{table:"scope_organization_invitations",columns:"id,invited_email,role,status,expires_at,created_at",name:"invited_email"},
+    "Join Requests":{table:"scope_organization_join_requests",columns:"id,user_id,request_message,status,created_at",name:"request_message"},
+    Enquiries:{table:"scope_organization_enquiries",columns:"id,subject,message,enquiry_type,status,created_at,response_message",name:"subject"},
+    Messages:{table:"scope_organization_messages",columns:"id,sender_id,message_type,message_text,media_url,created_at",name:"message_text"},
+    "Activity Log":{table:"scope_organization_activity_log",columns:"id,actor_id,activity_type,description,target_type,created_at",name:"activity_type"},
+    Followers:{table:"scope_organization_followers",columns:"id,user_id,followed_at",name:"user_id"},
+    "External Links":{table:"scope_organization_external_links",columns:"id,platform,link_title,link_url,description,is_public,display_order",name:"link_title"},
+    "Staff Assignments":{table:"scope_organization_staff_assignments",columns:"id,user_id,job_title,employment_type,start_date,end_date,is_active",name:"job_title"},
+    "Staff Roles":{table:"scope_organization_staff_roles",columns:"id,role_name,description,permissions",name:"role_name"},
+    "Resource Folders":{table:"scope_organization_resource_folders",columns:"id,folder_name,description,parent_folder_id",name:"folder_name"},
+    "Event Attendance":{table:"scope_organization_event_attendance",columns:"id,event_id,user_id,attendance_status,checked_in_at,attendance_notes",name:"attendance_status"},
+    "Event Waitlist":{table:"scope_organization_event_waitlist",columns:"id,event_id,user_id,queue_position,waitlist_status,created_at",name:"waitlist_status"},
+    Verification:{table:"scope_organization_verification",columns:"id,organization_name,registration_number,official_website,official_email,contact_person,verification_status,reviewer_notes,created_at",name:"verification_status"},
+    Exports:{table:"scope_organization_exports",columns:"id,export_type,export_format,export_status,file_path,file_size_bytes,requested_at,completed_at,expires_at,error_message",name:"export_type"},
+    "Recruitment Stages":{table:"scope_organization_recruitment_stages",columns:"id,opportunity_id,stage_name,stage_order,description,created_at",name:"stage_name"},
+    Interviews:{table:"scope_organization_interviews",columns:"id,application_id,interview_title,interview_type,meeting_link,venue,scheduled_at,duration_minutes,status,interview_notes",name:"interview_title"},
+    Collaborators:{table:"scope_organization_collaborators",columns:"id,partnership_id,user_id,collaboration_role,joined_at",name:"collaboration_role"},
+    Ownership:{table:"scope_organization_ownership_transfers",columns:"id,current_owner_id,proposed_owner_id,transfer_reason,transfer_status,created_at",name:"transfer_status"},
+    Recovery:{table:"scope_organization_recovery_requests",columns:"id,current_owner_id,claimant_user_id,request_type,reason,request_status,review_notes,created_at",name:"request_status"}
   };
   if(module==="Overview"){
     const results=await Promise.all([
