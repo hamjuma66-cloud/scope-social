@@ -8423,4 +8423,60 @@ body.scope-app .mobile-dock,.mobile-dock{display:none!important}
 </script>
 
 
+
+<style id="scope-final-navigation-layout-2026-12-24">
+/* Authoritative SCOPE navigation layout: top five + bottom five. */
+body.scope-app .scope-header{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;box-sizing:border-box!important;gap:8px!important}
+body.scope-app .scope-header .brand-wrap{align-self:flex-start!important}
+body.scope-app .scope-header .scope-top-shortcuts{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ align-items:stretch!important;justify-content:stretch!important;gap:5px!important;
+ width:calc(100% + 28px)!important;max-width:none!important;min-width:0!important;
+ box-sizing:border-box!important;margin:0 -14px!important;padding:7px 8px!important;
+ border:1px solid #344761!important;border-left:0!important;border-right:0!important;
+ border-radius:0!important;background:#0b1627!important;overflow:visible!important
+}
+body.scope-app .scope-header .scope-top-shortcuts button{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ min-width:0!important;width:100%!important;white-space:nowrap!important;
+ padding:9px 2px!important;border:1px solid #344761!important;border-radius:9px!important;
+ background:linear-gradient(180deg,#172943,#101d31)!important;color:#c7d2e2!important;
+ font-size:clamp(9px,2.8vw,13px)!important;font-weight:700!important
+}
+body.scope-app .scope-header .scope-top-shortcuts button.active{
+ color:var(--gold)!important;border-color:var(--gold)!important;background:#26334a!important
+}
+/* Keep the More drawer closed until requested; it opens above the page. */
+body.scope-app .app-sidebar{z-index:50!important;transform:translateX(-110%)!important;transition:transform .22s ease!important}
+body.scope-app .app-sidebar.open{transform:translateX(0)!important}
+body.scope-app .sidebar-backdrop{z-index:45!important}
+/* Restore the full-width bottom navigation dock (a later old rule hid it). */
+body.scope-app .mobile-dock,.mobile-dock{
+ display:flex!important;position:fixed!important;flex-direction:row!important;
+ align-items:stretch!important;justify-content:space-between!important;gap:2px!important;
+ left:0!important;right:0!important;bottom:0!important;top:auto!important;
+ width:100%!important;max-width:none!important;box-sizing:border-box!important;
+ height:auto!important;margin:0!important;padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;
+ border:1px solid #344761!important;border-left:0!important;border-right:0!important;border-bottom:0!important;
+ border-radius:14px 14px 0 0!important;background:#0b1627!important;
+ box-shadow:0 -5px 20px #0005!important;z-index:40!important
+}
+body.scope-app .mobile-dock>button{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:3px!important;
+ min-width:0!important;width:auto!important;margin:0!important;padding:6px 1px!important;
+ border:1px solid transparent!important;border-radius:10px!important;
+ background:transparent!important;color:#c7d2e2!important;
+ font-size:clamp(9px,2.7vw,12px)!important;text-align:center!important;white-space:nowrap!important
+}
+body.scope-app .mobile-dock>button svg{width:20px!important;height:20px!important;flex:0 0 auto!important}
+body.scope-app .mobile-dock>button.active{border-color:#59647a!important;background:#1a2b43!important;color:var(--gold)!important}
+body.scope-app main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+@media(max-width:380px){
+ body.scope-app .scope-header .scope-top-shortcuts{gap:3px!important;padding-left:5px!important;padding-right:5px!important}
+ body.scope-app .scope-header .scope-top-shortcuts button{font-size:9px!important;padding-left:1px!important;padding-right:1px!important}
+ body.scope-app .mobile-dock>button{font-size:9px!important}
+}
+</style>
+
 </body> </html>
