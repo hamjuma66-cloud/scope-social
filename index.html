@@ -5017,9 +5017,11 @@ async function toggleStatusReaction(statusId,reaction){
  try{
   const {data:existing,error:readError}=await db.from('scope_status_update_reactions').select('id,reaction_type').eq('status_id',statusId).eq('user_id',currentUser.id).maybeSingle();
   if(readError)throw readError;
+  let notifyOwner=false;
   if(existing?.reaction_type===reaction){const {error}=await db.from('scope_status_update_reactions').delete().eq('id',existing.id);if(error)throw error}
-  else if(existing){const {error}=await db.from('scope_status_update_reactions').update({reaction_type:reaction}).eq('id',existing.id);if(error)throw error}
-  else{const {error}=await db.from('scope_status_update_reactions').insert({status_id:statusId,user_id:currentUser.id,reaction_type:reaction});if(error)throw error;const emoji=SCOPE_STATUS_REACTIONS.find(x=>x.key===reaction)?.emoji||reaction;await createNotification(activeStatusOwnerId,'New status reaction',`${memberDisplayName(currentProfile)} reacted ${emoji} to your status.`,'status_reaction')}
+  else if(existing){const {error}=await db.from('scope_status_update_reactions').update({reaction_type:reaction}).eq('id',existing.id);if(error)throw error;notifyOwner=true}
+  else{const {error}=await db.from('scope_status_update_reactions').insert({status_id:statusId,user_id:currentUser.id,reaction_type:reaction});if(error)throw error;notifyOwner=true}
+  if(notifyOwner&&activeStatusOwnerId&&activeStatusOwnerId!==currentUser.id){const emoji=SCOPE_STATUS_REACTIONS.find(x=>x.key===reaction)?.emoji||reaction;await createNotification(activeStatusOwnerId,'New status reaction',memberDisplayName(currentProfile)+' reacted '+emoji+' to your status.','status_reaction')}
   await loadStatusReactions(statusId);
  }catch(e){notify('Could not send status reaction: '+e.message,true)}
 }
