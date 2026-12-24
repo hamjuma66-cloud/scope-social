@@ -1011,7 +1011,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 } else {
                     item {
                         Text("Private conversation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("Member ID: $selectedRecipientId", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(members.firstOrNull { it.id == selectedRecipientId }?.let { "@${it.username ?: it.displayName}" } ?: "SCOPE member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = {
                             scope.launch {
                                 runCatching { conversationMuted = ScopeRepository.toggleConversationMute(selectedRecipientId!!) }
