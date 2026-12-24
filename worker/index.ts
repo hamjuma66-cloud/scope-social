@@ -339,7 +339,7 @@ export default {
           (typeof visionAnswer === "string" ? visionAnswer : JSON.stringify(visionAnswer)).slice(0, 5000) + "]";
       }
       if (body.audioData) {
-        if (body.audioData.length > 9_000_000 || !/^data:audio\/[a-z0-9.+-]+;base64,/i.test(body.audioData)) {
+        if (body.audioData.length > 9_000_000 || !/^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9.+_-]+=[^;,]+)*;base64,/i.test(body.audioData)) {
           return json({ error: "Choose an audio recording smaller than 6 MB." }, 400);
         }
         const encoded = body.audioData.slice(body.audioData.indexOf(",") + 1);
