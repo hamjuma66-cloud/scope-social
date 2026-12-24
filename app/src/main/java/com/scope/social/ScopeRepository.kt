@@ -367,7 +367,7 @@ object ScopeRepository {
         ScopeBackend.client.postgrest.rpc(
             "scope_join_live_duel_queue",
             ScopeDuelQueueRequest(country, opponentCountry)
-        ).decodeSingle()
+        ).decodeSingle<ScopeDuelQueueResult>()
 
     suspend fun leaveLiveDuelQueue() {
         ScopeBackend.client.postgrest.rpc("scope_leave_live_duel_queue")
