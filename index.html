@@ -5613,31 +5613,31 @@ async function renderCommunityDiscussions(cid) {
 }
  /* ORGANIZATIONS */
  async function saveOrganizationProfile() {
-  const name=$('orgProfileName').value.trim(),about=$('orgProfileAbout').value.trim();if(!name||!about) {
-    notify('Organization name and description are required.',true);return
-  }
-   const b=$('saveOrgBtn');b.disabled=true; try {
-    let logo_url=null;const lf=$('orgLogoFile').files[0]; if(lf) {
-      const p=`${currentUser.id}/orgs/${crypto.randomUUID()}.${lf.name.split('.').pop()}`;const  {
-        error
-      }
-      =await db.storage.from('scope-media').upload(p,lf, {
-        contentType:lf.type
-      });if(!error)logo_url=db.storage.from('scope-media').getPublicUrl(p).data.publicUrl
+  const name=$("orgProfileName").value.trim(),about=$("orgProfileAbout").value.trim();
+  if(!name||!about){notify("Organization name and description are required.",true);return}
+  const b=$("saveOrgBtn");b.disabled=true;
+  try {
+    let logo_url=null;const lf=$("orgLogoFile").files[0];
+    if(lf){
+      const p=`${currentUser.id}/orgs/${crypto.randomUUID()}.${lf.name.split(".").pop()}`;
+      const {error}=await db.storage.from("scope-media").upload(p,lf,{contentType:lf.type,upsert:true});
+      if(error)throw error;
+      logo_url=db.storage.from("scope-media").getPublicUrl(p).data.publicUrl;
     }
-     const rec= {
-      id:'org-'+Date.now(),owner_id:currentUser.id,organization_name:name,category:$('orgProfileCategory')?.value||'Other',country:$('orgProfileCountry').value.trim(),website:$('orgProfileWebsite').value.trim(),contact_email:$('orgProfileEmail').value.trim(),phone:$('orgProfilePhone').value.trim(),about,logo_url,created_at:new Date().toISOString()
-    }; const idx=localOrgsMap.findIndex(o=>o.organization_name.toLowerCase()===name.toLowerCase()); if(idx>=0)localOrgsMap[idx]= {
-      ...localOrgsMap[idx],...rec,logo_url:logo_url||localOrgsMap[idx].logo_url
-    };else localOrgsMap.unshift(rec); localStorage.setItem('scope_local_orgs',JSON.stringify(localOrgsMap)); $('orgProfileName').value='';$('orgProfileAbout').value='';notify('Organization profile saved!');loadOrganizationProfiles();
-  }
-  catch(e) {
-    notify(e.message,true)
-  }
-  finally {
-    b.disabled=false
-  }
-} 
+    const payload={user_id:currentUser.id,organization_name:name,category:$("orgProfileCategory")?.value||"Other",country:$("orgProfileCountry").value.trim(),website:$("orgProfileWebsite").value.trim(),contact_email:$("orgProfileEmail").value.trim(),phone:$("orgProfilePhone").value.trim(),description:about,logo_url};
+    const {data,error}=await db.from("scope_organization_profiles").upsert(payload,{onConflict:"user_id"}).select("id").single();
+    if(error)throw error;
+    const {error:ownerError}=await db.rpc("scope_ensure_organization_workspace_owner",{p_organization_id:data.id});
+    if(ownerError)throw ownerError;
+    const rec={id:data.id,owner_id:currentUser.id,organization_name:name,category:payload.category,country:payload.country,website:payload.website,contact_email:payload.contact_email,phone:payload.phone,about,logo_url};
+    const idx=localOrgsMap.findIndex(o=>o.owner_id===currentUser.id);
+    if(idx>=0)localOrgsMap[idx]={...localOrgsMap[idx],...rec};else localOrgsMap.unshift(rec);
+    localStorage.setItem("scope_local_orgs",JSON.stringify(localOrgsMap));
+    $("orgProfileName").value="";$("orgProfileAbout").value="";
+    notify("Organization profile saved. Workspace access is active.");
+    await loadOrganizationProfiles();
+  } catch(e){notify(e.message,true)} finally {b.disabled=false}
+}
 function openOrganizationCreate() {
   $('orgLanding').classList.add('hidden');$('orgExplorePanel').classList.add('hidden');$('orgCreatePanel').classList.remove('hidden');
 }
