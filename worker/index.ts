@@ -40,12 +40,19 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
 
     if (url.pathname === "/api/health") {
+      const asset = await env.ASSETS.fetch(new Request(new URL("/index.html", url)));
+      const html = asset.ok ? await asset.text() : "";
       return json({
         status: "ok",
         application: "SCOPE Social",
         backend: "Cloudflare Workers",
         ai: !!env.AI,
-        turnConfigured: !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)
+        turnConfigured: !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN),
+        assetStatus: asset.status,
+        assetBytes: new TextEncoder().encode(html).length,
+        hasDuelPanel: html.includes("scopeDuelPanel"),
+        hasCommentView: html.includes("View comments"),
+        hasOwnerAiDraft: html.includes("Draft with SCOPE AI")
       });
     }
 
