@@ -5,7 +5,7 @@
    PWA • Offline • Push Notifications
    ========================================================= */
 
-const CACHE_VERSION = "scope-v4";
+const CACHE_VERSION = "scope-v5";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 
