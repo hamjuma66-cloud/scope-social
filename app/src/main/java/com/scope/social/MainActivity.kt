@@ -351,6 +351,17 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var communityMessages by remember { mutableStateOf<List<ScopeCommunityMessage>>(emptyList()) }
     var communityMessageDraft by rememberSaveable { mutableStateOf("") }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
+    var opportunitiesMode by rememberSaveable { mutableStateOf("Explore") }
+    var opportunitySearch by rememberSaveable { mutableStateOf("") }
+    var newOpportunityTitle by rememberSaveable { mutableStateOf("") }
+    var newOpportunityOrganization by rememberSaveable { mutableStateOf("") }
+    var newOpportunityDescription by rememberSaveable { mutableStateOf("") }
+    var newOpportunityCategory by rememberSaveable { mutableStateOf("Jobs") }
+    var newOpportunityType by rememberSaveable { mutableStateOf("Paid") }
+    var newOpportunityCountry by rememberSaveable { mutableStateOf("Kenya") }
+    var newOpportunityRegion by rememberSaveable { mutableStateOf("") }
+    var newOpportunityCity by rememberSaveable { mutableStateOf("") }
+    var newOpportunityUrl by rememberSaveable { mutableStateOf("") }
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
     val unreadNotificationCount = notifications.count { !it.isRead }
     var unreadMessageCount by remember { mutableIntStateOf(0) }
@@ -839,10 +850,49 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     }
                 }
             } else if (selectedTab == 1) {
-                if (!loading && opportunities.isEmpty()) {
+                item {
+                    Text("Opportunities", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                        listOf("Explore", "Post").forEach { mode ->
+                            Button(onClick = { opportunitiesMode = mode }, enabled = opportunitiesMode != mode) { Text(mode) }
+                        }
+                    }
+                }
+                if (opportunitiesMode == "Post") {
+                    item {
+                        Text("Post an opportunity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(value = newOpportunityTitle, onValueChange = { newOpportunityTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Opportunity title") }, singleLine = true)
+                        OutlinedTextField(value = newOpportunityOrganization, onValueChange = { newOpportunityOrganization = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Organization / employer") }, singleLine = true)
+                        OutlinedTextField(value = newOpportunityCategory, onValueChange = { newOpportunityCategory = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Category (Jobs, Scholarship, Internship…)") }, singleLine = true)
+                        OutlinedTextField(value = newOpportunityType, onValueChange = { newOpportunityType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Opportunity type (Paid, Volunteer, Training…)") }, singleLine = true)
+                        OutlinedTextField(value = newOpportunityDescription, onValueChange = { newOpportunityDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Description and requirements") }, minLines = 4, maxLines = 8)
+                        OutlinedTextField(value = newOpportunityCountry, onValueChange = { newOpportunityCountry = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country") }, singleLine = true)
+                        OutlinedTextField(value = newOpportunityRegion, onValueChange = { newOpportunityRegion = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Region / county (optional)") }, singleLine = true)
+                        OutlinedTextField(value = newOpportunityCity, onValueChange = { newOpportunityCity = it }, modifier = Modifier.fillMaxWidth(), label = { Text("City (optional)") }, singleLine = true)
+                        OutlinedTextField(value = newOpportunityUrl, onValueChange = { newOpportunityUrl = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Application URL (optional)") }, singleLine = true)
+                        Button(
+                            enabled = newOpportunityTitle.isNotBlank() && newOpportunityOrganization.isNotBlank() && newOpportunityDescription.isNotBlank() && newOpportunityCountry.isNotBlank(),
+                            onClick = {
+                                scope.launch {
+                                    runCatching {
+                                        ScopeRepository.publishOpportunity(newOpportunityTitle, newOpportunityOrganization, newOpportunityDescription, newOpportunityCategory, newOpportunityType, newOpportunityCountry, newOpportunityRegion, newOpportunityCity, newOpportunityUrl)
+                                        opportunities = ScopeRepository.loadOpportunities()
+                                        opportunitiesMode = "Explore"
+                                        newOpportunityTitle = ""; newOpportunityOrganization = ""; newOpportunityDescription = ""; newOpportunityUrl = ""
+                                    }.onFailure { errorMessage = it.message }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                        ) { Text("Publish opportunity") }
+                    }
+                } else {
+                    item {
+                        OutlinedTextField(value = opportunitySearch, onValueChange = { opportunitySearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search jobs, scholarships, internships, grants…") }, singleLine = true)
+                    }
+                    if (!loading && opportunities.isEmpty()) {
                     item { Text("No opportunities are available to display yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                items(opportunities, key = { it.id }) { opportunity ->
+                items(opportunities.filter { opportunitySearch.isBlank() || listOf(it.title, it.organization, it.description, it.category, it.country, it.city.orEmpty()).any { value -> value.contains(opportunitySearch, ignoreCase = true) } }, key = { it.id }) { opportunity ->
                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Column(Modifier.padding(15.dp)) {
                             Text(opportunity.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
