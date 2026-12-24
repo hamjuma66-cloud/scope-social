@@ -10,6 +10,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.VideoView
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.zxing.qrcode.QRCodeWriter
 import android.widget.MediaController
 import android.content.pm.PackageManager
 import android.os.Build
@@ -346,6 +350,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var organizationProjects by remember { mutableStateOf<List<ScopeOrganizationProject>>(emptyList()) }
     var organizationEvents by remember { mutableStateOf<List<ScopeOrganizationEvent>>(emptyList()) }
     var organizationStaff by remember { mutableStateOf<List<ScopeOrganizationStaff>>(emptyList()) }
+    var organizationQrType by rememberSaveable { mutableStateOf("Organization") }
+    var organizationQrTarget by rememberSaveable { mutableStateOf("") }
+    var organizationQrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
     var creatorDraftContent by rememberSaveable { mutableStateOf("") }
     var liveMode by rememberSaveable { mutableStateOf("Video") }
@@ -411,6 +418,15 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         "green" -> Color(0xFF237A57)
         "purple" -> Color(0xFF6542A6)
         else -> Color(0xFFE7E9ED)
+    }
+    fun makeOrganizationQr(payload: String): Bitmap {
+        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 640, 640,
+            mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.H, EncodeHintType.MARGIN to 2))
+        val bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
+        for (x in 0 until 640) for (y in 0 until 640) {
+            bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        }
+        return bitmap
     }
     fun bubbleTextColor(theme: String): Color =
         if (theme == "blue" || theme == "green" || theme == "purple") Color.White else Color(0xFF20242A)
