@@ -110,6 +110,25 @@ export default {
       return json({ reply: result.response || result.result || result.output_text || "I could not generate a reply right now." });
     }
 
+    if (url.pathname === "/api/ai/image" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "Workers AI is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { prompt?: string };
+      const prompt = String(body.prompt || "").trim().slice(0, 2048);
+      if (!prompt) return json({ error: "Describe the image you want SCOPE AI to create." }, 400);
+      try {
+        const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+          prompt,
+          steps: 4
+        }) as { image?: string };
+        if (!result.image) return json({ error: "The image model returned no image." }, 502);
+        return json({ dataURI: "data:image/jpeg;charset=utf-8;base64," + result.image });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Image generation failed." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/owner/ai-draft" && request.method === "POST") {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
