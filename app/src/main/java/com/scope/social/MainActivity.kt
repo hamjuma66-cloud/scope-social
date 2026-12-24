@@ -390,6 +390,12 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
     var myMarketProducts by remember { mutableStateOf<List<ScopeMarketProduct>>(emptyList()) }
     var marketMode by rememberSaveable { mutableStateOf("Explore") }
     var marketSearch by rememberSaveable { mutableStateOf("") }
+    var marketCategoryFilter by rememberSaveable { mutableStateOf("") }
+    var marketLocationFilter by rememberSaveable { mutableStateOf("") }
+    var marketConditionFilter by rememberSaveable { mutableStateOf("") }
+    var marketMaxPrice by rememberSaveable { mutableStateOf("") }
+    var savedMarketProductIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var marketPurchases by remember { mutableStateOf<List<ScopeMarketPurchase>>(emptyList()) }
     var marketProductName by rememberSaveable { mutableStateOf("") }
     var marketProductDescription by rememberSaveable { mutableStateOf("") }
     var marketProductCategory by rememberSaveable { mutableStateOf("General") }
@@ -630,6 +636,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                 } else if (moreSection == "Market") {
                     marketProducts = ScopeRepository.loadMarketProducts()
                     myMarketProducts = ScopeRepository.loadMyMarketProducts()
+                    savedMarketProductIds = ScopeRepository.loadSavedMarketProductIds()
+                    marketPurchases = ScopeRepository.loadMarketPurchases()
                 } else if (moreSection == "Privacy & Feed") {
                     userSettings = ScopeRepository.loadUserSettings()
                 } else if (moreSection == "Settings") {
