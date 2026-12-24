@@ -1441,6 +1441,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                     }
                                 }
                             ) { Text(if (aiVideoGenerating) "Creating video…" else "Create video") }
+                            Text("Video generation uses a paid third-party model; a 5-second 720p clip with audio is approximately $0.25 at the listed rate. Review usage before creating.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("SCOPE AI can help with learning, research, writing, planning, image and video creation.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 7.dp))
                         }
                     } else if (moreSection == "Reels") {
