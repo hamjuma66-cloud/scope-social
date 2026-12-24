@@ -129,6 +129,25 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/ai/video" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "Workers AI is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { prompt?: string; generate_audio?: boolean };
+      const prompt = String(body.prompt || "").trim().slice(0, 10000);
+      if (!prompt) return json({ error: "Describe the video you want SCOPE AI to create." }, 400);
+      try {
+        const result = await env.AI.run("bytedance/seedance-1.5-pro", {
+          prompt, aspect_ratio: "16:9", duration: 5, resolution: "720p",
+          generate_audio: body.generate_audio !== false
+        }) as { state?: string; result?: { video?: string }; video?: string };
+        const videoUrl = result.result?.video || result.video;
+        if (!videoUrl) return json({ error: "The video model did not return a completed video.", state: result.state || "unknown" }, 502);
+        return json({ videoUrl, state: result.state || "Completed" });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Video generation failed." }, 502);
+      }
+    }
     if (url.pathname === "/api/owner/ai-draft" && request.method === "POST") {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
