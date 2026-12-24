@@ -12,8 +12,22 @@ interface Env {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const requestOrigin = request.headers.get("Origin") || "";
+    const allowedOrigins = new Set([
+      "https://localhost",
+      "capacitor://localhost",
+      "http://localhost",
+      "https://scope-social.hamjuma66.workers.dev"
+    ]);
+    const corsHeaders: Record<string, string> = {
+      "Vary": "Origin",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, apikey, x-client-info",
+      "Access-Control-Max-Age": "86400"
+    };
+    if (allowedOrigins.has(requestOrigin)) corsHeaders["Access-Control-Allow-Origin"] = requestOrigin;
     const json = (body: unknown, status = 200) =>
-      Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+      Response.json(body, { status, headers: { "Cache-Control": "no-store", ...corsHeaders } });
 
     async function getUser(): Promise<{ user?: any; token?: string; error?: string; status?: number }> {
       const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
@@ -126,7 +140,7 @@ export default {
       return env.SUPABASE_URL + "/storage/v1/object/public/scope-media/" + path;
     }
 
-    if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
 
     if (url.pathname === "/api/health") {
       const asset = await env.ASSETS.fetch(new Request(new URL("/index.html", url)));
