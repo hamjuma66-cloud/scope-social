@@ -401,6 +401,34 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/ai/tts" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "AI voice generation is not enabled." }, 503);
+      try {
+        const body = await request.json().catch(() => ({})) as { text?: string; lang?: string };
+        const text = String(body.text || "").trim().slice(0, 2500);
+        const lang = String(body.lang || "en").trim().slice(0, 12) || "en";
+        if (!text) return json({ error: "Enter the text you want SCOPE AI to speak." }, 400);
+        const safety = await checkAiPromptSafety(text);
+        if (!safety.safe) return json({ error: "SCOPE AI blocked this voice generation request for safety review: " + safety.reason }, 422);
+        const generated = await env.AI.run("@cf/myshell-ai/melotts", { prompt: text, lang }) as any;
+        let bytes: Uint8Array;
+        if (generated instanceof Uint8Array) bytes = generated;
+        else if (generated instanceof ArrayBuffer) bytes = new Uint8Array(generated);
+        else if (generated instanceof ReadableStream) bytes = new Uint8Array(await new Response(generated).arrayBuffer());
+        else if (generated?.audio instanceof Uint8Array) bytes = generated.audio;
+        else if (generated?.audio instanceof ArrayBuffer) bytes = new Uint8Array(generated.audio);
+        else if (generated?.audio instanceof ReadableStream) bytes = new Uint8Array(await new Response(generated.audio).arrayBuffer());
+        else throw new Error("The voice model returned no MP3 audio.");
+        if (!bytes.byteLength) throw new Error("The voice model returned an empty audio file.");
+        const audio = await saveGeneratedBytes(bytes, "audio/mpeg", auth, "audio");
+        return json({ audio, model: "@cf/myshell-ai/melotts", stored: true });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Voice generation failed. Please try again." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/ai/music" && request.method === "POST") {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
