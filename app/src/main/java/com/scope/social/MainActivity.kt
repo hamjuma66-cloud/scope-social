@@ -1352,7 +1352,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                         item {
                             OutlinedTextField(value = aiDraft, onValueChange = { aiDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Ask SCOPE AI") }, minLines = 2, maxLines = 6)
                             Button(
-                                enabled = aiDraft.isNotBlank() && !aiThinking,
+                                enabled = aiDraft.isNotBlank() && !aiThinking && !aiImageGenerating && !aiVideoGenerating,
                                 onClick = {
                                     val prompt = aiDraft.trim()
                                     scope.launch {
@@ -1384,7 +1384,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                             ) { Text(if (aiThinking) "Thinking…" else "Send to SCOPE AI") }
                             TextButton(
-                                enabled = aiDraft.isNotBlank() && !aiImageGenerating && !aiThinking,
+                                enabled = aiDraft.isNotBlank() && !aiImageGenerating && !aiVideoGenerating && !aiThinking,
                                 onClick = {
                                     val prompt = aiDraft.trim()
                                     scope.launch {
