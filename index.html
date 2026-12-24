@@ -5608,7 +5608,7 @@ function scopeShowMessageActions(kind,id,ownerId){
 async function scopeEditHeldMessage(kind,id,oldText){
  const next=prompt('Edit message:',oldText);if(next===null||!next.trim()||next.trim()===oldText)return;
  try{
-  if(kind==='dm'){const {error}=await db.from('direct_messages').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}
+  if(kind==='dm'){const {error}=await db.rpc('scope_edit_direct_message',{p_message_id:id,p_content:next.trim()});if(error)throw error;await openChatWith(activeChatUserId)}
   else if(kind==='community'){const {error}=await db.from('community_messages').update({content:next.trim(),message:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}
   else{const cid=$('activeCommunityId').value;let r=await db.from('community_discussion_replies').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);if(!r.error&&r.data?.length===0){}const check=await db.from('community_discussions').select('id').eq('id',id).maybeSingle();if(check.data){r=await db.from('community_discussions').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id)}if(r.error)throw r.error;await renderCommunityDiscussions(cid)}
   notify('Message edited.');
