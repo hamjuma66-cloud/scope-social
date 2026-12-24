@@ -2854,8 +2854,8 @@ body.scope-app .menu{display:none!important}
 <button class="btn" id="submitTradeBtn" onclick="submitTradeRequest()">Submit Request for Review
 </button> 
 </div> 
-<h3 style="margin-top:16px">Approved Trade Listings
-</h3> 
+<div class="split" style="margin-top:16px"><h3>Market listings</h3><span class="scope-mini">Verified listings appear here</span></div>
+<input id="scopeMarketSearch" type="search" placeholder="Search products, services or sellers…" oninput="filterScopeMarketListings()" aria-label="Search market listings">
 <div id="tradeApprovedList" class="community-grid">
 <div class="empty">Loading approved trade listings…
 </div>
