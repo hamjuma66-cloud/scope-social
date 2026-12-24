@@ -4767,7 +4767,7 @@ function renderPostCardHtml(p,prefix='feed'){ const prof=memberMap.get(p.user_id
       const {data:qrResult,error:qrError}=await db.rpc("scope_track_organization_qr_scan",{p_qr_token:qrToken});
       if(!qrError&&qrResult?.found&&qrResult.organization_id){
         history.replaceState(null,"",location.pathname);
-        const moduleMap={department:"Departments",event:"Events",project:"Projects",staff:"People",person:"People",opportunity:"Opportunities",document:"Documents",research:"Research",training:"Training",attendance:"Event Attendance",waitlist:"Event Waitlist",campaign:"Campaigns",notice:"Notices",message:"Messages",enquiry:"Enquiries",invite:"Invitations",resource:"Resources",folder:"Resource Folders",certificate:"Certificates",achievement:"Achievements",compliance:"Compliance",verification:"Verification",survey:"Surveys",external_link:"External Links",staff_role:"Staff Roles",staff_assignment:"Staff Assignments"};
+        const moduleMap={department:"Departments",event:"Events",project:"Projects",staff:"People",person:"People",opportunity:"Opportunities",document:"Documents",research:"Research",training:"Training",attendance:"Event Attendance",waitlist:"Event Waitlist",registration:"Event Registrations",project_member:"Project Members",application:"Applications",application_history:"Application History",enrolment:"Training Enrolments",supporter:"Campaign Supporters",partnership:"Partnerships",collaborator:"Collaborators",campaign:"Campaigns",notice:"Notices",message:"Messages",enquiry:"Enquiries",invite:"Invitations",resource:"Resources",folder:"Resource Folders",certificate:"Certificates",achievement:"Achievements",compliance:"Compliance",verification:"Verification",survey:"Surveys",survey_response:"Survey Responses",external_link:"External Links",staff_role:"Staff Roles",staff_assignment:"Staff Assignments"};
         const initialModule=moduleMap[String(qrResult.entity_type||"").toLowerCase()]||"Overview";
         await openOrganizationWorkspace(qrResult.organization_id,initialModule,qrResult.entity_id||null);
       }else if(qrError){notify("This SCOPE QR code could not be verified.",true)}
@@ -5777,6 +5777,54 @@ async function loadOrganizationWorkspaceModule(orgId,module,targetId=null){
   }
   if(module==="QR Centre"){
     box.innerHTML='<h3>QR Centre</h3><p>Create trackable codes for the organization, departments, events, projects, records and attendance.</p><label>QR target type</label><select id="orgQrType">'+["Organization","Department","Event","Project","Record","Staff","Attendance","Inventory"].map(x=>'<option>'+x+'</option>').join("")+'</select><label>Target identifier</label><input id="orgQrTarget" placeholder="Enter a record ID or tracking code"><button class="btn" onclick="createOrganizationQr(\''+orgId+'\')">Generate QR code</button><div id="orgQrPreview"></div>';
+    return;
+  }
+  const renderRelated=(title,rows,primary,secondary)=>{
+    box.innerHTML="<h3>"+esc(title)+"</h3>"+(rows.length?rows.map(row=>'<article class="feed-card"><b>'+esc(row[primary]||"Record")+"</b><p>"+esc(row[secondary]||row.status||"")+"</p><div class=\"scope-mini\">"+esc(row.status||row.created_at||row.submitted_at||"")+"</div></article>").join(""):'<div class="empty">No records found.</div>');
+  };
+  const loadParentIds=async(table)=>{
+    const {data,error}=await db.from(table).select("id").eq("organization_id",orgId).limit(500);
+    if(error)throw error;
+    return (data||[]).map(row=>row.id);
+  };
+  if(module==="Partnerships"){
+    const {data,error}=await db.from("scope_organization_partnerships").select("id,partnership_title,description,partnership_type,status,response_message,created_at,requesting_organization_id,receiving_organization_id").or("requesting_organization_id.eq."+orgId+",receiving_organization_id.eq."+orgId).order("created_at",{ascending:false}).limit(100);
+    if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+    renderRelated(module,data||[],"partnership_title","description");return;
+  }
+  if(module==="Applications"){
+    const ids=await loadParentIds("scope_organization_opportunities");
+    if(!ids.length){renderRelated(module,[],"id","status");return;}
+    const {data,error}=await db.from("scope_organization_applications").select("id,opportunity_id,applicant_id,cover_message,status,submitted_at").in("opportunity_id",ids).order("submitted_at",{ascending:false}).limit(200);
+    if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+    renderRelated(module,data||[],"applicant_id","cover_message");return;
+  }
+  if(module==="Application History"){
+    const ids=await loadParentIds("scope_organization_opportunities");
+    if(!ids.length){renderRelated(module,[],"id","notes");return;}
+    const {data:apps,error:appError}=await db.from("scope_organization_applications").select("id").in("opportunity_id",ids).limit(500);
+    if(appError){box.innerHTML='<div class="empty">'+esc(appError.message)+'</div>';return;}
+    const appIds=(apps||[]).map(row=>row.id);if(!appIds.length){renderRelated(module,[],"id","notes");return;}
+    const {data,error}=await db.from("scope_organization_application_stage_history").select("id,application_id,stage_id,changed_by,notes,created_at").in("application_id",appIds).order("created_at",{ascending:false}).limit(200);
+    if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+    renderRelated(module,data||[],"stage_id","notes");return;
+  }
+  const relatedModules={
+    "Event Registrations":{parent:"scope_organization_events",table:"scope_organization_event_registrations",field:"event_id",columns:"id,event_id,user_id,registration_status,registered_at",name:"user_id",detail:"registration_status"},
+    "Project Members":{parent:"scope_organization_projects",table:"scope_organization_project_members",field:"project_id",columns:"id,project_id,user_id,member_role,joined_at",name:"user_id",detail:"member_role"},
+    "Training Enrolments":{parent:"scope_organization_training_programs",table:"scope_organization_training_enrolments",field:"program_id",columns:"id,program_id,participant_id,application_message,enrolment_status,attendance_percentage,certificate_url,enrolled_at,completed_at",name:"participant_id",detail:"enrolment_status"},
+    "Campaign Supporters":{parent:"scope_organization_campaigns",table:"scope_organization_campaign_supporters",field:"campaign_id",columns:"id,campaign_id,supporter_id,supporter_name,support_type,amount,currency,message,payment_status,is_anonymous,created_at",name:"supporter_name",detail:"support_type"},
+    "Survey Responses":{parent:"scope_organization_surveys",table:"scope_organization_survey_responses",field:"survey_id",columns:"id,survey_id,respondent_id,submitted_at",name:"respondent_id",detail:"submitted_at"}
+  };
+  if(relatedModules[module]){
+    const spec=relatedModules[module],ids=await loadParentIds(spec.parent);
+    if(!ids.length){renderRelated(module,[],spec.name,spec.detail);return;}
+    const {data,error}=await db.from(spec.table).select(spec.columns).in(spec.field,ids).limit(300);
+    if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+    const rows=data||[];
+    if(module==="Campaign Supporters"){
+      box.innerHTML="<h3>Campaign Supporters</h3>"+(rows.length?rows.map(row=>'<article class="feed-card"><b>'+esc(row.is_anonymous?"Anonymous supporter":row.supporter_name||"Supporter")+"</b><p>"+esc(row.support_type||"Support")+(row.amount?" · "+esc(row.currency||"")+" "+esc(row.amount):"")+"</p><div class=\"scope-mini\">"+esc(row.payment_status||"")+"</div></article>").join(""):'<div class="empty">No campaign supporters yet.</div>');
+    }else{renderRelated(module,rows,spec.name,spec.detail);}
     return;
   }
   const spec=config[module];if(!spec){box.innerHTML='<h3>'+esc(module)+'</h3><p>Workspace module selected.</p>';return;}
