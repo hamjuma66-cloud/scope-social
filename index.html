@@ -6172,9 +6172,17 @@ async function sendFounderBroadcast() {
     if(error)throw error;
     const delivered=Number(data?.delivered_count||0);
     if(data?.status!=='sent')throw new Error('The server did not confirm that the announcement was sent.');
-    $('founderBroadcastText').value='';
-    if($('founderBroadcastTitle'))$('founderBroadcastTitle').value='';
-    notify('SCOPE announcement delivered to '+delivered+' member accounts.');
+    let feedStatus='SCOPE notification sent; feed post not confirmed.';
+    try{
+      const page=await scopeGetOfficialPage(),announcementText=title+'\n\n'+msg;
+      const {data:post,error:postError}=await db.from('posts').insert({user_id:currentUser.id,page_id:page.id,content:announcementText,category:'professional',post_type:'post',content_origin:'human_created'}).select('id').single();
+      if(postError)throw postError;
+      const moderation=await scopeModerateContent('post',post.id,announcementText,[],'',false,'official-announcement');
+      feedStatus=moderation.decision==='allow'?'The announcement is also published on the SCOPE feed.':moderation.decision==='block'?'The notification was sent, but the feed copy was blocked by safety checks.':'The notification was sent; the feed copy is held for safety review.';
+      await scopeLoadOfficialPage();await loadFeed();
+    }catch(feedError){feedStatus='The notification was delivered, but its feed post could not be published: '+feedError.message}
+    $('founderBroadcastText').value='';if($('founderBroadcastTitle'))$('founderBroadcastTitle').value='';
+    notify('SCOPE announcement delivered to '+delivered+' member accounts. '+feedStatus,feedStatus.includes('could not'));
     await scopeLoadFounderAnnouncements();
   }catch(e){notify('Announcement could not be sent: '+e.message,true)}
   finally{b.disabled=false}
