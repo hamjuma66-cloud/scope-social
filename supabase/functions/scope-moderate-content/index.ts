@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   try {
     const authorization = req.headers.get("Authorization") || "";
-    const token = authorization.replace(/^Bearer\\s+/i, "");
+    const token = authorization.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Sign in to submit content for moderation." }, 401);
     const url = Deno.env.get("SUPABASE_URL") || "";
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || readKeyMap("SUPABASE_PUBLISHABLE_KEYS").default || "";
@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
     const user = userData?.user;
     if (authError || !user) return json({ error: "Your session is invalid or expired." }, 401);
 
-    const body = await req.json().catch(() => ({})) as { contentType?: string; contentId?: string; context?: string; text?: string; imageFrames?: string[] };
+    const body = await req.json().catch(() => ({})) as { contentType?: string; contentId?: string; context?: string; text?: string; imageFrames?: string[]; audioData?: string; forceReview?: boolean };
     const contentType = String(body.contentType || "");
     const contentId = String(body.contentId || "").trim().slice(0, 200);
     if (!["post", "comment", "blog", "live", "profile"].includes(contentType) || !contentId) return json({ error: "Invalid content type or content ID." }, 400);
@@ -95,7 +95,11 @@ Deno.serve(async (req: Request) => {
     else if (contentType === "profile") updateError = (await admin.from("profiles").update({ is_temporarily_hidden: held }).eq("id", user.id)).error;
     if (updateError) return json({ error: "The moderation result could not be saved. Content remains held." }, 500);
 
-    if (held) await admin.from("scope_moderation_review_queue").upsert({ content_type: contentType, content_id: contentId, report_count: 0, status: "pending", updated_at: new Date().toISOString() }, { onConflict: "content_type,content_id", ignoreDuplicates: true });
+    if (held) {
+      await admin.from("scope_moderation_review_queue").upsert({ content_type: contentType, content_id: contentId, report_count: Number(existingQueue?.report_count || 0), status: "pending", updated_at: new Date().toISOString() }, { onConflict: "content_type,content_id" });
+    } else {
+      await admin.from("scope_moderation_review_queue").update({ status: "approved", updated_at: new Date().toISOString() }).eq("content_type", contentType).eq("content_id", contentId);
+    }
     return json({ decision, reason, categories, heldForReview: held });
   } catch (error) {
     console.error("SCOPE moderation function error:", error instanceof Error ? error.message : String(error));
