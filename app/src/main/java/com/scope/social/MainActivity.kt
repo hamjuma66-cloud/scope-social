@@ -313,6 +313,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var userSettings by remember { mutableStateOf<ScopeUserSettings?>(null) }
     var creatorEligibility by remember { mutableStateOf<ScopeCreatorEligibility?>(null) }
     var creatorDrafts by remember { mutableStateOf<List<ScopeCreatorDraft>>(emptyList()) }
+    var raceLeaderboard by remember { mutableStateOf<List<ScopeRaceEntry>>(emptyList()) }
+    var myReferrals by remember { mutableStateOf<List<ScopeReferral>>(emptyList()) }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
     var creatorDraftContent by rememberSaveable { mutableStateOf("") }
     var liveMode by rememberSaveable { mutableStateOf("Video") }
@@ -420,6 +422,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     userSettings = ScopeRepository.loadUserSettings()
                 } else if (moreSection == "Settings") {
                     notificationPreferences = ScopeRepository.loadNotificationPreferences()
+                } else if (moreSection == "SCOPE RACE") {
+                    raceLeaderboard = ScopeRepository.loadRaceLeaderboard()
+                    myReferrals = ScopeRepository.loadMyReferrals()
                 } else if (moreSection == "SCOPE Live") {
                     liveQueue = ScopeRepository.loadMyLiveDuelQueue()
                     liveQueue?.matchedDuelId?.let { liveDuel = ScopeRepository.loadLiveDuel(it) }
