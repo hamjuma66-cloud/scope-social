@@ -348,12 +348,6 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var organizationCategory by rememberSaveable { mutableStateOf("Other") }
     var organizationPhone by rememberSaveable { mutableStateOf("") }
     var organizationWorkspaceSection by rememberSaveable { mutableStateOf("Overview") }
-    var organizationCreateMode by rememberSaveable { mutableStateOf<String?>(null) }
-    var organizationCreateName by rememberSaveable { mutableStateOf("") }
-    var organizationCreateType by rememberSaveable { mutableStateOf("General") }
-    var organizationCreateDescription by rememberSaveable { mutableStateOf("") }
-    var organizationCreateLocation by rememberSaveable { mutableStateOf("") }
-    var organizationCreateStartsAt by rememberSaveable { mutableStateOf("2027-01-01T09:00:00Z") }
     var organizationDepartments by remember { mutableStateOf<List<ScopeOrganizationDepartment>>(emptyList()) }
     var organizationProjects by remember { mutableStateOf<List<ScopeOrganizationProject>>(emptyList()) }
     var organizationEvents by remember { mutableStateOf<List<ScopeOrganizationEvent>>(emptyList()) }
@@ -631,43 +625,6 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         }
     }
 
-    organizationCreateMode?.let { mode ->
-        AlertDialog(
-            onDismissRequest = { organizationCreateMode = null },
-            title = { Text("Create organization " + mode.lowercase()) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = organizationCreateName, onValueChange = { organizationCreateName = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (mode == "Event") "Event title" else if (mode == "Department") "Department name" else "Project name") }, singleLine = true)
-                    if (mode != "Department") OutlinedTextField(value = organizationCreateType, onValueChange = { organizationCreateType = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (mode == "Event") "Event type" else "Project type") }, singleLine = true)
-                    if (mode == "Event") {
-                        OutlinedTextField(value = organizationCreateLocation, onValueChange = { organizationCreateLocation = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Location / online") }, singleLine = true)
-                        OutlinedTextField(value = organizationCreateStartsAt, onValueChange = { organizationCreateStartsAt = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Start date/time (ISO 8601)") }, singleLine = true)
-                    }
-                    OutlinedTextField(value = organizationCreateDescription, onValueChange = { organizationCreateDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Description") }, minLines = 2)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val orgId = organizationProfile?.id ?: return@TextButton
-                    scope.launch {
-                        runCatching {
-                            when (mode) {
-                                "Department" -> ScopeRepository.createOrganizationDepartment(orgId, organizationCreateName, organizationCreateDescription)
-                                "Project" -> ScopeRepository.createOrganizationProject(orgId, organizationCreateName, organizationCreateType, organizationCreateDescription)
-                                "Event" -> ScopeRepository.createOrganizationEvent(orgId, organizationCreateName, organizationCreateType, organizationCreateLocation, organizationCreateDescription, organizationCreateStartsAt)
-                            }
-                            organizationDepartments = ScopeRepository.loadOrganizationDepartments(orgId)
-                            organizationProjects = ScopeRepository.loadOrganizationProjects(orgId)
-                            organizationEvents = ScopeRepository.loadOrganizationEvents(orgId)
-                            organizationCreateMode = null
-                            organizationCreateName = ""; organizationCreateDescription = ""; organizationCreateLocation = ""
-                        }.onFailure { errorMessage = it.message ?: "Unable to create this record." }
-                    }
-                }) { Text("Create") }
-            },
-            dismissButton = { TextButton(onClick = { organizationCreateMode = null }) { Text("Cancel") } }
-        )
-    }
     Scaffold(
         bottomBar = {
             NavigationBar {
