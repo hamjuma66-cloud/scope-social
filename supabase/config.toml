@@ -1,0 +1,5 @@
+[functions.scope-moderate-content]
+verify_jwt = true
+
+[functions.scope-delete-account]
+verify_jwt = true

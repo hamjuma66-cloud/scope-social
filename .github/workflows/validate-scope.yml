@@ -1,0 +1,51 @@
+name: SCOPE release validation
+on:
+  push:
+    branches:
+      - scope/dec24-duo-owner-safety-ai
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: write
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build static application
+        run: npm run build
+      - name: Compile Worker TypeScript for release
+        run: npx tsc --target ES2022 --module ESNext --lib ES2022,DOM --skipLibCheck --outDir build/worker worker/index.ts
+      - name: Commit compiled Worker release module
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p deploy
+          cp build/worker/index.js deploy/worker.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deploy/worker.js
+          if git diff --cached --quiet; then
+            echo "Compiled Worker module is unchanged."
+          else
+            git commit -m "Build deployable Worker release module"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Check inline application JavaScript syntax
+        run: node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for(const script of scripts) new Function(script); console.log('Inline JavaScript syntax OK');"
+      - name: Upload deployable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scope-build-output
+          path: |
+            dist/
+            build/worker/index.js
+          retention-days: 1
+      - name: Check whitespace errors
+        run: git diff --check
