@@ -118,7 +118,9 @@ export default {
       try {
         if (audioData) {
           const base64Audio = audioData.slice(audioData.indexOf(",") + 1);
-          const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: base64Audio });
+          const binaryAudio = atob(base64Audio);
+          const audioBytes = Array.from(binaryAudio, character => character.charCodeAt(0));
+          const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: audioBytes });
           const transcript = String(transcription?.text || "").trim();
           if (transcript) textContent = (textContent + "\n" + transcript).trim().slice(0, 6000);
         }
