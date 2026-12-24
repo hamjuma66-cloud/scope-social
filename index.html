@@ -8863,6 +8863,34 @@ body.scope-app .feed-card .post-actions,body.scope-app .reel-card .post-actions{
  body.scope-app .post-image,body.scope-app .post-video{max-height:360px}
  body.scope-app .scope-mini,body.scope-app .sub{font-size:13px}
 }
+
+/* SCOPE final mobile frame and overlap prevention */
+body.scope-app,body.scope-app *{box-sizing:border-box}
+body.scope-app{width:100%;max-width:100vw;overflow-x:hidden}
+body.scope-app #app,body.scope-app .app-shell,body.scope-app main,body.scope-app .main-content{width:100%;max-width:100%;min-width:0;overflow-x:clip}
+body.scope-app .scope-header{position:sticky!important;top:0!important;z-index:90!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;min-height:0!important;padding:calc(8px + env(safe-area-inset-top)) 10px 8px!important}
+body.scope-app .scope-header .top-actions{position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:6px!important;margin-left:auto!important;max-width:100%!important}
+body.scope-app .scope-top-shortcuts{display:flex!important;align-items:center!important;gap:7px!important;flex-wrap:nowrap!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;padding:4px 1px!important}
+body.scope-app .scope-top-shortcuts>*{flex:0 0 auto!important;position:relative!important;inset:auto!important;transform:none!important}
+body.scope-app .mobile-dock{z-index:100!important;min-height:58px!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important}
+body.scope-app main,body.scope-app .main-content{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+body.scope-app .scope-view,body.scope-app .feed-card,body.scope-app .reel-card,body.scope-app .card,body.scope-app .panel,body.scope-app .section-card{position:relative;min-width:0;max-width:100%;overflow-wrap:anywhere}
+body.scope-app .feed-card,body.scope-app .reel-card,body.scope-app .card,body.scope-app .panel,body.scope-app .section-card{transform:none!important;filter:none}
+body.scope-app .feed-card>* ,body.scope-app .reel-card>* ,body.scope-app .card>*{max-width:100%;min-width:0}
+body.scope-app .feed-card .byline,body.scope-app .feed-card .post-actions,body.scope-app .reel-card .post-actions,body.scope-app .section-heading,body.scope-app .panel-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+body.scope-app .feed-card img,body.scope-app .feed-card video,body.scope-app .reel-card img,body.scope-app .reel-card video{max-width:100%;height:auto}
+body.scope-app .scope-fullscreen-detail,#chatThreadView,#activeCommunityPanel{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:100vw!important;max-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;padding:calc(14px + env(safe-area-inset-top)) 12px calc(82px + env(safe-area-inset-bottom))!important;border-radius:0!important}
+body.scope-app .scope-modal{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:100vw!important;max-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;padding:calc(12px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom))!important}
+body.scope-app .scope-modal-inner,body.scope-app .scope-fullscreen-detail>*{max-width:100%;min-width:0;overflow-wrap:anywhere}
+body.scope-app .dropdown-menu{max-width:min(88vw,320px)!important;max-height:65dvh!important;overflow:auto!important}
+body.scope-app button,body.scope-app a,body.scope-app input,body.scope-app select,body.scope-app textarea{max-width:100%;min-width:0;overflow-wrap:anywhere}
+body.scope-app .scope-comment-tools,body.scope-app .scope-message-picker,body.scope-app .scope-post-reaction-picker,body.scope-app .scope-comment-reaction-picker{max-width:calc(100vw - 16px)!important}
+@media(max-width:600px){
+ body.scope-app .scope-header .top-actions{width:100%;justify-content:flex-end}
+ body.scope-app .scope-top-shortcuts{width:100%}
+ body.scope-app .scope-top-shortcuts button{min-height:40px;padding:7px 10px}
+ body.scope-app .scope-fullscreen-detail,#chatThreadView,#activeCommunityPanel{padding-left:10px!important;padding-right:10px!important}
+}
 </style>
 <script id="scope-navigation-media-refinement-v2">
 (function(){
