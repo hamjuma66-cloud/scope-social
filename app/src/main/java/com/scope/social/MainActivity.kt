@@ -1621,7 +1621,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                 AlertDialog(
                                     onDismissRequest = { showLogoutConfirm = false },
                                     title = { Text("Log out?") },
-                                    text = { Text("Are you sure you want to log out of SCOPE?") },
+                                    text = { Text("Are you sure you want to log out?") },
                                     confirmButton = {
                                         TextButton(onClick = {
                                             showLogoutConfirm = false
