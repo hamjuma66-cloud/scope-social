@@ -4124,8 +4124,8 @@ body.scope-app .empty{
 
 
 <section class="section scope-view" id="portals">
- <div class="split"><div><span class="recognition">SCOPE NETWORKS</span><h2 class="section-title">🌐 SCOPE Portals</h2><p class="sub">Find your professional, academic or working community. Each portal has its own private posts, research, documents and connections.</p></div></div>
- <div class="card" style="border-color:var(--gold);background:linear-gradient(135deg,#172840,#101827 70%,#302719);margin:12px 0"><b class="gold">One SCOPE. Every path.</b><p class="scope-mini">Choose a community category. Students enter course-based portals; workers and professionals enter their field; businesses can build trusted partnerships.</p></div>
+ <div class="split"><div><span class="recognition">SCOPE NETWORKS</span><h2 class="section-title">🌐 SCOPE Portals</h2><p class="sub">Connect through your country, institution, course, workplace or profession. Explore an existing portal or create a missing course or field portal for others to join.</p></div></div>
+ <div class="card" style="border-color:var(--gold);background:linear-gradient(135deg,#172840,#101827 70%,#302719);margin:12px 0"><b class="gold">One SCOPE. Every path.</b><p class="scope-mini">Choose your connection category. Select your country and relevant institution, workplace, course or profession. If a portal does not exist yet, SCOPE can create it from your selection.</p></div>
  <div id="scopePortalCategories" class="grid" style="margin-top:12px"><div class="empty">Loading portal categories…</div></div>
 </section>
 <section class="section scope-view" id="portalCategoryPage">
@@ -8224,6 +8224,7 @@ const $=id=>document.getElementById(id);
 const CATS=[
  {key:'students',name:'Students',icon:'🎓',desc:'Course-based student communities across institutions and countries.',verify:true,examples:['Medicine & Health Sciences','Medical Laboratory Science','Nursing & Midwifery','Clinical Medicine','Biomedical Science','Pharmacy','Public Health','Biological Sciences','Chemistry','Physics','Computer Science & IT','Engineering','Education','Business & Economics','Law','Agriculture & Veterinary Science','Arts & Humanities','Other course']},
  {key:'workers',name:'Workers',icon:'🧰',desc:'Connect with people doing practical, technical and service work.',verify:false,examples:['Healthcare & Clinical Support','Laboratory & Diagnostics','Construction & Skilled Trades','Transport & Logistics','Hospitality & Tourism','Retail & Customer Service','Manufacturing & Industrial','Agriculture & Farm Work','Security & Safety','Domestic & Care Work','Other work']},
+ {key:'nonprofessional',name:'Non-professional Workers',icon:'🛠️',desc:'Connect with people in hands-on, support, service, trade and operational roles.',verify:false,examples:['Cleaning & Facilities','Delivery & Courier Services','Domestic & Care Work','General Labour','Construction & Skilled Trades','Retail & Customer Service','Hospitality & Food Service','Transport & Logistics','Farm & Seasonal Work','Security & Support Roles','Other non-professional work']},
  {key:'licensed',name:'Licensed Professionals',icon:'🩺',desc:'Trusted networks for regulated and credentialed professions.',verify:true,examples:['Medicine & Surgery','Nursing & Midwifery','Medical Laboratory Science','Pharmacy','Law & Legal Practice','Engineering','Accounting & Finance','Architecture & Built Environment','Counselling & Psychology','Other licensed profession']},
  {key:'business',name:'Business Owners & Enterprises',icon:'🏢',desc:'Build partnerships, find suppliers, share opportunities and grow businesses.',verify:true,examples:['Small & Medium Enterprises','Startups & Innovation','Retail & E-commerce','Agribusiness','Professional Services','Manufacturing','Social Enterprises','Other business']},
  {key:'educators',name:'Educators & Researchers',icon:'🔬',desc:'Share teaching resources, research ideas, proposals and findings.',verify:false,examples:['University & College Educators','School Teachers','Research Scientists','Postgraduate Researchers','Laboratory Research','Other educator / researcher']},
@@ -8255,9 +8256,10 @@ window.scopeSelectPortalCategory=function(key){
  $('scopePortalProfessionLabel').textContent=key==='students'?'Select or enter your course':'Select or enter your profession / work area';
  $('scopePortalProfession').placeholder=key==='students'?'e.g. Bachelor of Technology in Medical Laboratory Science':'Choose your profession or work area';
  $('scopePortalSuggestions').innerHTML=currentCategory.examples.map(x=>'<button type="button" class="tag-btn" data-portal-suggestion="'+esc(x)+'">'+esc(x)+'</button>').join('');$('scopePortalSuggestions').querySelectorAll('[data-portal-suggestion]').forEach(b=>b.addEventListener('click',()=>{$('scopePortalProfession').value=b.dataset.portalSuggestion||''}));
- $('scopePortalInstitutionWrap').classList.toggle('hidden',key!=='students');
- $('scopePortalInstitutionLabel').textContent=key==='students'?'Institution / university *':'Institution / employer (optional)';
- $('scopePortalInstitution').placeholder=key==='students'?'Your college, university or institution':'Workplace / institution (optional)';
+ const showWorkplace=['students','workers','nonprofessional','licensed','freelancers','agriculture','public','nonprofit','technology'].includes(key);
+ $('scopePortalInstitutionWrap').classList.toggle('hidden',!showWorkplace);
+ $('scopePortalInstitutionLabel').textContent=key==='students'?'Institution / university *':'Workplace / employer (optional)';
+ $('scopePortalInstitution').placeholder=key==='students'?'Your college, university or institution':'Your workplace, employer or institution (optional)';
  $('scopePortalExtraFields').innerHTML=key==='business'?'<label>Business / organisation name *</label><input id="scopePortalOrganisation" maxlength="160" placeholder="Registered business or enterprise name">':key==='educators'?'<label>Institution / research organisation (optional)</label><input id="scopePortalOrganisation" maxlength="160" placeholder="School, university, institute or organisation">':'';
  portalSetNotice(currentCategory.verify?'This portal requires identity evidence and a face capture. Access is granted after SCOPE review.':'This portal is open to members. Your country is required for national discussions.');
  navigateScope('portalCategoryPage');
