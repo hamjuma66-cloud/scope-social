@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
@@ -345,6 +346,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var conversationMuted by remember { mutableStateOf(false) }
     var messageToDelete by remember { mutableStateOf<ScopeDirectMessage?>(null) }
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
+    var activeReactionTarget by remember { mutableStateOf<String?>(null) }
+    val feedListState = rememberLazyListState()
     var reportingPostId by remember { mutableStateOf<String?>(null) }
     var reportReason by rememberSaveable { mutableStateOf("spam") }
     var reportDetails by rememberSaveable { mutableStateOf("") }
@@ -397,6 +400,10 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 uploadingMedia = false
             }
         }
+    }
+
+    LaunchedEffect(feedListState.firstVisibleItemIndex, feedListState.firstVisibleItemScrollOffset) {
+        activeReactionTarget = null
     }
 
     LaunchedEffect(selectedTab, moreSection, selectedCommunityId) {
@@ -499,6 +506,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         }
     ) { padding ->
         LazyColumn(
+            state = feedListState,
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp)
         ) {
             item {
@@ -683,7 +691,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 comments.forEach { comment ->
                                     var commentReactions by remember(comment.id) { mutableStateOf<List<ScopeCommentReaction>>(emptyList()) }
                                     LaunchedEffect(comment.id) { runCatching { commentReactions = ScopeRepository.loadCommentReactions(comment.id) } }
-                                    var commentReactionPicker by remember(comment.id) { mutableStateOf(false) }
+                                    val commentReactionPicker = activeReactionTarget == "comment:${comment.id}"
                                     Column(
                                         Modifier.fillMaxWidth()
                                             .padding(start = if (comment.parentId == null) 0.dp else 24.dp, top = 7.dp, bottom = 5.dp)
@@ -699,7 +707,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                                 modifier = Modifier.widthIn(max = 330.dp)
                                                     .combinedClickable(
                                                         onClick = { },
-                                                        onLongClick = { commentReactionPicker = true }
+                                                        onLongClick = { activeReactionTarget = "comment:${comment.id}" }
                                                     )
                                             ) {
                                                 Column(Modifier.padding(horizontal = 13.dp, vertical = 9.dp)) {
@@ -712,23 +720,22 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                                     Text(comment.content, style = MaterialTheme.typography.bodyMedium)
                                                 }
                                             }
-                                            DropdownMenu(
-                                                expanded = commentReactionPicker,
-                                                onDismissRequest = { commentReactionPicker = false }
-                                            ) {
-                                                listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
-                                                    DropdownMenuItem(
-                                                        text = { Text(emoji) },
-                                                        onClick = {
-                                                            commentReactionPicker = false
+                                            if (commentReactionPicker) {
+                                                Row(
+                                                    modifier = Modifier.padding(top = 5.dp).surfaceReactionBar(),
+                                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                                ) {
+                                                    listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
+                                                        TextButton(onClick = {
+                                                            activeReactionTarget = null
                                                             scope.launch {
                                                                 runCatching {
                                                                     ScopeRepository.toggleCommentReaction(comment.id, emoji)
                                                                     commentReactions = ScopeRepository.loadCommentReactions(comment.id)
                                                                 }.onFailure { errorMessage = it.message }
                                                             }
-                                                        }
-                                                    )
+                                                        }) { Text(emoji) }
+                                                    }
                                                 }
                                             }
                                         }
@@ -1271,7 +1278,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     items(directMessages.filter { it.senderId == selectedRecipientId || it.recipientId == selectedRecipientId }, key = { it.id }) { message ->
                         val isMine = message.senderId == currentUserId
                         var reactions by remember(message.id) { mutableStateOf<List<ScopeMessageReaction>>(emptyList()) }
-                        var reactionPickerVisible by remember(message.id) { mutableStateOf(false) }
+                        val reactionPickerVisible = activeReactionTarget == "direct:${message.id}"
                         LaunchedEffect(message.id) { runCatching { reactions = ScopeRepository.loadDirectMessageReactions(message.id) } }
                         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
                             Column(Modifier.widthIn(max = 320.dp)) {
@@ -1282,7 +1289,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                         ),
                                         modifier = Modifier.combinedClickable(
                                             onClick = { },
-                                            onLongClick = { reactionPickerVisible = true }
+                                            onLongClick = { activeReactionTarget = "direct:${message.id}" }
                                         )
                                     ) {
                                         Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
@@ -1327,20 +1334,22 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                             }
                                         }
                                     }
-                                    DropdownMenu(
-                                        expanded = reactionPickerVisible,
-                                        onDismissRequest = { reactionPickerVisible = false }
-                                    ) {
-                                        listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
-                                            DropdownMenuItem(text = { Text(emoji) }, onClick = {
-                                                reactionPickerVisible = false
-                                                scope.launch {
-                                                    runCatching {
-                                                        ScopeRepository.toggleDirectMessageReaction(message.id, emoji)
-                                                        reactions = ScopeRepository.loadDirectMessageReactions(message.id)
-                                                    }.onFailure { errorMessage = it.message }
-                                                }
-                                            })
+                                    if (reactionPickerVisible) {
+                                        Row(
+                                            modifier = Modifier.padding(top = 4.dp).surfaceReactionBar(),
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                        ) {
+                                            listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
+                                                TextButton(onClick = {
+                                                    activeReactionTarget = null
+                                                    scope.launch {
+                                                        runCatching {
+                                                            ScopeRepository.toggleDirectMessageReaction(message.id, emoji)
+                                                            reactions = ScopeRepository.loadDirectMessageReactions(message.id)
+                                                        }.onFailure { errorMessage = it.message }
+                                                    }
+                                                }) { Text(emoji) }
+                                            }
                                         }
                                     }
                                 }
