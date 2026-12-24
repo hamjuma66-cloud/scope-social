@@ -7,12 +7,15 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.VideoView
+import android.widget.MediaController
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
@@ -332,6 +335,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var liveQueue by remember { mutableStateOf<ScopeLiveDuelQueue?>(null) }
     var liveDuel by remember { mutableStateOf<ScopeLiveDuel?>(null) }
     var posts by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
+    var reels by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
     var selectedCommunityId by rememberSaveable { mutableStateOf<String?>(null) }
     var communityMessages by remember { mutableStateOf<List<ScopeCommunityMessage>>(emptyList()) }
@@ -448,7 +452,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     profileLocation = profile.location.orEmpty()
                 }
                 5 -> notifications = ScopeRepository.loadNotifications()
-                6 -> if (moreSection == "Creator Studio") {
+                6 -> if (moreSection == "Reels") {
+                    reels = ScopeRepository.loadFeed().filter { !it.videoUrl.isNullOrBlank() || it.postType.equals("reel", ignoreCase = true) }
+                } else if (moreSection == "Creator Studio") {
                     creatorMode = ScopeRepository.loadCreatorMode()
                     creatorEligibility = ScopeRepository.loadCreatorEligibility()
                     creatorDrafts = ScopeRepository.loadCreatorDrafts()
@@ -523,6 +529,22 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         Text("Discover. Connect. Create. Grow.", style = MaterialTheme.typography.labelMedium)
                     }
 
+                }
+            }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    listOf("Reels", "Live", "Opportunities").forEach { shortcut ->
+                        TextButton(onClick = {
+                            when (shortcut) {
+                                "Reels" -> { selectedTab = 6; moreSection = "Reels" }
+                                "Live" -> { selectedTab = 6; moreSection = "SCOPE Live" }
+                                else -> { selectedTab = 1; moreSection = null }
+                            }
+                        }) { Text(shortcut) }
+                    }
                 }
             }
             if (!notificationGranted && Build.VERSION.SDK_INT >= 33) {
@@ -945,7 +967,40 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         TextButton(onClick = { moreSection = null }) { Text("← More") }
                         Text(moreSection ?: "More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
-                    if (moreSection == "Creator Studio") {
+                    if (moreSection == "Reels") {
+                        if (reels.isEmpty() && !loading) {
+                            item { Text("No Reels are available yet. Video posts will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                        items(reels, key = { "reel:${it.id}" }) { reel ->
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(members.firstOrNull { it.id == reel.userId }?.displayName ?: "SCOPE creator",
+                                        fontWeight = FontWeight.SemiBold)
+                                    reel.content?.let { Text(it, modifier = Modifier.padding(vertical = 7.dp)) }
+                                    reel.videoUrl?.let { videoUrl ->
+                                        AndroidView(
+                                            factory = { viewContext ->
+                                                VideoView(viewContext).apply {
+                                                    tag = videoUrl
+                                                    setVideoURI(Uri.parse(videoUrl))
+                                                    setMediaController(MediaController(viewContext))
+                                                    setOnPreparedListener { player -> player.isLooping = true; start() }
+                                                }
+                                            },
+                                            update = { video ->
+                                                if (video.tag != videoUrl) {
+                                                    video.tag = videoUrl
+                                                    video.setVideoURI(Uri.parse(videoUrl))
+                                                    video.setOnPreparedListener { player -> player.isLooping = true; video.start() }
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().height(520.dp)
+                                        )
+                                    } ?: Text("This Reel does not have a playable video URL.")
+                                }
+                            }
+                        }
+                    } else if (moreSection == "Creator Studio") {
                         val verifiedFollowers = creatorEligibility?.followerCount ?: creatorMode?.followerCount ?: 0
                         val activationThreshold = creatorMode?.activationThreshold ?: 500
                         item {
