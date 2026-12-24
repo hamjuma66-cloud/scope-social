@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1078160726873",
+    "project_id": "scope-ba8e9",
+    "storage_bucket": "scope-ba8e9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1078160726873:android:2e9fda2a07b22b71ea4a48",
+        "android_client_info": {
+          "package_name": "com.scope.social"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvzjgjm6xh8iHkwWtaJGYzd_lzlVeJYi0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
