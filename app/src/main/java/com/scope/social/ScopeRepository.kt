@@ -1006,6 +1006,38 @@ object ScopeRepository {
         }
     }
 
+    suspend fun generateScopeAiImage(prompt: String): ByteArray = withContext(Dispatchers.IO) {
+        val accessToken = ScopeBackend.client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("https://scope-social.hamjuma66.workers.dev/api/ai/image").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 120000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            val body = JSONObject().put("prompt", prompt.trim().take(2048)).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(responseText) }.getOrElse {
+                throw IllegalStateException("SCOPE AI returned an unreadable image response.")
+            }
+            if (status !in 200..299) {
+                throw IllegalStateException(response.optString("error").ifBlank { "Image generation is temporarily unavailable ($status)." })
+            }
+            val dataUri = response.optString("dataURI")
+            val encoded = dataUri.substringAfter(",", "")
+            if (encoded.isBlank()) throw IllegalStateException("SCOPE AI did not return an image.")
+            android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun loadOpportunities(): List<ScopeOpportunity> =
         ScopeBackend.client.from("opportunities").select(
             columns = Columns.list(
