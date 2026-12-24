@@ -1,6 +1,6 @@
 # SCOPE Native Android — Firebase push setup
 
-The Android app now includes the Firebase Messaging client, a notification channel, Android 13+ notification permission handling, authenticated device-token registration, and the `scope-mobile-push` Supabase Edge Function.
+The Android app now includes the Firebase Messaging client, a notification channel, Android 13+ notification permission handling, authenticated device-token registration, contextual camera/microphone/location permission declarations, and the `scope-mobile-push` Supabase Edge Function. Camera, microphone and location access must be requested only when a member opens the feature that needs them; they are not requested at app launch.
 
 ## 1. Register the Android app in Firebase
 
