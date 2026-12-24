@@ -673,10 +673,12 @@ object ScopeRepository {
             limit(count = 40)
         }.decodeList()
 
-    suspend fun publishPost(content: String, imageUrl: String? = null) {
+    suspend fun publishPost(content: String, imageUrl: String? = null): String {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Your session has expired. Please sign in again.")
-        ScopeBackend.client.from("posts").insert(NewScopePost(userId = userId, content = content.trim(), postType = if (imageUrl != null) "image" else "post", imageUrl = imageUrl))
+        val postId = UUID.randomUUID().toString()
+        ScopeBackend.client.from("posts").insert(NewScopePost(id = postId, userId = userId, content = content.trim(), postType = if (imageUrl != null) "image" else "post", imageUrl = imageUrl))
+        return postId
     }
 
     suspend fun loadCommunityMessages(communityId: String): List<ScopeCommunityMessage> =
