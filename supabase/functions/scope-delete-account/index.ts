@@ -15,6 +15,9 @@ Deno.serve(async(req:Request)=>{
   if(authError||!user)return json({error:"Your session is invalid or expired."},401);
   const body=await req.json().catch(()=>({})) as {confirmation?:string};
   if(body.confirmation!=="DELETE")return json({error:"Explicit DELETE confirmation is required."},400);
+  const {data:ownerCheck,error:ownerCheckError}=await userClient.rpc("scope_is_owner");
+  if(ownerCheckError)return json({error:"Owner permissions could not be verified. Deletion was stopped safely."},503);
+  if(ownerCheck===true)return json({error:"Transfer Owner Centre ownership before deleting this administrator account."},409);
   const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const files:string[]=[];
   async function collect(prefix:string,depth=0):Promise<void>{
