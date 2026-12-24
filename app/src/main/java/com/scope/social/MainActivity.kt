@@ -1715,7 +1715,6 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                     OutlinedTextField(value = organizationQrTarget, onValueChange = { organizationQrTarget = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Record ID or tracking reference (optional)") }, singleLine = true)
                                     Button(onClick = {
                                         val orgId = organizationProfile?.id ?: return@Button
-                                        val target = organizationQrTarget.trim().ifBlank { orgId }
                                         scope.launch {
                                             runCatching {
                                                 val token = ScopeRepository.createOrganizationQrCode(orgId, organizationQrType, organizationQrTarget.trim(), organizationQrType + " QR")
