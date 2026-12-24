@@ -2023,6 +2023,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <button type="button" data-scope-shortcut="community" onclick="scopeTopGo('community')">Community</button>
 <button type="button" data-scope-shortcut="market" onclick="scopeTopGo('market')">Market</button>
 <button type="button" data-scope-shortcut="profile" onclick="scopeTopGo('profile')">Profile</button>
+<button type="button" data-scope-shortcut="more" onclick="scopeTopGo('more')">More</button>
 </nav>
 <div class="top-actions"> 
 <button class="btn secondary small" id="topProfileBtn" style="display:none" onclick="openScopeProfile(currentUser.id)">Profile
@@ -7688,6 +7689,12 @@ window.scopeOpenCreatorStudio=function(){
 })();
 </script>
 
+<style id="scope-one-navigation-rail">
+/* Keep one shortcut rail; overflow destinations live under More. */
+body.scope-app .mobile-dock,.mobile-dock{display:none!important}
+.scope-header .menu{display:none!important}
+.scope-top-shortcuts [data-scope-shortcut="more"]{border-style:dashed}
+</style>
 <style id="scope-single-shortcut-and-comment-repair">
 .scope-top-shortcuts [data-scope-shortcut].active{background:#26334a!important;color:var(--gold)!important;border-color:var(--gold)!important;box-shadow:0 0 0 1px #e9b94e33}
 .mobile-dock button.active,.app-sidebar button.active,[data-view].active{background:transparent!important;color:inherit!important;border-color:transparent!important;box-shadow:none!important}
@@ -7716,7 +7723,8 @@ window.scopeOpenCreatorStudio=function(){
    if(id==='communities')return 'community';
    if(id==='trade')return 'market';
    if(id==='profile')return 'profile';
-   return null;
+   if(id==='feed')return 'home';
+   return 'more';
  }
  window.navigateScope=function(id,fromHistory){
    const result=originalNavigate.apply(this,arguments);
@@ -7730,6 +7738,7 @@ window.scopeOpenCreatorStudio=function(){
  };
  window.scopeTopGo=async function(key){
    if(!currentUser)return;
+   if(key==='more'){toggleMoreMenu();syncShortcut('more');return}
    syncShortcut(key);
    const result=await originalTopGo.apply(this,arguments);
    syncShortcut(key);
