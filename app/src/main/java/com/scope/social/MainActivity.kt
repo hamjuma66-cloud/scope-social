@@ -425,6 +425,10 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                     }
                 }
                 items(posts, key = { it.id }) { post ->
+                    var comments by remember(post.id) { mutableStateOf<List<ScopeComment>>(emptyList()) }
+                    var commentsVisible by remember(post.id) { mutableStateOf(false) }
+                    var commentDraft by remember(post.id) { mutableStateOf("") }
+                    var replyTo by remember(post.id) { mutableStateOf<String?>(null) }
                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Column(Modifier.padding(15.dp)) {
                             Text("SCOPE member", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -434,6 +438,51 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                             }
                             post.createdAt?.let {
                                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp))
+                            }
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                TextButton(onClick = {
+                                    scope.launch { runCatching { ScopeRepository.reactToPost(post.id) }.onFailure { errorMessage = it.message } }
+                                }) { Text("♡ Like") }
+                                TextButton(onClick = {
+                                    commentsVisible = !commentsVisible
+                                    if (commentsVisible) scope.launch {
+                                        runCatching { comments = ScopeRepository.loadComments(post.id) }
+                                            .onFailure { errorMessage = it.message }
+                                    }
+                                }) { Text(if (commentsVisible) "Hide comments" else "Comments") }
+                            }
+                            if (commentsVisible) {
+                                comments.forEach { comment ->
+                                    Column(Modifier.fillMaxWidth().padding(start = if (comment.parentId == null) 0.dp else 18.dp, top = 5.dp, bottom = 5.dp)) {
+                                        Text(comment.content, style = MaterialTheme.typography.bodyMedium)
+                                        TextButton(onClick = { replyTo = comment.id }) { Text("Reply") }
+                                    }
+                                }
+                                if (replyTo != null) {
+                                    Text("Replying to a comment", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    TextButton(onClick = { replyTo = null }) { Text("Cancel reply") }
+                                }
+                                OutlinedTextField(
+                                    value = commentDraft,
+                                    onValueChange = { commentDraft = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(if (replyTo == null) "Write a comment" else "Write a reply") },
+                                    maxLines = 3
+                                )
+                                Button(
+                                    onClick = {
+                                        val text = commentDraft.trim()
+                                        if (text.isNotEmpty()) scope.launch {
+                                            runCatching {
+                                                ScopeRepository.addComment(post.id, text, replyTo)
+                                                commentDraft = ""
+                                                replyTo = null
+                                                comments = ScopeRepository.loadComments(post.id)
+                                            }.onFailure { errorMessage = it.message }
+                                        }
+                                    },
+                                    enabled = commentDraft.isNotBlank()
+                                ) { Text("Send") }
                             }
                         }
                     }
