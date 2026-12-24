@@ -186,7 +186,7 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
                     message = null
                     try {
                         if (registering) {
-                            ScopeBackend.client.gotrue.signUpWith(Email) {
+                            ScopeBackend.client.auth.signUpWith(Email) {
                                 this.email = email.trim()
                                 this.password = password
                                 data = buildJsonObject { put("display_name", displayName.trim()) }
@@ -194,7 +194,7 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
                             message = "Account request submitted. Check your email if confirmation is required, then sign in."
                             registering = false
                         } else {
-                            ScopeBackend.client.gotrue.signInWith(Email) {
+                            ScopeBackend.client.auth.signInWith(Email) {
                                 this.email = email.trim()
                                 this.password = password
                             }
@@ -262,7 +262,7 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                     }
                     TextButton(onClick = {
                         scope.launch {
-                            runCatching { ScopeBackend.client.gotrue.signOut() }
+                            runCatching { ScopeBackend.client.auth.signOut() }
                             onSignOut()
                         }
                     }) { Text("Sign out") }
