@@ -5787,6 +5787,14 @@ async function loadOrganizationWorkspaceModule(orgId,module,targetId=null){
     if(error)throw error;
     return (data||[]).map(row=>row.id);
   };
+  if(module==="Analytics"){
+    const {data,error}=await db.from("scope_organization_analytics").select("metric_date,profile_views,post_views,post_reactions,comments_count,new_members,applications_received,opportunity_views,link_clicks").eq("organization_id",orgId).order("metric_date",{ascending:false}).limit(30);
+    if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+    const rows=data||[],sum=key=>rows.reduce((total,row)=>total+Number(row[key]||0),0);
+    const metrics=[["Profile views",sum("profile_views")],["Post views",sum("post_views")],["Reactions",sum("post_reactions")],["Comments",sum("comments_count")],["New members",sum("new_members")],["Applications",sum("applications_received")],["Opportunity views",sum("opportunity_views")],["Link clicks",sum("link_clicks")]];
+    box.innerHTML='<h3>Organization analytics · last 30 recorded days</h3><div class="metric-grid">'+metrics.map(([label,value])=>'<div class="metric"><b>'+Number(value).toLocaleString()+'</b><span>'+esc(label)+'</span></div>').join('')+'</div>'+(rows.length?'<div class="scope-mini" style="margin-top:10px">Latest recorded date: '+esc(rows[0].metric_date)+'</div>':'<div class="empty">Analytics will appear as activity is recorded.</div>');
+    return;
+  }
   if(module==="Partnerships"){
     const {data,error}=await db.from("scope_organization_partnerships").select("id,partnership_title,description,partnership_type,status,response_message,created_at,requesting_organization_id,receiving_organization_id").or("requesting_organization_id.eq."+orgId+",receiving_organization_id.eq."+orgId).order("created_at",{ascending:false}).limit(100);
     if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
