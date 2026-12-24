@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         createScopeNotificationChannel(this)
         setContent {
-            ScopeApp(openAlerts = intent?.getBooleanExtra("scope_notification", false) == true)
+            ScopeApp(openAlerts = intent?.getBooleanExtra("scope_notification", false) == true, notificationRecipient = intent?.getStringExtra("scope_recipient_id"))
         }
     }
 
@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra("scope_notification", false)) {
-            setContent { ScopeApp(openAlerts = true) }
+            setContent { ScopeApp(openAlerts = true, notificationRecipient = intent.getStringExtra("scope_recipient_id")) }
         }
     }
 }
@@ -154,7 +154,7 @@ private fun createScopeNotificationChannel(context: Context) {
 }
 
 @Composable
-private fun ScopeApp(openAlerts: Boolean = false) {
+private fun ScopeApp(openAlerts: Boolean = false, notificationRecipient: String? = null) {
     var checkingSession by remember { mutableStateOf(true) }
     var signedIn by remember { mutableStateOf(false) }
     val appContext = LocalContext.current
@@ -193,7 +193,7 @@ private fun ScopeApp(openAlerts: Boolean = false) {
                     CircularProgressIndicator()
                     Text("Preparing SCOPE…", modifier = Modifier.padding(top = 12.dp))
                 }
-                signedIn -> ScopeHome(onSignOut = { signedIn = false }, initialTab = if (openAlerts) 5 else 0)
+                signedIn -> ScopeHome(onSignOut = { signedIn = false }, initialTab = if (notificationRecipient != null) 3 else if (openAlerts) 5 else 0, initialRecipient = notificationRecipient)
                 else -> ScopeAuthScreen(onAuthenticated = { signedIn = true })
             }
         }
@@ -322,7 +322,7 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
 }
 
 @Composable
-private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
+private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipient: String? = null) {
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     var moreSection by rememberSaveable { mutableStateOf<String?>(null) }
     var creatorMode by remember { mutableStateOf<ScopeCreatorMode?>(null) }
@@ -435,7 +435,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var reportingPostId by remember { mutableStateOf<String?>(null) }
     var reportReason by rememberSaveable { mutableStateOf("spam") }
     var reportDetails by rememberSaveable { mutableStateOf("") }
-    var selectedRecipientId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedRecipientId by rememberSaveable { mutableStateOf<String?>(initialRecipient) }
     var messageDraft by rememberSaveable { mutableStateOf("") }
     var memberSearch by rememberSaveable { mutableStateOf("") }
     var profileName by rememberSaveable { mutableStateOf("") }
