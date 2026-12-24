@@ -99,11 +99,16 @@ export default {
         context?: string;
         text?: string;
         imageFrames?: string[];
+        audioData?: string;
       };
       const context = String(body.context || "post").slice(0, 40);
-      const textContent = typeof body.text === "string" ? body.text.trim().slice(0, 6000) : "";
+      let textContent = typeof body.text === "string" ? body.text.trim().slice(0, 6000) : "";
       const imageFrames = Array.isArray(body.imageFrames) ? body.imageFrames.slice(0, 3) : [];
-      if (!textContent && !imageFrames.length) return json({ error: "Provide text or media to scan." }, 400);
+      const audioData = typeof body.audioData === "string" ? body.audioData : "";
+      if (!textContent && !imageFrames.length && !audioData) return json({ error: "Provide text, audio or images to scan." }, 400);
+      if (audioData && (!/^data:audio\\/(webm|ogg|mpeg|mp4|wav);base64,/i.test(audioData) || audioData.length > 2_800_000)) {
+        return json({ error: "Audio sample must be a short, compressed audio clip." }, 400);
+      }
       if (imageFrames.some(frame => typeof frame !== "string" ||
           !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(frame) || frame.length > 2_800_000)) {
         return json({ error: "Use up to three compressed JPEG, PNG or WebP image frames." }, 400);
@@ -111,6 +116,12 @@ export default {
 
       const results: Array<{ decision: "allow" | "block" | "review"; reason: string; categories: string[] }> = [];
       try {
+        if (audioData) {
+          const base64Audio = audioData.slice(audioData.indexOf(",") + 1);
+          const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: base64Audio });
+          const transcript = String(transcription?.text || "").trim();
+          if (transcript) textContent = (textContent + "\\n" + transcript).trim().slice(0, 6000);
+        }
         if (textContent) {
           const guard = await env.AI.run("@cf/meta/llama-guard-3-8b", {
             messages: [{
@@ -168,7 +179,8 @@ export default {
           reason: results.map(r => r.reason).filter(Boolean).join(" · ").slice(0, 500),
           categories: [...new Set(results.flatMap(r => r.categories))].slice(0, 8),
           scannedText: Boolean(textContent),
-          scannedFrames: imageFrames.length
+          scannedFrames: imageFrames.length,
+          scannedAudio: Boolean(audioData)
         });
       } catch (error) {
         console.error(JSON.stringify({ message: "SCOPE moderation inference failed", context, error: error instanceof Error ? error.message : String(error) }));
