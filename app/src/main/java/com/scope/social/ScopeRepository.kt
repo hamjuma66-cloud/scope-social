@@ -43,6 +43,8 @@ data class ScopeAiMessage(
     @SerialName("user_id") val userId: String,
     val role: String,
     val content: String,
+    @SerialName("media_url") val mediaUrl: String? = null,
+    @SerialName("media_type") val mediaType: String? = null,
     @SerialName("created_at") val createdAt: String? = null
 )
 
@@ -51,7 +53,9 @@ data class NewScopeAiMessage(
     @SerialName("conversation_id") val conversationId: String,
     @SerialName("user_id") val userId: String,
     val role: String,
-    val content: String
+    val content: String,
+    @SerialName("media_url") val mediaUrl: String? = null,
+    @SerialName("media_type") val mediaType: String? = null
 )
 
 @Serializable
@@ -955,21 +959,30 @@ object ScopeRepository {
 
     suspend fun loadAiMessages(conversationId: String): List<ScopeAiMessage> =
         ScopeBackend.client.from("scope_ai_messages").select(
-            columns = Columns.list("id", "conversation_id", "user_id", "role", "content", "created_at")
+            columns = Columns.list("id", "conversation_id", "user_id", "role", "content", "media_url", "media_type", "created_at")
         ) {
             eq("conversation_id", conversationId)
             order(column = "created_at", order = Order.ASCENDING)
             limit(count = 300)
         }.decodeList()
 
-    suspend fun saveAiMessage(conversationId: String, role: String, content: String) {
+    suspend fun saveAiMessage(conversationId: String, role: String, content: String, mediaUrl: String? = null, mediaType: String? = null) {
         val userId = currentUserId() ?: error("Please sign in again.")
         ScopeBackend.client.from("scope_ai_messages").insert(
-            NewScopeAiMessage(conversationId, userId, role, content)
+            NewScopeAiMessage(conversationId, userId, role, content, mediaUrl, mediaType)
         )
         ScopeBackend.client.from("scope_ai_conversations").update(
             ScopeAiConversationTouch(java.time.Instant.now().toString())
         ) { eq("id", conversationId); eq("user_id", userId) }
+    }
+
+    suspend fun uploadAiImage(bytes: ByteArray): String {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        require(bytes.isNotEmpty() && bytes.size <= 25 * 1024 * 1024) { "The generated image is empty or too large." }
+        val path = "$userId/ai/${UUID.randomUUID()}.jpg"
+        val bucket = ScopeBackend.client.storage.from("scope-media")
+        bucket.upload(path, bytes) { contentType = ContentType.Image.JPEG }
+        return bucket.publicUrl(path)
     }
 
     suspend fun askScopeAi(history: List<Pair<String, String>>): String = withContext(Dispatchers.IO) {
