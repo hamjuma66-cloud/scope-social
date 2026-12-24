@@ -45,6 +45,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -295,6 +296,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     var moreSection by rememberSaveable { mutableStateOf<String?>(null) }
     var creatorMode by remember { mutableStateOf<ScopeCreatorMode?>(null) }
+    var notificationPreferences by remember { mutableStateOf<ScopeNotificationPreferences?>(null) }
     var creatorEligibility by remember { mutableStateOf<ScopeCreatorEligibility?>(null) }
     var creatorDrafts by remember { mutableStateOf<List<ScopeCreatorDraft>>(emptyList()) }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
@@ -367,6 +369,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     creatorMode = ScopeRepository.loadCreatorMode()
                     creatorEligibility = ScopeRepository.loadCreatorEligibility()
                     creatorDrafts = ScopeRepository.loadCreatorDrafts()
+                } else if (moreSection == "Settings") {
+                    notificationPreferences = ScopeRepository.loadNotificationPreferences()
                 } else if (moreSection == "SCOPE Live") {
                     liveQueue = ScopeRepository.loadMyLiveDuelQueue()
                     liveQueue?.matchedDuelId?.let { liveDuel = ScopeRepository.loadLiveDuel(it) }
@@ -630,7 +634,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 }
             } else if (selectedTab == 6) {
                 if (moreSection == null) {
-                    val sections = listOf("Creator Studio", "Founder Centre", "SCOPE Live", "SCOPE RACE", "Organizations")
+                    val sections = listOf("Creator Studio", "Founder Centre", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings")
                     items(sections) { section ->
                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             TextButton(onClick = { moreSection = section }, modifier = Modifier.fillMaxWidth()) {
@@ -686,6 +690,50 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 }
                             }
                         }
+                    } else if (moreSection == "Settings") {
+                        val prefs = notificationPreferences
+                        if (prefs != null) {
+                            item {
+                                Text("Notifications", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text("Control SCOPE alerts here. Android permission and notification-channel controls remain available in your phone Settings.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                                if (!notificationGranted && Build.VERSION.SDK_INT >= 33) {
+                                    Button(onClick = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow phone notifications") }
+                                }
+                            }
+                            val notificationOptions = listOf(
+                                "In-app alerts" to prefs.inAppEnabled,
+                                "Push notifications" to prefs.pushEnabled,
+                                "Email notifications" to prefs.emailEnabled,
+                                "Messages" to prefs.messageNotifications,
+                                "Comments" to prefs.commentNotifications,
+                                "Replies" to prefs.replyNotifications,
+                                "Mentions" to prefs.mentionNotifications,
+                                "Reactions" to prefs.reactionNotifications,
+                                "Opportunities" to prefs.opportunityNotifications,
+                                "Announcements" to prefs.announcementNotifications
+                            )
+                            items(notificationOptions) { option ->
+                                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(option.first, modifier = Modifier.weight(1f))
+                                    Switch(checked = option.second, onCheckedChange = { enabled ->
+                                        val updated = when (option.first) {
+                                            "In-app alerts" -> prefs.copy(inAppEnabled = enabled)
+                                            "Push notifications" -> prefs.copy(pushEnabled = enabled)
+                                            "Email notifications" -> prefs.copy(emailEnabled = enabled)
+                                            "Messages" -> prefs.copy(messageNotifications = enabled)
+                                            "Comments" -> prefs.copy(commentNotifications = enabled)
+                                            "Replies" -> prefs.copy(replyNotifications = enabled)
+                                            "Mentions" -> prefs.copy(mentionNotifications = enabled)
+                                            "Reactions" -> prefs.copy(reactionNotifications = enabled)
+                                            "Opportunities" -> prefs.copy(opportunityNotifications = enabled)
+                                            else -> prefs.copy(announcementNotifications = enabled)
+                                        }
+                                        notificationPreferences = updated
+                                        scope.launch { runCatching { ScopeRepository.saveNotificationPreferences(updated) }.onFailure { errorMessage = it.message } }
+                                    })
+                                }
+                            }
+                        } else { item { CircularProgressIndicator() } }
                     } else if (moreSection == "SCOPE Live") {
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
