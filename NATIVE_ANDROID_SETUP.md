@@ -21,18 +21,16 @@ In Supabase Dashboard → Edge Functions → Secrets, add:
 
 Do not commit any of these secret values.
 
-## 3. Connect notification inserts to the Edge Function
+## 3. Automatic notification dispatch
 
-In Supabase Dashboard → Database → Webhooks, create a webhook:
+The database trigger and `pg_net` dispatch are already installed. Each new row in `public.scope_activity_notifications` is sent asynchronously to the deployed `scope-mobile-push` Edge Function. The webhook secret is stored in Supabase Vault and is checked by the function.
 
-- Table: `public.scope_activity_notifications`
-- Event: `INSERT`
-- Method: `POST`
-- URL: `https://djhatdgbqfxtzwposail.supabase.co/functions/v1/scope-mobile-push`
-- Header: `x-scope-webhook-secret: <the same SCOPE_PUSH_WEBHOOK_SECRET value>`
-- Payload: the normal database webhook payload, including its `record` object.
+In Supabase Dashboard → Edge Functions → Secrets, add:
 
-Supabase provides its project URL and service-role key to Edge Functions as server-side environment variables. The Edge Function checks the secret header, looks up only active device tokens for the notification recipient, obtains a short-lived Google OAuth access token from the service-account credentials, and sends the notification through FCM.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete JSON contents of a Firebase service-account key with permission to send FCM messages.
+- `SCOPE_PUSH_WEBHOOK_SECRET`: the generated secret supplied separately in the project setup instructions.
+
+Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions as server-side environment variables. Do not put any of these values in Android, web JavaScript, or Git.
 
 ## 4. Test on a physical Android phone
 
