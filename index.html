@@ -1885,6 +1885,11 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
 .notification-item.unread{border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
 .notification-item .notification-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
 @media(max-width:760px){.scope-top-shortcuts{justify-content:flex-start;overflow-x:auto;max-width:100%;flex:1}.scope-top-shortcuts button{padding:7px 9px}.bubble{max-width:84%}body.scope-app main{padding-left:10px;padding-right:10px}}
+#mobileDock>button:last-child{display:flex!important;flex:1}
+#mobileDock{display:flex;align-items:stretch;gap:4px}
+#mobileDock>button{min-width:0;flex:1;padding:7px 3px}
+#mobileDock>button:last-child{border:1px solid #53647e;background:#172943;border-radius:11px}
+#mobileDock>button:last-child svg{width:19px;height:19px}
 /* SCOPE layout refinement: framed header, compact shortcuts and true full-screen detail pages */
 body.scope-app header{min-height:64px;padding:8px clamp(12px,2.5vw,28px);gap:14px;border-bottom:1px solid #40516b;box-shadow:0 4px 18px #0003}
 .scope-top-shortcuts{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0}
@@ -3770,6 +3775,7 @@ body.scope-app .menu{display:none!important}
 <button class="btn" id="founderBroadcastBtn" onclick="sendFounderBroadcast()">Send to All Members
 </button>
 </div>
+<div class="card" style="margin:12px 0;border-color:var(--gold)"><h3>⚡ Founder Quick Control</h3><p class="sub">Direct access to the platform areas you administer.</p><div class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" onclick="scopeLoadCreators()">Member & badge management</button><button class="btn secondary small" onclick="document.getElementById('ownerTradeRequests').scrollIntoView({behavior:'smooth',block:'center'})">Marketplace reviews</button><button class="btn secondary small" onclick="document.getElementById('ownerAdProposals').scrollIntoView({behavior:'smooth',block:'center'})">Advertising approvals</button><button class="btn secondary small" onclick="document.getElementById('founderBroadcastText').focus()">Send announcement</button></div></div>
 <div class="metric-grid"> 
 <div class="metric">
 <span class="sub">Profiles</span><strong id="ownerUsers">—</strong>
@@ -5387,7 +5393,7 @@ async function loadOrganizationProfiles() {
     }
     =await db.from('scope_trade_requests').select('*').eq('status','approved').order('created_at', {
       ascending:false
-    });$('tradeApprovedList').innerHTML=(data||[]).map(t=>`<article class="card"><span class="badge">${esc(t.category||'Trade')}</span><h3>${esc(t.title)}</h3><b class="gold">${esc(t.price||'Contact for price')}</b><p>${esc(t.details||'')}</p>${t.sample_url?renderPostMedia(t.sample_url):''}</article>`).join('')||'<div class="empty">No approved trade listings yet.</div>'
+    });$('tradeApprovedList').innerHTML=(data||[]).map(t=>`<article class="card"><span class="badge">${esc(t.category||'Trade')}</span><h3>${esc(t.title)}</h3><b class="gold">${esc(t.price||'Contact for price')}</b><p>${esc(t.details||'')}</p>${t.sample_url?renderPostMedia(t.sample_url):''}</article>`).join('')||'<div class="empty">No approved trade listings yet.</div>';filterScopeMarketListings()
   }
   catch(_) {
     $('tradeApprovedList').innerHTML='<div class="empty">No approved trade listings yet.</div>'
