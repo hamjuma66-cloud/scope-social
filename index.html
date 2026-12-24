@@ -3402,14 +3402,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div id="blockedMembersList" class="empty">No blocked members.
 </div> 
 </div> 
-<div id="setSecAdvanced" class="hidden"><div class="settings-nav-card" onclick="toggleSettingsSection('setSecAdvanced')" style="border-color:#884552"> 
-<div>
-<b style="color:var(--red)">⚠️ Account Management (Danger Zone)</b>
-<div class="scope-mini">Deactivate or permanently delete your account
-</div>
-</div> <span style="color:var(--red)">▾</span> 
-</div> 
-<div id="setSecDanger" class="card hidden" style="margin-top:8px;border-color:#884552"> 
+<div class="settings-nav-card" onclick="toggleSettingsSection('setSecAdvanced')" style="border-color:#884552"><div><b>⚙️ Advanced Settings</b><div class="scope-mini">Sensitive account controls</div></div><span class="gold">▾</span></div><div id="setSecAdvanced" class="hidden"><div class="settings-nav-card" onclick="toggleSettingsSection('setSecDanger')" style="border-color:#884552"><div><b style="color:var(--red)">⚠️ Account Management (Danger Zone)</b><div class="scope-mini">Deactivate or permanently delete your account</div></div><span style="color:var(--red)">▾</span></div><div id="setSecDanger" class="card hidden" style="margin-top:8px;border-color:#884552"> 
 <div class="actions"> 
 <button class="btn secondary" onclick="deactivateAccount()">⏸ Deactivate Account
 </button> 
