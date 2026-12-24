@@ -358,6 +358,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
     var organizationStaff by remember { mutableStateOf<List<ScopeOrganizationStaff>>(emptyList()) }
     var organizationGenericRows by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
     var organizationGenericLoading by remember { mutableStateOf(false) }
+    var organizationGenericPrimaryField by rememberSaveable { mutableStateOf("id") }
     var organizationQrType by rememberSaveable { mutableStateOf("Organization") }
     var organizationQrTarget by rememberSaveable { mutableStateOf("") }
     var organizationQrBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -558,10 +559,15 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
     LaunchedEffect(organizationWorkspaceSection, organizationProfile?.id) {
         val profileId = organizationProfile?.id
         val config = organizationGenericConfig
-        if (profileId != null && config != null) {
+        if (profileId != null && (config != null || organizationWorkspaceSection == "Applications" || organizationWorkspaceSection == "Partnerships")) {
             organizationGenericLoading = true
-            runCatching { ScopeRepository.loadOrganizationModuleRecords(profileId, config.first, config.second) }
-                .onSuccess { organizationGenericRows = it }
+            runCatching {
+                when (organizationWorkspaceSection) {
+                    "Applications" -> { organizationGenericPrimaryField = "applicant_id"; ScopeRepository.loadOrganizationApplications(profileId) }
+                    "Partnerships" -> { organizationGenericPrimaryField = "partnership_title"; ScopeRepository.loadOrganizationPartnerships(profileId) }
+                    else -> { organizationGenericPrimaryField = config!!.third; ScopeRepository.loadOrganizationModuleRecords(profileId, config.first, config.second) }
+                }
+            }.onSuccess { organizationGenericRows = it }
                 .onFailure { errorMessage = it.message ?: "Unable to load this organization module."; organizationGenericRows = emptyList() }
             organizationGenericLoading = false
         } else { organizationGenericRows = emptyList() }
@@ -1729,7 +1735,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                             item {
                                 Text("Organization workspace", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("Overview", "Departments", "Events", "Projects", "People", "Campaigns", "Notices", "Compliance", "Certificates", "Resources", "Surveys", "Analytics", "Invitations", "Join Requests", "Enquiries", "Messages", "Activity Log", "Followers", "External Links", "Staff Roles", "Staff Assignments", "Event Attendance", "Event Waitlist", "Verification", "Exports", "Recruitment Stages", "Interviews", "Collaborators", "Ownership", "Recovery", "QR Centre").forEach { section ->
+                                    listOf("Overview", "Departments", "Events", "Projects", "People", "Applications", "Partnerships", "Campaigns", "Notices", "Compliance", "Certificates", "Resources", "Surveys", "Analytics", "Invitations", "Join Requests", "Enquiries", "Messages", "Activity Log", "Followers", "External Links", "Staff Roles", "Staff Assignments", "Event Attendance", "Event Waitlist", "Verification", "Exports", "Recruitment Stages", "Interviews", "Collaborators", "Ownership", "Recovery", "QR Centre").forEach { section ->
                                         TextButton(onClick = { organizationWorkspaceSection = section }) { Text((if (organizationWorkspaceSection == section) "• " else "") + section) }
                                     }
                                 }
@@ -1834,7 +1840,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                         else if (organizationGenericRows.isEmpty()) Text("No records are available in this module yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     items(organizationGenericRows, key = { it["id"]?.toString() ?: it.hashCode().toString() }) { record ->
-                                        val primaryField = organizationGenericConfig?.third ?: "id"
+                                        val primaryField = organizationGenericPrimaryField
                                         val title = record[primaryField]?.toString()?.trim('"').orEmpty().ifBlank { "SCOPE record" }
                                         val details = record.entries.filter { it.key !in setOf("id", "organization_id", primaryField) }.take(4).joinToString(" · ") { entry -> entry.key.replace('_', ' ') + ": " + entry.value.toString().trim('"') }
                                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
