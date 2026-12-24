@@ -3833,6 +3833,11 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </p>
 <textarea id="founderBroadcastText" maxlength="2000" placeholder="Write an announcement for all SCOPE members…">
 </textarea>
+<div class="two-col" style="margin-top:8px">
+ <div><label>AI drafting instruction</label><input id="founderAiInstruction" placeholder="What should this announcement communicate?"></div>
+ <div><label>Writing tone</label><select id="founderAiTone"><option value="warm and clear">Warm and clear</option><option value="formal and professional">Formal and professional</option><option value="exciting and encouraging">Exciting and encouraging</option><option value="brief and direct">Brief and direct</option></select></div>
+</div>
+<div class="actions"><button class="btn secondary" id="founderAiDraftBtn" onclick="scopeDraftFounderAnnouncement()">✦ Draft with SCOPE AI</button><span class="scope-mini">AI creates a draft only. Review and edit before sending.</span></div>
 <button class="btn" id="founderBroadcastBtn" onclick="sendFounderBroadcast()">Send to All Members
 </button>
 </div>
@@ -5766,7 +5771,19 @@ async function loadOpportunities() {
  function saveOwnerAppControls() {
   ownerFeedRanking=$('ownerFeedRanking').value; ownerAdFrequency=Number($('ownerAdFrequency').value); localStorage.setItem('scope_owner_feed_ranking',ownerFeedRanking); localStorage.setItem('scope_owner_ad_freq',String(ownerAdFrequency)); notify('Feed & Ad controls updated globally!');renderFeed();
 }
- async function sendFounderBroadcast() {
+ async function scopeDraftFounderAnnouncement(){
+ if(!scopeOwnerAccess){notify('Owner access only.',true);return}
+ const instruction=$('founderAiInstruction').value.trim();if(!instruction){notify('Describe what the announcement should say.',true);return}
+ const btn=$('founderAiDraftBtn');btn.disabled=true;btn.textContent='Drafting…';
+ try{
+  const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Your session has expired. Sign in again.');
+  const response=await fetch('/api/owner/ai-draft',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({instruction,audience:'all SCOPE members',tone:$('founderAiTone').value})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'AI drafting failed.');
+  $('founderBroadcastText').value=result.draft||'';$('founderBroadcastText').focus();notify('AI draft ready. Review and edit it before sending.');
+ }catch(e){notify('AI draft failed: '+e.message,true)}
+ finally{btn.disabled=false;btn.textContent='✦ Draft with SCOPE AI'}
+}
+async function sendFounderBroadcast() {
   if(!scopeOwnerAccess) {
     notify('Founder access only.',true);return
   }
