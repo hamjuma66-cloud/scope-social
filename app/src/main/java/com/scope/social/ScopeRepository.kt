@@ -1458,7 +1458,7 @@ object ScopeRepository {
     suspend fun loadOpportunities(): List<ScopeOpportunity> =
         ScopeBackend.client.from("opportunities").select(
             columns = Columns.list(
-                "id", "title", "organization", "description", "category",
+                "id", "title", "organization", "description", "category", "opportunity_type",
                 "country", "region", "city", "application_url", "is_verified", "deadline"
             )
         ) {
