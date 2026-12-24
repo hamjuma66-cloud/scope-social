@@ -8458,7 +8458,7 @@ body.scope-app .mobile-dock,.mobile-dock{display:none!important}
   };
  }
  window.scopeTopGo=function(key){
-  if(!window.currentUser)return;
+  if(!currentUser)return;
   if(key==='more'){toggleMoreMenu();return}
   closeMoreMenu();
   if(key==='home'){navigateScope('feed');return}
@@ -8471,7 +8471,7 @@ body.scope-app .mobile-dock,.mobile-dock{display:none!important}
  const originalMore=window.scopeMoreGo;
  window.scopeMoreGo=function(view){
   if(view==='portals'){
-   if(!window.currentUser)return;
+   if(!currentUser)return;
    closeMoreMenu();
    navigateScope('portals');
    return;
