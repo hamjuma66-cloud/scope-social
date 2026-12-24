@@ -7447,7 +7447,7 @@ function renderPrompt(duel,started){
  const panel=ensurePanel(duel),p=makePrompt(duel);
  if(!started){
   panel.innerHTML='<h3>Ready for your '+(p.kind==='quiz'?'quiz':p.kind==='debate'?'debate':'challenge')+'?</h3><p class="scope-mini">Your activity is prepared automatically. No preparation is needed. Tap Go when both participants are ready.</p><button class="btn" type="button" id="scopeDuoGoButton">Go</button>';
-  $('scopeDuoGoButton').onclick=async function(){this.disabled=true;this.textContent='Starting…';const r=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[SCOPE_ACTIVITY_START]'});if(r.error){this.disabled=false;this.textContent='Go';notify('Could not start the activity: '+r.error.message,true)}else{await scopeLoadDuelEvents(activeScopeDuelId)}};
+  $('scopeDuoGoButton').onclick=async function(){this.disabled=true;this.textContent='Starting…';const gate=await db.from('scope_live_duels').select('status').eq('id',activeScopeDuelId).single();if(gate.error||gate.data?.status!=='live'){this.disabled=false;this.textContent='Go';notify('Wait until both participants have joined and passed the live safety check.',true);return}const r=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[SCOPE_ACTIVITY_START]'});if(r.error){this.disabled=false;this.textContent='Go';notify('Could not start the activity: '+r.error.message,true)}else{await scopeLoadDuelEvents(activeScopeDuelId)}};
   return;
  }
  let body='<h3>'+p.title+'</h3><div class="duo-prompt-question">'+esc(p.question)+'</div>';
@@ -7610,6 +7610,32 @@ window.logout=async function(){
  if(reactionChannel){await db.removeChannel(reactionChannel);reactionChannel=null}
  await oldLogout();
  if(currentUser&&!reactionChannel)reactionChannel=db.channel('scope-comment-reactions-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'comment_reactions'},function(){scopeLoadCommentReactions(true)}).subscribe();
+};
+})();
+</script>
+
+<style id="scope-final-layout-tweaks">
+html,body{overscroll-behavior-y:contain}
+#aiChatThreadView{max-height:none!important;overflow:visible!important}
+#aiChatMessages{max-height:42vh;min-height:180px;overflow-y:auto}
+#chatThreadView{max-height:calc(100dvh - 155px);overflow:hidden}
+</style>
+<script id="scope-final-settings-toggle">
+(function(){
+window.toggleSettingsSection=function(id){
+ const advanced=$('setSecAdvanced'),danger=$('setSecDanger');
+ if(id==='setSecAdvanced'){
+  if(advanced){advanced.classList.toggle('hidden');if(advanced.classList.contains('hidden'))danger?.classList.add('hidden')}
+  ['setSecPrivacy','setSecPassword','setSecBlocked'].forEach(k=>$(k)?.classList.add('hidden'));
+  return;
+ }
+ if(id==='setSecDanger'){
+  if(advanced)advanced.classList.remove('hidden');
+  danger?.classList.toggle('hidden');
+  return;
+ }
+ ['setSecPrivacy','setSecPassword','setSecBlocked'].forEach(k=>{const el=$(k);if(!el)return;if(k===id)el.classList.toggle('hidden');else el.classList.add('hidden')});
+ advanced?.classList.add('hidden');danger?.classList.add('hidden');
 };
 })();
 </script>
