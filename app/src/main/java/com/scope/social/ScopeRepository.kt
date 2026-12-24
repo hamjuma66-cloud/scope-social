@@ -4,6 +4,12 @@ import android.content.Context
 import android.net.Uri
 import io.ktor.http.ContentType
 import java.util.UUID
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -13,6 +19,43 @@ import io.github.jan.supabase.postgrest.query.filter.eq
 import io.github.jan.supabase.storage.storage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
+@Serializable
+data class ScopeAiConversation(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    val title: String,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
+data class NewScopeAiConversation(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    val title: String
+)
+
+@Serializable
+data class ScopeAiMessage(
+    val id: String,
+    @SerialName("conversation_id") val conversationId: String,
+    @SerialName("user_id") val userId: String,
+    val role: String,
+    val content: String,
+    @SerialName("created_at") val createdAt: String? = null
+)
+
+@Serializable
+data class NewScopeAiMessage(
+    @SerialName("conversation_id") val conversationId: String,
+    @SerialName("user_id") val userId: String,
+    val role: String,
+    val content: String
+)
+
+@Serializable
+data class ScopeAiConversationTouch(@SerialName("updated_at") val updatedAt: String)
 
 @Serializable
 data class ScopePost(
@@ -885,6 +928,83 @@ object ScopeRepository {
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 60)
         }.decodeList()
+
+    suspend fun loadAiConversations(): List<ScopeAiConversation> {
+        val userId = currentUserId() ?: return emptyList()
+        return ScopeBackend.client.from("scope_ai_conversations").select(
+            columns = Columns.list("id", "user_id", "title", "created_at", "updated_at")
+        ) {
+            eq("user_id", userId)
+            order(column = "updated_at", order = Order.DESCENDING)
+            limit(count = 50)
+        }.decodeList()
+    }
+
+    suspend fun createAiConversation(): ScopeAiConversation {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val conversation = ScopeAiConversation(
+            id = UUID.randomUUID().toString(),
+            userId = userId,
+            title = "New conversation"
+        )
+        ScopeBackend.client.from("scope_ai_conversations").insert(
+            NewScopeAiConversation(conversation.id, userId, conversation.title)
+        )
+        return conversation
+    }
+
+    suspend fun loadAiMessages(conversationId: String): List<ScopeAiMessage> =
+        ScopeBackend.client.from("scope_ai_messages").select(
+            columns = Columns.list("id", "conversation_id", "user_id", "role", "content", "created_at")
+        ) {
+            eq("conversation_id", conversationId)
+            order(column = "created_at", order = Order.ASCENDING)
+            limit(count = 300)
+        }.decodeList()
+
+    suspend fun saveAiMessage(conversationId: String, role: String, content: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_ai_messages").insert(
+            NewScopeAiMessage(conversationId, userId, role, content)
+        )
+        ScopeBackend.client.from("scope_ai_conversations").update(
+            ScopeAiConversationTouch(java.time.Instant.now().toString())
+        ) { eq("id", conversationId); eq("user_id", userId) }
+    }
+
+    suspend fun askScopeAi(history: List<Pair<String, String>>): String = withContext(Dispatchers.IO) {
+        val accessToken = ScopeBackend.client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val endpoint = URL("https://scope-social.hamjuma66.workers.dev/api/ai/assistant")
+        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 90000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            val messages = JSONArray()
+            history.takeLast(16).forEach { (role, content) ->
+                messages.put(JSONObject().put("role", role).put("content", content.take(4000)))
+            }
+            val body = JSONObject().put("messages", messages).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val responseStream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = responseStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(responseText) }.getOrElse {
+                throw IllegalStateException("SCOPE AI returned an unreadable response.")
+            }
+            if (status !in 200..299) {
+                throw IllegalStateException(response.optString("error").ifBlank { "SCOPE AI is temporarily unavailable ($status)." })
+            }
+            response.optString("reply").ifBlank { "I couldn't generate a reply just now. Please try again." }
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     suspend fun loadOpportunities(): List<ScopeOpportunity> =
         ScopeBackend.client.from("opportunities").select(
