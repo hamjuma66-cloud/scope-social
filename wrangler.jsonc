@@ -12,5 +12,13 @@
   },
   "vars": {
     "SUPABASE_URL": "https://djhatdgbqfxtzwposail.supabase.co"
+  },
+  "previews": {
+    "ai": {
+      "binding": "AI"
+    },
+    "vars": {
+      "SUPABASE_URL": "https://djhatdgbqfxtzwposail.supabase.co"
+    }
   }
 }
