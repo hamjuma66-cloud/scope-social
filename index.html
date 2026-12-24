@@ -2014,7 +2014,14 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 .scope-comment .post-text{padding:3px 0 2px}
 .scope-comment .comment-actions button{border:0;background:transparent;color:var(--gold);font-weight:700;padding:4px 8px}
 .scope-comment .comment-reaction-attachment{margin-top:-8px;margin-left:8px;position:relative;z-index:3}
-</style></head> <body class="auth-pending"> 
+</style><style id="scope-portal-and-status-style">
+.status-poster-profile-link{border:0;background:transparent;color:var(--gold);padding:0;cursor:pointer;text-align:left;font:inherit}
+.status-poster-profile-link:hover{text-decoration:underline}
+#portalRoomPage .portal-comments{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#portalRoomPage .card{overflow-wrap:anywhere}
+#portalRoomPage .tabs .tab.active{border-color:var(--gold);color:var(--gold)}
+</style>
+</head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
 <nav class="scope-top-shortcuts" aria-label="Main sections">
 <button type="button" data-scope-shortcut="home" class="active" onclick="scopeTopGo('home')">Feed</button>
@@ -2039,58 +2046,59 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <aside class="app-sidebar" id="appSidebar"> 
 <div class="nav-label">Workspace
 </div> 
-<button data-view="feed" onclick="navigateScope('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home Feed, Reels & Live</span> 
+<button data-view="feed" onclick="scopeMoreGo('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home Feed, Reels & Live</span> 
 </button> 
-<button data-view="members" onclick="navigateScope('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
+<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
 </button> 
-<button data-view="messages" onclick="navigateScope('messages')"> <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages & AI Help</span><b id="msgBadge" class="nav-badge zero">0</b> 
+<button data-view="messages" onclick="scopeMoreGo('messages')"> <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages & AI Help</span><b id="msgBadge" class="nav-badge zero">0</b> 
 </button> 
-<button data-view="notifications" onclick="navigateScope('notifications')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Alerts</span><b id="notificationBadge" class="nav-badge zero">0</b> 
+<button data-view="notifications" onclick="scopeMoreGo('notifications')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Alerts</span><b id="notificationBadge" class="nav-badge zero">0</b> 
 </button>  
-<button data-view="communities" onclick="navigateScope('communities')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Communities</span> 
+<button data-view="communities" onclick="scopeMoreGo('communities')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Communities</span> 
 </button> 
 <div class="nav-label">Discover
 </div> 
-<button data-view="library" onclick="navigateScope('library')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Library</span> 
+<button data-view="library" onclick="scopeMoreGo('library')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Library</span> 
 </button> 
-<button data-view="opportunities" onclick="navigateScope('opportunities')"> <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Opportunities</span> 
+<button data-view="opportunities" onclick="scopeMoreGo('opportunities')"> <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Opportunities</span> 
 </button> 
-<button data-view="trade" onclick="navigateScope('trade')"> <svg class="ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Trade</span> 
+<button data-view="trade" onclick="scopeMoreGo('trade')"> <svg class="ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Trade</span> 
 </button> 
-<button data-view="organizations" onclick="navigateScope('organizations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span>Organizations</span> 
+<button data-view="portals" onclick="scopeMoreGo('portals')"><span class="ico">🌐</span><span>Portals</span></button>
+<button data-view="organizations" onclick="scopeMoreGo('organizations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span>Organizations</span> 
 </button> 
-<button data-view="projects" onclick="navigateScope('projects')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 2 14.8 8.5 22 9.3l-5.3 4.8L18.2 21 12 17.5 5.8 21l1.5-6.9L2 9.3l7.2-.8z"/></svg><span>Projects</span> 
+<button data-view="projects" onclick="scopeMoreGo('projects')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 2 14.8 8.5 22 9.3l-5.3 4.8L18.2 21 12 17.5 5.8 21l1.5-6.9L2 9.3l7.2-.8z"/></svg><span>Projects</span> 
 </button> 
 <div class="nav-label">Your SCOPE
 </div> 
-<button data-view="myProfile" onclick="openScopeProfile(currentUser.id)"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>My Profile</span> 
+<button data-view="myProfile" onclick="scopeMoreGo('myProfile')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>My Profile</span> 
 </button> 
-<button data-view="creatorStudio" onclick="navigateScope('creatorStudio')"> <svg class="ico" viewBox="0 0 24 24"><path d="m12 2 2.2 6.2L21 10l-5.2 4.1L17 21l-5-3.4L7 21l1.2-6.9L3 10l6.8-1.8z"/></svg><span>Creator Studio</span></button>
-<button data-view="insights" onclick="navigateScope('insights')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span>Insights (Private)</span> 
+<button data-view="creatorStudio" onclick="scopeMoreGo('creatorStudio')"> <svg class="ico" viewBox="0 0 24 24"><path d="m12 2 2.2 6.2L21 10l-5.2 4.1L17 21l-5-3.4L7 21l1.2-6.9L3 10l6.8-1.8z"/></svg><span>Creator Studio</span></button>
+<button data-view="insights" onclick="scopeMoreGo('insights')"> <svg class="ico" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span>Insights (Private)</span> 
 </button> 
-<button data-view="badges" onclick="navigateScope('badges')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg><span>Badges</span> 
+<button data-view="badges" onclick="scopeMoreGo('badges')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg><span>Badges</span> 
 </button> 
-<button data-view="invitations" onclick="navigateScope('invitations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/></svg><span>SCOPE RACE</span> 
+<button data-view="invitations" onclick="scopeMoreGo('invitations')"> <svg class="ico" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/></svg><span>SCOPE RACE</span> 
 </button> 
-<button data-view="saved" onclick="navigateScope('saved')"> <svg class="ico" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>Saved</span> 
+<button data-view="saved" onclick="scopeMoreGo('saved')"> <svg class="ico" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>Saved</span> 
 </button> 
-<button data-view="privacyPanel" onclick="navigateScope('privacyPanel')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.69.28 1.51.6 1.51 1h.09a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings & Privacy</span> 
+<button data-view="privacyPanel" onclick="scopeMoreGo('privacyPanel')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.69.28 1.51.6 1.51 1h.09a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings & Privacy</span> 
 </button> 
-<button data-view="ads" onclick="navigateScope('ads')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Ads Centre</span> 
+<button data-view="ads" onclick="scopeMoreGo('ads')"> <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Ads Centre</span> 
 </button> 
-<button data-view="support" onclick="navigateScope('support')"> <svg class="ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg><span>Support</span> 
+<button data-view="support" onclick="scopeMoreGo('support')"> <svg class="ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg><span>Support</span> 
 </button> 
-<button data-view="ownerCentre" id="ownerNav" class="hidden" onclick="navigateScope('ownerCentre')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 18h20L19 7l-5 5-2-7-2 7-5-5z"/></svg><span>OWNER Centre</span> 
+<button data-view="ownerCentre" id="ownerNav" class="hidden" onclick="scopeMoreGo('ownerCentre')"> <svg class="ico" viewBox="0 0 24 24"><path d="M2 18h20L19 7l-5 5-2-7-2 7-5-5z"/></svg><span>OWNER Centre</span> 
 </button> 
 </aside> 
 <nav class="mobile-dock" id="mobileDock"> 
-<button data-view="feed" onclick="navigateScope('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Feed</span> 
+<button data-view="feed" onclick="scopeMoreGo('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Feed</span> 
 </button> 
-<button data-view="members" onclick="navigateScope('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
+<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
 </button> 
-<button data-view="messages" onclick="navigateScope('messages')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><b id="mobileMsgBadge" class="dock-badge zero">0</b></span><span>Chats</span> 
+<button data-view="messages" onclick="scopeMoreGo('messages')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><b id="mobileMsgBadge" class="dock-badge zero">0</b></span><span>Chats</span> 
 </button> 
-<button data-view="notifications" onclick="navigateScope('notifications')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b id="mobileNotificationBadge" class="dock-badge zero">0</b></span><span>Alerts</span> 
+<button data-view="notifications" onclick="scopeMoreGo('notifications')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b id="mobileNotificationBadge" class="dock-badge zero">0</b></span><span>Alerts</span> 
 </button> 
 <button onclick="toggleMoreMenu()"> <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span> 
 </button> 
@@ -2366,7 +2374,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div> 
 </div> <!-- GO LIVE SECTION --> 
 <div id="liveSection" class="hidden">
-<div class="feed-pref-bar" style="margin-bottom:12px"><button class="feed-pref-pill active" id="scopeSoloLiveTab" onclick="scopeSetLiveBrowseMode('solo')">📹 Solo Live</button><button class="feed-pref-pill" id="scopeDuoLiveTab" onclick="scopeSetLiveBrowseMode('duo')">⚔️ Duo Live</button></div>
+<div class="feed-pref-bar" style="margin-bottom:12px"><button class="feed-pref-pill active" id="scopeSoloLiveTab" onclick="scopeSetLiveBrowseMode('solo')">📹 Solo Live</button><button class="feed-pref-pill" id="scopeDuoLiveTab" onclick="scopeSetLiveBrowseMode('duo')">⚔️ Duo Live</button><button class="feed-pref-pill" id="scopePuzzleLiveTab" onclick="scopeSetLiveBrowseMode('puzzle')">🧩 Puzzle Arena</button></div>
 <div class="card" id="scopeSoloLiveControls"> 
 <div class="split"> 
 <div>
@@ -2439,6 +2447,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!
 </div>
 </div> 
+<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
 </div> 
 </div> <!-- PRIVATE INSIGHTS PAGE --> 
 <section class="section scope-view" id="creatorStudio">
@@ -3744,6 +3753,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="scope-race-note">SCOPE RACE recognises verified community-building referrals. Your verified invitations and progress remain visible here.</div>
 <div id="scopeRaceLeaderboard" class="empty">Loading rankings…
 </div>
+<div class="scope-race-note"><b>🧩 Daily brain challenge</b><div class="scope-mini">The interactive SCOPE Live Puzzle Arena is now part of Live. Your personal score and streak are saved on this device.</div><button class="btn small" type="button" onclick="navigateScope('liveSection');scopeSetLiveBrowseMode('puzzle')">Open Puzzle Arena ↗</button></div>
 <div class="scope-puzzle-card" id="scopePuzzleStudio"><div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h3 style="margin:6px 0">Daily Puzzle Studio</h3><p class="sub">A fresh brain teaser for members. Generate another puzzle whenever you want.</p></div><button class="btn secondary small" type="button" onclick="generateScopePuzzle()">New puzzle</button></div><div id="scopePuzzleQuestion" style="font-weight:700;margin-top:10px">Tap “New puzzle” to generate a challenge.</div><div class="puzzle-answer"><input id="scopePuzzleAnswer" autocomplete="off" placeholder="Your answer"><button class="btn" type="button" onclick="checkScopePuzzleAnswer()">Check</button></div><div id="scopePuzzleFeedback" class="scope-mini" aria-live="polite"></div></div> 
 </div> 
 </section> <!-- SAVED --> 
@@ -3976,7 +3986,65 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div>
 </div> 
 </div> 
-</div> <!-- PROJECTS --> 
+
+</div> <!-- PROJECTS -->
+<section class="section scope-view" id="orgCreatePage"><div class="split"><div><h2 class="section-title">Create an organization</h2><p class="sub">Register your organization from your individual SCOPE account.</p></div><button class="btn secondary small" onclick="backToOrganizationChoices()">← Organizations</button></div><div id="orgCreatePageMount"></div></section>
+<section class="section scope-view" id="orgExplorePage"><div class="split"><div><h2 class="section-title">Explore organizations</h2><p class="sub">Discover organizations and open their dedicated pages.</p></div><button class="btn secondary small" onclick="backToOrganizationChoices()">← Organizations</button></div><div id="orgExplorePageMount"></div></section>
+<section class="section scope-view" id="orgWorkspacePage"><div class="split"><div><h2 class="section-title">Organization workspace</h2><p class="sub">Manage this organization from your individual SCOPE account.</p></div><div class="actions"><button class="btn secondary small" onclick="navigateScope('orgCreatePage')">Edit profile</button><button class="btn secondary small" onclick="scopeBackToOrganizationDetail()">← Organization</button></div></div><div id="orgWorkspacePageMount"></div></section>
+<section class="section scope-view" id="orgDetailPage"><div class="split"><div><h2 class="section-title">Organization profile</h2><p class="sub">A dedicated page for this organization.</p></div><button class="btn secondary small" onclick="navigateScope('orgExplorePage')">← Organizations</button></div><div id="orgDetailContent"></div></section>
+
+
+<section class="section scope-view" id="portals">
+ <div class="split"><div><span class="recognition">SCOPE NETWORKS</span><h2 class="section-title">🌐 SCOPE Portals</h2><p class="sub">Find your professional, academic or working community. Each portal has its own private posts, research, documents and connections.</p></div></div>
+ <div class="card" style="border-color:var(--gold);background:linear-gradient(135deg,#172840,#101827 70%,#302719);margin:12px 0"><b class="gold">One SCOPE. Every path.</b><p class="scope-mini">Choose a community category. Students enter course-based portals; workers and professionals enter their field; businesses can build trusted partnerships.</p></div>
+ <div id="scopePortalCategories" class="grid" style="margin-top:12px"><div class="empty">Loading portal categories…</div></div>
+</section>
+<section class="section scope-view" id="portalCategoryPage">
+ <div class="split"><div><h2 class="section-title" id="scopePortalCategoryTitle">Choose your portal</h2><p class="sub" id="scopePortalCategoryIntro"></p></div><button class="btn secondary small" onclick="navigateScope('portals')">← All portals</button></div>
+ <div class="card" style="margin-top:12px">
+  <label id="scopePortalProfessionLabel">Course / profession</label><input id="scopePortalProfession" maxlength="120" placeholder="Choose or type your course / profession">
+  <div id="scopePortalSuggestions" class="quick-tags" style="margin-top:8px"></div>
+  <div class="two-col" style="margin-top:10px">
+   <div><label>Country (required)</label><input id="scopePortalCountry" list="scopePortalCountries" maxlength="80" placeholder="Select or type your country"><datalist id="scopePortalCountries"><option>Kenya</option><option>Uganda</option><option>Tanzania</option><option>Rwanda</option><option>Burundi</option><option>South Sudan</option><option>Ethiopia</option><option>Somalia</option><option>Nigeria</option><option>Ghana</option><option>South Africa</option><option>Egypt</option><option>United Kingdom</option><option>United States</option><option>Canada</option><option>India</option><option>Australia</option><option>Germany</option><option>France</option><option>China</option><option>Japan</option><option>Other</option></datalist></div>
+   <div id="scopePortalInstitutionWrap"><label id="scopePortalInstitutionLabel">Institution / university</label><input id="scopePortalInstitution" maxlength="140" placeholder="Your institution"></div>
+  </div>
+  <div id="scopePortalExtraFields"></div>
+  <div class="notice" id="scopePortalVerificationNotice" style="margin-top:10px">Some portals require identity verification before entry.</div>
+  <button class="btn" style="margin-top:12px" onclick="scopePreparePortal()">Continue to portal →</button>
+ </div>
+</section>
+<section class="section scope-view" id="portalVerificationPage">
+ <div class="split"><div><h2 class="section-title">Verify your portal membership</h2><p class="sub">Your documents and face photo are private and visible only to you and authorised SCOPE reviewers.</p></div><button class="btn secondary small" onclick="navigateScope('portalCategoryPage')">← Back</button></div>
+ <div class="card" style="margin-top:12px;border-color:var(--gold)">
+  <div id="scopePortalVerifyFields"></div>
+  <label>Identity / membership document *</label><input id="scopePortalEvidenceFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+  <div class="scope-mini">For students: upload your student ID. For licensed professionals: upload your registration/licence evidence. For businesses: upload registration or ownership evidence.</div>
+  <label style="margin-top:12px">Face capture *</label><video id="scopePortalFaceVideo" autoplay playsinline muted class="hidden" style="width:100%;max-height:280px;object-fit:cover;border-radius:14px;background:#000"></video>
+  <canvas id="scopePortalFaceCanvas" class="hidden"></canvas>
+  <div class="actions"><button type="button" class="btn secondary small" onclick="scopeStartPortalFaceCamera()">Open camera</button><button type="button" class="btn secondary small" onclick="scopeCapturePortalFace()">Capture face</button></div>
+  <div id="scopePortalFacePreview" class="scope-mini">No face image captured yet.</div>
+  <label>Or upload a clear face photo *</label><input id="scopePortalFaceFile" type="file" accept="image/jpeg,image/png,image/webp">
+  <div class="notice" style="margin-top:10px">SCOPE uses this image for human identity review; it does not perform automated facial recognition. Only the minimum ID details are retained.</div>
+  <button class="btn" style="margin-top:12px" onclick="scopeSubmitPortalVerification()">Submit for verification</button>
+  <div id="scopePortalVerifyStatus" class="scope-mini" style="margin-top:8px"></div>
+ </div>
+</section>
+<section class="section scope-view" id="portalRoomPage">
+ <div class="split"><div><span class="badge" style="border-color:var(--gold);color:var(--gold)">SCOPE PORTAL</span><h2 class="section-title" id="scopePortalRoomTitle">Portal</h2><p class="sub" id="scopePortalRoomSubtitle"></p></div><button class="btn secondary small" onclick="navigateScope('portals')">← Portals</button></div>
+ <div class="tabs" style="margin:10px 0"><button class="tab active" id="scopePortalAllTab" onclick="scopeSetPortalAudience('all')">All posts</button><button class="tab" id="scopePortalNationalTab" onclick="scopeSetPortalAudience('national')">National posts</button><button class="tab" id="scopePortalMembersTab" onclick="scopeSetPortalAudience('members')">Members</button></div>
+ <div class="card" style="border-color:var(--gold)">
+  <h3>Share with your portal</h3>
+  <label>Post type</label><select id="scopePortalPostType"><option value="discussion">Discussion</option><option value="research">Research / publication</option><option value="report_proposal">Report proposal</option><option value="document">Document / resource</option><option value="picture">Picture / field work</option><option value="project">Project / collaboration</option><option value="partnership">Partnership request</option><option value="opportunity">Opportunity</option></select>
+  <label>Title</label><input id="scopePortalPostTitle" maxlength="180" placeholder="Give your post a clear title">
+  <label>Details</label><textarea id="scopePortalPostContent" maxlength="8000" placeholder="Share research, ideas, findings, a proposal or collaboration request…"></textarea>
+  <label>Attach a document, image or research file (optional)</label><input id="scopePortalPostFile" type="file" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv">
+  <button class="btn" onclick="scopeCreatePortalPost()">Publish to this portal</button>
+ </div>
+ <div class="split" style="margin-top:14px"><h3>Portal discussions & resources</h3><button class="btn secondary small" onclick="scopeLoadPortalRoom()">Refresh</button></div>
+ <div id="scopePortalPosts"><div class="empty">Loading portal posts…</div></div>
+</section>
+
+ 
 <div class="section scope-view" id="projects"> 
 <h2 class="section-title">Projects & collaboration
 </h2> 
@@ -4805,7 +4873,7 @@ async function startLiveBroadcast(kind='video'){ ensureAudioUnlocked();if(myLive
  link.href=which==='terms'?'/terms.html':'/privacy-policy.html';link.textContent=which==='terms'?'Read full Terms online':'Read full Privacy Policy online';
  $('legalModal').classList.add('open')
 }
-function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in'; $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return} if(password.length<8){notify('Password must be at least 8 characters.',true);return} if(authMode==='signup'&&password!==$('confirmPassword').value){notify('Your passwords do not match.',true);return} if(authMode==='signup'&&!$('acceptTerms').checked){notify('Please accept the Terms & Conditions and Privacy Policy.',true);return} if(authMode==='signup'&&!$('confirmAdult').checked){notify('SCOPE is for members aged 14 and above.',true);return} if(authMode==='signup'&&!name){notify('Enter your name.',true);return} b.disabled=true;b.textContent='Please wait...'; try{ if(authMode==='signup'){ const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}; const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:$('orgWebsite').value.trim()||null,organization_country:$('orgCountry').value.trim()||null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}}}); if(error)throw error; if(data.session){await showDashboard(data.user);notify('Welcome to SCOPE!')} else{$('authMessage').textContent='Check your email to confirm your account.';notify('Check your email to confirm.')} }else{ const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error; await showDashboard(data.user);notify('Welcome back!'); } }catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'} } async function showDashboard(user){ currentUser=user;const {data:ageRecord,error:ageError}=await db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle();if(ageError){notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24-14plus').maybeSingle();if(termsError){notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.remove('auth-pending');document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle(); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'}; $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); let restoreView='feed';try{const saved=localStorage.getItem('scope_active_view_'+user.id);if(saved&&$(saved)?.classList.contains('scope-view')&&(saved!=='ownerCentre'||scopeOwnerAccess))restoreView=saved}catch(_){} navigateScope(restoreView,true);if(restoreView==='feed'){try{const savedTab=localStorage.getItem('scope_active_feed_tab_'+user.id);if(['posts','reels','live'].includes(savedTab))switchFeedView(savedTab)}catch(_){}} if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed'; try{localStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){} const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications, communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
+function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in'; $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return} if(password.length<8){notify('Password must be at least 8 characters.',true);return} if(authMode==='signup'&&password!==$('confirmPassword').value){notify('Your passwords do not match.',true);return} if(authMode==='signup'&&!$('acceptTerms').checked){notify('Please accept the Terms & Conditions and Privacy Policy.',true);return} if(authMode==='signup'&&!$('confirmAdult').checked){notify('SCOPE is for adults aged 18 and above.',true);return} if(authMode==='signup'&&!name){notify('Enter your name.',true);return} b.disabled=true;b.textContent='Please wait...'; try{ if(authMode==='signup'){ const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}; const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:$('orgWebsite').value.trim()||null,organization_country:$('orgCountry').value.trim()||null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}}}); if(error)throw error; if(data.session){await showDashboard(data.user);notify('Welcome to SCOPE!')} else{$('authMessage').textContent='Check your email to confirm your account.';notify('Check your email to confirm.')} }else{ const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error; await showDashboard(data.user);notify('Welcome back!'); } }catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'} } async function showDashboard(user){ currentUser=user;const {data:ageRecord,error:ageError}=await db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle();if(ageError){notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24').maybeSingle();if(termsError){notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.remove('auth-pending');document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle(); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'}; $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); let restoreView='feed';try{const saved=sessionStorage.getItem('scope_active_view_'+user.id);if(saved&&$(saved)?.classList.contains('scope-view')&&(saved!=='ownerCentre'||scopeOwnerAccess))restoreView=saved}catch(_){} navigateScope(restoreView,true);if(restoreView==='feed'){try{const savedTab=sessionStorage.getItem('scope_active_feed_tab_'+user.id);if(savedTab==='posts')switchFeedView('posts')}catch(_){}} if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed'; try{localStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){} const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications, communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
 function switchFeedView(tab){activeFeedTab=tab;if(currentUser){try{localStorage.setItem('scope_active_feed_tab_'+currentUser.id,tab)}catch(_){}}if(history.state?.scopeView==='feed')history.replaceState({...history.state,feedTab:tab},'',location.pathname+location.search+'#scope=feed');['postsSection','reelsSection','liveSection'].forEach((id,i)=>$(id)?.classList.toggle('hidden',['posts','reels','live'][i]!==tab));if(tab==='reels')renderReels();else if(tab==='live'){renderActiveLivesList();scopeLoadDuels()}else renderFeed()} function scopeTopGo(key){document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));if(key==='home'){navigateScope('feed');switchFeedView('posts')}else if(key==='reels'){navigateScope('feed');switchFeedView('reels')}else if(key==='live'){navigateScope('feed');switchFeedView('live')}else if(key==='community')navigateScope('communities');else if(key==='market')navigateScope('trade');else if(key==='profile')openScopeProfile(currentUser.id)} function setFeedPreference(mode){activeFeedPref=mode;document.querySelectorAll('.feed-pref-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));renderFeed()} function refreshSmartFeed(){feedShuffleSeed=Math.random();loadActiveAdsForFeed();loadFeed();notify('Feed refreshed!')} /* ACTIVE ADS FOR FEED */ async function loadActiveAdsForFeed(){ try{ const {data}=await db.from('scope_advertising_proposals').select('*').eq('status','approved').order('created_at',{ascending:false}); activeFeedAdsCache=(data||[]).filter(a=>a.is_active_ad!==false); }catch(_){activeFeedAdsCache=[]} } function renderSponsoredAdCardHtml(ad){ return `<article class="feed-card sponsored-card"> <div class="split"><b>${esc(ad.organization)}</b><span class="badge sponsored">📢 Sponsored</span></div> <div class="scope-mini">${esc(ad.proposal_type||'Advertisement')} · Contact: ${esc(ad.contact_name||'')}</div> <div class="post-text">${esc(ad.details||'')}</div> ${ad.contact_email?`<div class="actions"><a class="btn green small" href="mailto:${
   esc(ad.contact_email)
 }
@@ -4900,7 +4968,7 @@ function renderCommentsBoxHtml(postId,domId){
   depth=depth||0;const page=c.page_id?scopePagesById.get(c.page_id):null,cp=memberMap.get(c.user_id)||{},cname=page?.name||memberDisplayName(cp),handle=(page?.username||cp.username||cname.replace(/\s+/g,'').toLowerCase());
   const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');
   const replies=children.filter(r=>r.parent_id===c.id).map(r=>renderOne(r,depth+1)).join('');
-  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">↶ Reply</button></div>'+replies+'</div>';
+  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(cname)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
@@ -4949,23 +5017,28 @@ function renderPostCardHtml(p,prefix='feed'){ const page=p.page_id?scopePagesByI
 " onclick="openScopeProfile('${id}','casual')">✨ Casual</button></div> ${tab==='professional'?`${proDetails.length?`<div class="profile-detail-grid">${proDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:''}${p.cv_url?`<div class="profile-detail" style="margin-top:8px"><strong>CV / Resume</strong><a class="gold" href="${
   esc(scopeSafeUrl(publicProfileImage(p.cv_url)))
 }
-" target="_blank">View CV / Resume ↗</a></div>`:''}${interestsEditor}${jobMatchHtml}`:`${casualDetails.length?`<div class="profile-detail-grid">${casualDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:'<div class="notice">No casual bio added yet.</div>'}${interestsEditor}`} ${id===currentUser.id?`<div class="scope-editbox"><b>Update media & CV</b><div class="two-col" style="margin-top:6px"><div><label>Profile photo</label><input id="scopeAvatarFile" type="file" accept="image/*"></div><div><label>Cover photo</label><input id="scopeCoverFile" type="file" accept="image/*"></div></div><label>Upload CV / Resume (PDF / Word / Document)</label><input id="scopeCvFile" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><button class="btn small" onclick="scopeUploadProfileMedia()">Save files</button></div>`:''} <hr class="hr"><h3 style="margin:6px 0">${tab==='professional'?'Professional Posts':'Casual Posts'}</h3> ${shown.length?shown.map(post=>renderPostCardHtml(post,'prof')).join(''):'<div class="empty">No posts in this tab yet.</div>'}`; if(id!==currentUser.id)scopeAddProfessionalConnectButton(id);bindMediaPlayback(); }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`} } function closeScopeProfile(){$('scopeProfileModal').classList.remove('open')}
+" target="_blank">View CV / Resume ↗</a></div>`:''}${interestsEditor}${jobMatchHtml}`:`${casualDetails.length?`<div class="profile-detail-grid">${casualDetails.map(([l,v])=>`<div class="profile-detail"><strong>${esc(l)}</strong><span>${esc(v)}</span></div>`).join('')}</div>`:'<div class="notice">No casual bio added yet.</div>'}${interestsEditor}`} ${id===currentUser.id?`<div class="scope-editbox"><b>Update media & CV</b><div class="two-col" style="margin-top:6px"><div><label>Profile photo</label><input id="scopeAvatarFile" type="file" accept="image/*"></div><div><label>Cover photo</label><input id="scopeCoverFile" type="file" accept="image/*"></div></div><label>Upload CV / Resume (PDF / Word / Document)</label><input id="scopeCvFile" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><button class="btn small" onclick="scopeUploadProfileMedia()">Save files</button></div>`:''} <hr class="hr"><h3 style="margin:6px 0">${tab==='professional'?'Professional Posts':'Casual Posts'}</h3> ${shown.length?shown.map(post=>renderPostCardHtml(post,'prof')).join(''):'<div class="empty">No posts in this tab yet.</div>'}`; if(id!==currentUser.id&&tab==='professional')scopeAddProfessionalConnectButton(id);bindMediaPlayback(); }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`} } function closeScopeProfile(){$('scopeProfileModal').classList.remove('open')}
 async function scopeAddProfessionalConnectButton(profileId){
  if(!profileId||profileId===currentUser?.id)return;
  const box=$('scopeProfileContent'),actions=box?.querySelector('.stats + .post-actions');if(!actions)return;
  if(!actions.querySelector('.scope-report-profile')){const report=document.createElement('button');report.className='btn secondary small scope-report-profile';report.textContent='⚑ Report profile';report.onclick=()=>scopeReportProfile(profileId);actions.appendChild(report)}
- const [{data:outgoing},{data:incoming}]=await Promise.all([
-  db.from('follows').select('id').eq('follower_id',currentUser.id).eq('following_id',profileId).limit(1).maybeSingle(),
-  db.from('follows').select('id').eq('follower_id',profileId).eq('following_id',currentUser.id).limit(1).maybeSingle()
- ]);
- if(!outgoing&&!incoming)return;
- const {data:connection}=await db.from('scope_professional_connections').select('status,requester_id').or('and(requester_id.eq.'+currentUser.id+',recipient_id.eq.'+profileId+'),and(requester_id.eq.'+profileId+',recipient_id.eq.'+currentUser.id+')').limit(1).maybeSingle();
- if(actions.querySelector('.scope-professional-connect'))actions.querySelector('.scope-professional-connect').remove();
- const b=document.createElement('button');b.className='btn secondary small scope-professional-connect';
- if(connection?.status==='accepted'){b.textContent='✓ Professionally connected';b.disabled=true}
- else if(connection?.status==='pending'){b.textContent=connection.requester_id===currentUser.id?'Request pending':'Incoming professional request';b.disabled=true}
- else{b.textContent='🤝 Request professional connection';b.onclick=()=>scopeRequestProfessionalConnection(profileId)}
- actions.appendChild(b);
+ const {data:connection,error}=await db.from('scope_professional_connections').select('id,status,requester_id,recipient_id').or('and(requester_id.eq.'+currentUser.id+',recipient_id.eq.'+profileId+'),and(requester_id.eq.'+profileId+',recipient_id.eq.'+currentUser.id+')').order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(error){notify('Professional connection status could not load: '+error.message,true);return}
+ actions.querySelector('.scope-professional-connect-wrap')?.remove();
+ const wrap=document.createElement('span');wrap.className='scope-professional-connect-wrap';wrap.style.cssText='display:inline-flex;gap:6px;flex-wrap:wrap';
+ if(connection?.status==='accepted'){
+  const b=document.createElement('button');b.className='btn secondary small scope-professional-connect';b.textContent='✓ Professionally connected';b.disabled=true;wrap.appendChild(b);
+ }else if(connection?.status==='pending'&&connection.recipient_id===currentUser.id){
+  const a=document.createElement('button');a.className='btn green small';a.textContent='Accept connection';a.onclick=()=>scopeRespondProfessionalConnection(connection.id,'accepted');
+  const d=document.createElement('button');d.className='btn danger small';d.textContent='Deny request';d.onclick=()=>scopeRespondProfessionalConnection(connection.id,'declined');wrap.append(a,d);
+ }else if(connection?.status==='pending'){
+  const b=document.createElement('button');b.className='btn secondary small';b.textContent='Request pending';b.disabled=true;wrap.appendChild(b);
+ }else{
+  const b=document.createElement('button');b.className='btn secondary small scope-professional-connect';b.textContent='🤝 Request professional connection';
+  b.onclick=async()=>{try{if(connection?.id){const {error}=await db.from('scope_professional_connections').update({status:'pending',requester_id:currentUser.id,recipient_id:profileId,message:'',updated_at:new Date().toISOString()}).eq('id',connection.id);if(error)throw error;createNotification(profileId,'Professional connection request',memberDisplayName(currentProfile)+' wants to connect professionally.','professional_connection')}else await scopeRequestProfessionalConnection(profileId);await scopeAddProfessionalConnectButton(profileId)}catch(e){notify(e.message,true)}};
+  wrap.appendChild(b);
+ }
+ actions.appendChild(wrap);
 }
 async function scopeReportProfile(profileId){const reason=prompt('Why are you reporting this profile?','Harassment, impersonation, harmful content, or other concern');if(!reason)return;await scopeReportContent('profile',profileId,reason.trim())}
 async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);followingIds.delete(id)}else{await db.from('follows').insert({follower_id:currentUser.id,following_id:id});followingIds.add(id);createNotification(id,'New follower',`${memberDisplayName(currentProfile)} started following you.`,'follow')}await openScopeProfile(id,activeProfileTab);renderSuggestedMembers();renderMembers()} async function scopeEditOwnProfile(){ const p=scopeActiveProfile||{},display_name=prompt('Display name:',p.display_name||'');if(display_name===null)return; const username=prompt('Username (no @):',p.username||'');if(username===null)return; const bio=prompt('Professional bio:',p.bio||'');if(bio===null)return; const occupation=prompt('Occupation:',p.occupation||'');if(occupation===null)return; const education=prompt('Education:',p.education||'');if(education===null)return; const locationVal=prompt('Location:',p.location||'');if(locationVal===null)return; const casualBio=prompt('About me (casual profile):',p.casual_bio||'');if(casualBio===null)return; const {error}=await db.from('profiles').upsert({id:currentUser.id,display_name:display_name.trim(),username:username.trim().replace(/^@/,''),bio:bio.trim(),occupation:occupation.trim(),education:education.trim(),location:locationVal.trim(),casual_bio:casualBio.trim(),is_temporarily_hidden:true,updated_at:new Date().toISOString()},{onConflict:'id'}); if(error){notify(error.message,true);return}const moderation=await scopeModerateContent('profile',currentUser.id,[display_name,username,bio,occupation,education,casualBio].join('\\n'),[],'',false,'profile');notify(moderation.decision==='allow'?'Profile saved.':'Profile held privately for SCOPE safety review.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab); } async function scopeUploadProfileMedia(){ const avatar=$('scopeAvatarFile')?.files[0],cover=$('scopeCoverFile')?.files[0],cv=$('scopeCvFile')?.files[0];if(!avatar&&!cover&&!cv){notify('Choose a file first.',true);return} const patch={},frames=[];for(const [file,key] of [[avatar,'avatar_url'],[cover,'cover_url'],[cv,'cv_url']]){if(file){const path=`${currentUser.id}/profile/${key}-${crypto.randomUUID()}.${file.name.split('.').pop()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:true});if(error){notify(error.message,true);return}patch[key]=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;if((key==='avatar_url'||key==='cover_url')&&file.type.startsWith('image/'))frames.push(...await scopeBuildMediaFrames(file))}}if(frames.length)patch.is_temporarily_hidden=true;const {error:updateError}=await db.from('profiles').update(patch).eq('id',currentUser.id);if(updateError){notify(updateError.message,true);return}if(frames.length){const moderation=await scopeModerateContent('profile',currentUser.id,'',frames.slice(0,3),'',false,'profile-image');notify(moderation.decision==='allow'?'Profile media updated.':'Profile media held privately for safety review.')}else notify('Files updated.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab); } /* SMART FEED RANKING + IN-APP MUSIC + SPONSORED ADS */
@@ -5097,7 +5170,7 @@ async function scopeAddComment(postId,domId) {
   const payload={post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment',audio_url,parent_id:(window.scopeCommentReplyParents||{})[domId]||null};
   let inserted=await db.from('post_comments').insert(payload).select('id').single();
   if(inserted.error&&audio_url)throw new Error('Voice comment upload was saved, but could not be attached: '+inserted.error.message);
-  if(inserted.error)inserted=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment',parent_id:(window.scopeCommentReplyParents||{})[domId]||null}).select('id').single();
+  if(inserted.error)inserted=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment'}).select('id').single();
   if(inserted.error||!inserted.data?.id){notify(inserted.error?.message||'Comment could not be saved.',true);return}
   const moderation=await scopeModerateContent('comment',inserted.data.id,content,[],audioData,Boolean(audioBlob&&!audioData),'comment');
   if(moderation.decision==='block')notify('SCOPE safety filters blocked this comment. Edit it to remove targeted insults, harassment, threats or prohibited material.',true);else if(moderation.decision==='review')notify('Your comment was received privately and is awaiting a safety review. It is not visible to others yet.',true);
@@ -6219,24 +6292,24 @@ async function loadOpportunities() {
     notify('Title and description required.',true);return
   }
   const b=$('submitProjectBtn');b.disabled=true;try {
-    await db.from('projects').insert( {
-      user_id:currentUser.id,title,area:$('projectArea').value,description,link:$('projectLink').value.trim()||null
-    });$('projectTitle').value='';$('projectDescription').value='';notify('Project published!');loadProjects()
+    const {error}=await db.from('scope_projects').insert({
+      created_by:currentUser.id,title,area:$('projectArea').value,description,collaboration_url:$('projectLink').value.trim()||null
+    });
+    if(error)throw error;
+    $('projectTitle').value='';$('projectDescription').value='';$('projectLink').value='';notify('Project published!');await loadProjects()
   }
   catch(e) {
-    notify(e.message,true)
+    notify('Project could not be published: '+e.message,true)
   }
   finally {
     b.disabled=false
   }
 }
  async function loadProjects() {
-  const  {
-    data
-  }
-  =await db.from('projects').select('*').order('created_at', {
-    ascending:false
-  }).limit(60);$('projectList').innerHTML=(data||[]).map(p=>`<article class="card"><span class="badge">${esc(p.area||'Project')}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p></article>`).join('')||'<div class="empty">No projects yet.</div>'
+  const {data,error}=await db.from('scope_projects').select('*').order('created_at',{ascending:false}).limit(60);
+  const box=$('projectList');if(!box)return;
+  if(error){box.innerHTML='<div class="empty">Projects could not load: '+esc(error.message)+'</div>';return}
+  box.innerHTML=(data||[]).map(p=>`<article class="card"><span class="badge">${esc(p.area||'Project')}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.collaboration_url&&/^https?:\/\//i.test(p.collaboration_url)?'<div class="actions"><a class="btn secondary small" href="'+esc(p.collaboration_url)+'" target="_blank" rel="noopener noreferrer">Open project ↗</a></div>':''}</article>`).join('')||'<div class="empty">No projects yet. Share the first one!</div>'
 }
  async function loadScopeInvitationCentre() {
   const [ {
@@ -6951,7 +7024,7 @@ async function scopeOpenPageProfile(pageId){const page=scopePagesById.get(pageId
 function scopeOpenOfficialPageProfile(){if(!scopeOfficialPage?.id)return notify('The SCOPE Official Page is temporarily unavailable.',true);scopeOpenPageProfile(scopeOfficialPage.id)}
 async function scopeTogglePageFollow(pageId){if(!currentUser)return;try{if(scopeFollowedPages.has(pageId)){const {error}=await db.from('scope_page_followers').delete().eq('page_id',pageId).eq('user_id',currentUser.id);if(error)throw error;scopeFollowedPages.delete(pageId)}else{const {error}=await db.from('scope_page_followers').insert({page_id:pageId,user_id:currentUser.id});if(error)throw error;scopeFollowedPages.add(pageId)}await scopeOpenPageProfile(pageId);notify(scopeFollowedPages.has(pageId)?'You are following this page.':'You unfollowed this page.')}catch(e){notify('Page follow failed: '+e.message,true)}}
 async function scopeLoadProfessionalConnections(){if(!currentUser)return;try{const {data,error}=await db.from('scope_professional_connections').select('*').or('requester_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id).order('created_at',{ascending:false});if(error)throw error;scopeProfessionalConnectionIds=new Set((data||[]).filter(x=>x.status==='accepted').map(x=>x.requester_id===currentUser.id?x.recipient_id:x.requester_id));const box=$('scopeProfessionalConnections');if(box)box.innerHTML=(data||[]).map(x=>{const incoming=x.recipient_id===currentUser.id&&x.status==='pending',other=x.requester_id===currentUser.id?x.recipient_id:x.requester_id,p=memberMap.get(other)||{};return '<div class="split scope-report-row"><div><b>'+esc(memberDisplayName(p)||'SCOPE member')+'</b><div class="scope-mini">'+esc(x.status)+' · Professional connection</div></div>'+(incoming?'<div class="actions"><button class="btn green small" onclick="scopeRespondProfessionalConnection(&quot;'+x.id+'&quot;,&quot;accepted&quot;)">Accept</button><button class="btn danger small" onclick="scopeRespondProfessionalConnection(&quot;'+x.id+'&quot;,&quot;declined&quot;)">Decline</button></div>':'')+'</div>'}).join('')||'No professional connections yet.';if($('feedList'))renderFeed()}catch(e){const box=$('scopeProfessionalConnections');if(box)box.textContent='Connection list error: '+e.message}}
-async function scopeRespondProfessionalConnection(id,status){if(!['accepted','declined'].includes(status))return;const {error}=await db.from('scope_professional_connections').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)notify(error.message,true);else{await scopeLoadProfessionalConnections();notify(status==='accepted'?'Professional connection accepted.':'Request declined.')}}
+async function scopeRespondProfessionalConnection(id,status){if(!['accepted','declined'].includes(status))return;const {data:row}=await db.from('scope_professional_connections').select('requester_id,recipient_id').eq('id',id).maybeSingle();const {error}=await db.from('scope_professional_connections').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)notify(error.message,true);else{await scopeLoadProfessionalConnections();if(row){const other=row.requester_id===currentUser.id?row.recipient_id:row.requester_id;if($('scopeProfileContent')?.querySelector('.scope-professional-connect-wrap'))await scopeAddProfessionalConnectButton(other)}notify(status==='accepted'?'Professional connection accepted.':'Request declined.')}}
 
 
 let scopeLiveAudioRecorder=null,scopeLiveModerationBusy=false,scopeLiveModerationBlocked=false,scopeLiveModerationStopping=false,scopePendingLiveInfo=null,scopeLiveAnnounced=false;
@@ -7091,7 +7164,7 @@ window.loadStatuses=async function(){
 };
 window.viewStatus=function(name,textValue,media,ownerId,statusId){
   scopeActiveStatusId=statusId||null;activeStatusOwnerId=ownerId||null;
-  $('statusViewerOwner').innerHTML='<b>'+esc(name)+'</b><span class="scope-mini">SCOPE Status</span>';
+  $('statusViewerOwner').innerHTML='<button type="button" class="status-poster-profile-link" onclick="scopeOpenStatusPosterProfile()" title="View poster profile"><b>'+esc(name)+'</b></button><span class="scope-mini">SCOPE Status</span>';
   const box=$('statusViewerContent'),url=scopeSafeUrl(media||''),isVideo=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
   box.innerHTML=(url?(isVideo?'<video src="'+esc(url)+'" controls autoplay playsinline class="status-viewer-media"></video>':'<img src="'+esc(url)+'" class="status-viewer-media" alt="Status">'):'')+(textValue?'<div class="status-viewer-text">'+esc(textValue)+'</div>':'');
   let actions=$('statusViewerActions');if(!actions){actions=document.createElement('div');actions.id='statusViewerActions';actions.className='inline';actions.style.marginTop='10px';box.insertAdjacentElement('afterend',actions)}
@@ -7382,7 +7455,7 @@ function scopeFixChatFrame(){
 const oldOpenChat=window.openChatWith;
 window.openChatWith=async function(id){const result=await oldOpenChat(id);scopeFixChatFrame();return result};
 const oldOpenAiChat=window.openAiChat;
-window.openAiChat=function(){oldOpenAiChat();scopeFixChatFrame()};
+window.openAiChat=function(){try{closeScopeProfile();closeStatusView();navigateScope('messages')}catch(_){}oldOpenAiChat();scopeFixChatFrame()};
 })();
 </script>
 
@@ -7689,6 +7762,534 @@ window.scopeOpenCreatorStudio=function(){
 })();
 </script>
 
+<style id="scope-navigation-comments-final">
+.scope-comment{display:table!important;width:fit-content!important;max-width:min(88%,560px)!important;min-width:0!important;margin:9px 0 17px!important;padding:8px 11px 20px!important;background:#123b67!important;border:1px solid #2875b8!important;border-radius:13px 13px 13px 4px!important;box-shadow:0 2px 8px #0003!important;overflow-wrap:anywhere!important}
+.scope-comment .post-text{display:block!important;width:auto!important;max-width:100%!important;margin:5px 0 2px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;line-height:1.42!important}
+.scope-comment .scope-comment{display:table!important;margin:8px 0 16px 12px!important;background:#174a78!important;border-color:#3986c3!important}
+.scope-comment .comment-actions{display:flex!important;justify-content:flex-start!important;margin:5px 0 0!important}
+.scope-comment .comment-actions button{border:0!important;background:transparent!important;color:#b9e2ff!important;font-size:12px!important;font-weight:700!important;padding:3px 5px!important;border-radius:6px!important}
+.scope-comment .comment-actions button:hover{background:#ffffff18!important}
+.scope-comment .comment-reaction-attachment{background:#0b1423!important}
+.scope-comment .scope-comment-tools{z-index:25!important}
+.scope-comment .scope-mini{color:#c1d9ee!important}
+.scope-comment .scope-inline-audio{max-width:100%!important}
+.scope-top-shortcuts [data-scope-shortcut].active{background:var(--gold)!important;color:#172033!important;border-color:var(--gold)!important}
+</style>
+<script id="scope-navigation-comments-final-js">
+(function(){
+ 'use strict';
+ const dashboard=document.getElementById('dashboard');
+ /* Reels and Live become genuine top-level pages, not tabs inside Feed. */
+ ['reelsSection','liveSection'].forEach(function(id){
+  const section=document.getElementById(id);
+  if(section&&dashboard&&section.parentElement!==dashboard){
+   section.classList.remove('hidden');section.classList.add('section','scope-view');
+   dashboard.appendChild(section);
+  }
+ });
+ function syncScopeShortcut(){
+  const view=document.querySelector('#dashboard>.scope-view.active,main>section.scope-view.active')?.id||'feed';
+  const key=view==='feed'?'home':view==='reelsSection'?'reels':view==='liveSection'?'live':view==='communities'?'community':view==='trade'?'market':'';
+  document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key)});
+ }
+ const shortcutNav=document.querySelector('.scope-top-shortcuts');
+ if(shortcutNav&&!document.querySelector('[data-scope-shortcut="home"]')){
+  const home=document.createElement('button');home.type='button';home.dataset.scopeShortcut='home';home.textContent='Feed';home.addEventListener('click',function(){window.scopeTopGo('home')});
+  shortcutNav.insertBefore(home,shortcutNav.firstChild);
+ }
+ if(shortcutNav)shortcutNav.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';
+ const baseNavigate=window.navigateScope;
+ if(typeof baseNavigate==='function')window.navigateScope=function(id,fromHistory){
+  const result=baseNavigate.call(this,id,fromHistory);
+  try{if(currentUser)sessionStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){}
+  if(id==='feed'&&!fromHistory){
+   activeFeedTab='posts';try{if(currentUser)sessionStorage.setItem('scope_active_feed_tab_'+currentUser.id,'posts')}catch(_){}
+   if(typeof window.switchFeedView==='function')window.switchFeedView('posts');
+  }else if(id==='reelsSection'){
+   const section=document.getElementById(id);section?.classList.remove('hidden');
+   Promise.resolve(loadFeed()).then(function(){window.renderReels()}).catch(function(e){notify(e.message,true)});
+  }else if(id==='liveSection'){
+   document.getElementById(id)?.classList.remove('hidden');
+   Promise.resolve().then(function(){renderActiveLivesList();return scopeLoadDuels()}).catch(function(e){notify(e.message,true)});
+  }
+  syncScopeShortcut();return result;
+ };
+ const baseSwitch=window.switchFeedView;
+ if(typeof baseSwitch==='function')window.switchFeedView=function(tab){
+  if(tab==='reels'){window.navigateScope('reelsSection');return}
+  if(tab==='live'){window.navigateScope('liveSection');return}
+  const result=baseSwitch.call(this,'posts');
+  syncScopeShortcut();return result;
+ };
+ window.scopeTopGo=function(key){
+  if(!currentUser)return;
+  if(key==='home'){window.navigateScope('feed');return}
+  if(key==='reels'){window.navigateScope('reelsSection');return}
+  if(key==='live'){window.navigateScope('liveSection');return}
+  if(key==='community'){window.navigateScope('communities');return}
+  if(key==='market'){window.navigateScope('trade');return}
+  if(key==='profile'){window.openScopeProfile(currentUser.id);document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut==='profile'));return}
+ };
+ /* Muted autoplay is browser-permitted; only the visible Reel plays. */
+ window.bindReelsAutoplay=function(){
+  if(window.reelsObserver)window.reelsObserver.disconnect();
+  const videos=Array.from(document.querySelectorAll('#reelsSection .reel-autoplay-video'));
+  videos.forEach(function(v){v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.setAttribute('autoplay','');v.setAttribute('playsinline','');v.loop=true});
+  if(!('IntersectionObserver'in window)){
+   videos.forEach(function(v){if(v.getBoundingClientRect().top<innerHeight&&v.getBoundingClientRect().bottom>0)v.play().catch(function(){})});
+   return;
+  }
+  window.reelsObserver=new IntersectionObserver(function(entries){
+   entries.forEach(function(entry){const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.55){
+    videos.forEach(function(other){if(other!==v)other.pause()});v.muted=true;v.play().catch(function(){});
+   }else v.pause()});
+  },{threshold:[0.2,0.55,0.8]});
+  videos.forEach(function(v){window.reelsObserver.observe(v)});
+ };
+ document.addEventListener('visibilitychange',function(){if(document.hidden)document.querySelectorAll('.reel-autoplay-video').forEach(v=>v.pause())});
+ syncScopeShortcut();
+})();
+</script>
+
+
+<style id="scope-more-navigation-fix">
+#appSidebar{overscroll-behavior:contain}
+#appSidebar button[data-view]{width:100%;cursor:pointer;touch-action:manipulation}
+#appSidebar button[data-view]:focus-visible,#mobileDock button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#appSidebar button[data-view].active{background:rgba(55,145,220,.2)!important;border-color:rgba(89,174,239,.55)!important;color:#e8f5ff!important}
+#appSidebar.open{visibility:visible;pointer-events:auto}
+</style>
+<script id="scope-more-navigation-fix-js">
+(function(){
+ 'use strict';
+ const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
+ window.scopeMoreGo=function(view){
+  if(!currentUser)return;
+  closeMoreMenu();
+  if(view==='myProfile'){openScopeProfile(currentUser.id);return}
+  if(!validViews.has(view)){notify('This SCOPE section is not available yet.',true);return}
+  if(view==='feed'){if(typeof scopeTopGo==='function')scopeTopGo('home');else navigateScope('feed');return}
+  if(view==='members'||view==='messages'||view==='notifications'||view==='communities'||view==='trade'){
+   if(typeof navigateScope==='function')navigateScope(view);
+   return;
+  }
+  if(typeof navigateScope==='function')navigateScope(view);
+ };
+ const oldToggle=window.toggleMoreMenu;
+ if(typeof oldToggle==='function')window.toggleMoreMenu=function(){
+  oldToggle.apply(this,arguments);
+  const open=document.getElementById('appSidebar')?.classList.contains('open')||false;
+  document.querySelectorAll('.menu[aria-label="Open menu"],#mobileDock button:last-child').forEach(b=>b.setAttribute('aria-expanded',String(open)));
+ };
+ const oldClose=window.closeMoreMenu;
+ if(typeof oldClose==='function')window.closeMoreMenu=function(){
+  oldClose.apply(this,arguments);
+  document.querySelectorAll('.menu[aria-label="Open menu"],#mobileDock button:last-child').forEach(b=>b.setAttribute('aria-expanded','false'));
+ };
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMoreMenu()});
+ document.getElementById('appSidebar')?.addEventListener('click',function(e){
+  const b=e.target.closest('button[data-view]');if(!b)return;
+  if(!b.hasAttribute('onclick'))return;
+  /* The inline handler is the single route owner; this listener only closes the drawer. */
+  closeMoreMenu();
+ });
+})();
+</script>
+
+
+<style id="scope-live-puzzle-arena">
+#scopePuzzleArenaPanel{position:relative;overflow:hidden}
+#scopePuzzleArenaPanel .scope-puzzle-card{background:transparent;border:0;padding:0;margin:0}
+.scope-puzzle-scoreboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.scope-puzzle-stat{background:#0b1423;border:1px solid #70592c;border-radius:12px;padding:9px;text-align:center}
+.scope-puzzle-stat strong{display:block;color:var(--gold);font-size:clamp(18px,4vw,25px);font-weight:900;font-variant-numeric:tabular-nums}
+.scope-puzzle-stat span{font-size:10px;color:#c3cddd;text-transform:uppercase;letter-spacing:1px}
+.scope-puzzle-clock{height:8px;border-radius:99px;background:#26344b;overflow:hidden;margin:8px 0 12px}
+.scope-puzzle-clock>span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e9b94e,#fff0ae);border-radius:99px;transition:width .35s linear}
+.scope-puzzle-question{position:relative;border:1px solid #8c6c32;background:linear-gradient(120deg,#172b49,#101827);border-radius:14px;padding:16px;min-height:88px;display:flex;align-items:center;overflow:hidden}
+.scope-puzzle-question.is-changing{animation:scopeQuestionIn .42s ease both}
+@keyframes scopeQuestionIn{0%{opacity:0;transform:translateY(12px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scope-puzzle-live-bubbles{position:relative;height:28px;overflow:hidden;margin:5px 0}
+.scope-puzzle-live-bubbles i{position:absolute;bottom:-20px;width:9px;height:9px;border-radius:50%;background:#e9b94e88;box-shadow:0 0 12px #e9b94e66;animation:scopeBubbleRise 2.6s linear infinite}
+.scope-puzzle-live-bubbles i:nth-child(1){left:8%;animation-delay:0s}.scope-puzzle-live-bubbles i:nth-child(2){left:27%;animation-delay:.5s;width:6px;height:6px}.scope-puzzle-live-bubbles i:nth-child(3){left:51%;animation-delay:1s;width:12px;height:12px}.scope-puzzle-live-bubbles i:nth-child(4){left:73%;animation-delay:.25s;width:7px;height:7px}.scope-puzzle-live-bubbles i:nth-child(5){left:91%;animation-delay:1.3s;width:5px;height:5px}
+@keyframes scopeBubbleRise{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translateY(-48px) scale(1.25);opacity:0}}
+.scope-puzzle-answer-row{display:flex;gap:8px;align-items:stretch;margin-top:10px;flex-wrap:wrap}
+.scope-puzzle-answer-row input{flex:1 1 170px;min-width:0;margin:0}
+.scope-puzzle-answer-row button{flex:0 0 auto}
+.scope-puzzle-feedback{min-height:42px;margin-top:10px;padding:10px 12px;border-radius:10px;background:#0b1423;border:1px solid #344761;color:#cbd6e5;font-weight:700}
+.scope-puzzle-feedback.correct{color:#ffe39a;border-color:#d8a93e;background:#382d18;animation:scopeCorrectPop .48s ease both}
+.scope-puzzle-feedback.reveal{color:#ffe39a;border-color:#e9b94e;background:#302719;animation:scopeReveal .65s ease both}
+@keyframes scopeCorrectPop{0%{transform:scale(.94);opacity:.35}65%{transform:scale(1.035)}100%{transform:scale(1);opacity:1}}
+@keyframes scopeReveal{0%{opacity:0;filter:blur(8px);letter-spacing:8px}100%{opacity:1;filter:blur(0);letter-spacing:normal}}
+.scope-puzzle-celebration{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.scope-puzzle-confetti{position:absolute;top:-12px;width:7px;height:13px;border-radius:2px;background:var(--gold);animation:scopeConfettiFall 1.35s ease-in forwards}
+@keyframes scopeConfettiFall{0%{transform:translateY(-10px) rotate(0);opacity:1}100%{transform:translateY(260px) rotate(640deg);opacity:0}}
+.scope-puzzle-answer-reveal{color:#ffe39a;text-shadow:0 0 18px #e9b94e66;font-weight:900}
+#statusViewerActions{position:relative;min-height:38px}
+.scope-status-reaction-flight{position:absolute;left:50%;top:0;font-size:26px;pointer-events:none;z-index:10;animation:scopeReactionFlight .9s cubic-bezier(.18,.72,.25,1) forwards;filter:drop-shadow(0 3px 8px #0008)}
+@keyframes scopeReactionFlight{0%{opacity:0;transform:translate(-50%,8px) scale(.35)}18%{opacity:1;transform:translate(-50%,0) scale(1.25)}65%{opacity:1;transform:translate(-50%,-28px) scale(1)}100%{opacity:0;transform:translate(-50%,-62px) scale(.72)}}
+.scope-status-reaction-sent{animation:scopeReactionSent .32s ease both}
+@keyframes scopeReactionSent{0%{transform:scale(.92)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media(max-width:420px){.scope-puzzle-answer-row button{flex:1}.scope-puzzle-scoreboard{gap:5px}.scope-puzzle-stat{padding:8px 4px}}
+</style>
+<script id="scope-live-puzzle-arena-js">
+(function(){
+ 'use strict';
+ const $id=id=>document.getElementById(id);
+ let timer=null,remaining=20,roundState='idle',stats={score:0,streak:0,best:0,played:0},lastPuzzleIndex=-1;
+ const bank=[
+  {q:'I have keys but no locks, space but no room. What am I?',a:['keyboard','a keyboard'],hint:'You use it to type.'},
+  {q:'What number comes next: 2, 6, 12, 20, 30, __?',a:['42'],hint:'The gaps increase by two each time.'},
+  {q:'Unscramble this science word: NEOG',a:['gene'],hint:'A unit of heredity.'},
+  {q:'A lab has 3 boxes with 4 slides each. How many slides are there?',a:['12','twelve'],hint:'Multiply the boxes by the slides in each box.'},
+  {q:'What has a face and two hands but no arms or legs?',a:['clock','a clock'],hint:'It helps you keep time.'},
+  {q:'Which is heavier: 1 kg of cotton or 1 kg of iron?',a:['same','equal','they weigh the same','they are equal'],hint:'Compare the units, not the materials.'},
+  {q:'How many sides does a hexagon have?',a:['6','six'],hint:'The prefix “hexa” means six.'},
+  {q:'Which blood cells help defend the body against infection?',a:['white blood cells','wbc','leukocytes','leucocytes'],hint:'They are also called leukocytes.'},
+  {q:'What is the chemical symbol for gold?',a:['au'],hint:'It comes from the Latin word aurum.'},
+  {q:'If a train travels 60 km in one hour, how far in 2.5 hours at the same speed?',a:['150','150 km','150km'],hint:'Multiply 60 by 2.5.'},
+  {q:'What is the powerhouse of the cell?',a:['mitochondrion','mitochondria'],hint:'It produces most of the cell’s ATP.'},
+  {q:'What is 15% of 200?',a:['30'],hint:'10% is 20; 5% is 10.'}
+ ];
+ function userKey(){return 'scope_live_puzzle_stats_'+(window.currentUser&&currentUser.id?currentUser.id:'guest')}
+ function loadStats(){try{const v=JSON.parse(localStorage.getItem(userKey())||'{}');stats={score:Number(v.score)||0,streak:0,best:Number(v.best)||0,played:Number(v.played)||0}}catch(_){stats={score:0,streak:0,best:0,played:0}}renderStats()}
+ function saveStats(){try{localStorage.setItem(userKey(),JSON.stringify({score:stats.score,best:stats.best,played:stats.played}))}catch(_){}renderStats()}
+ function renderStats(){const map={scopePuzzleScore:stats.score,scopePuzzleStreak:stats.streak,scopePuzzleBest:stats.best};Object.keys(map).forEach(id=>{const el=$id(id);if(el)el.textContent=map[id].toLocaleString()})}
+ function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+ function clock(){const n=$id('scopePuzzleTime'),bar=$id('scopePuzzleClockFill');if(n)n.textContent=remaining+'s';if(bar)bar.style.width=(remaining/20*100)+'%'}
+ function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'')}
+ function confetti(){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';for(let i=0;i<28;i++){const p=document.createElement('i');p.className='scope-puzzle-confetti';p.style.left=(Math.random()*100)+'%';p.style.animationDelay=(Math.random()*.35)+'s';p.style.transform='rotate('+(Math.random()*180)+'deg)';host.appendChild(p)}setTimeout(()=>{if(host)host.innerHTML=''},1700)}
+ function revealButton(){let b=$id('scopePuzzleRevealBtn');if(!b){const row=$id('scopePuzzleAnswer')?.parentElement;if(row){b=document.createElement('button');b.id='scopePuzzleRevealBtn';b.type='button';b.className='btn secondary';b.textContent='Reveal answer';b.addEventListener('click',revealAnswer);row.appendChild(b)}}return b}
+ function installUI(){
+  const mount=$id('scopePuzzleArenaMount'),studio=$id('scopePuzzleStudio');if(!mount||!studio)return;
+  mount.appendChild(studio);
+  studio.querySelector('.split')?.querySelector('h3')?.replaceChildren(document.createTextNode('Daily Live Challenge'));
+  const desc=studio.querySelector('.split .sub');if(desc)desc.textContent='One question at a time. Beat the 20-second clock, earn gold points, build a streak, or reveal the answer when you need help.';
+  const badge=studio.querySelector('.split .badge');if(badge)badge.textContent='LIVE CHALLENGE';
+  const q=$id('scopePuzzleQuestion');if(q){q.classList.add('scope-puzzle-question');q.id='scopePuzzleQuestion'}
+  const scoreboard=document.createElement('div');scoreboard.className='scope-puzzle-scoreboard';scoreboard.innerHTML='<div class="scope-puzzle-stat"><strong id="scopePuzzleScore">0</strong><span>Your points</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleStreak">0</strong><span>Streak</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleBest">0</strong><span>Best streak</span></div>';
+  const clockBox=document.createElement('div');clockBox.innerHTML='<div class="split"><b class="gold">⏱ <span id="scopePuzzleTime">20</span></b><span class="scope-mini">Time remaining</span></div><div class="scope-puzzle-clock"><span id="scopePuzzleClockFill"></span></div>';
+  const bubbles=document.createElement('div');bubbles.className='scope-puzzle-live-bubbles';bubbles.innerHTML='<i></i><i></i><i></i><i></i><i></i>';
+  const celebration=document.createElement('div');celebration.id='scopePuzzleCelebration';celebration.className='scope-puzzle-celebration';
+  studio.insertBefore(scoreboard,q||studio.firstChild);studio.insertBefore(clockBox,q||studio.firstChild);studio.insertBefore(bubbles,q||studio.firstChild);studio.appendChild(celebration);
+  const answer=$id('scopePuzzleAnswer');if(answer){answer.parentElement?.classList.add('scope-puzzle-answer-row');answer.placeholder='Type your answer before time runs out…';answer.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.checkScopePuzzleAnswer()}})}
+  const check=studio.querySelector('button[onclick="checkScopePuzzleAnswer()"]');if(check)check.textContent='Submit answer';
+  revealButton();loadStats();window.scopePuzzleArenaReady=true;
+ }
+ function startTimer(){stopTimer();remaining=20;clock();timer=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(remaining===0){stopTimer();roundState='timedout';stats.streak=0;renderStats();const b=studioButton('checkScopePuzzleAnswer');if(b)b.disabled=true;feedback('⏳ Time is up. Reveal the answer or start another round.','');}},1000)}
+ function studioButton(fn){return $id('scopePuzzleStudio')?.querySelector('button[onclick="'+fn+'()"]')||null}
+ function normalize(v){return String(v||'').toLowerCase().trim().replace(/[^a-z0-9\s]/g,'').replace(/\s+/g,' ')}
+ window.generateScopePuzzle=function(){
+  stopTimer();let n=Math.floor(Math.random()*bank.length);if(bank.length>1&&n===lastPuzzleIndex)n=(n+1)%bank.length;lastPuzzleIndex=n;
+  const p=bank[n];window.scopeCurrentPuzzle=p;roundState='active';remaining=20;
+  const q=$id('scopePuzzleQuestion');if(q){q.textContent=p.q;q.classList.remove('is-changing');void q.offsetWidth;q.classList.add('is-changing')}
+  const a=$id('scopePuzzleAnswer');if(a){a.value='';a.disabled=false}
+  const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=false;
+  const reveal=$id('scopePuzzleRevealBtn');if(reveal){reveal.disabled=false;reveal.textContent='Reveal answer'}
+  feedback('The clock is running. Trust your thinking!','');startTimer();renderStats();
+ };
+ window.checkScopePuzzleAnswer=function(){
+  const p=window.scopeCurrentPuzzle;if(!p||roundState!=='active'){feedback('Start a new round to answer this puzzle.','');return}
+  const a=normalize($id('scopePuzzleAnswer')?.value),correct=p.a.some(v=>normalize(v)===a);
+  if(!a){feedback('Type an answer first, or reveal the answer if you need help.','');return}
+  if(!correct){feedback('Not quite. Keep thinking — the clock is still running. Hint: '+p.hint,'');const input=$id('scopePuzzleAnswer');if(input){input.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240})}return}
+  roundState='correct';stopTimer();stats.streak+=1;stats.played+=1;const earned=100+(remaining*5)+Math.max(0,stats.streak-1)*25;stats.score+=earned;stats.best=Math.max(stats.best,stats.streak);saveStats();
+  const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
+  const reveal=$id('scopePuzzleRevealBtn');if(reveal)reveal.disabled=true;
+  feedback('🏆 Correct! +'+earned+' points. '+(stats.streak>1?stats.streak+' in a row — keep the streak alive!':'Brilliant work!'),'correct');confetti();
+ };
+ function revealAnswer(){
+  const p=window.scopeCurrentPuzzle;if(!p||roundState==='idle'||roundState==='correct'||roundState==='revealed')return;
+  stopTimer();roundState='revealed';stats.streak=0;renderStats();
+  const answer=p.a[0];feedback('✨ ANSWER REVEALED','reveal');
+  const el=$id('scopePuzzleFeedback');if(el){const strong=document.createElement('span');strong.className='scope-puzzle-answer-reveal';strong.textContent='  '+answer;el.appendChild(strong)}
+  const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
+  const b=$id('scopePuzzleRevealBtn');if(b){b.disabled=true;b.textContent='Answer revealed'}
+ }
+ window.scopePuzzleRevealAnswer=revealAnswer;
+ window.scopeSetLiveBrowseMode=function(mode){
+  const duo=mode==='duo',puzzle=mode==='puzzle';
+  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$id(id)?.classList.toggle('hidden',duo||puzzle));
+  $id('scopeDuelPanel')?.classList.toggle('hidden',!duo);
+  $id('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
+  $id('scopeSoloLiveTab')?.classList.toggle('active',!duo&&!puzzle);
+  $id('scopeDuoLiveTab')?.classList.toggle('active',duo);
+  $id('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
+  if(duo&&window.scopeLoadDuels)scopeLoadDuels();
+  if(puzzle){if(!window.scopePuzzleArenaReady)loadStats();if(!window.scopeCurrentPuzzle)window.generateScopePuzzle()}
+ };
+ const baseReactionRender=window.scopeRenderStatusReaction;
+ window.scopeToggleStatusReaction=async function(){
+  if(!scopeActiveStatusId||!currentUser)return;
+  const button=$id('statusReactionButton'),actions=$id('statusViewerActions');if(button?.disabled)return;
+  if(button){button.disabled=true;button.textContent='Sending…'}
+  const fly=document.createElement('span');fly.className='scope-status-reaction-flight';fly.textContent='👍';actions?.appendChild(fly);
+  try{
+   const q=await db.from('scope_status_update_reactions').select('id,reaction_type').eq('status_id',scopeActiveStatusId).eq('user_id',currentUser.id).maybeSingle();if(q.error)throw q.error;
+   if(q.data){const d=await db.from('scope_status_update_reactions').delete().eq('id',q.data.id);if(d.error)throw d.error;fly.textContent='✕';await scopeRenderStatusReaction();if(button){button.textContent='React';button.classList.remove('active');button.classList.add('scope-status-reaction-sent');setTimeout(()=>button.classList.remove('scope-status-reaction-sent'),380)}}
+   else{
+    const i=await db.from('scope_status_update_reactions').insert({status_id:scopeActiveStatusId,user_id:currentUser.id,reaction_type:'like'});if(i.error)throw i.error;
+    await scopeRenderStatusReaction();if(button){button.textContent='Sent ✓';button.classList.add('active','scope-status-reaction-sent')}
+    setTimeout(()=>{if(button&&button.isConnected)button.textContent='👍 Reacted'},950);
+   }
+   setTimeout(()=>fly.remove(),950);
+  }catch(e){fly.remove();notify('Status reaction failed: '+e.message,true);if(button)button.textContent='👍 React'}
+  finally{if(button&&button.isConnected)button.disabled=false}
+ };
+ document.addEventListener('DOMContentLoaded',installUI,{once:true});
+ if(document.readyState!=='loading')installUI();
+})();
+</script>
+
+
+<script id="scope-navigation-profile-org-repair">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+function moveChildren(fromId,toId){const from=$(fromId),to=$(toId);if(!from||!to)return;while(from.firstChild)to.appendChild(from.firstChild);from.remove()}
+document.addEventListener('DOMContentLoaded',()=>{});
+const createMount=$('orgCreatePageMount'),exploreMount=$('orgExplorePageMount'),workspaceMount=$('orgWorkspacePageMount');
+if(createMount)moveChildren('orgCreatePanel','orgCreatePageMount');
+if(exploreMount)moveChildren('orgExplorePanel','orgExplorePageMount');
+const workspace=$('orgWorkspaceManager');if(workspace&&workspaceMount)workspaceMount.appendChild(workspace);
+window.openOrganizationCreate=function(){navigateScope('orgCreatePage')};
+window.openOrganizationExplore=function(){navigateScope('orgExplorePage');loadOrganizationProfiles()};
+window.backToOrganizationChoices=function(){navigateScope('organizations')};
+window.scopeBackToOrganizationDetail=function(){if(window.scopeCurrentOrganizationId)navigateScope('orgDetailPage');else navigateScope('orgExplorePage')};
+window.loadOrganizationProfiles=async function(){
+ const box=$('organizationDirectory');if(!box)return;box.innerHTML='<div class="empty">Loading organizations…</div>';
+ const {data,error}=await db.from('scope_organization_profiles').select('*').order('created_at',{ascending:false}).limit(100);
+ if(error){box.innerHTML='<div class="empty">Organizations could not load: '+esc(error.message)+'</div>';return}
+ const q=($('orgSearchInput')?.value||'').trim().toLowerCase(),type=$('orgTypeFilter')?.value||'';
+ const rows=(data||[]).filter(o=>(!q||[o.organization_name,o.country,o.description].some(v=>String(v||'').toLowerCase().includes(q)))&&(!type||String(o.category||'').toLowerCase()===type.toLowerCase()));
+ box.innerHTML=rows.map(o=>'<article class="card"><div class="inline" style="gap:10px">'+avatarHtml(o.logo_url||'',o.organization_name,'scope-avatar',null,true)+'<div><h3 style="margin:0">'+esc(o.organization_name)+'</h3><div class="scope-mini">'+esc(o.country||'Global')+' · '+esc(o.category||'Organization')+'</div></div></div><p>'+esc(o.description||'')+'</p><div class="actions"><button class="btn small" onclick="scopeOpenOrganizationDetail(\''+o.id+'\')">Open organization</button>'+(o.user_id===currentUser.id?'<button class="btn secondary small" onclick="scopeOpenOrganizationWorkspace(\''+o.id+'\')">Manage workspace</button>':'')+(o.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(o.website))+'" target="_blank" rel="noopener">Website ↗</a>':'')+'</div></article>').join('')||'<div class="empty">No organizations registered yet. Create one from your individual account.</div>';
+};
+window.scopeOpenOrganizationDetail=async function(id){
+ const {data:o,error}=await db.from('scope_organization_profiles').select('*').eq('id',id).maybeSingle();if(error||!o){notify(error?.message||'Organization not found.',true);return}
+ window.scopeCurrentOrganizationId=id;const own=o.user_id===currentUser.id;
+ $('orgDetailContent').innerHTML='<article class="card"><div class="inline" style="gap:12px">'+avatarHtml(o.logo_url||'',o.organization_name,'scope-avatar',null,true)+'<div><h2 style="margin:0">'+esc(o.organization_name)+'</h2><div class="scope-mini">'+esc(o.category||'Organization')+' · '+esc(o.country||'Global')+'</div></div></div><p style="white-space:pre-wrap">'+esc(o.description||'')+'</p><div class="profile-detail-grid">'+(o.contact_email?'<div class="profile-detail"><strong>Email</strong><span>'+esc(o.contact_email)+'</span></div>':'')+(o.phone?'<div class="profile-detail"><strong>Phone</strong><span>'+esc(o.phone)+'</span></div>':'')+(o.website?'<div class="profile-detail"><strong>Website</strong><a href="'+esc(scopeSafeUrl(o.website))+'" target="_blank" rel="noopener">Visit website ↗</a></div>':'')+'</div><div class="actions">'+(own?'<button class="btn" onclick="scopeOpenOrganizationWorkspace(\''+id+'\')">Open workspace</button>':'')+'</div></article>';
+ navigateScope('orgDetailPage');
+};
+window.scopeOpenOrganizationWorkspace=async function(id){
+ try{const {data:org,error}=await db.from('scope_organization_profiles').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!org)throw new Error('Organization not found.');
+ const {data:allowed,error:pe}=await db.rpc('scope_can_manage_workspace',{p_entity_type:'organization',p_entity_id:id});if(pe)throw pe;if(!allowed)throw new Error('Only organization owners and administrators can manage this workspace.');
+ window.scopeActiveOrganizationId=id;window.scopeCurrentOrganizationId=id;
+ $('orgProfileName').value=org.organization_name||'';$('orgProfileAbout').value=org.description||'';$('orgProfileCountry').value=org.country||'';$('orgProfileWebsite').value=org.website||'';$('orgProfileEmail').value=org.contact_email||'';$('orgProfilePhone').value=org.phone||'';$('orgProfileCategory').value=org.category||'Other';
+ $('orgWorkspaceName').textContent=org.organization_name+' · Managed from your individual SCOPE account';
+ $('orgWorkspaceManager').classList.remove('hidden');navigateScope('orgWorkspacePage');await scopeLoadOrganizationWorkspace();
+ }catch(e){notify('Organization workspace could not open: '+e.message,true)}
+};
+window.scopeOpenStatusPosterProfile=function(){const id=window.scopeActiveStatusOwnerId||null;if(!id)return;closeStatusView();openScopeProfile(id,'professional')};
+const oldViewStatus=window.viewStatus;
+window.viewStatus=function(name,textValue,media,ownerId,statusId){window.scopeActiveStatusOwnerId=ownerId||null;return oldViewStatus(name,textValue,media,ownerId,statusId)};
+const oldAiOpen=window.openAiChat;
+window.openAiChat=function(){try{closeScopeProfile();closeStatusView();navigateScope('messages')}catch(_){}oldAiOpen();};
+})();
+</script>
+
+
+<script id="scope-portals-runtime">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const CATS=[
+ {key:'students',name:'Students',icon:'🎓',desc:'Course-based student communities across institutions and countries.',verify:true,examples:['Medicine & Health Sciences','Medical Laboratory Science','Nursing & Midwifery','Clinical Medicine','Biomedical Science','Pharmacy','Public Health','Biological Sciences','Chemistry','Physics','Computer Science & IT','Engineering','Education','Business & Economics','Law','Agriculture & Veterinary Science','Arts & Humanities','Other course']},
+ {key:'workers',name:'Workers',icon:'🧰',desc:'Connect with people doing practical, technical and service work.',verify:false,examples:['Healthcare & Clinical Support','Laboratory & Diagnostics','Construction & Skilled Trades','Transport & Logistics','Hospitality & Tourism','Retail & Customer Service','Manufacturing & Industrial','Agriculture & Farm Work','Security & Safety','Domestic & Care Work','Other work']},
+ {key:'licensed',name:'Licensed Professionals',icon:'🩺',desc:'Trusted networks for regulated and credentialed professions.',verify:true,examples:['Medicine & Surgery','Nursing & Midwifery','Medical Laboratory Science','Pharmacy','Law & Legal Practice','Engineering','Accounting & Finance','Architecture & Built Environment','Counselling & Psychology','Other licensed profession']},
+ {key:'business',name:'Business Owners & Enterprises',icon:'🏢',desc:'Build partnerships, find suppliers, share opportunities and grow businesses.',verify:true,examples:['Small & Medium Enterprises','Startups & Innovation','Retail & E-commerce','Agribusiness','Professional Services','Manufacturing','Social Enterprises','Other business']},
+ {key:'educators',name:'Educators & Researchers',icon:'🔬',desc:'Share teaching resources, research ideas, proposals and findings.',verify:false,examples:['University & College Educators','School Teachers','Research Scientists','Postgraduate Researchers','Laboratory Research','Other educator / researcher']},
+ {key:'freelancers',name:'Freelancers & Independent Workers',icon:'💻',desc:'Find clients, collaborators and professional support.',verify:false,examples:['Writing & Editing','Design & Illustration','Software & Web Development','Digital Marketing','Virtual Assistance','Photography & Video','Consulting','Other freelance work']},
+ {key:'creatives',name:'Creatives & Media',icon:'🎨',desc:'Artists, writers, performers, filmmakers and creative teams.',verify:false,examples:['Artists & Illustrators','Writers & Poets','Musicians & Performers','Film & Video Creators','Photography','Fashion & Design','Other creative field']},
+ {key:'agriculture',name:'Agriculture & Food Systems',icon:'🌱',desc:'Farmers, agribusinesses, researchers and food-system innovators.',verify:false,examples:['Crop Farming','Livestock & Dairy','Fisheries & Aquaculture','Agri-Processing','Agritech','Agricultural Research','Other agriculture field']},
+ {key:'public',name:'Community & Public Service',icon:'🤝',desc:'Community builders, public servants, volunteers and local leaders.',verify:false,examples:['Community Development','Public Service & Government','Youth & Volunteer Networks','Health Outreach','Local Leadership','Other public service']},
+ {key:'nonprofit',name:'NGOs & Humanitarian Work',icon:'💛',desc:'Civil society, nonprofit, relief and social-impact partnerships.',verify:false,examples:['NGOs & Civil Society','Humanitarian & Relief','Youth Empowerment','Education Access','Health & WASH','Environment & Climate','Other social impact']},
+ {key:'technology',name:'Technology & Innovation',icon:'⚙️',desc:'Developers, engineers, founders and technology enthusiasts.',verify:false,examples:['Software Engineering','AI & Data Science','Cybersecurity','Product & UX Design','Hardware & Electronics','Startups','Other technology']},
+ {key:'other',name:'Other Communities',icon:'🌍',desc:'A place for every other legitimate occupation, interest or community.',verify:false,examples:['Other profession','Other occupation','Other community']}
+];
+let currentCategory=null,currentPortal=null,currentMembership=null,currentAudience='all',faceStream=null,capturedFaceBlob=null;
+function slugify(v){return String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'community'}
+function portalSaveState(){try{if(currentUser)sessionStorage.setItem('scope_portal_context_'+currentUser.id,JSON.stringify({portal:currentPortal,membership:currentMembership,category:currentCategory?.key,audience:currentAudience,draft:{profession:$('scopePortalProfession')?.value||'',country:$('scopePortalCountry')?.value||'',institution:$('scopePortalInstitution')?.value||'',organisation:$('scopePortalOrganisation')?.value||''}}))}catch(_){}}
+function portalRestoreState(){try{if(currentUser){const x=JSON.parse(sessionStorage.getItem('scope_portal_context_'+currentUser.id)||'null');if(x){currentPortal=x.portal;currentMembership=x.membership;currentCategory=CATS.find(c=>c.key===x.category)||null;currentAudience=x.audience||'all';if(x.draft){if($('scopePortalProfession'))$('scopePortalProfession').value=x.draft.profession||'';if($('scopePortalCountry'))$('scopePortalCountry').value=x.draft.country||'';if($('scopePortalInstitution'))$('scopePortalInstitution').value=x.draft.institution||''}}}}catch(_){}}
+function portalSetNotice(text){const n=$('scopePortalVerificationNotice');if(n)n.textContent=text}
+window.scopeLoadPortals=async function(){
+ const box=$('scopePortalCategories');if(!box)return;
+ const {data,error}=await db.from('scope_portals').select('id,category,name,requires_verification').eq('is_active',true);
+ if(error){box.innerHTML='<div class="empty">Portals could not load: '+esc(error.message)+'</div>';return}
+ box.innerHTML=CATS.map(c=>{const count=(data||[]).filter(p=>p.category===c.name).length;return '<button type="button" class="card" style="text-align:left;cursor:pointer;border-color:var(--line)" onclick="scopeSelectPortalCategory(\''+c.key+'\')"><div class="symbol">'+c.icon+'</div><h3>'+esc(c.name)+'</h3><p>'+esc(c.desc)+'</p><div class="split"><span class="scope-mini">'+(count?count+' active portals':'Create the first portal')+'</span><span class="gold">Explore →</span></div></button>'}).join('');
+};
+window.scopeSelectPortalCategory=function(key){
+ currentCategory=CATS.find(c=>c.key===key);if(!currentCategory)return;
+ $('scopePortalProfession').value='';$('scopePortalCountry').value='';$('scopePortalInstitution').value='';
+ portalSaveState();
+ $('scopePortalCategoryTitle').textContent=currentCategory.icon+' '+currentCategory.name;
+ $('scopePortalCategoryIntro').textContent=currentCategory.desc;
+ $('scopePortalProfessionLabel').textContent=key==='students'?'Select or enter your course':'Select or enter your profession / work area';
+ $('scopePortalProfession').placeholder=key==='students'?'e.g. Bachelor of Technology in Medical Laboratory Science':'Choose your profession or work area';
+ $('scopePortalSuggestions').innerHTML=currentCategory.examples.map(x=>'<button type="button" class="tag-btn" data-portal-suggestion="'+esc(x)+'">'+esc(x)+'</button>').join('');$('scopePortalSuggestions').querySelectorAll('[data-portal-suggestion]').forEach(b=>b.addEventListener('click',()=>{$('scopePortalProfession').value=b.dataset.portalSuggestion||''}));
+ $('scopePortalInstitutionWrap').classList.toggle('hidden',key!=='students');
+ $('scopePortalInstitutionLabel').textContent=key==='students'?'Institution / university *':'Institution / employer (optional)';
+ $('scopePortalInstitution').placeholder=key==='students'?'Your college, university or institution':'Workplace / institution (optional)';
+ $('scopePortalExtraFields').innerHTML=key==='business'?'<label>Business / organisation name *</label><input id="scopePortalOrganisation" maxlength="160" placeholder="Registered business or enterprise name">':key==='educators'?'<label>Institution / research organisation (optional)</label><input id="scopePortalOrganisation" maxlength="160" placeholder="School, university, institute or organisation">':'';
+ portalSetNotice(currentCategory.verify?'This portal requires identity evidence and a face capture. Access is granted after SCOPE review.':'This portal is open to members. Your country is required for national discussions.');
+ navigateScope('portalCategoryPage');
+};
+async function getOrCreatePortal(){
+ const name=$('scopePortalProfession').value.trim(),country=$('scopePortalCountry').value.trim(),institution=$('scopePortalInstitution').value.trim();
+ if(!currentCategory||!name||!country){notify('Choose your course / profession and enter your country.',true);return null}
+ if(currentCategory.key==='students'&&!institution){notify('Students must enter their institution.',true);return null}
+ const organisation=$('scopePortalOrganisation')?.value.trim()||'';
+ if(currentCategory.key==='business'&&!organisation){notify('Enter your registered business or enterprise name.',true);return null}
+ const slug=currentCategory.key+'-'+slugify(name);
+ let {data:portal,error}=await db.from('scope_portals').select('*').eq('slug',slug).maybeSingle();
+ if(error)throw error;
+ if(!portal){
+  const inserted=await db.from('scope_portals').insert({slug,name,category:currentCategory.name,description:currentCategory.desc,requires_verification:currentCategory.verify,is_active:true,created_by:currentUser.id}).select('*').single();
+  if(inserted.error){
+   if(/duplicate|unique/i.test(inserted.error.message)){const retry=await db.from('scope_portals').select('*').eq('slug',slug).single();if(retry.error)throw retry.error;portal=retry.data}
+   else throw inserted.error;
+  }else portal=inserted.data;
+ }
+ currentPortal=portal;
+ currentMembership={portal_id:portal.id,user_id:currentUser.id,country,institution:institution||null,course:currentCategory.key==='students'?name:null,profession:currentCategory.key==='students'?null:name,organization_name:organisation||null};
+ portalSaveState();return portal;
+}
+window.scopePreparePortal=async function(){
+ const portal=await getOrCreatePortal();if(!portal)return;
+ const {data:existing,error}=await db.from('scope_portal_memberships').select('*').eq('portal_id',portal.id).eq('user_id',currentUser.id).maybeSingle();
+ if(error)throw error;
+ if(existing?.verification_status==='approved'){currentMembership=existing;portalSaveState();await scopeEnterPortal();return}
+ if(existing?.verification_status==='pending'){currentMembership=existing;portalSaveState();scopeShowPortalPending();return}
+ if(portal.requires_verification){currentMembership=existing||currentMembership;portalSaveState();$('scopePortalVerifyFields').innerHTML=currentCategory.key==='students'?'<label>Verified student email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Your institution-issued email"><label>Student ID (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of your student ID">':currentCategory.key==='business'?'<label>Business contact email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Verified business email"><label>Registration number (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of registration number">':'<label>Professional registration email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Verified professional email"><label>Registration / licence number (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of registration / licence number">';
+ navigateScope('portalVerificationPage');return}
+ const payload={...(existing||{}),portal_id:portal.id,user_id:currentUser.id,member_role:'member',verification_status:'approved',country:currentMembership.country,institution:currentMembership.institution,course:currentMembership.course,profession:currentMembership.profession,organization_name:currentMembership.organization_name,updated_at:new Date().toISOString()};
+ const result=existing?await db.from('scope_portal_memberships').update(payload).eq('id',existing.id):await db.from('scope_portal_memberships').insert(payload);
+ if(result.error)throw result.error;
+ const {data:membership,error:readError}=await db.from('scope_portal_memberships').select('*').eq('portal_id',portal.id).eq('user_id',currentUser.id).single();if(readError)throw readError;currentMembership=membership;portalSaveState();await scopeEnterPortal();
+};
+window.scopeStartPortalFaceCamera=async function(){
+ try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is unavailable. Upload a clear face photo instead.');faceStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});const v=$('scopePortalFaceVideo');v.srcObject=faceStream;v.classList.remove('hidden');await v.play();$('scopePortalFacePreview').textContent='Camera ready. Tap Capture face.'}catch(e){notify(e.message,true)}
+};
+window.scopeCapturePortalFace=function(){
+ const v=$('scopePortalFaceVideo'),c=$('scopePortalFaceCanvas');if(!v?.videoWidth){notify('Open the camera first, or upload a face photo.',true);return}
+ c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ c.toBlob(blob=>{if(!blob){notify('Face capture failed.',true);return}capturedFaceBlob=blob;$('scopePortalFacePreview').textContent='Face captured ✓';const old=$('scopePortalFacePreview').querySelector('img');if(old)old.remove();const img=document.createElement('img');img.src=URL.createObjectURL(blob);img.style.cssText='width:112px;height:112px;object-fit:cover;border-radius:14px;margin-top:8px';$('scopePortalFacePreview').appendChild(img);if(faceStream){faceStream.getTracks().forEach(t=>t.stop());faceStream=null}v.classList.add('hidden')},'image/jpeg',0.88);
+};
+window.scopeSubmitPortalVerification=async function(){
+ const status=$('scopePortalVerifyStatus'),evidence=$('scopePortalEvidenceFile')?.files?.[0],faceFile=$('scopePortalFaceFile')?.files?.[0],email=$('scopePortalVerifyEmail')?.value.trim().toLowerCase(),last4=$('scopePortalStudentLast4')?.value.trim();
+ if(!currentPortal||!currentMembership){notify('Return to the portal category and try again.',true);return}
+ if(!evidence||!(capturedFaceBlob||faceFile)){notify('Upload your identity document and capture or upload a face photo.',true);return}
+ if(!last4||last4.length<4){notify('Enter the last four characters of your ID or registration number.',true);return}
+ try{
+  const {data:{user},error:userError}=await db.auth.getUser();if(userError)throw userError;
+  if(!user?.email||!user.email_confirmed_at)throw new Error('Your SCOPE account email must be verified before portal verification.');
+  if(!email||email!==user.email.toLowerCase())throw new Error('Use the same verified email address as your SCOPE account. For student access, make your institution-issued student email your verified SCOPE account email.');
+  status.textContent='Uploading private verification evidence…';
+  const ext=f=>(String(f.name||'jpg').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'jpg';
+  const base=currentUser.id+'/'+currentPortal.id+'/'+Date.now();
+  const evidencePath=base+'/identity.'+ext(evidence);
+  const faceBlob=capturedFaceBlob||faceFile,facePath=base+'/face.'+(capturedFaceBlob?'jpg':ext(faceFile));
+  const a=await db.storage.from('scope-portal-verification').upload(evidencePath,evidence,{contentType:evidence.type||'application/octet-stream',upsert:true});if(a.error)throw a.error;
+  const b=await db.storage.from('scope-portal-verification').upload(facePath,faceBlob,{contentType:faceBlob.type||'image/jpeg',upsert:true});if(b.error)throw b.error;
+  const payload={portal_id:currentPortal.id,user_id:currentUser.id,member_role:'member',verification_status:'pending',country:currentMembership.country,institution:currentMembership.institution,course:currentMembership.course,profession:currentMembership.profession,organization_name:currentMembership.organization_name,verification_email:email,student_id_last4:last4.slice(-4),evidence_path:evidencePath,face_capture_path:facePath,review_note:null,updated_at:new Date().toISOString()};
+  const old=await db.from('scope_portal_memberships').select('id').eq('portal_id',currentPortal.id).eq('user_id',currentUser.id).maybeSingle();if(old.error)throw old.error;
+  const saved=old.data?await db.from('scope_portal_memberships').update(payload).eq('id',old.data.id):await db.from('scope_portal_memberships').insert(payload);
+  if(saved.error)throw saved.error;
+  currentMembership=payload;portalSaveState();scopeStopPortalFaceCamera();status.textContent='Submitted. Your portal access is pending a SCOPE verification review.';scopeShowPortalPending();
+ }catch(e){status.textContent='';notify('Portal verification failed: '+e.message,true)}
+};
+window.scopeStopPortalFaceCamera=function(){if(faceStream){faceStream.getTracks().forEach(t=>t.stop());faceStream=null}};
+function scopeShowPortalPending(){const box=$('scopePortalPosts');if(box)box.innerHTML='<div class="card"><h3 class="gold">Verification submitted</h3><p>Your request to join <b>'+esc(currentPortal?.name||'this portal')+'</b> is pending review. You will be able to enter the portal after approval.</p><p class="scope-mini">You can leave this page and return later. Your ID evidence and face capture are private. Access opens after an authorised reviewer approves your request.</p><div class="actions"><button class="btn secondary small" onclick="scopeCheckPortalMembership()">Check verification status</button><button class="btn secondary small" onclick="navigateScope(\'portals\')">Back to Portals</button></div></div>';if($('scopePortalRoomTitle'))$('scopePortalRoomTitle').textContent=currentPortal?.name||'Portal';if(!$('portalRoomPage')?.classList.contains('active'))navigateScope('portalRoomPage')}
+async function scopeEnterPortal(){if(!currentPortal||!currentMembership||currentMembership.verification_status!=='approved'){scopeShowPortalPending();return}navigateScope('portalRoomPage')}
+window.scopeCheckPortalMembership=async function(){if(!currentPortal)return;const {data,error}=await db.from('scope_portal_memberships').select('*').eq('portal_id',currentPortal.id).eq('user_id',currentUser.id).maybeSingle();if(error)return notify(error.message,true);if(!data)return notify('No membership request was found.',true);currentMembership=data;portalSaveState();if(data.verification_status==='approved'){notify('Your portal membership is approved.');navigateScope('portalRoomPage')}else notify('Your request is still '+data.verification_status+'.')};
+window.scopeSetPortalAudience=function(v){currentAudience=['all','national','members'].includes(v)?v:'all';portalSaveState();$('scopePortalAllTab')?.classList.toggle('active',currentAudience==='all');$('scopePortalNationalTab')?.classList.toggle('active',currentAudience==='national');$('scopePortalMembersTab')?.classList.toggle('active',currentAudience==='members');scopeLoadPortalRoom()};
+window.scopeFilterPortalMembers=function(){const q=($('scopePortalMemberSearch')?.value||'').trim().toLowerCase();document.querySelectorAll('#scopePortalMembersList [data-portal-member]').forEach(card=>card.classList.toggle('hidden',q&&!card.dataset.search.includes(q)))};
+window.scopeLoadPortalRoom=async function(){
+ portalRestoreState();if(!currentPortal||!currentMembership){const box=$('scopePortalPosts');if(box)box.innerHTML='<div class="empty">Choose a portal to continue.</div>';return}
+ const fresh=await db.from('scope_portal_memberships').select('*').eq('portal_id',currentPortal.id).eq('user_id',currentUser.id).maybeSingle();
+ if(fresh.error){const box=$('scopePortalPosts');if(box)box.innerHTML='<div class="empty">Membership status could not be checked: '+esc(fresh.error.message)+'</div>';return}
+ if(fresh.data){currentMembership=fresh.data;portalSaveState()}
+ if(currentMembership.verification_status!=='approved'){scopeShowPortalPending();return}
+ $('scopePortalRoomTitle').textContent=currentPortal.name;
+ $('scopePortalRoomSubtitle').textContent=currentPortal.category+' · '+(currentMembership.institution?currentMembership.institution+' · ':'')+currentMembership.country+' · '+(currentMembership.course||currentMembership.profession||'Member');
+ $('scopePortalAllTab').classList.toggle('active',currentAudience==='all');$('scopePortalNationalTab').classList.toggle('active',currentAudience==='national');$('scopePortalMembersTab').classList.toggle('active',currentAudience==='members');
+ const box=$('scopePortalPosts');box.innerHTML='<div class="empty">Loading portal…</div>';
+ if(currentAudience==='members'){
+  const {data:members,error}=await db.rpc('scope_portal_member_directory',{p_portal_id:currentPortal.id});
+  if(error){box.innerHTML='<div class="empty">Portal members could not load: '+esc(error.message)+'</div>';return}
+  const list=members||[];window.scopePortalMembersCache=list;
+  box.innerHTML='<div class="card"><div class="split"><div><h3>Portal members</h3><p class="scope-mini">'+list.length+' approved members · Members of this portal only</p></div></div><input id="scopePortalMemberSearch" placeholder="Search by name, country, institution or profession…" oninput="scopeFilterPortalMembers()"></div><div id="scopePortalMembersList">'+list.map(m=>{const label=m.course||m.profession||m.organization_name||'Member';const search=[m.display_name,m.username,m.country,m.institution,m.course,m.profession,m.organization_name].join(' ').toLowerCase();return '<article class="card" data-portal-member data-search="'+esc(search)+'" style="margin:8px 0"><div class="inline" style="gap:9px">'+avatarHtml(m.avatar_url||'',m.display_name,'scope-avatar',m.user_id)+'<div><b>'+esc(m.display_name||'SCOPE member')+'</b><div class="scope-mini">'+esc(label)+' · '+esc(m.country||'')+'</div><div class="scope-mini">'+esc(m.institution||'')+'</div></div></div><div class="actions"><button class="btn secondary small" onclick="openScopeProfile(\''+m.user_id+'\',\'professional\')">View profile & connect</button></div></article>'}).join('')||'<div class="empty">No approved members yet.</div>'+'</div>';
+  return;
+ }
+ let query=db.from('scope_portal_posts').select('*').eq('portal_id',currentPortal.id).order('created_at',{ascending:false}).limit(100);
+ const {data:posts,error}=await query;if(error){box.innerHTML='<div class="empty">Portal posts could not load: '+esc(error.message)+'</div>';return}
+ let rows=posts||[];if(currentAudience==='national')rows=rows.filter(p=>String(p.country||'').toLowerCase()===String(currentMembership.country||'').toLowerCase());
+ const ids=[...new Set(rows.map(p=>p.author_id))];let profiles=[];if(ids.length){const r=await db.from('profiles').select('id,display_name,username,avatar_url,profile_image_url').in('id',ids);profiles=r.data||[];profiles.forEach(p=>memberMap.set(p.id,p))}
+ if(!rows.length){box.innerHTML='<div class="empty">'+(currentAudience==='national'?'No national posts for '+esc(currentMembership.country)+' yet.':'No posts in this portal yet. Be the first to share a discussion, research or proposal.')+'</div>';return}
+ const postIds=rows.map(p=>p.id),[rx,cm]=await Promise.all([db.from('scope_portal_post_reactions').select('post_id,user_id,reaction').in('post_id',postIds),db.from('scope_portal_post_comments').select('*').in('post_id',postIds).order('created_at',{ascending:true})]);
+ if(rx.error||cm.error){box.innerHTML='<div class="empty">Portal interactions could not load.</div>';return}
+ const reactions=rx.data||[],comments=cm.data||[],commenterIds=[...new Set(comments.map(c=>c.user_id))];if(commenterIds.length){const pr=await db.from('profiles').select('id,display_name,username,avatar_url,profile_image_url').in('id',commenterIds);(pr.data||[]).forEach(p=>memberMap.set(p.id,p))}
+ const signedFiles=await Promise.all(rows.filter(p=>p.attachment_path).map(async p=>{const r=await db.storage.from('scope-portal-files').createSignedUrl(p.attachment_path,3600);return [p.id,r.data?.signedUrl||'']})),fileUrlMap=new Map(signedFiles);
+ box.innerHTML=rows.map(p=>{
+  const author=memberMap.get(p.author_id)||{},mine=reactions.find(r=>r.post_id===p.id&&r.user_id===currentUser.id),count=reactions.filter(r=>r.post_id===p.id).length,pc=comments.filter(c=>c.post_id===p.id);
+  const fileUrl=fileUrlMap.get(p.id)||'';
+  const fileHtml=fileUrl?(/^image\//i.test(p.attachment_mime||'')?'<img src="'+esc(fileUrl)+'" alt="Portal attachment" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-top:8px">':'<a class="btn secondary small" href="'+esc(fileUrl)+'" target="_blank" rel="noopener">Open attachment ↗</a>'):'';
+  return '<article class="card" style="margin:10px 0;border-color:var(--line)"><div class="inline" style="gap:8px;cursor:pointer" onclick="openScopeProfile(\''+p.author_id+'\')">'+avatarHtml(memberImage(author),memberDisplayName(author),'scope-avatar',p.author_id)+'<div><b>'+esc(memberDisplayName(author)||'Portal member')+'</b><div class="scope-mini">'+esc(p.post_type.replace(/_/g,' '))+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div><h3 style="margin:10px 0 4px">'+esc(p.title)+'</h3><p style="white-space:pre-wrap">'+esc(p.content||'')+'</p>'+fileHtml+'<div class="actions"><button class="btn secondary small" onclick="scopeTogglePortalReaction(\''+p.id+'\')">'+(mine?'♥ Reacted':'♡ React')+' · '+count+'</button><span class="scope-mini">'+pc.length+' comments</span></div><div class="portal-comments">'+pc.map(c=>{const cp=memberMap.get(c.user_id)||{};return '<div class="scope-mini" style="padding:6px 8px;border-left:2px solid var(--gold);margin:5px 0"><b>'+esc(memberDisplayName(cp)||'Member')+':</b> '+esc(c.content)+'</div>'}).join('')+'<div class="inline" style="margin-top:6px"><input id="scopePortalComment_'+p.id+'" maxlength="1500" placeholder="Write a comment…" style="flex:1"><button class="btn secondary small" onclick="scopeAddPortalComment(\''+p.id+'\')">Reply</button></div></div></article>';
+ }).join('');
+};
+window.scopeCreatePortalPost=async function(){
+ const title=$('scopePortalPostTitle').value.trim(),content=$('scopePortalPostContent').value.trim(),type=$('scopePortalPostType').value,file=$('scopePortalPostFile').files?.[0];
+ if(!currentPortal||currentMembership?.verification_status!=='approved')return notify('You must be an approved member of this portal.',true);
+ if(!title||!content)return notify('Add a title and details before publishing.',true);
+ const b=document.querySelector('#portalRoomPage button[onclick="scopeCreatePortalPost()"]');if(b)b.disabled=true;
+ try{
+  let path=null;if(file){const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100),p=currentUser.id+'/portal-posts/'+crypto.randomUUID()+'-'+safe;const portalFilePath=currentUser.id+'/'+currentPortal.id+'/'+p.split('/').pop();const up=await db.storage.from('scope-portal-files').upload(portalFilePath,file,{contentType:file.type||'application/octet-stream'});if(up.error)throw up.error;path=portalFilePath}
+  const {error}=await db.from('scope_portal_posts').insert({portal_id:currentPortal.id,author_id:currentUser.id,post_type:type,title,content,attachment_path:path,attachment_name:file?.name||null,attachment_mime:file?.type||null,audience_scope:'all',country:currentMembership.country});
+  if(error)throw error;$('scopePortalPostTitle').value='';$('scopePortalPostContent').value='';$('scopePortalPostFile').value='';notify('Published inside your portal.');await scopeLoadPortalRoom();
+ }catch(e){notify('Portal post failed: '+e.message,true)}finally{if(b)b.disabled=false}
+};
+window.scopeTogglePortalReaction=async function(postId){
+ const q=await db.from('scope_portal_post_reactions').select('id').eq('post_id',postId).eq('user_id',currentUser.id).maybeSingle();if(q.error)return notify(q.error.message,true);
+ const r=q.data?await db.from('scope_portal_post_reactions').delete().eq('id',q.data.id):await db.from('scope_portal_post_reactions').insert({post_id:postId,user_id:currentUser.id,reaction:'like'});
+ if(r.error)notify(r.error.message,true);else await scopeLoadPortalRoom();
+};
+window.scopeAddPortalComment=async function(postId){
+ const input=$('scopePortalComment_'+postId),content=input?.value.trim();if(!content)return;
+ const {error}=await db.from('scope_portal_post_comments').insert({post_id:postId,user_id:currentUser.id,content});if(error)notify(error.message,true);else await scopeLoadPortalRoom();
+};
+window.scopeLoadPortalVerificationQueue=async function(){
+ if(!scopeOwnerAccess)return;const box=$('scopePortalVerificationQueueList');if(!box)return;box.innerHTML='<div class="empty">Loading pending requests…</div>';
+ const {data:rows,error}=await db.from('scope_portal_memberships').select('*').eq('verification_status','pending').order('created_at',{ascending:true}).limit(100);
+ if(error){box.textContent='Queue error: '+error.message;return}
+ if(!rows?.length){box.innerHTML='<div class="empty">No pending portal verification requests.</div>';return}
+ const portalIds=[...new Set(rows.map(x=>x.portal_id))],userIds=[...new Set(rows.map(x=>x.user_id))];
+ const [pr,ur]=await Promise.all([db.from('scope_portals').select('id,name,category').in('id',portalIds),db.from('profiles').select('id,display_name,username').in('id',userIds)]);
+ const pm=new Map((pr.data||[]).map(x=>[x.id,x])),um=new Map((ur.data||[]).map(x=>[x.id,x]));
+ box.innerHTML=await Promise.all(rows.map(async x=>{
+  const [ev,face]=await Promise.all([x.evidence_path?db.storage.from('scope-portal-verification').createSignedUrl(x.evidence_path,600):Promise.resolve({data:null}),x.face_capture_path?db.storage.from('scope-portal-verification').createSignedUrl(x.face_capture_path,600):Promise.resolve({data:null})]);
+  const person=um.get(x.user_id)||{},portal=pm.get(x.portal_id)||{};
+  return '<article class="card" style="margin:8px 0;border-color:var(--gold)"><b>'+esc(memberDisplayName(person)||'SCOPE member')+'</b><div class="scope-mini">'+esc(portal.name||portal.category||'Portal')+' · '+esc(x.country||'')+' · '+esc(x.institution||x.organization_name||'')+'</div><div class="scope-mini">'+esc(x.verification_email||'')+' · ID ending '+esc(x.student_id_last4||'—')+'</div><div class="actions">'+(ev.data?.signedUrl?'<a class="btn secondary small" href="'+esc(ev.data.signedUrl)+'" target="_blank" rel="noopener">Review ID / proof</a>':'')+(face.data?.signedUrl?'<a class="btn secondary small" href="'+esc(face.data.signedUrl)+'" target="_blank" rel="noopener">Review face capture</a>':'')+'</div><div class="actions"><button class="btn green small" onclick="scopeReviewPortalMembership(\''+x.id+'\',\'approved\')">Approve</button><button class="btn danger small" onclick="scopeReviewPortalMembership(\''+x.id+'\',\'rejected\')">Reject</button></div></article>';
+ })).join('');
+};
+window.scopeReviewPortalMembership=async function(id,status){
+ if(!scopeOwnerAccess||!['approved','rejected'].includes(status))return;
+ const note=prompt('Optional review note:','')??'';const {error}=await db.from('scope_portal_memberships').update({verification_status:status,review_note:note,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id);
+ if(error)notify(error.message,true);else{notify(status==='approved'?'Portal membership approved.':'Portal verification rejected.');await scopeLoadPortalVerificationQueue()}
+};
+function addOwnerPortalQueue(){
+ const dash=$('ownerDashboard');if(!dash||$('scopePortalVerificationQueue'))return;
+ const card=document.createElement('div');card.id='scopePortalVerificationQueue';card.className='card';card.style.cssText='margin:12px 0;border-color:var(--gold)';
+ card.innerHTML='<div class="split"><div><h3>🌐 Portal verification requests</h3><p class="scope-mini">Review student IDs, professional credentials, business evidence and face captures. Only authorised owner reviewers can access these private files.</p></div><button class="btn secondary small" onclick="scopeLoadPortalVerificationQueue()">Refresh</button></div><div id="scopePortalVerificationQueueList"></div>';
+ dash.appendChild(card);
+}
+const baseNavigate=window.navigateScope;
+window.navigateScope=function(id,fromHistory){if(['portalCategoryPage','portalRoomPage','portalVerificationPage'].includes(id))portalRestoreState();if(id==='portalCategoryPage'&&currentCategory){$('scopePortalCategoryTitle').textContent=currentCategory.icon+' '+currentCategory.name;$('scopePortalCategoryIntro').textContent=currentCategory.desc;$('scopePortalProfessionLabel').textContent=currentCategory.key==='students'?'Select or enter your course':'Select or enter your profession / work area';$('scopePortalInstitutionWrap').classList.toggle('hidden',currentCategory.key!=='students');$('scopePortalInstitutionLabel').textContent=currentCategory.key==='students'?'Institution / university *':'Institution / employer (optional)';$('scopePortalSuggestions').innerHTML=currentCategory.examples.map(x=>'<button type="button" class="tag-btn" data-portal-suggestion="'+esc(x)+'">'+esc(x)+'</button>').join('');$('scopePortalSuggestions').querySelectorAll('[data-portal-suggestion]').forEach(b=>b.addEventListener('click',()=>{$('scopePortalProfession').value=b.dataset.portalSuggestion||'';portalSaveState()}));$('scopePortalExtraFields').innerHTML=currentCategory.key==='business'?'<label>Business / organisation name *</label><input id="scopePortalOrganisation" maxlength="160" placeholder="Registered business or enterprise name">':currentCategory.key==='educators'?'<label>Institution / research organisation (optional)</label><input id="scopePortalOrganisation" maxlength="160" placeholder="School, university, institute or organisation">':'';if($('scopePortalOrganisation'))$('scopePortalOrganisation').value=JSON.parse(sessionStorage.getItem('scope_portal_context_'+currentUser.id)||'{}').draft?.organisation||''}if(id==='portalVerificationPage'&&currentCategory){const fields=$('scopePortalVerifyFields');if(fields&&!fields.innerHTML.trim())fields.innerHTML=currentCategory.key==='students'?'<label>Verified student email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Your institution-issued email"><label>Student ID (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of your student ID">':currentCategory.key==='business'?'<label>Business contact email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Verified business email"><label>Registration number (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of registration number">':'<label>Professional registration email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Verified professional email"><label>Registration / licence number (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of registration / licence number">'}const result=baseNavigate(id,fromHistory);if(id==='portals')scopeLoadPortals();if(id==='portalRoomPage')scopeLoadPortalRoom();if(id==='ownerCentre')addOwnerPortalQueue();return result};
+const ownerDash=$('ownerDashboard');if(ownerDash)addOwnerPortalQueue();
+document.addEventListener('input',e=>{if(['scopePortalProfession','scopePortalCountry','scopePortalInstitution','scopePortalOrganisation'].includes(e.target?.id))portalSaveState()});
+const originalOwnerLoad=window.loadOwnerCentre;
+window.loadOwnerCentre=async function(){const result=await originalOwnerLoad();addOwnerPortalQueue();await scopeLoadPortalVerificationQueue();return result};
+})();
+</script>
+
 <style id="scope-one-navigation-rail">
 /* Keep one shortcut rail; overflow destinations live under More. */
 body.scope-app .mobile-dock,.mobile-dock{display:none!important}
@@ -7813,83 +8414,5 @@ body.scope-app .mobile-dock,.mobile-dock{display:none!important}
 })();
 </script>
 
-
-<script id="scope-dec24-single-router-and-session-default">
-(function(){
- 'use strict';
- function setShortcut(key){
-  document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(button){
-   const selected=button.dataset.scopeShortcut===key;
-   button.classList.toggle('active',selected);
-   if(selected)button.setAttribute('aria-current','page');
-   else button.removeAttribute('aria-current');
-  });
- }
- window.scopeTopGo=function(key){
-  if(!currentUser)return;
-  try{
-   if(key==='more'){
-    toggleMoreMenu();
-    setShortcut('more');
-    return;
-   }
-   closeMoreMenu();
-   if(key==='home'){
-    navigateScope('feed');
-    switchFeedView('posts');
-   }else if(key==='reels'){
-    navigateScope('feed');
-    switchFeedView('reels');
-   }else if(key==='live'){
-    navigateScope('feed');
-    switchFeedView('live');
-   }else if(key==='community'){
-    navigateScope('communities');
-   }else if(key==='market'){
-    navigateScope('trade');
-   }else if(key==='profile'){
-    openScopeProfile(currentUser.id);
-   }else{
-    return;
-   }
-   setShortcut(key);
-  }catch(error){
-   console.error('SCOPE shortcut navigation failed:',error);
-   notify(error.message||'This SCOPE section could not be opened.',true);
-  }
- };
- const originalShowDashboard=window.showDashboard;
- if(originalShowDashboard){
-  window.showDashboard=async function(user){
-   const uid=user&&user.id;
-   if(uid){
-    try{
-     const sessionKey='scope_opened_'+uid;
-     if(!sessionStorage.getItem(sessionKey)){
-      localStorage.setItem('scope_active_view_'+uid,'feed');
-      localStorage.setItem('scope_active_feed_tab_'+uid,'posts');
-      sessionStorage.setItem(sessionKey,'1');
-     }
-    }catch(error){console.warn('SCOPE session navigation state could not initialize:',error)}
-   }
-   return originalShowDashboard.apply(this,arguments);
-  };
- }
- const originalLogout=window.logout;
- if(originalLogout){
-  window.logout=async function(){
-   const uid=currentUser&&currentUser.id;
-   const result=await originalLogout.apply(this,arguments);
-   if(uid&&!currentUser){
-    try{
-     sessionStorage.removeItem('scope_opened_'+uid);
-     localStorage.removeItem('scope_active_feed_tab_'+uid);
-    }catch(error){console.warn('SCOPE session navigation state could not reset:',error)}
-   }
-   return result;
-  };
- }
-})();
-</script>
 
 </body> </html>
