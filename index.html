@@ -4922,7 +4922,6 @@ function clearDmReply() {
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();loadCallHistory(userId);
 }
  function closeChatThread() {
-  if(activeCallPeerId){notify('End the call before leaving this chat.');return}
   activeChatUserId=null;$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('inboxView').classList.remove('hidden');loadMessages()
 }
  async function toggleDmAudioRecord() {
@@ -5074,7 +5073,7 @@ async function loadCallHistory(peerId=activeChatUserId){
  const box=$('callHistoryList');if(!box||!currentUser||!peerId)return;
  const {data,error}=await db.from('scope_call_logs').select('*').or(`and(caller_id.eq.${currentUser.id},recipient_id.eq.${peerId}),and(caller_id.eq.${peerId},recipient_id.eq.${currentUser.id})`).order('started_at',{ascending:true}).limit(40);
  if(error){box.innerHTML='<div class="scope-mini">Call history unavailable.</div>';return}
- const rows=data||[];
+ const rows=(data||[]).filter(call=>!["ringing","answered"].includes(String(call.status||"").toLowerCase()));
  box.innerHTML=rows.map(call=>{
   const incoming=call.recipient_id===currentUser.id;
   const label=call.status==='missed'?(incoming?'Missed call':'No answer'):call.status==='declined'?'Call declined':call.status==='failed'?'Call failed':call.status==='ringing'?'Unanswered call':'Call ended';
