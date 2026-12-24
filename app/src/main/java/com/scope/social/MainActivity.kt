@@ -338,6 +338,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var communityMessageDraft by rememberSaveable { mutableStateOf("") }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
+    var unreadMessageCount by remember { mutableIntStateOf(0) }
     var members by remember { mutableStateOf<List<ScopeMember>>(emptyList()) }
     var followingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var directMessages by remember { mutableStateOf<List<ScopeDirectMessage>>(emptyList()) }
@@ -415,6 +416,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     posts = ScopeRepository.loadFeed()
                     members = ScopeRepository.loadMembers()
                     followingIds = ScopeRepository.loadFollowingIds()
+                    unreadMessageCount = ScopeRepository.loadUnreadReceivedMessageCount()
                 }
                 1 -> {
                     currentUserId = ScopeRepository.currentUserId()
@@ -437,6 +439,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         ScopeRepository.markConversationRead(recipient)
                         directMessages = ScopeRepository.loadDirectMessages()
                     }
+                    unreadMessageCount = ScopeRepository.loadUnreadReceivedMessageCount()
                 }
                 4 -> ScopeRepository.loadOwnProfile()?.let { profile ->
                     profileName = profile.displayName
@@ -499,7 +502,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(if (index == 5 && unreadNotificationCount > 0) "Alerts $unreadNotificationCount" else destination.label) }
+                        label = { Text(when { index == 3 && unreadMessageCount > 0 -> "Messages $unreadMessageCount"; index == 5 && unreadNotificationCount > 0 -> "Alerts $unreadNotificationCount"; else -> destination.label }) }
                     )
                 }
             }
@@ -1391,6 +1394,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     messageDraft = ""
                                     replyingToMessage = null
                                     directMessages = ScopeRepository.loadDirectMessages()
+                                    unreadMessageCount = ScopeRepository.loadUnreadReceivedMessageCount()
                                 }.onFailure { errorMessage = it.message }
                             }
                         }, enabled = messageDraft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Send message") }
