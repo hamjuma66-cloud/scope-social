@@ -1365,7 +1365,7 @@ object ScopeRepository {
                 val item = results.optJSONObject(index) ?: return@mapNotNull null
                 val trackId = item.optLong("trackId").takeIf { it > 0 }?.toString() ?: return@mapNotNull null
                 val trackUrl = item.optString("trackViewUrl").takeIf { it.startsWith("https://") } ?: return@mapNotNull null
-                ScopeMusicSearchResult(trackId, item.optString("trackName"), item.optString("artistName").ifBlank { null }, item.optString("collectionName").ifBlank { null }, item.optString("artworkUrl100").ifBlank { null }, item.optString("previewUrl").ifBlank { null }, trackUrl, (item.optLong("trackTimeMillis") / 1000).toInt())
+                ScopeMusicSearchResult(trackId, item.optString("trackName"), item.optString("artistName").takeIf { it.isNotBlank() }, item.optString("collectionName").takeIf { it.isNotBlank() }, item.optString("artworkUrl100").takeIf { it.isNotBlank() }, item.optString("previewUrl").takeIf { it.isNotBlank() }, trackUrl, (item.optLong("trackTimeMillis") / 1000).toInt())
             }
         } finally { connection.disconnect() }
     }
