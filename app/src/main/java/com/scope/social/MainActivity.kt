@@ -1062,6 +1062,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                                 selectedAiConversationId = conversationId
                                                 aiConversations = listOf(created) + aiConversations
                                             }
+                                            if (aiMessages.isEmpty()) ScopeRepository.renameAiConversation(conversationId!!, prompt)
                                             ScopeRepository.saveAiMessage(conversationId!!, "user", prompt)
                                             aiDraft = ""
                                             aiMessages = ScopeRepository.loadAiMessages(conversationId)
@@ -1096,6 +1097,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                             val bytes = ScopeRepository.generateScopeAiImage(prompt)
                                             aiGeneratedBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                                             val imageUrl = ScopeRepository.uploadAiImage(bytes)
+                                            if (aiMessages.isEmpty()) ScopeRepository.renameAiConversation(conversationId!!, prompt)
                                             ScopeRepository.saveAiMessage(conversationId!!, "user", "Create an image: " + prompt)
                                             ScopeRepository.saveAiMessage(conversationId, "assistant", "SCOPE AI generated an image for this prompt.", imageUrl, "image")
                                             aiMessages = ScopeRepository.loadAiMessages(conversationId)
