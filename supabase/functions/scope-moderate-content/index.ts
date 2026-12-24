@@ -38,7 +38,9 @@ Deno.serve(async (req: Request) => {
     if (!["post", "comment", "blog", "live", "profile"].includes(contentType) || !contentId) return json({ error: "Invalid content type or content ID." }, 400);
     const text = typeof body.text === "string" ? body.text.trim().slice(0, 6000) : "";
     const imageFrames = Array.isArray(body.imageFrames) ? body.imageFrames.slice(0, 3) : [];
-    if (!text && !imageFrames.length && !body.forceReview) return json({ error: "There is no text or media to scan." }, 400);
+    const audioData = typeof body.audioData === "string" ? body.audioData : "";
+    if (audioData && (!/^data:audio\\/(webm|ogg|mpeg|mp4|wav);base64,/i.test(audioData) || audioData.length > 2_800_000)) return json({ error: "Audio sample must be a short, compressed audio clip." }, 400);
+    if (!text && !imageFrames.length && !audioData && !body.forceReview) return json({ error: "There is no text or media to scan." }, 400);
     if (imageFrames.some(frame => typeof frame !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(frame) || frame.length > 2_800_000)) return json({ error: "Media frames must be compressed JPEG, PNG or WebP images." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -62,7 +64,7 @@ Deno.serve(async (req: Request) => {
         decision = "review";
         reason = "This media type does not yet have a reliable automated scanner and is held for human review.";
       } else {
-      const scan = await fetch(WORKER_SCAN_URL, { method: "POST", headers: { Authorization: authorization, "Content-Type": "application/json" }, body: JSON.stringify({ context: body.context || contentType, text, imageFrames }) });
+      const scan = await fetch(WORKER_SCAN_URL, { method: "POST", headers: { Authorization: authorization, "Content-Type": "application/json" }, body: JSON.stringify({ context: body.context || contentType, text, imageFrames, audioData }) });
       const result = await scan.json().catch(() => ({})) as { decision?: string; reason?: string; categories?: string[] };
       decision = scan.ok && result.decision === "allow" ? "allow" : scan.ok && result.decision === "block" ? "block" : "review";
       reason = String(result.reason || result.error || reason).slice(0, 500);
