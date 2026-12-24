@@ -8077,4 +8077,189 @@ window.openAiChat=function(){try{closeScopeProfile();closeStatusView();navigateS
 })();
 </script>
 
+
+<script id="scope-portals-runtime">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const CATS=[
+ {key:'students',name:'Students',icon:'🎓',desc:'Course-based student communities across institutions and countries.',verify:true,examples:['Medicine & Health Sciences','Medical Laboratory Science','Nursing & Midwifery','Clinical Medicine','Biomedical Science','Pharmacy','Public Health','Biological Sciences','Chemistry','Physics','Computer Science & IT','Engineering','Education','Business & Economics','Law','Agriculture & Veterinary Science','Arts & Humanities','Other course']},
+ {key:'workers',name:'Workers',icon:'🧰',desc:'Connect with people doing practical, technical and service work.',verify:false,examples:['Healthcare & Clinical Support','Laboratory & Diagnostics','Construction & Skilled Trades','Transport & Logistics','Hospitality & Tourism','Retail & Customer Service','Manufacturing & Industrial','Agriculture & Farm Work','Security & Safety','Domestic & Care Work','Other work']},
+ {key:'licensed',name:'Licensed Professionals',icon:'🩺',desc:'Trusted networks for regulated and credentialed professions.',verify:true,examples:['Medicine & Surgery','Nursing & Midwifery','Medical Laboratory Science','Pharmacy','Law & Legal Practice','Engineering','Accounting & Finance','Architecture & Built Environment','Counselling & Psychology','Other licensed profession']},
+ {key:'business',name:'Business Owners & Enterprises',icon:'🏢',desc:'Build partnerships, find suppliers, share opportunities and grow businesses.',verify:true,examples:['Small & Medium Enterprises','Startups & Innovation','Retail & E-commerce','Agribusiness','Professional Services','Manufacturing','Social Enterprises','Other business']},
+ {key:'educators',name:'Educators & Researchers',icon:'🔬',desc:'Share teaching resources, research ideas, proposals and findings.',verify:false,examples:['University & College Educators','School Teachers','Research Scientists','Postgraduate Researchers','Laboratory Research','Other educator / researcher']},
+ {key:'freelancers',name:'Freelancers & Independent Workers',icon:'💻',desc:'Find clients, collaborators and professional support.',verify:false,examples:['Writing & Editing','Design & Illustration','Software & Web Development','Digital Marketing','Virtual Assistance','Photography & Video','Consulting','Other freelance work']},
+ {key:'creatives',name:'Creatives & Media',icon:'🎨',desc:'Artists, writers, performers, filmmakers and creative teams.',verify:false,examples:['Artists & Illustrators','Writers & Poets','Musicians & Performers','Film & Video Creators','Photography','Fashion & Design','Other creative field']},
+ {key:'agriculture',name:'Agriculture & Food Systems',icon:'🌱',desc:'Farmers, agribusinesses, researchers and food-system innovators.',verify:false,examples:['Crop Farming','Livestock & Dairy','Fisheries & Aquaculture','Agri-Processing','Agritech','Agricultural Research','Other agriculture field']},
+ {key:'public',name:'Community & Public Service',icon:'🤝',desc:'Community builders, public servants, volunteers and local leaders.',verify:false,examples:['Community Development','Public Service & Government','Youth & Volunteer Networks','Health Outreach','Local Leadership','Other public service']},
+ {key:'nonprofit',name:'NGOs & Humanitarian Work',icon:'💛',desc:'Civil society, nonprofit, relief and social-impact partnerships.',verify:false,examples:['NGOs & Civil Society','Humanitarian & Relief','Youth Empowerment','Education Access','Health & WASH','Environment & Climate','Other social impact']},
+ {key:'technology',name:'Technology & Innovation',icon:'⚙️',desc:'Developers, engineers, founders and technology enthusiasts.',verify:false,examples:['Software Engineering','AI & Data Science','Cybersecurity','Product & UX Design','Hardware & Electronics','Startups','Other technology']},
+ {key:'other',name:'Other Communities',icon:'🌍',desc:'A place for every other legitimate occupation, interest or community.',verify:false,examples:['Other profession','Other occupation','Other community']}
+];
+let currentCategory=null,currentPortal=null,currentMembership=null,currentAudience='all',faceStream=null,capturedFaceBlob=null;
+function slugify(v){return String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'community'}
+function portalSaveState(){try{if(currentUser)sessionStorage.setItem('scope_portal_context_'+currentUser.id,JSON.stringify({portal:currentPortal,membership:currentMembership,category:currentCategory?.key,audience:currentAudience}))}catch(_){}}
+function portalRestoreState(){try{if(currentUser){const x=JSON.parse(sessionStorage.getItem('scope_portal_context_'+currentUser.id)||'null');if(x){currentPortal=x.portal;currentMembership=x.membership;currentCategory=CATS.find(c=>c.key===x.category)||null;currentAudience=x.audience||'all'}}}catch(_){}}
+function portalSetNotice(text){const n=$('scopePortalVerificationNotice');if(n)n.textContent=text}
+window.scopeLoadPortals=async function(){
+ const box=$('scopePortalCategories');if(!box)return;
+ const {data,error}=await db.from('scope_portals').select('id,category,name,requires_verification').eq('is_active',true);
+ if(error){box.innerHTML='<div class="empty">Portals could not load: '+esc(error.message)+'</div>';return}
+ box.innerHTML=CATS.map(c=>{const count=(data||[]).filter(p=>p.category===c.name).length;return '<button type="button" class="card" style="text-align:left;cursor:pointer;border-color:var(--line)" onclick="scopeSelectPortalCategory(\''+c.key+'\')"><div class="symbol">'+c.icon+'</div><h3>'+esc(c.name)+'</h3><p>'+esc(c.desc)+'</p><div class="split"><span class="scope-mini">'+count+' portal spaces</span><span class="gold">Explore →</span></div></button>'}).join('');
+};
+window.scopeSelectPortalCategory=function(key){
+ currentCategory=CATS.find(c=>c.key===key);if(!currentCategory)return;
+ $('scopePortalCategoryTitle').textContent=currentCategory.icon+' '+currentCategory.name;
+ $('scopePortalCategoryIntro').textContent=currentCategory.desc;
+ $('scopePortalProfessionLabel').textContent=key==='students'?'Select or enter your course':'Select or enter your profession / work area';
+ $('scopePortalProfession').placeholder=key==='students'?'e.g. Bachelor of Technology in Medical Laboratory Science':'Choose your profession or work area';
+ $('scopePortalSuggestions').innerHTML=currentCategory.examples.map(x=>'<button type="button" class="tag-btn" onclick="document.getElementById(\'scopePortalProfession\').value='+JSON.stringify(x)+'">'+esc(x)+'</button>').join('');
+ $('scopePortalInstitutionWrap').classList.toggle('hidden',key!=='students');
+ $('scopePortalInstitutionLabel').textContent=key==='students'?'Institution / university *':'Institution / employer (optional)';
+ $('scopePortalInstitution').placeholder=key==='students'?'Your college, university or institution':'Workplace / institution (optional)';
+ $('scopePortalExtraFields').innerHTML=key==='business'?'<label>Business / organisation name *</label><input id="scopePortalOrganisation" maxlength="160" placeholder="Registered business or enterprise name">':key==='educators'?'<label>Institution / research organisation (optional)</label><input id="scopePortalOrganisation" maxlength="160" placeholder="School, university, institute or organisation">':'';
+ portalSetNotice(currentCategory.verify?'This portal requires identity evidence and a face capture. Access is granted after SCOPE review.':'This portal is open to members. Your country is required for national discussions.');
+ navigateScope('portalCategoryPage');
+};
+async function getOrCreatePortal(){
+ const name=$('scopePortalProfession').value.trim(),country=$('scopePortalCountry').value.trim(),institution=$('scopePortalInstitution').value.trim();
+ if(!currentCategory||!name||!country){notify('Choose your course / profession and enter your country.',true);return null}
+ if(currentCategory.key==='students'&&!institution){notify('Students must enter their institution.',true);return null}
+ const organisation=$('scopePortalOrganisation')?.value.trim()||'';
+ if(currentCategory.key==='business'&&!organisation){notify('Enter your registered business or enterprise name.',true);return null}
+ const slug=currentCategory.key+'-'+slugify(name);
+ let {data:portal,error}=await db.from('scope_portals').select('*').eq('slug',slug).maybeSingle();
+ if(error)throw error;
+ if(!portal){
+  const inserted=await db.from('scope_portals').insert({slug,name,category:currentCategory.name,description:currentCategory.desc,requires_verification:currentCategory.verify,is_active:true,created_by:currentUser.id}).select('*').single();
+  if(inserted.error){
+   if(/duplicate|unique/i.test(inserted.error.message)){const retry=await db.from('scope_portals').select('*').eq('slug',slug).single();if(retry.error)throw retry.error;portal=retry.data}
+   else throw inserted.error;
+  }else portal=inserted.data;
+ }
+ currentPortal=portal;
+ currentMembership={portal_id:portal.id,user_id:currentUser.id,country,institution:institution||null,course:currentCategory.key==='students'?name:null,profession:currentCategory.key==='students'?null:name,organization_name:organisation||null};
+ portalSaveState();return portal;
+}
+window.scopePreparePortal=async function(){
+ const portal=await getOrCreatePortal();if(!portal)return;
+ const {data:existing,error}=await db.from('scope_portal_memberships').select('*').eq('portal_id',portal.id).eq('user_id',currentUser.id).maybeSingle();
+ if(error)throw error;
+ if(existing?.verification_status==='approved'){currentMembership=existing;portalSaveState();await scopeEnterPortal();return}
+ if(existing?.verification_status==='pending'){currentMembership=existing;portalSaveState();scopeShowPortalPending();return}
+ if(portal.requires_verification){currentMembership=existing||currentMembership;portalSaveState();$('scopePortalVerifyFields').innerHTML=currentCategory.key==='students'?'<label>Verified student email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Your institution-issued email"><label>Student ID (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of your student ID">':currentCategory.key==='business'?'<label>Business contact email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Verified business email"><label>Registration number (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of registration number">':'<label>Professional registration email *</label><input id="scopePortalVerifyEmail" type="email" placeholder="Verified professional email"><label>Registration / licence number (last four characters) *</label><input id="scopePortalStudentLast4" maxlength="4" placeholder="Last 4 characters of registration / licence number">';
+ navigateScope('portalVerificationPage');return}
+ const payload={...(existing||{}),portal_id:portal.id,user_id:currentUser.id,member_role:'member',verification_status:'approved',country:currentMembership.country,institution:currentMembership.institution,course:currentMembership.course,profession:currentMembership.profession,organization_name:currentMembership.organization_name,updated_at:new Date().toISOString()};
+ const result=existing?await db.from('scope_portal_memberships').update(payload).eq('id',existing.id):await db.from('scope_portal_memberships').insert(payload);
+ if(result.error)throw result.error;
+ const {data:membership,error:readError}=await db.from('scope_portal_memberships').select('*').eq('portal_id',portal.id).eq('user_id',currentUser.id).single();if(readError)throw readError;currentMembership=membership;portalSaveState();await scopeEnterPortal();
+};
+window.scopeStartPortalFaceCamera=async function(){
+ try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is unavailable. Upload a clear face photo instead.');faceStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});const v=$('scopePortalFaceVideo');v.srcObject=faceStream;v.classList.remove('hidden');await v.play();$('scopePortalFacePreview').textContent='Camera ready. Tap Capture face.'}catch(e){notify(e.message,true)}
+};
+window.scopeCapturePortalFace=function(){
+ const v=$('scopePortalFaceVideo'),c=$('scopePortalFaceCanvas');if(!v?.videoWidth){notify('Open the camera first, or upload a face photo.',true);return}
+ c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ c.toBlob(blob=>{if(!blob){notify('Face capture failed.',true);return}capturedFaceBlob=blob;$('scopePortalFacePreview').textContent='Face captured ✓';const old=$('scopePortalFacePreview').querySelector('img');if(old)old.remove();const img=document.createElement('img');img.src=URL.createObjectURL(blob);img.style.cssText='width:112px;height:112px;object-fit:cover;border-radius:14px;margin-top:8px';$('scopePortalFacePreview').appendChild(img);if(faceStream){faceStream.getTracks().forEach(t=>t.stop());faceStream=null}v.classList.add('hidden')},'image/jpeg',0.88);
+};
+window.scopeSubmitPortalVerification=async function(){
+ const status=$('scopePortalVerifyStatus'),evidence=$('scopePortalEvidenceFile')?.files?.[0],faceFile=$('scopePortalFaceFile')?.files?.[0],email=$('scopePortalVerifyEmail')?.value.trim().toLowerCase(),last4=$('scopePortalStudentLast4')?.value.trim();
+ if(!currentPortal||!currentMembership){notify('Return to the portal category and try again.',true);return}
+ if(!evidence||!(capturedFaceBlob||faceFile)){notify('Upload your identity document and capture or upload a face photo.',true);return}
+ if(!last4||last4.length<4){notify('Enter the last four characters of your ID or registration number.',true);return}
+ try{
+  const {data:{user},error:userError}=await db.auth.getUser();if(userError)throw userError;
+  if(!user?.email||!user.email_confirmed_at)throw new Error('Your SCOPE account email must be verified before portal verification.');
+  if(!email||email!==user.email.toLowerCase())throw new Error('Use the same verified email address as your SCOPE account. For student access, make your institution-issued student email your verified SCOPE account email.');
+  status.textContent='Uploading private verification evidence…';
+  const ext=f=>(String(f.name||'jpg').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'jpg';
+  const base=currentUser.id+'/'+currentPortal.id+'/'+Date.now();
+  const evidencePath=base+'/identity.'+ext(evidence);
+  const faceBlob=capturedFaceBlob||faceFile,facePath=base+'/face.'+(capturedFaceBlob?'jpg':ext(faceFile));
+  const a=await db.storage.from('scope-portal-verification').upload(evidencePath,evidence,{contentType:evidence.type||'application/octet-stream',upsert:true});if(a.error)throw a.error;
+  const b=await db.storage.from('scope-portal-verification').upload(facePath,faceBlob,{contentType:faceBlob.type||'image/jpeg',upsert:true});if(b.error)throw b.error;
+  const payload={portal_id:currentPortal.id,user_id:currentUser.id,member_role:'member',verification_status:'pending',country:currentMembership.country,institution:currentMembership.institution,course:currentMembership.course,profession:currentMembership.profession,organization_name:currentMembership.organization_name,verification_email:email,student_id_last4:last4.slice(-4),evidence_path:evidencePath,face_capture_path:facePath,review_note:null,updated_at:new Date().toISOString()};
+  const old=await db.from('scope_portal_memberships').select('id').eq('portal_id',currentPortal.id).eq('user_id',currentUser.id).maybeSingle();if(old.error)throw old.error;
+  const saved=old.data?await db.from('scope_portal_memberships').update(payload).eq('id',old.data.id):await db.from('scope_portal_memberships').insert(payload);
+  if(saved.error)throw saved.error;
+  currentMembership=payload;portalSaveState();scopeStopPortalFaceCamera();status.textContent='Submitted. Your portal access is pending a SCOPE verification review.';scopeShowPortalPending();
+ }catch(e){status.textContent='';notify('Portal verification failed: '+e.message,true)}
+};
+window.scopeStopPortalFaceCamera=function(){if(faceStream){faceStream.getTracks().forEach(t=>t.stop());faceStream=null}};
+function scopeShowPortalPending(){const box=$('scopePortalPosts');if(box)box.innerHTML='<div class="card"><h3 class="gold">Verification submitted</h3><p>Your request to join <b>'+esc(currentPortal?.name||'this portal')+'</b> is pending review. You will be able to enter the portal after approval.</p><p class="scope-mini">You can leave this page and return later. The portal will appear as pending until a reviewer makes a decision.</p><button class="btn secondary small" onclick="navigateScope(\'portals\')">Back to Portals</button></div>';if($('scopePortalRoomTitle'))$('scopePortalRoomTitle').textContent=currentPortal?.name||'Portal';navigateScope('portalRoomPage')}
+async function scopeEnterPortal(){if(!currentPortal||!currentMembership||currentMembership.verification_status!=='approved'){scopeShowPortalPending();return}navigateScope('portalRoomPage');await scopeLoadPortalRoom()}
+window.scopeSetPortalAudience=function(v){currentAudience=v==='national'?'national':'all';$('scopePortalAllTab')?.classList.toggle('active',currentAudience==='all');$('scopePortalNationalTab')?.classList.toggle('active',currentAudience==='national');scopeLoadPortalRoom()};
+window.scopeLoadPortalRoom=async function(){
+ portalRestoreState();if(!currentPortal||!currentMembership){const box=$('scopePortalPosts');if(box)box.innerHTML='<div class="empty">Choose a portal to continue.</div>';return}
+ if(currentMembership.verification_status!=='approved'){scopeShowPortalPending();return}
+ $('scopePortalRoomTitle').textContent=currentPortal.name;
+ $('scopePortalRoomSubtitle').textContent=currentPortal.category+' · '+(currentMembership.institution?currentMembership.institution+' · ':'')+currentMembership.country+' · '+(currentMembership.course||currentMembership.profession||'Member');
+ $('scopePortalAllTab').classList.toggle('active',currentAudience==='all');$('scopePortalNationalTab').classList.toggle('active',currentAudience==='national');
+ const box=$('scopePortalPosts');box.innerHTML='<div class="empty">Loading posts…</div>';
+ let query=db.from('scope_portal_posts').select('*').eq('portal_id',currentPortal.id).order('created_at',{ascending:false}).limit(100);
+ const {data:posts,error}=await query;if(error){box.innerHTML='<div class="empty">Portal posts could not load: '+esc(error.message)+'</div>';return}
+ let rows=posts||[];if(currentAudience==='national')rows=rows.filter(p=>String(p.country||'').toLowerCase()===String(currentMembership.country||'').toLowerCase());
+ const ids=[...new Set(rows.map(p=>p.author_id))];let profiles=[];if(ids.length){const r=await db.from('profiles').select('id,display_name,username,avatar_url,profile_image_url').in('id',ids);profiles=r.data||[];profiles.forEach(p=>memberMap.set(p.id,p))}
+ if(!rows.length){box.innerHTML='<div class="empty">'+(currentAudience==='national'?'No national posts for '+esc(currentMembership.country)+' yet.':'No posts in this portal yet. Be the first to share a discussion, research or proposal.')+'</div>';return}
+ const postIds=rows.map(p=>p.id),[rx,cm]=await Promise.all([db.from('scope_portal_post_reactions').select('post_id,user_id,reaction').in('post_id',postIds),db.from('scope_portal_post_comments').select('*').in('post_id',postIds).order('created_at',{ascending:true})]);
+ if(rx.error||cm.error){box.innerHTML='<div class="empty">Portal interactions could not load.</div>';return}
+ const reactions=rx.data||[],comments=cm.data||[],commenterIds=[...new Set(comments.map(c=>c.user_id))];if(commenterIds.length){const pr=await db.from('profiles').select('id,display_name,username,avatar_url,profile_image_url').in('id',commenterIds);(pr.data||[]).forEach(p=>memberMap.set(p.id,p))}
+ box.innerHTML=rows.map(p=>{
+  const author=memberMap.get(p.author_id)||{},mine=reactions.find(r=>r.post_id===p.id&&r.user_id===currentUser.id),count=reactions.filter(r=>r.post_id===p.id).length,pc=comments.filter(c=>c.post_id===p.id);
+  const fileUrl=p.attachment_path?db.storage.from('scope-media').getPublicUrl(p.attachment_path).data.publicUrl:'';
+  const fileHtml=fileUrl?(/^image\//i.test(p.attachment_mime||'')?'<img src="'+esc(fileUrl)+'" alt="Portal attachment" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-top:8px">':'<a class="btn secondary small" href="'+esc(fileUrl)+'" target="_blank" rel="noopener">Open attachment ↗</a>'):'';
+  return '<article class="card" style="margin:10px 0;border-color:var(--line)"><div class="inline" style="gap:8px;cursor:pointer" onclick="openScopeProfile(\''+p.author_id+'\')">'+avatarHtml(memberImage(author),memberDisplayName(author),'scope-avatar',p.author_id)+'<div><b>'+esc(memberDisplayName(author)||'Portal member')+'</b><div class="scope-mini">'+esc(p.post_type.replace(/_/g,' '))+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div><h3 style="margin:10px 0 4px">'+esc(p.title)+'</h3><p style="white-space:pre-wrap">'+esc(p.content||'')+'</p>'+fileHtml+'<div class="actions"><button class="btn secondary small" onclick="scopeTogglePortalReaction(\''+p.id+'\')">'+(mine?'♥ Reacted':'♡ React')+' · '+count+'</button><span class="scope-mini">'+pc.length+' comments</span></div><div class="portal-comments">'+pc.map(c=>{const cp=memberMap.get(c.user_id)||{};return '<div class="scope-mini" style="padding:6px 8px;border-left:2px solid var(--gold);margin:5px 0"><b>'+esc(memberDisplayName(cp)||'Member')+':</b> '+esc(c.content)+'</div>'}).join('')+'<div class="inline" style="margin-top:6px"><input id="scopePortalComment_'+p.id+'" maxlength="1500" placeholder="Write a comment…" style="flex:1"><button class="btn secondary small" onclick="scopeAddPortalComment(\''+p.id+'\')">Reply</button></div></div></article>';
+ }).join('');
+};
+window.scopeCreatePortalPost=async function(){
+ const title=$('scopePortalPostTitle').value.trim(),content=$('scopePortalPostContent').value.trim(),type=$('scopePortalPostType').value,file=$('scopePortalPostFile').files?.[0];
+ if(!currentPortal||currentMembership?.verification_status!=='approved')return notify('You must be an approved member of this portal.',true);
+ if(!title||!content)return notify('Add a title and details before publishing.',true);
+ const b=document.querySelector('#portalRoomPage button[onclick="scopeCreatePortalPost()"]');if(b)b.disabled=true;
+ try{
+  let path=null;if(file){const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100),p=currentUser.id+'/portal-posts/'+crypto.randomUUID()+'-'+safe;const up=await db.storage.from('scope-media').upload(p,file,{contentType:file.type||'application/octet-stream'});if(up.error)throw up.error;path=p}
+  const {error}=await db.from('scope_portal_posts').insert({portal_id:currentPortal.id,author_id:currentUser.id,post_type:type,title,content,attachment_path:path,attachment_name:file?.name||null,attachment_mime:file?.type||null,audience_scope:'all',country:currentMembership.country});
+  if(error)throw error;$('scopePortalPostTitle').value='';$('scopePortalPostContent').value='';$('scopePortalPostFile').value='';notify('Published inside your portal.');await scopeLoadPortalRoom();
+ }catch(e){notify('Portal post failed: '+e.message,true)}finally{if(b)b.disabled=false}
+};
+window.scopeTogglePortalReaction=async function(postId){
+ const q=await db.from('scope_portal_post_reactions').select('id').eq('post_id',postId).eq('user_id',currentUser.id).maybeSingle();if(q.error)return notify(q.error.message,true);
+ const r=q.data?await db.from('scope_portal_post_reactions').delete().eq('id',q.data.id):await db.from('scope_portal_post_reactions').insert({post_id:postId,user_id:currentUser.id,reaction:'like'});
+ if(r.error)notify(r.error.message,true);else await scopeLoadPortalRoom();
+};
+window.scopeAddPortalComment=async function(postId){
+ const input=$('scopePortalComment_'+postId),content=input?.value.trim();if(!content)return;
+ const {error}=await db.from('scope_portal_post_comments').insert({post_id:postId,user_id:currentUser.id,content});if(error)notify(error.message,true);else await scopeLoadPortalRoom();
+};
+window.scopeLoadPortalVerificationQueue=async function(){
+ if(!scopeOwnerAccess)return;const box=$('scopePortalVerificationQueueList');if(!box)return;box.innerHTML='<div class="empty">Loading pending requests…</div>';
+ const {data:rows,error}=await db.from('scope_portal_memberships').select('*').eq('verification_status','pending').order('created_at',{ascending:true}).limit(100);
+ if(error){box.textContent='Queue error: '+error.message;return}
+ if(!rows?.length){box.innerHTML='<div class="empty">No pending portal verification requests.</div>';return}
+ const portalIds=[...new Set(rows.map(x=>x.portal_id))],userIds=[...new Set(rows.map(x=>x.user_id))];
+ const [pr,ur]=await Promise.all([db.from('scope_portals').select('id,name,category').in('id',portalIds),db.from('profiles').select('id,display_name,username').in('id',userIds)]);
+ const pm=new Map((pr.data||[]).map(x=>[x.id,x])),um=new Map((ur.data||[]).map(x=>[x.id,x]));
+ box.innerHTML=await Promise.all(rows.map(async x=>{
+  const [ev,face]=await Promise.all([x.evidence_path?db.storage.from('scope-portal-verification').createSignedUrl(x.evidence_path,600):Promise.resolve({data:null}),x.face_capture_path?db.storage.from('scope-portal-verification').createSignedUrl(x.face_capture_path,600):Promise.resolve({data:null})]);
+  const person=um.get(x.user_id)||{},portal=pm.get(x.portal_id)||{};
+  return '<article class="card" style="margin:8px 0;border-color:var(--gold)"><b>'+esc(memberDisplayName(person)||'SCOPE member')+'</b><div class="scope-mini">'+esc(portal.name||portal.category||'Portal')+' · '+esc(x.country||'')+' · '+esc(x.institution||x.organization_name||'')+'</div><div class="scope-mini">'+esc(x.verification_email||'')+' · ID ending '+esc(x.student_id_last4||'—')+'</div><div class="actions">'+(ev.data?.signedUrl?'<a class="btn secondary small" href="'+esc(ev.data.signedUrl)+'" target="_blank" rel="noopener">Review ID / proof</a>':'')+(face.data?.signedUrl?'<a class="btn secondary small" href="'+esc(face.data.signedUrl)+'" target="_blank" rel="noopener">Review face capture</a>':'')+'</div><div class="actions"><button class="btn green small" onclick="scopeReviewPortalMembership(\''+x.id+'\',\'approved\')">Approve</button><button class="btn danger small" onclick="scopeReviewPortalMembership(\''+x.id+'\',\'rejected\')">Reject</button></div></article>';
+ })).join('');
+};
+window.scopeReviewPortalMembership=async function(id,status){
+ if(!scopeOwnerAccess||!['approved','rejected'].includes(status))return;
+ const note=prompt('Optional review note:','')??'';const {error}=await db.from('scope_portal_memberships').update({verification_status:status,review_note:note,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id);
+ if(error)notify(error.message,true);else{notify(status==='approved'?'Portal membership approved.':'Portal verification rejected.');await scopeLoadPortalVerificationQueue()}
+};
+function addOwnerPortalQueue(){
+ const dash=$('ownerDashboard');if(!dash||$('scopePortalVerificationQueue'))return;
+ const card=document.createElement('div');card.id='scopePortalVerificationQueue';card.className='card';card.style.cssText='margin:12px 0;border-color:var(--gold)';
+ card.innerHTML='<div class="split"><div><h3>🌐 Portal verification requests</h3><p class="scope-mini">Review student IDs, professional credentials, business evidence and face captures. Only authorised owner reviewers can access these private files.</p></div><button class="btn secondary small" onclick="scopeLoadPortalVerificationQueue()">Refresh</button></div><div id="scopePortalVerificationQueueList"></div>';
+ dash.appendChild(card);
+}
+const baseNavigate=window.navigateScope;
+window.navigateScope=function(id,fromHistory){if(id==='portalRoomPage')portalRestoreState();const result=baseNavigate(id,fromHistory);if(id==='portals')scopeLoadPortals();if(id==='portalRoomPage')scopeLoadPortalRoom();if(id==='ownerCentre'){addOwnerPortalQueue();scopeLoadPortalVerificationQueue()}return result};
+const ownerDash=$('ownerDashboard');if(ownerDash)addOwnerPortalQueue();
+})();
+</script>
+
 </body> </html>
