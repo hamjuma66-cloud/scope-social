@@ -4569,7 +4569,7 @@ function renderCommentsBoxHtml(postId,domId){
   depth=depth||0;const cp=memberMap.get(c.user_id)||{},cname=memberDisplayName(cp),handle=(cp.username||cname.replace(/\s+/g,'').toLowerCase());
   const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');
   const replies=children.filter(r=>r.parent_id===c.id).map(r=>renderOne(r,depth+1)).join('');
-  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile(\''+c.user_id+'\')">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
+  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="openScopeProfile(\''+c.user_id+'\')">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
@@ -4782,8 +4782,8 @@ function renderPostCardHtml(p,prefix='feed'){ const prof=memberMap.get(p.user_id
   if(!currentUser)return;
   /* A message becomes delivered only after the recipient's SCOPE session retrieves it. */
   try{await db.from('direct_messages').update({delivered_at:new Date().toISOString()}).eq('recipient_id',currentUser.id).is('delivered_at',null).is('read_at',null)}catch(_){}
-  let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
-  if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
+  let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at,edited_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
+  if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,edited_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
   allMessagesCache=res.data||[];renderConversationList();
 }
  function renderConversationList() {
@@ -4838,7 +4838,7 @@ function clearDmReply() {
   }); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
     const isAudio=/^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)/i.test(String(m.content||'').trim()); const rxEntry=dmUserReacts[m.id]|| {
       
-    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-text="${esc(String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
+    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();
 }
  function closeChatThread() {
@@ -4907,7 +4907,7 @@ function scopeShowMessageActions(kind,id,ownerId){
  const add=(label,fn,color)=>{const b=document.createElement('button');b.type='button';b.className='btn secondary small';b.textContent=label;if(color)b.style.color=color;b.onclick=fn;panel.appendChild(b)};
  add('↩ Reply',()=>{if(kind==='dm')setDmReply(text);else if(kind==='community')setCommReply(text);else{const input=$('disc-reply-'+id);if(input)input.focus()}scopeCloseMessageActions()});
  add('😊 React',()=>{scopeCloseMessageActions();showMessageReactionPicker(kind,id,window.innerWidth/2,150,ownerId)});
- if(mine)add('✏️ Edit',()=>{scopeCloseMessageActions();scopeEditHeldMessage(kind,id,text)});
+ if(mine&&node.dataset.isAudio!=='true')add('✏️ Edit',()=>{scopeCloseMessageActions();scopeEditHeldMessage(kind,id,text)});
  if(mine)add('🗑 Delete',()=>{scopeCloseMessageActions();scopeDeleteHeldMessage(kind,id)});
  add('Close',scopeCloseMessageActions);
  document.body.appendChild(panel);
@@ -4917,7 +4917,7 @@ async function scopeEditHeldMessage(kind,id,oldText){
  try{
   if(kind==='dm'){const {error}=await db.from('direct_messages').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}
   else if(kind==='community'){const {error}=await db.from('community_messages').update({content:next.trim(),message:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}
-  else{const cid=$('activeCommunityId').value,d=(commDiscussionsMap[cid]||[]).find(x=>x.id===id);if(d){d.text=next.trim();localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}}
+  else{const cid=$('activeCommunityId').value,d=(commDiscussionsMap[cid]||[]).find(x=>x.id===id);if(d)d.text=next.trim();else{for(const item of (commDiscussionsMap[cid]||[])){const reply=(item.replies||[]).find(x=>x.id===id);if(reply){reply.text=next.trim();break}}}localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}
   notify('Message edited.');
  }catch(e){notify('Could not edit message: '+e.message,true)}
 }
@@ -4926,7 +4926,7 @@ async function scopeDeleteHeldMessage(kind,id){
  try{
   if(kind==='dm'){const {error}=await db.from('direct_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}
   else if(kind==='community'){const {error}=await db.from('community_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}
-  else{const cid=$('activeCommunityId').value;commDiscussionsMap[cid]=(commDiscussionsMap[cid]||[]).filter(x=>x.id!==id);localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}
+  else{const cid=$('activeCommunityId').value;commDiscussionsMap[cid]=(commDiscussionsMap[cid]||[]).filter(x=>x.id!==id);for(const item of (commDiscussionsMap[cid]||[]))item.replies=(item.replies||[]).filter(x=>x.id!==id);localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}
   notify('Message deleted.');
  }catch(e){notify('Could not delete message: '+e.message,true)}
 }
@@ -5349,7 +5349,7 @@ function setCommReply(text) {
     box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return
   }
    box.innerHTML=(data||[]).map(m=> {
-    const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
+    const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
   }).join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;
 }
  async function toggleCommunityAudioRecord(){
@@ -6251,6 +6251,7 @@ function showCommentReactionPicker(id,postId,domId,x,y){
 function scopeCommentHoldEnd() {
   clearTimeout(scopeCommentHoldTimer)
 }
+async function scopeEditComment(id){const c=(window._comments||[]).find(x=>x.id===id);if(!c||c.user_id!==currentUser.id||c.audio_url)return;const next=prompt('Edit comment:',c.content||'');if(next===null||!next.trim()||next.trim()===c.content)return;const {error}=await db.from('post_comments').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);if(error){notify('Could not edit comment: '+error.message,true);return}await loadFeed();notify('Comment edited.')}
 async function scopeReportComment(id) {
   await scopeReportContent('comment',id,'Inappropriate comment');document.querySelectorAll('.scope-comment.scope-tools-open').forEach(x=>x.classList.remove('scope-tools-open'))
 }
@@ -6305,7 +6306,7 @@ async function scopeDeleteReported(kind,id,reportId) {
   notify(kind+' deleted.');scopeLoadModerationReports();if(kind==='post')loadFeed();
 }
 
-document.addEventListener("pointerdown",function(e){const c=e.target.closest(".convo-item");if(!c)return;const f=c.getAttribute("onclick")||"";const id=f.split("openChatWith('")[1]?.split("'")[0];if(!id)return;window.scopeChatPressTimer=setTimeout(function(){scopeChatHoldAction(id)},700)});document.addEventListener("pointerup",function(){clearTimeout(window.scopeChatPressTimer)});document.addEventListener("pointercancel",function(){clearTimeout(window.scopeChatPressTimer)});/* INIT + SWIPE-TO-REPLY + AUTO-CLOSE DROPDOWNS */
+window.scopeChatHoldFired=false;document.addEventListener("pointerdown",function(e){const c=e.target.closest(".convo-item");if(!c)return;const f=c.getAttribute("onclick")||"";const id=f.split("openChatWith('")[1]?.split("'")[0];if(!id)return;window.scopeChatHoldFired=false;clearTimeout(window.scopeChatPressTimer);window.scopeChatPressTimer=setTimeout(function(){window.scopeChatHoldFired=true;scopeChatHoldAction(id)},700)});document.addEventListener("pointerup",function(e){clearTimeout(window.scopeChatPressTimer);if(window.scopeChatHoldFired){e.preventDefault();e.stopPropagation();setTimeout(()=>window.scopeChatHoldFired=false,0)}},true);document.addEventListener("pointercancel",function(){clearTimeout(window.scopeChatPressTimer);window.scopeChatHoldFired=false});document.addEventListener("click",function(e){if(window.scopeChatHoldFired){e.preventDefault();e.stopPropagation();window.scopeChatHoldFired=false}},true);/* INIT + SWIPE-TO-REPLY + AUTO-CLOSE DROPDOWNS */
  document.addEventListener('click',e=> {
   if(!e.target.closest('.more-menu-wrap'))document.querySelectorAll('.dropdown-menu').forEach(m=>m.classList.add('hidden'));
 }); let touchStartX=0,touchBubble=null; document.addEventListener('touchstart',e=> {
