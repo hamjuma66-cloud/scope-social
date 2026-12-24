@@ -113,6 +113,21 @@ data class NewScopeComment(
 )
 
 @Serializable
+data class ScopeSafetyControl(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("target_user_id") val targetUserId: String,
+    @SerialName("control_type") val controlType: String
+)
+
+@Serializable
+data class NewScopeSafetyControl(
+    @SerialName("user_id") val userId: String,
+    @SerialName("target_user_id") val targetUserId: String,
+    @SerialName("control_type") val controlType: String
+)
+
+@Serializable
 data class ScopeDirectMessage(
     val id: String,
     @SerialName("sender_id") val senderId: String,
@@ -410,6 +425,33 @@ object ScopeRepository {
         }
     }
 
+    suspend fun deleteDirectMessage(messageId: String) {
+        ScopeBackend.client.from("direct_messages").delete { eq("id", messageId) }
+    }
+
+    suspend fun isConversationMuted(targetUserId: String): Boolean {
+        val userId = currentUserId() ?: return false
+        return ScopeBackend.client.from("scope_user_safety_controls").select(
+            columns = Columns.list("id", "user_id", "target_user_id", "control_type")
+        ) {
+            eq("user_id", userId); eq("target_user_id", targetUserId); eq("control_type", "mute"); limit(count = 1)
+        }.decodeList<ScopeSafetyControl>().isNotEmpty()
+    }
+
+    suspend fun toggleConversationMute(targetUserId: String): Boolean {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val existing = ScopeBackend.client.from("scope_user_safety_controls").select(
+            columns = Columns.list("id", "user_id", "target_user_id", "control_type")
+        ) {
+            eq("user_id", userId); eq("target_user_id", targetUserId); eq("control_type", "mute"); limit(count = 1)
+        }.decodeList<ScopeSafetyControl>().firstOrNull()
+        if (existing != null) {
+            ScopeBackend.client.from("scope_user_safety_controls").delete { eq("id", existing.id) }
+            return false
+        }
+        ScopeBackend.client.from("scope_user_safety_controls").insert(NewScopeSafetyControl(userId, targetUserId, "mute"))
+        return true
+    }
     suspend fun sendDirectMessage(recipientId: String, content: String, replyToText: String? = null) {
         val senderId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
