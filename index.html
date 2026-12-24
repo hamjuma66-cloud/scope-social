@@ -3836,8 +3836,73 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="actions"> 
 <button class="btn" id="saveOrgBtn" onclick="saveOrganizationProfile()">Save Organization Profile
 </button> 
-</div> 
 </div>
+<div id="orgWorkspaceManager" class="hidden" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+ <div class="split"><div><h3>🏢 Organization Workspace</h3><div id="orgWorkspaceName" class="scope-mini"></div></div><button type="button" class="btn secondary small" onclick="scopeLoadOrganizationWorkspace()">↻ Refresh</button></div>
+ <div class="two-col" style="margin:10px 0">
+  <div class="card"><div class="scope-mini">Departments</div><b id="orgDepartmentCount">0</b></div>
+  <div class="card"><div class="scope-mini">Active members</div><b id="orgStaffCount">0</b></div>
+  <div class="card"><div class="scope-mini">Projects</div><b id="orgProjectCount">0</b></div>
+  <div class="card"><div class="scope-mini">QR scans</div><b id="orgQrScanCount">0</b></div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <h4>Departments</h4>
+  <input id="orgDepartmentName" placeholder="Department name">
+  <input id="orgDepartmentDescription" placeholder="Description (optional)">
+  <button type="button" class="btn small" onclick="scopeOrgAddDepartment()">Add department</button>
+  <div id="orgDepartmentList" style="margin-top:8px"></div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <h4>Custom member roles & permissions</h4>
+  <input id="orgRoleName" placeholder="Role name e.g. Research Lead">
+  <input id="orgRoleDescription" placeholder="Role description">
+  <div class="inline" style="flex-wrap:wrap">
+   <label><input type="checkbox" id="orgPermPost" checked> Can post</label>
+   <label><input type="checkbox" id="orgPermManageMembers"> Manage members</label>
+   <label><input type="checkbox" id="orgPermProjects"> Manage projects</label>
+   <label><input type="checkbox" id="orgPermDepartments"> Manage departments</label>
+   <label><input type="checkbox" id="orgPermAnalytics"> View progress</label>
+  </div>
+  <button type="button" class="btn small" onclick="scopeOrgAddRole()">Create role</button>
+  <div id="orgRoleList" style="margin-top:8px"></div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <h4>Invite / assign a SCOPE member</h4>
+  <p class="scope-mini">Enter the member's SCOPE username. They must already have an individual SCOPE account.</p>
+  <input id="orgStaffUsername" placeholder="SCOPE username (without @)">
+  <div class="two-col">
+   <div><label>Workspace permission</label><select id="orgStaffWorkspaceRole"><option value="member">Member</option><option value="collaborator">Collaborator</option><option value="moderator">Moderator</option><option value="admin">Administrator</option></select></div>
+   <div><label>Staff designation</label><select id="orgStaffRole"><option value="staff">Staff</option><option value="manager">Manager</option><option value="admin">Admin</option><option value="volunteer">Volunteer</option></select></div>
+   <div><label>Department</label><select id="orgStaffDepartment"><option value="">No department</option></select></div>
+   <div><label>Custom role</label><select id="orgStaffCustomRole"><option value="">No custom role</option></select></div>
+  </div>
+  <input id="orgStaffJobTitle" placeholder="Job title / responsibility (optional)">
+  <button type="button" class="btn small" onclick="scopeOrgAddMember()">Add member</button>
+  <div id="orgStaffList" style="margin-top:8px"></div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <h4>Projects & progress tracking</h4>
+  <input id="orgProjectName" placeholder="Project name">
+  <textarea id="orgProjectDescription" rows="2" placeholder="Project description"></textarea>
+  <div class="two-col">
+   <div><label>Project type</label><select id="orgProjectType"><option value="research">Research</option><option value="community">Community</option><option value="development">Development</option><option value="event">Event</option><option value="training">Training</option><option value="campaign">Campaign</option><option value="general">General</option></select></div>
+   <div><label>Initial status</label><select id="orgProjectStatus"><option value="planning">Planning</option><option value="active">Active</option><option value="on_hold">On hold</option><option value="completed">Completed</option></select></div>
+  </div>
+  <button type="button" class="btn small" onclick="scopeOrgAddProject()">Create project</button>
+  <div id="orgProjectList" style="margin-top:10px"></div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <h4>Organization, department, role & member QR codes</h4>
+  <div class="two-col">
+   <div><label>QR code type</label><select id="orgQrEntityType" onchange="scopeOrgRefreshQrTargets()"><option value="organization">Organization</option><option value="department">Department</option><option value="role">Member role</option><option value="member">Member</option><option value="project">Project</option></select></div>
+   <div><label>Target</label><select id="orgQrEntityId"><option value="">Organization</option></select></div>
+  </div>
+  <input id="orgQrLabel" placeholder="QR label e.g. Main reception / Research department">
+  <button type="button" class="btn small" onclick="scopeOrgCreateQr()">Generate QR code</button>
+  <div id="orgQrList" class="two-col" style="margin-top:10px"></div>
+ </div>
+</div>
+</div> 
 </div> 
 </div> <!-- PROJECTS --> 
 <div class="section scope-view" id="projects"> 
@@ -5754,32 +5819,25 @@ async function renderCommunityDiscussions(cid) {
    loadCommunityInvites();loadCommunities();
 }
  /* ORGANIZATIONS */
- async function saveOrganizationProfile() {
-  const name=$('orgProfileName').value.trim(),about=$('orgProfileAbout').value.trim();if(!name||!about) {
-    notify('Organization name and description are required.',true);return
-  }
-   const b=$('saveOrgBtn');b.disabled=true; try {
-    let logo_url=null;const lf=$('orgLogoFile').files[0]; if(lf) {
-      const p=`${currentUser.id}/orgs/${crypto.randomUUID()}.${lf.name.split('.').pop()}`;const  {
-        error
-      }
-      =await db.storage.from('scope-media').upload(p,lf, {
-        contentType:lf.type
-      });if(!error)logo_url=db.storage.from('scope-media').getPublicUrl(p).data.publicUrl
-    }
-     const rec= {
-      id:'org-'+Date.now(),owner_id:currentUser.id,organization_name:name,category:$('orgProfileCategory')?.value||'Other',country:$('orgProfileCountry').value.trim(),website:$('orgProfileWebsite').value.trim(),contact_email:$('orgProfileEmail').value.trim(),phone:$('orgProfilePhone').value.trim(),about,logo_url,created_at:new Date().toISOString()
-    }; const idx=localOrgsMap.findIndex(o=>o.organization_name.toLowerCase()===name.toLowerCase()); if(idx>=0)localOrgsMap[idx]= {
-      ...localOrgsMap[idx],...rec,logo_url:logo_url||localOrgsMap[idx].logo_url
-    };else localOrgsMap.unshift(rec); localStorage.setItem('scope_local_orgs',JSON.stringify(localOrgsMap)); $('orgProfileName').value='';$('orgProfileAbout').value='';notify('Organization profile saved!');loadOrganizationProfiles();
-  }
-  catch(e) {
-    notify(e.message,true)
-  }
-  finally {
-    b.disabled=false
-  }
-} 
+ async function saveOrganizationProfile(){
+ const name=$('orgProfileName').value.trim(),about=$('orgProfileAbout').value.trim();
+ if(!name||!about){notify('Organization name and description are required.',true);return}
+ const b=$('saveOrgBtn');b.disabled=true;
+ try{
+  let logo_url=null;const file=$('orgLogoFile').files[0];
+  if(file){const path=currentUser.id+'/orgs/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'png');const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(error)throw error;logo_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
+  const {data:orgId,error}=await db.rpc('scope_create_organization_profile',{
+   p_organization_name:name,p_description:about,p_category:$('orgProfileCategory')?.value||'Other',
+   p_country:$('orgProfileCountry').value.trim(),p_website:$('orgProfileWebsite').value.trim(),
+   p_contact_email:$('orgProfileEmail').value.trim(),p_phone:$('orgProfilePhone').value.trim(),p_logo_url:logo_url
+  });
+  if(error)throw error;
+  $('orgProfileName').value='';$('orgProfileAbout').value='';$('orgLogoFile').value='';
+  notify('Organization registered. Your individual account now owns its workspace.');
+  await loadOrganizationProfiles();await scopeOpenOrganizationWorkspace(orgId);
+ }catch(e){notify('Organization could not be saved: '+e.message,true)}
+ finally{b.disabled=false}
+}
 function openOrganizationCreate() {
   $('orgLanding').classList.add('hidden');$('orgExplorePanel').classList.add('hidden');$('orgCreatePanel').classList.remove('hidden');
 }
@@ -5790,23 +5848,117 @@ function backToOrganizationChoices() {
   $('orgLanding').classList.remove('hidden');$('orgExplorePanel').classList.add('hidden');$('orgCreatePanel').classList.add('hidden');
 }
 
-async function loadOrganizationProfiles() {
-  let dbOrgs=[];try {
-    const  {
-      data
-    }
-    =await db.from('profiles').select('*').eq('account_type','organization').limit(60);dbOrgs=data||[]
-  }
-  catch(_) {
-    
-  }
-   const combined=[...localOrgsMap,...dbOrgs.map(p=>( {
-    id:p.id,owner_id:p.id,organization_name:p.organization_name||p.display_name,country:p.location||'',website:p.website||'',about:p.bio||'',logo_url:memberImage(p),category:p.organization_category||p.industry||''
-  }))]; const oq=($('orgSearchInput')?.value||'').trim().toLowerCase(),ot=$('orgTypeFilter')?.value||''; const visibleOrgs=combined.filter(o=>(!oq||[o.organization_name,o.country,o.about].some(v=>String(v||'').toLowerCase().includes(oq)))&&(!ot||String(o.category||'').toLowerCase()===ot.toLowerCase())); $('organizationDirectory').innerHTML=visibleOrgs.map(o=> {
-    const mems=orgMembersMap[o.id]||[o.owner_id]; return `<article class="card"><div class="inline" style="gap:10px">${avatarHtml(o.logo_url,o.organization_name,'scope-avatar',null,true)}<div><h3 style="margin:0">${esc(o.organization_name)}</h3>${renderBadgeChipsHtml(o.owner_id,2)}<div class="scope-mini">${esc(o.country||'Global')} · ${mems.length} member(s)</div></div></div><p style="margin-top:8px">${esc(o.about||'')}</p><div class="actions">${o.website?`<a class="btn secondary small" href="${esc(scopeSafeUrl(o.website))}" target="_blank">Website ↗</a>`:''}${o.phone?`<a class="btn green small" href="https://wa.me/${esc(o.phone.replace(/[^\d]/g,''))}" target="_blank">WhatsApp</a>`:''}<button class="btn small" onclick="orgQuickPost(${esc(JSON.stringify(o.organization_name))})">Post to Feed</button></div></article>`;
-  }).join('')||'<div class="empty">No organizations registered yet. Register yours above!</div>';
+async function loadOrganizationProfiles(){
+ let dbOrgs=[];
+ try{const {data,error}=await db.from('scope_organization_profiles').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;dbOrgs=data||[]}
+ catch(e){notify('Organization directory could not load: '+e.message,true)}
+ const combined=[...dbOrgs.map(o=>({id:o.id,owner_id:o.user_id,organization_name:o.organization_name,country:o.country||'',website:o.website||'',phone:o.phone||'',about:o.description||'',logo_url:o.logo_url||'',category:o.category||''})),...localOrgsMap];
+ const seen=new Set(),unique=combined.filter(o=>{const key=String(o.id||o.organization_name);if(seen.has(key))return false;seen.add(key);return true});
+ const q=($('orgSearchInput')?.value||'').trim().toLowerCase(),type=$('orgTypeFilter')?.value||'';
+ const visible=unique.filter(o=>(!q||[o.organization_name,o.country,o.about].some(v=>String(v||'').toLowerCase().includes(q)))&&(!type||String(o.category||'').toLowerCase()===type.toLowerCase()));
+ $('organizationDirectory').innerHTML=visible.map(o=>{const own=o.owner_id===currentUser?.id;return '<article class="card"><div class="inline" style="gap:10px">'+avatarHtml(o.logo_url,o.organization_name,'scope-avatar',null,true)+'<div><h3 style="margin:0">'+esc(o.organization_name)+'</h3><div class="scope-mini">'+esc(o.country||'Global')+' · '+esc(o.category||'Organization')+'</div></div></div><p style="margin-top:8px">'+esc(o.about||'')+'</p><div class="actions">'+(o.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(o.website))+'" target="_blank" rel="noopener">Website ↗</a>':'')+(own&&o.id&&!String(o.id).startsWith('org-')?'<button class="btn small" onclick="scopeOpenOrganizationWorkspace(\''+o.id+'\')">Manage workspace</button>':'')+'</div></article>'}).join('')||'<div class="empty">No organizations registered yet. Create one from your individual account.</div>';
 }
- async function orgQuickPost(orgName) {
+async function scopeOpenOrganizationWorkspace(id){
+ try{
+  const {data:org,error}=await db.from('scope_organization_profiles').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!org)throw new Error('Organization not found.');
+  const {data:allowed,error:permissionError}=await db.rpc('scope_can_manage_workspace',{p_entity_type:'organization',p_entity_id:id});
+  if(permissionError)throw permissionError;if(!allowed)throw new Error('Only organization owners and administrators can manage this workspace.');
+  window.scopeActiveOrganizationId=id;$('orgWorkspaceManager').classList.remove('hidden');$('orgWorkspaceName').textContent=org.organization_name+' · Managed from your individual SCOPE account';
+  $('orgProfileName').value=org.organization_name||'';$('orgProfileAbout').value=org.description||'';$('orgProfileCountry').value=org.country||'';$('orgProfileWebsite').value=org.website||'';$('orgProfileEmail').value=org.contact_email||'';$('orgProfilePhone').value=org.phone||'';
+  await scopeLoadOrganizationWorkspace();$('orgWorkspaceManager').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){notify(e.message,true)}
+}
+async function scopeLoadOrganizationWorkspace(){
+ const id=window.scopeActiveOrganizationId;if(!id)return;
+ const [d,s,r,p,q]=await Promise.all([
+  db.from('scope_organization_departments').select('*').eq('organization_id',id).order('department_name'),
+  db.from('scope_organization_staff').select('*').eq('organization_id',id).order('created_at',{ascending:false}),
+  db.from('scope_organization_staff_roles').select('*').eq('organization_id',id).order('role_name'),
+  db.from('scope_organization_projects').select('*').eq('organization_id',id).order('created_at',{ascending:false}),
+  db.from('scope_organization_qr_codes').select('*').eq('organization_id',id).order('created_at',{ascending:false})
+ ]);
+ for(const x of [d,s,r,p,q])if(x.error)throw x.error;
+ window.scopeOrgData={departments:d.data||[],staff:s.data||[],roles:r.data||[],projects:p.data||[],qrs:q.data||[]};
+ $('orgDepartmentCount').textContent=window.scopeOrgData.departments.length;$('orgStaffCount').textContent=window.scopeOrgData.staff.filter(x=>x.employment_status==='active').length;$('orgProjectCount').textContent=window.scopeOrgData.projects.length;$('orgQrScanCount').textContent=window.scopeOrgData.qrs.reduce((n,x)=>n+Number(x.scan_count||0),0);
+ $('orgDepartmentList').innerHTML=window.scopeOrgData.departments.map(x=>'<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.department_name)+'</b><small class="scope-mini">'+esc(x.description||'')+'</small></span><button class="btn secondary small" onclick="scopeOrgQuickQr(\'department\',\''+x.id+'\',\''+esc(x.department_name)+'\')">QR</button></div>').join('')||'<div class="scope-mini">No departments yet.</div>';
+ $('orgRoleList').innerHTML=window.scopeOrgData.roles.map(x=>'<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.role_name)+'</b><small class="scope-mini">'+esc(x.description||'')+'</small></span><button class="btn secondary small" onclick="scopeOrgQuickQr(\'role\',\''+x.id+'\',\''+esc(x.role_name)+'\')">QR</button></div>').join('')||'<div class="scope-mini">No custom roles yet.</div>';
+ const deptSelect=$('orgStaffDepartment'),roleSelect=$('orgStaffCustomRole');
+ deptSelect.innerHTML='<option value="">No department</option>'+window.scopeOrgData.departments.map(x=>'<option value="'+x.id+'">'+esc(x.department_name)+'</option>').join('');
+ roleSelect.innerHTML='<option value="">No custom role</option>'+window.scopeOrgData.roles.map(x=>'<option value="'+x.id+'">'+esc(x.role_name)+'</option>').join('');
+ $('orgStaffList').innerHTML=window.scopeOrgData.staff.map(x=>{const member=memberMap.get(x.user_id)||{};const custom=window.scopeOrgData.roles.find(y=>y.id===x.custom_role_id);return '<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(member.display_name||member.username||x.user_id.slice(0,8))+'</b><small class="scope-mini">'+esc(x.job_title||x.staff_role)+' · '+esc(custom?.role_name||x.staff_role)+' · '+esc(x.employment_status)+'</small></span><button class="btn secondary small" onclick="scopeOrgQuickQr(\'member\',\''+x.user_id+'\',\'Member\')">QR</button></div>'}).join('')||'<div class="scope-mini">No staff members added yet.</div>';
+ $('orgProjectList').innerHTML=window.scopeOrgData.projects.map(x=>'<div class="card" style="margin:8px 0"><div class="split"><b>'+esc(x.project_name)+'</b><span class="scope-mini">'+esc(x.status)+'</span></div><p class="scope-mini">'+esc(x.description||'')+'</p><div style="height:8px;background:var(--line);border-radius:9px;overflow:hidden"><div style="height:100%;width:'+Number(x.progress_percentage||0)+'%;background:var(--green)"></div></div><div class="split" style="margin-top:7px"><label>Progress '+Number(x.progress_percentage||0)+'%</label><input id="orgProjectProgress_'+x.id+'" type="range" min="0" max="100" value="'+Number(x.progress_percentage||0)+'" style="max-width:150px"></div><div class="inline"><select id="orgProjectStatus_'+x.id+'"><option value="planning">Planning</option><option value="active">Active</option><option value="on_hold">On hold</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select><button class="btn small" onclick="scopeOrgUpdateProject(\''+x.id+'\')">Save progress</button><button class="btn secondary small" onclick="scopeOrgQuickQr(\'project\',\''+x.id+'\',\''+esc(x.project_name)+'\')">QR</button><button class="btn secondary small" onclick="scopeOrgAddProjectMember(\''+x.id+'\')">Add member</button></div></div>').join('')||'<div class="scope-mini">No projects yet.</div>';
+ window.scopeOrgData.projects.forEach(x=>{const select=$('orgProjectStatus_'+x.id);if(select)select.value=x.status});
+ scopeOrgRefreshQrTargets();scopeOrgRenderQrCodes();
+}
+async function scopeOrgAddDepartment(){
+ const id=window.scopeActiveOrganizationId,name=$('orgDepartmentName').value.trim();if(!id||!name)return notify('Enter a department name.',true);
+ const {error}=await db.from('scope_organization_departments').insert({organization_id:id,department_name:name,description:$('orgDepartmentDescription').value.trim(),created_by:currentUser.id});
+ if(error)return notify(error.message,true);$('orgDepartmentName').value='';$('orgDepartmentDescription').value='';await scopeLoadOrganizationWorkspace();notify('Department created.');
+}
+async function scopeOrgAddRole(){
+ const id=window.scopeActiveOrganizationId,name=$('orgRoleName').value.trim();if(!id||!name)return notify('Enter a role name.',true);
+ const permissions={can_post:$('orgPermPost').checked,can_manage_members:$('orgPermManageMembers').checked,can_manage_projects:$('orgPermProjects').checked,can_manage_departments:$('orgPermDepartments').checked,can_view_analytics:$('orgPermAnalytics').checked};
+ const {error}=await db.from('scope_organization_staff_roles').insert({organization_id:id,role_name:name,description:$('orgRoleDescription').value.trim(),permissions,created_by:currentUser.id});
+ if(error)return notify(error.message,true);$('orgRoleName').value='';$('orgRoleDescription').value='';await scopeLoadOrganizationWorkspace();notify('Custom member role created.');
+}
+async function scopeOrgAddMember(){
+ const id=window.scopeActiveOrganizationId,username=$('orgStaffUsername').value.trim().replace(/^@/,'').toLowerCase();if(!id||!username)return notify('Enter the member’s SCOPE username.',true);
+ const {data:member,error:findError}=await db.from('profiles').select('id,username').eq('username',username).maybeSingle();if(findError||!member)return notify('No SCOPE member found with that username.',true);
+ const workspaceRole=$('orgStaffWorkspaceRole').value;
+ const {error:roleError}=await db.rpc('scope_manage_organization_member',{p_organization_id:id,p_user_id:member.id,p_member_role:workspaceRole,p_membership_status:'active'});if(roleError)return notify(roleError.message,true);
+ const {error}=await db.from('scope_organization_staff').upsert({organization_id:id,user_id:member.id,department_id:$('orgStaffDepartment').value||null,job_title:$('orgStaffJobTitle').value.trim()||null,staff_role:$('orgStaffRole').value,custom_role_id:$('orgStaffCustomRole').value||null,employment_status:'active'},{onConflict:'organization_id,user_id'});
+ if(error)return notify(error.message,true);$('orgStaffUsername').value='';$('orgStaffJobTitle').value='';await scopeLoadOrganizationWorkspace();notify('Member added to the organization workspace.');
+}
+async function scopeOrgAddProject(){
+ const id=window.scopeActiveOrganizationId,name=$('orgProjectName').value.trim();if(!id||!name)return notify('Enter a project name.',true);
+ const {error}=await db.from('scope_organization_projects').insert({organization_id:id,created_by:currentUser.id,project_name:name,description:$('orgProjectDescription').value.trim(),project_type:$('orgProjectType').value,status:$('orgProjectStatus').value,visibility:'members',progress_percentage:0});
+ if(error)return notify(error.message,true);$('orgProjectName').value='';$('orgProjectDescription').value='';await scopeLoadOrganizationWorkspace();notify('Project created.');
+}
+async function scopeOrgUpdateProject(id){
+ const progress=Number($('orgProjectProgress_'+id).value),status=$('orgProjectStatus_'+id).value;
+ const update={progress_percentage:Math.max(0,Math.min(100,progress)),status,completed_at:status==='completed'?new Date().toISOString():null};
+ const {error}=await db.from('scope_organization_projects').update(update).eq('id',id).eq('organization_id',window.scopeActiveOrganizationId);
+ if(error)return notify(error.message,true);await scopeLoadOrganizationWorkspace();notify('Project progress updated.');
+}
+async function scopeOrgAddProjectMember(projectId){
+ const username=prompt('Enter the SCOPE username of the project member:');if(!username)return;
+ const {data:user,error:findError}=await db.from('profiles').select('id').eq('username',username.trim().replace(/^@/,'').toLowerCase()).maybeSingle();if(findError||!user)return notify('SCOPE member not found.',true);
+ const role=prompt('Project role: lead, coordinator, member or viewer','member')||'member';
+ if(!['lead','coordinator','member','viewer'].includes(role))return notify('Choose lead, coordinator, member or viewer.',true);
+ const {error}=await db.from('scope_organization_project_members').upsert({project_id:projectId,user_id:user.id,member_role:role,added_by:currentUser.id},{onConflict:'project_id,user_id'});
+ if(error)return notify(error.message,true);notify('Project member assigned.');await scopeLoadOrganizationWorkspace();
+}
+function scopeOrgRefreshQrTargets(){
+ const type=$('orgQrEntityType').value,id=window.scopeActiveOrganizationId,data=window.scopeOrgData||{};let options=[];
+ if(type==='organization')options=[{id,label:'Organization'}];
+ if(type==='department')options=(data.departments||[]).map(x=>({id:x.id,label:x.department_name}));
+ if(type==='role')options=(data.roles||[]).map(x=>({id:x.id,label:x.role_name}));
+ if(type==='member')options=(data.staff||[]).map(x=>({id:x.user_id,label:(memberMap.get(x.user_id)||{}).display_name||x.job_title||'Member'}));
+ if(type==='project')options=(data.projects||[]).map(x=>({id:x.id,label:x.project_name}));
+ $('orgQrEntityId').innerHTML=options.map(x=>'<option value="'+x.id+'">'+esc(x.label)+'</option>').join('')||'<option value="">No targets available</option>';
+}
+async function scopeOrgCreateQr(){
+ const id=window.scopeActiveOrganizationId,type=$('orgQrEntityType').value,entityId=$('orgQrEntityId').value,label=$('orgQrLabel').value.trim()||'SCOPE '+type+' QR';
+ if(!id||!entityId)return notify('Choose a QR target first.',true);
+ const {data,error}=await db.from('scope_organization_qr_codes').insert({organization_id:id,entity_type:type,entity_id:entityId,label,created_by:currentUser.id}).select('qr_token').single();
+ if(error)return notify(error.message,true);$('orgQrLabel').value='';await scopeLoadOrganizationWorkspace();notify('QR code generated.');
+}
+function scopeOrgQuickQr(type,entityId,label){$('orgQrEntityType').value=type;scopeOrgRefreshQrTargets();$('orgQrEntityId').value=entityId;$('orgQrLabel').value='SCOPE '+label+' QR';$('orgQrLabel').scrollIntoView({behavior:'smooth',block:'center'})}
+function scopeOrgRenderQrCodes(){
+ const box=$('orgQrList'),rows=window.scopeOrgData?.qrs||[];if(!box)return;
+ box.innerHTML=rows.map(x=>{const url=location.origin+'/?orgqr='+encodeURIComponent(x.qr_token);return '<div class="card"><b>'+esc(x.label)+'</b><div class="scope-mini">'+esc(x.entity_type)+' · '+Number(x.scan_count||0)+' scans</div><div id="orgqr_'+x.qr_token+'" style="margin:8px auto;min-height:20px"></div><button class="btn secondary small" onclick="scopeOrgCopyQr(\''+url+'\')">Copy QR link</button></div>'}).join('')||'<div class="scope-mini">No QR codes created yet.</div>';
+ rows.forEach(x=>{const node=$('orgqr_'+x.qr_token);if(node&&window.QRCode){new QRCode(node,{text:location.origin+'/?orgqr='+encodeURIComponent(x.qr_token),width:150,height:150,correctLevel:QRCode.CorrectLevel.M})}else if(node){node.textContent='QR image library unavailable; use Copy QR link.'}});
+}
+async function scopeOrgCopyQr(url){try{await navigator.clipboard.writeText(url);notify('QR link copied.')}catch(_){prompt('Copy this QR link:',url)}}
+async function scopeHandleOrganizationQrScan(){
+ if(!organizationQrFromUrl||window.scopeOrganizationQrHandled||!currentUser)return;window.scopeOrganizationQrHandled=true;
+ try{const {data,error}=await db.rpc('scope_track_organization_qr_scan',{p_qr_token:organizationQrFromUrl});if(error)throw error;if(!data?.found){notify('This organization QR code is invalid or inactive.',true);return}
+ notify('QR scanned: '+(data.organization_name||'Organization')+' · '+(data.label||data.entity_type));
+ if(data.entity_type==='organization'){navigateScope('organizations');openOrganizationExplore()}
+ const clean=new URL(location.href);clean.searchParams.delete('orgqr');history.replaceState(history.state,'',clean.pathname+clean.search+clean.hash);
+ }catch(e){notify('QR scan could not be recorded: '+e.message,true)}
+}
+async function orgQuickPost(orgName) {
   const text=prompt(`Post an update as ${orgName}:`);if(!text||!text.trim())return; await db.from('posts').insert( {
     user_id:currentUser.id,content:`🏢 [${orgName}]\n\n${text.trim()}`,category:'professional'
   }); notify('Organization post published to Home Feed!');loadFeed();
