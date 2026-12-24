@@ -10,6 +10,14 @@ on:
       - "*.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/native-android-apk.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/native-android-apk.yml"
 
 permissions:
   contents: read
