@@ -1,0 +1,53 @@
+# SCOPE Native Android — Firebase push setup
+
+The Android app now includes the Firebase Messaging client, a notification channel, Android 13+ notification permission handling, authenticated device-token registration, and the `scope-mobile-push` Supabase Edge Function.
+
+## 1. Register the Android app in Firebase
+
+1. Create or select the SCOPE Firebase project.
+2. Add an Android app with package name `com.scope.social`.
+3. Download `google-services.json`.
+4. Place it at `app/google-services.json` in this repository. Do not rename it.
+5. Enable the Firebase Cloud Messaging API for the linked Google Cloud project.
+
+The Gradle build automatically applies the Google Services plugin when this file exists. The file contains project identifiers, not a service-account private key.
+
+## 2. Configure server-only secrets in Supabase
+
+In Supabase Dashboard → Edge Functions → Secrets, add:
+
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete JSON contents of a Firebase service-account key with permission to send FCM messages.
+- `SUPABASE_SERVICE_ROLE_KEY`: the project's service-role key. Server-side only; never add it to Android, web JavaScript, or Git.
+- `SCOPE_PUSH_WEBHOOK_SECRET`: a long, random secret string.
+
+Do not commit any of these secret values.
+
+## 3. Connect notification inserts to the Edge Function
+
+In Supabase Dashboard → Database → Webhooks, create a webhook:
+
+- Table: `public.scope_activity_notifications`
+- Event: `INSERT`
+- Method: `POST`
+- URL: `https://djhatdgbqfxtzwposail.supabase.co/functions/v1/scope-mobile-push`
+- Header: `x-scope-webhook-secret: <the same SCOPE_PUSH_WEBHOOK_SECRET value>`
+- Payload: the normal database webhook payload, including its `record` object.
+
+The Edge Function checks the secret header, looks up only active device tokens for the notification recipient, obtains a short-lived Google OAuth access token from the service-account credentials, and sends the notification through FCM.
+
+## 4. Test on a physical Android phone
+
+1. Install a build made after `app/google-services.json` has been added.
+2. Sign in to SCOPE.
+3. Allow notifications when Android asks.
+4. Confirm the phone token appears in `public.scope_mobile_push_tokens` for the signed-in user.
+5. Create a test row through the normal SCOPE notification workflow and confirm that the phone receives it while SCOPE is in the background.
+
+FCM requires Google Play services on the Android device. Users can later change notification permission and channel settings from Android Settings → Apps → SCOPE → Notifications.
+
+## Security notes
+
+- The mobile app uses only the Supabase publishable key.
+- The Supabase service-role key and Firebase service-account private key belong only in Supabase Edge Function secrets.
+- The push-token table has row-level security restricting each member to their own device tokens.
+- The Edge Function has JWT verification disabled only because database webhooks are not user JWT sessions; every request is instead checked against the separate random webhook secret.
