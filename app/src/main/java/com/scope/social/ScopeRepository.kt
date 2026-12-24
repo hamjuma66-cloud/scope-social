@@ -819,14 +819,26 @@ object ScopeRepository {
         }
     }
 
-    suspend fun joinLiveDuelQueue(country: String, opponentCountry: String): ScopeDuelQueueResult =
-        ScopeBackend.client.postgrest.rpc(
-            "scope_join_live_duel_queue",
-            buildJsonObject {
-                put("p_country", country)
-                put("p_opponent_country", opponentCountry)
-            }
-        ).decodeAs<ScopeDuelQueueResult>()
+    suspend fun joinLiveDuelQueue(country: String, opponentCountry: String): ScopeDuelQueueResult = withContext(Dispatchers.IO) {
+        val accessToken = ScopeBackend.client.auth.currentSessionOrNull()?.accessToken ?: error("Please sign in again.")
+        val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/rest/v1/rpc/scope_join_live_duel_queue"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; connectTimeout = 20000; readTimeout = 30000; doOutput = true
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer " + accessToken)
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            val body = JSONObject().put("p_country", country).put("p_opponent_country", opponentCountry).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val statusCode = connection.responseCode
+            val stream = if (statusCode in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (statusCode !in 200..299) throw IllegalStateException("Unable to join SCOPE Live: " + responseText.take(250))
+            val response = JSONObject(responseText)
+            ScopeDuelQueueResult(response.optString("status"), response.optString("duel_id").ifBlank { null }, response.optString("queue_id").ifBlank { null })
+        } finally { connection.disconnect() }
+    }
 
     suspend fun leaveLiveDuelQueue() {
         ScopeBackend.client.postgrest.rpc("scope_leave_live_duel_queue")
