@@ -5080,7 +5080,7 @@ async function scopeAddComment(postId,domId) {
   if(inserted.error)inserted=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment'}).select('id').single();
   if(inserted.error||!inserted.data?.id){notify(inserted.error?.message||'Comment could not be saved.',true);return}
   const moderation=await scopeModerateContent('comment',inserted.data.id,content,[],audioData,Boolean(audioBlob&&!audioData),'comment');
-  if(moderation.decision!=='allow')notify('Your comment is held privately for SCOPE safety review.',true);
+  if(moderation.decision==='block')notify('SCOPE safety filters blocked this comment. Edit it to remove targeted insults, harassment, threats or prohibited material.',true);else if(moderation.decision==='review')notify('Your comment was received privately and is awaiting a safety review. It is not visible to others yet.',true);
   clearCommentAudio(domId);input.value='';if(window.scopeCommentReplyParents)delete window.scopeCommentReplyParents[domId];const replyHint=$('comment-reply-hint-'+domId);if(replyHint)replyHint.classList.add('hidden');
   const post=scopeFeedCache.find(x=>x.id===postId);if(post)createNotification(post.user_id,'New comment',`${(scopeOwnerAccess?'SCOPE':memberDisplayName(currentProfile))} commented on your post.`,'comment');
   const mentioned=(content.match(/@([a-z0-9_.]+)/i)||[])[1];if(mentioned){const target=allMembers.find(m=>String(m.username||'').toLowerCase()===mentioned.toLowerCase()&&m.id!==currentUser.id);if(target)createNotification(target.id,'You were mentioned in a comment',`${(scopeOwnerAccess?'SCOPE':memberDisplayName(currentProfile))} mentioned you in a comment.`,'mention')}
