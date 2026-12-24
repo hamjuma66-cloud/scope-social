@@ -19,6 +19,7 @@ import io.github.jan.supabase.storage.storage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.put
 
 @Serializable
@@ -1160,6 +1161,11 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_organization_qr_codes").select(
             columns = Columns.list("qr_token", "organization_id", "entity_type", "entity_id", "label", "scan_count", "last_scanned_at", "is_active", "created_at")
         ) { filter { eq("organization_id", organizationId) }; order(column = "created_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
+    suspend fun loadOrganizationModuleRecords(organizationId: String, table: String, columns: List<String>): List<JsonObject> =
+        ScopeBackend.client.from(table).select(columns = Columns.list(*columns.toTypedArray())) {
+            filter { eq("organization_id", organizationId) }
+            limit(count = 100)
+        }.decodeList<JsonObject>()
     suspend fun loadOrganizationDepartments(organizationId: String): List<ScopeOrganizationDepartment> =
         ScopeBackend.client.from("scope_organization_departments").select(
             columns = Columns.list("id", "organization_id", "department_name", "description", "is_active")
