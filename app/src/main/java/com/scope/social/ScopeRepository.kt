@@ -1380,7 +1380,7 @@ object ScopeRepository {
             setRequestProperty("Content-Type", "application/json")
         }
         try {
-            val body = JSONObject().put("p_provider_track_id", track.providerTrackId).put("p_title", track.title).put("p_artist", track.artist).put("p_album", track.album).put("p_artwork_url", track.artworkUrl).put("p_preview_url", track.previewUrl).put("p_track_url", track.trackUrl).put("p_duration_seconds", track.durationSeconds).toString()
+            val body = JSONObject().put("p_provider_track_id", track.providerTrackId).put("p_title", track.title).put("p_artist", track.artist ?: JSONObject.NULL).put("p_album", track.album ?: JSONObject.NULL).put("p_artwork_url", track.artworkUrl ?: JSONObject.NULL).put("p_preview_url", track.previewUrl ?: JSONObject.NULL).put("p_track_url", track.trackUrl).put("p_duration_seconds", track.durationSeconds ?: 0).toString()
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
