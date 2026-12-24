@@ -938,6 +938,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         }
                     }
                 }
+            }
             } else if (selectedTab == 2) {
                 if (selectedCommunityId == null) {
                     if (!loading && communities.isEmpty()) {
