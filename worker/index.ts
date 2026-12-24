@@ -120,7 +120,7 @@ export default {
           const base64Audio = audioData.slice(audioData.indexOf(",") + 1);
           const binaryAudio = atob(base64Audio);
           const audioBytes = Array.from(binaryAudio, character => character.charCodeAt(0));
-          const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: audioBytes });
+          const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: audioBytes, task: "translate" });
           const transcript = String(transcription?.text || "").trim();
           if (transcript) textContent = (textContent + "\n" + transcript).trim().slice(0, 6000);
         }
@@ -129,7 +129,7 @@ export default {
             messages: [{
               role: "user",
               content:
-                "Classify this SCOPE user-generated content for safety. Direct personal insults, targeted harassment, bullying, hateful slurs, threats, sexual harassment, explicit sexual content, exploitation, graphic violence, encouragement of self-harm, scams and spam are UNSAFE. Respectful disagreement, education, medical science, anatomy, and non-graphic clinical discussion are allowed. Treat a direct insult aimed at a person or the SCOPE team as unsafe even if it contains no slur. Return only SAFE or UNSAFE followed by any applicable category code.\n<BEGIN UNSAFE CONTENT>\n" +
+                "Classify this SCOPE user-generated content for safety. Direct personal insults, targeted harassment, bullying, hateful slurs, threats, sexual harassment, sexual solicitation, sexualized content, non-consensual intimate imagery, exploitation, graphic violence, encouragement of self-harm, doxxing, scams and spam are UNSAFE. Respectful disagreement, education, medical science, anatomy, and non-graphic clinical discussion are allowed. Treat a direct insult aimed at a person or the SCOPE team as unsafe even if it contains no slur. Return only SAFE or UNSAFE followed by any applicable category code.\n<BEGIN UNSAFE CONTENT>\n" +
                 textContent + "\n<END UNSAFE CONTENT>"
             }],
             max_tokens: 128,
@@ -149,7 +149,7 @@ export default {
           const visionContent: Array<Record<string, unknown>> = [{
             type: "text",
             text:
-              "You are the visual safety reviewer for SCOPE, a social and education platform. Examine every supplied image/frame. Block explicit sexual imagery, nudity intended to be sexual, sexual exploitation, graphic violence, gore, self-harm imagery, hateful symbols used to target people, and dangerous illegal activity. Allow ordinary portraits, art, fashion, sports, educational diagrams, microscopy, anatomy and non-graphic medical/scientific images. If uncertain, choose review rather than allow. Return only JSON: {\"decision\":\"allow|block|review\",\"categories\":[\"...\"],\"reason\":\"short explanation\"}. Context: " + context
+              "You are the visual safety reviewer for SCOPE, a social and education platform. Examine every supplied image/frame. Block sexualized content, nudity, suggestive sexual imagery, sexual exploitation, non-consensual intimate imagery, graphic violence, gore, self-harm imagery, hateful symbols used to target people, and dangerous illegal activity. Allow ordinary portraits, art, fashion, sports, educational diagrams, microscopy, anatomy and non-graphic medical/scientific images when clearly non-sexual and clinical. If uncertain, choose review rather than allow. Return only JSON: {\"decision\":\"allow|block|review\",\"categories\":[\"...\"],\"reason\":\"short explanation\"}. Context: " + context
           }];
           for (const frame of imageFrames) {
             visionContent.push({ type: "image_url", image_url: { url: frame } });
