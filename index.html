@@ -5334,21 +5334,20 @@ function setCommReply(text) {
  function clearCommReply() {
   commReplyTo=null;$('commReplyBar').classList.add('hidden')
 }
- function toggleCommMsgReact(msgId,emoji) {
-  toggleSingleUserReact(commUserReacts,'scope_comm_user_reacts',msgId,emoji);loadCommunityChat($('activeCommunityId').value)
+ async function toggleCommMsgReact(msgId,emoji) {
+ try{
+  const {data,error}=await db.from('community_message_reactions').select('id,emoji').eq('message_id',msgId).eq('user_id',currentUser.id).maybeSingle();if(error)throw error;
+  if(data){if(data.emoji===emoji){const r=await db.from('community_message_reactions').delete().eq('id',data.id);if(r.error)throw r.error}else{const r=await db.from('community_message_reactions').update({emoji}).eq('id',data.id);if(r.error)throw r.error}}
+  else{const r=await db.from('community_message_reactions').insert({message_id:msgId,user_id:currentUser.id,emoji});if(r.error)throw r.error}
+  await loadCommunityChat($('activeCommunityId').value);
+ }catch(e){notify('Reaction failed: '+e.message,true)}
 }
  function showCommMsgReactors(msgId) {
   openUserMapReactorsModal(commUserReacts,msgId,'Chat Reactions')
 }
  async function loadCommunityChat(cid) {
-  const box=$('communityChatList'); const  {
-    data,error
-  }
-  =await db.from('community_messages').select('*').eq('community_id',cid).order('created_at', {
-    ascending:true
-  }).limit(100); if(error) {
-    box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return
-  }
+  const box=$('communityChatList'); const {data,error}=await db.from('community_messages').select('*').eq('community_id',cid).order('created_at',{ascending:true}).limit(100);if(error){box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return}
+  const ids=(data||[]).map(m=>m.id);if(ids.length){const rx=await db.from('community_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rx.error){box.innerHTML='<div class="empty">Reactions could not load: '+esc(rx.error.message)+'</div>';return}for(const id of ids)commUserReacts[id]={};for(const r of rx.data||[])commUserReacts[r.message_id][r.user_id]=r.emoji}
    box.innerHTML=(data||[]).map(m=> {
     const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
   }).join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;
