@@ -871,12 +871,19 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     items(communityMessages, key = { it.id }) { message ->
                         val isMine = message.senderId == currentUserId
                         var reactions by remember(message.id) { mutableStateOf<List<ScopeMessageReaction>>(emptyList()) }
+                        val communityPickerVisible = activeReactionTarget == "community:${message.id}"
                         LaunchedEffect(message.id) { runCatching { reactions = ScopeRepository.loadCommunityMessageReactions(message.id) } }
                         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
                             Column(Modifier.widthIn(max = 320.dp)) {
-                                Card {
+                                Card(
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                    modifier = Modifier.combinedClickable(
+                                        onClick = { },
+                                        onLongClick = { activeReactionTarget = "community:${message.id}" }
+                                    )
+                                ) {
                                     Column(Modifier.padding(12.dp)) {
-                                        Text(members.firstOrNull { it.id == message.senderId }?.displayName ?: "SCOPE member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        Text(members.firstOrNull { it.id == message.senderId }?.displayName ?: "SCOPE member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Text(message.message, style = MaterialTheme.typography.bodyMedium)
                                     }
                                 }
@@ -886,15 +893,20 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                             Text("$emoji ${reactionItems.size}", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
-                                    listOf("👍", "❤️", "😂").forEach { emoji ->
-                                        TextButton(onClick = {
-                                            scope.launch {
-                                                runCatching {
-                                                    ScopeRepository.toggleCommunityMessageReaction(message.id, emoji)
-                                                    reactions = ScopeRepository.loadCommunityMessageReactions(message.id)
-                                                }.onFailure { errorMessage = it.message }
+                                    if (communityPickerVisible) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
+                                                TextButton(onClick = {
+                                                    activeReactionTarget = null
+                                                    scope.launch {
+                                                        runCatching {
+                                                            ScopeRepository.toggleCommunityMessageReaction(message.id, emoji)
+                                                            reactions = ScopeRepository.loadCommunityMessageReactions(message.id)
+                                                        }.onFailure { errorMessage = it.message }
+                                                    }
+                                                }) { Text(emoji) }
                                             }
-                                        }) { Text(emoji) }
+                                        }
                                     }
                                 }
                             }
