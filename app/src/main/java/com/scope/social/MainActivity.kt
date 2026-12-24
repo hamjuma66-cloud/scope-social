@@ -1334,10 +1334,32 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                             Text(product.description.orEmpty(), style = MaterialTheme.typography.bodyMedium)
                                             Text(product.price?.let { product.currency + " " + it } ?: "Price on request", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
                                             Text(listOfNotNull(product.category, product.productCondition, product.location).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            TextButton(onClick = {
-                                                if (product.contactMethod == "whatsapp" && !product.contactDetails.isNullOrBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + product.contactDetails.filter { it.isDigit() }))) }.onFailure { errorMessage = it.message }
-                                                else errorMessage = "Open the seller conversation from Messages to enquire about this listing."
-                                            }) { Text("Contact seller") }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                TextButton(onClick = {
+                                                    if (product.contactMethod == "whatsapp" && !product.contactDetails.isNullOrBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + product.contactDetails.filter { it.isDigit() }))) }.onFailure { errorMessage = it.message }
+                                                    else { selectedRecipientId = product.sellerId; selectedTab = 3 }
+                                                }) { Text("Contact seller") }
+                                                TextButton(onClick = {
+                                                    scope.launch {
+                                                        runCatching {
+                                                            val saved = ScopeRepository.toggleMarketProductSave(product.id)
+                                                            savedMarketProductIds = if (saved) savedMarketProductIds + product.id else savedMarketProductIds - product.id
+                                                        }.onFailure { errorMessage = it.message ?: "Unable to save this listing." }
+                                                    }
+                                                }) { Text(if (product.id in savedMarketProductIds) "Saved ✓" else "Save") }
+                                                if (product.price != null && product.sellerId != currentUserId) {
+                                                    TextButton(onClick = {
+                                                        scope.launch {
+                                                            runCatching {
+                                                                val reference = ScopeRepository.requestMarketPurchase(product)
+                                                                marketPurchases = ScopeRepository.loadMarketPurchases()
+                                                                errorMessage = "Purchase request $reference recorded. Payment has not been collected."
+                                                                marketMode = "Purchases"
+                                                            }.onFailure { errorMessage = it.message ?: "Unable to create purchase request." }
+                                                        }
+                                                    }) { Text("Request purchase") }
+                                                }
+                                            }
                                         }
                                     }
                                 }
