@@ -981,7 +981,7 @@ object ScopeRepository {
         require(bytes.isNotEmpty() && bytes.size <= 25 * 1024 * 1024) { "The generated image is empty or too large." }
         val path = "$userId/ai/${UUID.randomUUID()}.jpg"
         val bucket = ScopeBackend.client.storage.from("scope-media")
-        bucket.upload(path, bytes) { contentType = ContentType.Image.JPEG }
+        bucket.upload(path, bytes) { contentType = ContentType.parse("image/jpeg") }
         return bucket.publicUrl(path)
     }
 
