@@ -2289,18 +2289,45 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div>
 </div> 
 </div> 
-<div id="reelsSection" class="hidden"> 
-<div class="composer-card"> 
-<h3 style="margin:0 0 6px">Upload a Reel
-</h3> 
-<textarea id="reelCaption" maxlength="1000" placeholder="Add a caption, #hashtags, or @mentions..." style="min-height:56px">
-</textarea> 
-<div class="composer-bar"> 
-<input id="reelVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" style="width:auto;margin:0;padding:6px;font-size:12px"> 
-<button class="btn" id="publishReelBtn" onclick="createReel()">Publish Reel
-</button> 
-</div> 
-</div> 
+<div id="reelsSection" class="hidden">
+<div class="composer-card">
+<h3 style="margin:0 0 6px">🎬 SCOPE Video Hub</h3>
+<p class="sub">Discover AI-generated, AI-assisted and human-created videos, short films, series and documentaries. Creator origin labels are member-declared and may not be independently verifiable.</p>
+<h4 style="margin:10px 0 6px">Upload a video</h4>
+<textarea id="reelCaption" maxlength="1000" placeholder="Add a caption, #hashtags, or @mentions..." style="min-height:56px"></textarea>
+<div class="two-col" style="margin-top:8px">
+ <div><label>How was this video made?</label><select id="reelOrigin" required><option value="undisclosed" selected>Undisclosed</option><option value="human_created">Human-created</option><option value="ai_generated">AI-generated</option><option value="ai_assisted">AI-assisted</option></select></div>
+ <div><label>Video format</label><select id="reelFormat"><option value="short" selected>Short video</option><option value="long">Long-form video</option><option value="film">Film</option><option value="series">Series / episode</option><option value="documentary">Documentary</option><option value="other">Other</option></select></div>
+ <div><label>Genre</label><input id="reelGenre" maxlength="60" placeholder="e.g. Education, comedy, drama"></div>
+ <div><label>Country of origin</label><input id="reelCountry" maxlength="60" placeholder="e.g. Kenya"></div>
+ <div><label>Language</label><input id="reelLanguage" maxlength="40" placeholder="e.g. Kiswahili, English"></div>
+ <div><label>Destination</label><select id="reelDestination"><option value="reels" selected>Reels</option><option value="feed">Main feed</option><option value="film_hub">Film Hub</option><option value="learning">Learning</option><option value="portfolio">Portfolio</option><option value="other">Other</option></select></div>
+</div>
+<div class="composer-bar" style="margin-top:8px">
+ <input id="reelVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" style="width:auto;margin:0;padding:6px;font-size:12px">
+ <button class="btn" id="publishReelBtn" onclick="createReel()">Publish video</button>
+</div>
+<p class="scope-mini">Current upload limit: 25 MB per video. Choose the correct origin disclosure; SCOPE does not claim perfect AI-origin detection.</p>
+</div>
+<div class="card" style="margin-bottom:12px">
+ <h4 style="margin:0 0 8px">Discover videos</h4>
+ <div class="feed-pref-bar" style="margin-bottom:8px">
+  <button class="feed-pref-pill active" onclick="scopeSetVideoOrigin('all')">All videos</button>
+  <button class="feed-pref-pill" onclick="scopeSetVideoOrigin('ai_generated')">AI-generated</button>
+  <button class="feed-pref-pill" onclick="scopeSetVideoOrigin('ai_assisted')">AI-assisted</button>
+  <button class="feed-pref-pill" onclick="scopeSetVideoOrigin('human_created')">Human-created</button>
+  <button class="feed-pref-pill" onclick="scopeSetVideoOrigin('undisclosed')">Undisclosed</button>
+ </div>
+ <div class="two-col">
+  <div><label>Origin</label><select id="scopeVideoOriginFilter" onchange="renderReels()"><option value="all">All origins</option><option value="ai_generated">AI-generated</option><option value="ai_assisted">AI-assisted</option><option value="human_created">Human-created</option><option value="undisclosed">Undisclosed</option></select></div>
+  <div><label>Format</label><select id="scopeVideoFormatFilter" onchange="renderReels()"><option value="all">All formats</option><option value="short">Short video</option><option value="long">Long-form video</option><option value="film">Film</option><option value="series">Series</option><option value="documentary">Documentary</option><option value="other">Other</option></select></div>
+  <div><label>Genre</label><input id="scopeVideoGenreFilter" placeholder="Any genre" oninput="renderReels()"></div>
+  <div><label>Country</label><input id="scopeVideoCountryFilter" placeholder="Any country" oninput="renderReels()"></div>
+  <div><label>Language</label><input id="scopeVideoLanguageFilter" placeholder="Any language" oninput="renderReels()"></div>
+  <div><label>Destination</label><select id="scopeVideoDestinationFilter" onchange="renderReels()"><option value="all">All destinations</option><option value="reels">Reels</option><option value="feed">Main feed</option><option value="film_hub">Film Hub</option><option value="learning">Learning</option><option value="portfolio">Portfolio</option><option value="other">Other</option></select></div>
+ </div>
+ <button class="btn secondary small" style="margin-top:8px" onclick="scopeClearVideoFilters()">Clear filters</button>
+</div>
 <div id="reelsList" class="reels-snap">
 <div class="empty">Loading Reels…
 </div>
@@ -4707,21 +4734,27 @@ async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follow
  }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
 
- async function createReel() {
- const caption=$('reelCaption').value.trim(),file=$('reelVideoFile').files[0];if(!file){notify('Select a video file to upload as a Reel.',true);return}
+ function scopeReadVideoDuration(file){return new Promise(resolve=>{try{const url=URL.createObjectURL(file),v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{const d=Number.isFinite(v.duration)?Math.round(v.duration):null;URL.revokeObjectURL(url);resolve(d)};v.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};v.src=url}catch(_){resolve(null)}})}
+function scopeSetVideoOrigin(origin){const select=$('scopeVideoOriginFilter');if(select)select.value=origin;document.querySelectorAll('#reelsSection .feed-pref-pill').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick')?.includes("'"+origin+"'")));renderReels()}
+function scopeClearVideoFilters(){['scopeVideoOriginFilter','scopeVideoFormatFilter','scopeVideoDestinationFilter'].forEach(id=>{const el=$(id);if(el)el.value='all'});['scopeVideoGenreFilter','scopeVideoCountryFilter','scopeVideoLanguageFilter'].forEach(id=>{const el=$(id);if(el)el.value=''});scopeSetVideoOrigin('all')}
+async function createReel(){
+ const caption=$('reelCaption').value.trim(),file=$('reelVideoFile').files[0],origin=$('reelOrigin').value,format=$('reelFormat').value,genre=$('reelGenre').value.trim(),country=$('reelCountry').value.trim(),language=$('reelLanguage').value.trim(),destination=$('reelDestination').value;
+ if(!file)return notify('Select a video file to upload.',true);
+ if(!origin||!format)return notify('Choose the video origin and format.',true);
+ if(file.size>25*1024*1024)return notify('Videos must be 25 MB or smaller with the current storage plan.',true);
  const b=$('publishReelBtn');b.disabled=true;
  try{
-  const frames=await scopeBuildMediaFrames(file),path=`${currentUser.id}/reels/${crypto.randomUUID()}.${(file.name.split('.').pop()||'mp4').toLowerCase()}`;
+  const frames=await scopeBuildMediaFrames(file),duration=await scopeReadVideoDuration(file),path=currentUser.id+'/reels/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp4').toLowerCase();
   const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(upErr)throw upErr;
   const videoUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
-  const {data:created,error}=await db.from('posts').insert({user_id:currentUser.id,content:caption,image_url:videoUrl,category:'casual'}).select('id').single();if(error)throw error;
+  const {data:created,error}=await db.from('posts').insert({user_id:currentUser.id,content:caption,image_url:videoUrl,video_url:videoUrl,post_type:'reel',category:'casual',content_origin:origin,video_format:format,video_genre:genre||null,video_country:country||null,video_language:language||null,video_destination:destination,video_duration_seconds:duration}).select('id').single();if(error)throw error;
   const moderation=await scopeModerateContent('post',created.id,caption,frames,'',!frames.length,'reel');
-  if(moderation.decision==='allow')notify('Reel published!');else notify('Reel held privately for SCOPE safety review. '+(moderation.reason||''),true);
-  $('reelCaption').value='';$('reelVideoFile').value='';await loadFeed();renderReels();
+  if(moderation.decision==='allow')notify('Video published to SCOPE.');else notify('Video held privately for SCOPE safety review. '+(moderation.reason||''),true);
+  $('reelCaption').value='';$('reelVideoFile').value='';$('reelGenre').value='';$('reelCountry').value='';$('reelLanguage').value='';await loadFeed();renderReels();
  }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
 
- async function loadFeed() {
+async function loadFeed() {
   if(!currentUser)return;await scopeLoadPublicPages();const  {
     data:posts,error
   }
@@ -4747,17 +4780,23 @@ async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follow
     }
   }); box.innerHTML=html;bindMediaPlayback();
 }
- function renderReels() {
-  const box=$('reelsList'),reels=scopeFeedCache.filter(p=>(p.user_id!==SCOPE_OWNER_UID||!!p.page_id)&&p.moderation_status!=='pending_ai_scan'&&p.moderation_status!=='under_review'&&p.moderation_status!=='removed'&&!blockedIds.has(p.user_id)&&/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(p.image_url||''))); if(!reels.length) {
-    box.innerHTML='<div class="empty">No Reels yet. Upload a short video above!</div>';return
-  }
-   box.innerHTML=reels.map(p=> {
-    const prof=memberMap.get(p.user_id)|| {
-      display_name:'SCOPE Member'
-    },domId=`reel-${p.id}`,comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'); const canDelete=p.user_id===currentUser.id||scopeOwnerAccess; return `<article class="reel-card"><div class="reel-video-wrap"><video class="reel-autoplay-video" src="${esc(scopeSafeUrl(publicProfileImage(p.image_url)))}" controls playsinline preload="metadata" loop></video></div><div class="reel-body"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div><div class="post-text">${formatPostText(p.content||'')}</div>${renderReactionRow(p.id,domId)}<div class="post-actions"><button class="btn secondary small" onclick="scopeToggleComments('${domId}')">💬 ${comments.length?('View comments ('+comments.length+')'):'Comment'}</button><button class="btn secondary small" onclick="repostPost('${p.id}')">🔁 Repost</button><button class="btn secondary small" title="Report post" aria-label="Report post" onclick="openReportModal('${p.id}')">🔄</button>${canDelete?`<button class="btn danger small" onclick="deletePost('${p.id}')">🗑 Delete</button>`:''}</div>${renderCommentsBoxHtml(p.id,domId)}</div></article>`;
-  }).join(''); bindMediaPlayback();bindReelsAutoplay();
+ function renderReels(){
+ const box=$('reelsList');if(!box)return;
+ const origin=$('scopeVideoOriginFilter')?.value||'all',format=$('scopeVideoFormatFilter')?.value||'all',genre=($('scopeVideoGenreFilter')?.value||'').trim().toLowerCase(),country=($('scopeVideoCountryFilter')?.value||'').trim().toLowerCase(),language=($('scopeVideoLanguageFilter')?.value||'').trim().toLowerCase(),destination=$('scopeVideoDestinationFilter')?.value||'all';
+ const reels=scopeFeedCache.filter(p=>{
+  const url=String(p.video_url||p.image_url||'');if(!/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url))return false;
+  if(p.user_id===SCOPE_OWNER_UID&&!p.page_id)return false;
+  if(p.moderation_status==='pending_ai_scan'||p.moderation_status==='under_review'||p.moderation_status==='removed'||blockedIds.has(p.user_id)||hiddenPostIds.has(p.id))return false;
+  return (origin==='all'||(p.content_origin||'undisclosed')===origin)&&(format==='all'||(p.video_format||'other')===format)&&(!genre||String(p.video_genre||'').toLowerCase().includes(genre))&&(!country||String(p.video_country||'').toLowerCase().includes(country))&&(!language||String(p.video_language||'').toLowerCase().includes(language))&&(destination==='all'||(p.video_destination||'feed')===destination);
+ }).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ if(!reels.length){box.innerHTML='<div class="empty">No videos match these filters yet. Try another combination or upload a video.</div>';return}
+ const originLabel={human_created:'Human-created',ai_generated:'AI-generated',ai_assisted:'AI-assisted',undisclosed:'Origin undisclosed'},formatLabel={short:'Short video',long:'Long-form video',film:'Film',series:'Series',documentary:'Documentary',other:'Video'};
+ box.innerHTML=reels.map(p=>{
+  const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},domId='reel-'+p.id,comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'),canDelete=p.user_id===currentUser.id||scopeOwnerAccess,authorAction=page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+p.user_id+'\')',meta=[originLabel[p.content_origin||'undisclosed'],formatLabel[p.video_format||'other'],p.video_genre,p.video_country,p.video_language].filter(Boolean).map(x=>'<span class="badge">'+esc(x)+'</span>').join(' ');
+  return '<article class="reel-card"><div class="reel-video-wrap"><video class="reel-autoplay-video" src="'+esc(scopeSafeUrl(publicProfileImage(p.video_url||p.image_url)))+'" controls playsinline preload="metadata" loop></video></div><div class="reel-body"><div class="byline" onclick="'+authorAction+'">'+avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)+'<div><b>'+esc(memberDisplayName(prof))+'</b><div class="scope-mini">@'+esc(prof.username||'member')+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div><div class="inline" style="flex-wrap:wrap;gap:5px;margin:8px 0">'+meta+'</div><div class="post-text">'+formatPostText(p.content||'')+'</div>'+renderReactionRow(p.id,domId)+'<div class="post-actions"><button class="btn secondary small" onclick="scopeToggleComments(\''+domId+'\')">💬 '+(comments.length?'View comments ('+comments.length+')':'Comment')+'</button><button class="btn secondary small" onclick="repostPost(\''+p.id+'\')">🔁 Repost</button><button class="btn secondary small" title="Report video" aria-label="Report video" onclick="openReportModal(\''+p.id+'\')">⚑ Report</button>'+(canDelete?'<button class="btn danger small" onclick="deletePost(\''+p.id+'\')">🗑 Delete</button>':'')+'</div>'+renderCommentsBoxHtml(p.id,domId)+'</div></article>';
+ }).join('');bindMediaPlayback();bindReelsAutoplay();
 }
- async function scopeAddComment(postId,domId) {
+async function scopeAddComment(postId,domId) {
  const input=$('scope-comment-'+domId),content=input.value.trim(),audioBlob=commentAudioBlobs[domId];if(!content&&!audioBlob)return;
  try{
   const audioData=audioBlob&&audioBlob.size<=2000000?await scopeBlobToDataUri(audioBlob):'';
