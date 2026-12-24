@@ -25,6 +25,13 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
+// Firebase configuration is activated automatically when google-services.json is added.
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
     implementation("androidx.activity:activity-compose:1.11.0")
