@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,7 +76,8 @@ private val destinations = listOf(
     ScopeDestination("Discover", Icons.Filled.Explore, "Explore people, opportunities, research, art and ideas."),
     ScopeDestination("Communities", Icons.Filled.Groups, "Find communities and conversations."),
     ScopeDestination("Messages", Icons.Filled.Mail, "Your private conversations."),
-    ScopeDestination("Profile", Icons.Filled.Person, "Your SCOPE identity and account.")
+    ScopeDestination("Profile", Icons.Filled.Person, "Your SCOPE identity and account."),
+    ScopeDestination("Alerts", Icons.Filled.Notifications, "Your SCOPE notifications and activity.")
 )
 
 class MainActivity : ComponentActivity() {
@@ -273,6 +275,7 @@ private fun ScopeHome(onSignOut: () -> Unit) {
     var posts by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
+    var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
     var draft by rememberSaveable { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
@@ -298,6 +301,7 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                 0 -> posts = ScopeRepository.loadFeed()
                 1 -> opportunities = ScopeRepository.loadOpportunities()
                 2 -> communities = ScopeRepository.loadCommunities()
+                5 -> notifications = ScopeRepository.loadNotifications()
             }
         } catch (error: Exception) {
             errorMessage = error.message ?: "Unable to load this section."
@@ -458,6 +462,33 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                         Column(Modifier.padding(15.dp)) {
                             Text(community.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(community.description ?: "A SCOPE community.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                }
+            } else if (selectedTab == 5) {
+                if (!loading && notifications.isEmpty()) {
+                    item { Text("You're all caught up. New SCOPE activity will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                items(notifications, key = { it.id }) { notification ->
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        Column(Modifier.padding(15.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(notification.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                if (!notification.isRead) Text("NEW", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                            }
+                            notification.message?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                            }
+                            Text(
+                                notification.eventType.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
                         }
                     }
                 }
