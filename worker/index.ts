@@ -53,7 +53,7 @@ export default {
     async function saveGeneratedAsset(remoteUrl: string, auth: { user?: any; token?: string }, kind: "image" | "video" | "audio") {
       const parsed = new URL(remoteUrl);
       const host = parsed.hostname.toLowerCase();
-      const allowed = host === "examples.aig.cloudflare.com" ||
+      const allowed = host.endsWith(".aig.cloudflare.com") ||
         host.endsWith(".oss-accelerate.aliyuncs.com") ||
         host.endsWith(".aliyuncs.com") ||
         host.endsWith(".minimax.io") ||
@@ -65,8 +65,11 @@ export default {
       if (parsed.protocol !== "https:" || !allowed) throw new Error("The AI provider returned an untrusted media URL.");
       const remote = await fetch(remoteUrl);
       if (!remote.ok || !remote.body) throw new Error("The generated media could not be downloaded from its provider.");
-      const contentType = remote.headers.get("content-type") || "";
+      let contentType = remote.headers.get("content-type") || "";
       const expected = kind === "image" ? "image/" : kind === "video" ? "video/" : "audio/";
+      if (contentType.toLowerCase() === "application/octet-stream" || !contentType) {
+        contentType = kind === "image" ? "image/png" : kind === "video" ? "video/mp4" : "audio/mpeg";
+      }
       if (!contentType.toLowerCase().startsWith(expected)) throw new Error("The AI provider returned an unexpected media format.");
       const maxBytes = kind === "video" ? 45_000_000 : 12_000_000;
       const reader = remote.body.getReader();
@@ -282,11 +285,19 @@ export default {
           return json({ error: "Choose a PNG, JPEG or WebP image smaller than 5 MB." }, 400);
         }
         const question = messages.filter(m => m.role === "user").at(-1)?.content || "Describe and analyze this image.";
-        const vision = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-          task: "query", image: body.imageData, question: question.slice(0, 1200)
+        const vision = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", {
+          messages: [{
+            role: "user",
+            content: [
+              { type: "text", text: "Analyze the attached image carefully and answer the user's question. Describe visible details, read text when possible, and distinguish observation from uncertainty. User question: " + question.slice(0, 1200) },
+              { type: "image_url", image_url: { url: body.imageData } }
+            ]
+          }],
+          max_tokens: 700
         });
+        const visionAnswer = vision?.response ?? vision?.result ?? vision?.choices?.[0]?.message?.content ?? "";
         attachmentContext += "\n\n[Image analysis from SCOPE Vision AI: " +
-          String(vision?.answer || vision?.response || vision?.text || JSON.stringify(vision)).slice(0, 5000) + "]";
+          (typeof visionAnswer === "string" ? visionAnswer : JSON.stringify(visionAnswer)).slice(0, 5000) + "]";
       }
       if (body.audioData) {
         if (body.audioData.length > 9_000_000 || !/^data:audio\/[a-z0-9.+-]+;base64,/i.test(body.audioData)) {
