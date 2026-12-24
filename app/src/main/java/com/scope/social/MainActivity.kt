@@ -989,6 +989,32 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 }
                             }
                         } else { item { CircularProgressIndicator() } }
+                    } else if (moreSection == "SCOPE RACE") {
+                        item {
+                            Text("SCOPE RACE leaderboard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Verified referrals and race points are shown from the official SCOPE leaderboard.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                        }
+                        items(raceLeaderboard, key = { it.userId ?: it.displayName ?: it.raceRank.toString() }) { entry ->
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("#${entry.raceRank ?: "—"}  ${entry.displayName ?: "SCOPE member"}", fontWeight = FontWeight.SemiBold)
+                                        Text("${entry.verifiedReferrals ?: 0} verified referrals", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Text("${entry.racePoints ?: 0} pts", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        item { Text("My referral activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+                        if (myReferrals.isEmpty()) { item { Text("No verified invitations have been recorded for your account yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                        items(myReferrals, key = { it.id }) { referral ->
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text("Invitation code: ${referral.invitationCode}")
+                                    Text(if (referral.verifiedAt != null) "Verified" else "Awaiting verification", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
                     } else if (moreSection == "SCOPE Live") {
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
