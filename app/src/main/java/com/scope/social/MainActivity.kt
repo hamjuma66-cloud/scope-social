@@ -563,6 +563,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     creatorMode = ScopeRepository.loadCreatorMode()
                     creatorEligibility = ScopeRepository.loadCreatorEligibility()
                     creatorDrafts = ScopeRepository.loadCreatorDrafts()
+                } else if (moreSection == "Music") {
+                    savedMusicTracks = ScopeRepository.loadSavedMusicTracks()
                 } else if (moreSection == "Market") {
                     marketProducts = ScopeRepository.loadMarketProducts()
                     myMarketProducts = ScopeRepository.loadMyMarketProducts()
@@ -1117,7 +1119,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 }
             } else if (selectedTab == 6) {
                 if (moreSection == null) {
-                    val sections = listOf("SCOPE AI", "Market", "Creator Studio", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings", "Privacy & Feed")
+                    val sections = listOf("SCOPE AI", "Music", "Market", "Creator Studio", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings", "Privacy & Feed")
                     items(sections) { section ->
                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             TextButton(onClick = { moreSection = section }, modifier = Modifier.fillMaxWidth()) {
