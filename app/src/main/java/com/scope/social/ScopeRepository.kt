@@ -62,6 +62,8 @@ data class NewScopeAiMessage(
 
 @Serializable
 data class ScopeAiConversationTouch(@SerialName("updated_at") val updatedAt: String)
+@Serializable
+data class ScopeAiConversationUpdate(val title: String, @SerialName("updated_at") val updatedAt: String)
 
 @Serializable
 data class ScopePost(
@@ -969,6 +971,15 @@ object ScopeRepository {
             limit(count = 300)
         }.decodeList()
 
+    suspend fun renameAiConversation(conversationId: String, title: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_ai_conversations").update(
+            ScopeAiConversationUpdate(title.trim().take(60).ifBlank { "New conversation" }, java.time.Instant.now().toString())
+        ) {
+            eq("id", conversationId)
+            eq("user_id", userId)
+        }
+    }
     suspend fun saveAiMessage(conversationId: String, role: String, content: String, mediaUrl: String? = null, mediaType: String? = null) {
         val userId = currentUserId() ?: error("Please sign in again.")
         ScopeBackend.client.from("scope_ai_messages").insert(
