@@ -189,6 +189,9 @@ data class NewScopeDirectMessage(
 )
 
 @Serializable
+data class ScopeUnreadMessage(@SerialName("read_at") val readAt: String? = null)
+
+@Serializable
 data class MessageDeliveredUpdate(@SerialName("delivered_at") val deliveredAt: String)
 
 @Serializable
@@ -651,6 +654,16 @@ object ScopeRepository {
             eq("recipient_id", userId)
         }
     }
+    suspend fun loadUnreadReceivedMessageCount(): Int {
+        val userId = currentUserId() ?: return 0
+        return ScopeBackend.client.from("direct_messages").select(
+            columns = Columns.list("read_at")
+        ) {
+            eq("recipient_id", userId)
+            limit(count = 500)
+        }.decodeList<ScopeUnreadMessage>().count { it.readAt == null }
+    }
+
     suspend fun loadDirectMessages(): List<ScopeDirectMessage> {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
@@ -662,7 +675,7 @@ object ScopeRepository {
             limit(count = 100)
         }.decodeList<ScopeDirectMessage>()
         val received = ScopeBackend.client.from("direct_messages").select(
-            columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at")
+            columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at", "delivered_at", "read_at", "reply_to_text", "edited_at")
         ) {
             eq("recipient_id", userId)
             order(column = "created_at", order = Order.DESCENDING)
