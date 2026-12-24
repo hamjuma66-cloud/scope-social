@@ -1,0 +1,162 @@
+name: Publish permanent SCOPE Android release
+
+on:
+  push:
+    branches:
+      - "release/**"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Build and publish a permanent SCOPE APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout latest production SCOPE
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set release tag and source commit
+        id: release
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME#release/}"
+          if [[ "$TAG" != v* ]]; then TAG="v$TAG"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Install Capacitor Android tooling
+        run: npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+
+      - name: Validate application and Worker
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for(const script of scripts) new Function(script); console.log('Inline JavaScript syntax OK');"
+          npx tsc --target ES2022 --module ESNext --lib ES2022,DOM --skipLibCheck --noEmit worker/index.ts
+
+      - name: Build SCOPE web application
+        run: npm run build
+
+      - name: Create and sync Android application
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Add SCOPE runtime media permission bridge
+        run: |
+          mkdir -p android/app/src/main/java/com/scope/social
+          cat > android/app/src/main/java/com/scope/social/ScopeMediaPermissionsPlugin.java <<'EOF'
+          package com.scope.social;
+
+          import android.Manifest;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          @CapacitorPlugin(
+            name = "ScopeMediaPermissions",
+            permissions = {
+              @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }),
+              @Permission(alias = "camera", strings = { Manifest.permission.CAMERA })
+            }
+          )
+          public class ScopeMediaPermissionsPlugin extends Plugin {
+            @PluginMethod
+            public void requestPermissions(PluginCall call) {
+              List<String> aliases = new ArrayList<>();
+              if (Boolean.TRUE.equals(call.getBoolean("microphone", false))) aliases.add("microphone");
+              if (Boolean.TRUE.equals(call.getBoolean("camera", false))) aliases.add("camera");
+              if (aliases.isEmpty()) {
+                call.resolve(new JSObject());
+                return;
+              }
+              requestPermissionForAliases(aliases.toArray(new String[0]), call, "mediaPermissionsCallback");
+            }
+
+            @PermissionCallback
+            private void mediaPermissionsCallback(PluginCall call) {
+              JSObject result = new JSObject();
+              result.put("microphone", getPermissionState("microphone").toString().toLowerCase());
+              result.put("camera", getPermissionState("camera").toString().toLowerCase());
+              call.resolve(result);
+            }
+          }
+          EOF
+          cat > android/app/src/main/java/com/scope/social/MainActivity.java <<'EOF'
+          package com.scope.social;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(ScopeMediaPermissionsPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          EOF
+
+      - name: Declare Android microphone and camera permissions
+        run: |
+          sed -i '/<application/i\\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\\n    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
+
+      - name: Build installable debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Publish permanent GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          target_commitish: ${{ steps.release.outputs.commit }}
+          name: SCOPE Android ${{ steps.release.outputs.tag }}
+          body: |
+            Installable SCOPE Android testing release.
+
+            - Built from the latest production main branch.
+            - Includes SCOPE Solo and Duo Live, Reels, Android microphone/camera permission bridge, and native API routing.
+            - This is a debug-signed APK for testing and direct sharing; it is not yet a Play Store production-signed build.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          prerelease: true
+          fail_on_unmatched_files: true
