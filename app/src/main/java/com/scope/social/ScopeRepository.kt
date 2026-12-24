@@ -297,6 +297,27 @@ data class ScopeNotificationPreferences(
 data class ScopePushTokenActiveUpdate(@SerialName("is_active") val isActive: Boolean)
 
 @Serializable
+data class ScopeOrganizationProfile(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("organization_name") val organizationName: String,
+    val website: String? = null,
+    val country: String? = null,
+    @SerialName("contact_email") val contactEmail: String? = null,
+    val description: String? = null
+)
+
+@Serializable
+data class NewScopeOrganizationProfile(
+    @SerialName("user_id") val userId: String,
+    @SerialName("organization_name") val organizationName: String,
+    val website: String? = null,
+    val country: String? = null,
+    @SerialName("contact_email") val contactEmail: String? = null,
+    val description: String? = null
+)
+
+@Serializable
 data class ScopeRaceEntry(
     @SerialName("user_id") val userId: String? = null,
     @SerialName("display_name") val displayName: String? = null,
@@ -750,6 +771,22 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_mobile_push_tokens").update(
             ScopePushTokenActiveUpdate(preferences.pushEnabled)
         ) { eq("user_id", preferences.userId) }
+    }
+
+    suspend fun loadMyOrganization(): ScopeOrganizationProfile? {
+        val userId = currentUserId() ?: return null
+        return ScopeBackend.client.from("scope_organization_profiles").select(
+            columns = Columns.list("id", "user_id", "organization_name", "website", "country", "contact_email", "description")
+        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeOrganizationProfile>().firstOrNull()
+    }
+
+    suspend fun saveMyOrganization(name: String, website: String, country: String, email: String, description: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_organization_profiles").insert(
+            NewScopeOrganizationProfile(userId, name.trim(), website.trim().ifBlank { null }, country.trim().ifBlank { null }, email.trim().ifBlank { null }, description.trim().ifBlank { null }),
+            upsert = true,
+            onConflict = "user_id"
+        )
     }
 
     suspend fun loadRaceLeaderboard(): List<ScopeRaceEntry> =
