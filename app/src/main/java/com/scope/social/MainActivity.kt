@@ -768,19 +768,35 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         Text("Member ID: $selectedRecipientId", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     items(directMessages.filter { it.senderId == selectedRecipientId || it.recipientId == selectedRecipientId }, key = { it.id }) { message ->
-                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                            Text(message.content, modifier = Modifier.padding(12.dp))
+                        val isMine = message.senderId == currentUserId
+                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
+                            Card(modifier = Modifier.widthIn(max = 320.dp)) {
+                                Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                                    message.replyToText?.let { Text("↪ $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
+                                    Text(message.content, style = MaterialTheme.typography.bodyMedium)
+                                    if (isMine) {
+                                        val receipt = when { message.readAt != null -> "✓✓"; message.deliveredAt != null -> "✓✓"; else -> "✓" }
+                                        Text(receipt, color = if (message.readAt != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
+                                    }
+                                    TextButton(onClick = { replyingToMessage = message }) { Text("Reply") }
+                                }
+                            }
                         }
                     }
                     item {
+                        replyingToMessage?.let { quoted ->
+                            Text("Replying to: ${quoted.content}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            TextButton(onClick = { replyingToMessage = null }) { Text("Cancel reply") }
+                        }
                         OutlinedTextField(value = messageDraft, onValueChange = { messageDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Write a message") }, maxLines = 4)
                         Button(onClick = {
                             val body = messageDraft.trim()
                             val recipient = selectedRecipientId
                             if (body.isNotEmpty() && recipient != null) scope.launch {
                                 runCatching {
-                                    ScopeRepository.sendDirectMessage(recipient, body)
+                                    ScopeRepository.sendDirectMessage(recipient, body, replyingToMessage?.content)
                                     messageDraft = ""
+                                    replyingToMessage = null
                                     directMessages = ScopeRepository.loadDirectMessages()
                                 }.onFailure { errorMessage = it.message }
                             }
