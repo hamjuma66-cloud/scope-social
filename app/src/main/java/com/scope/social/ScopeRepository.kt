@@ -39,6 +39,37 @@ data class ScopeCommunity(
 )
 
 @Serializable
+data class ScopeCommentReaction(
+    val id: String,
+    @SerialName("comment_id") val commentId: String,
+    @SerialName("user_id") val userId: String,
+    val reaction: String
+)
+
+@Serializable
+data class NewScopeCommentReaction(
+    @SerialName("comment_id") val commentId: String,
+    @SerialName("user_id") val userId: String,
+    val reaction: String
+)
+
+@Serializable
+data class ScopeMessageReaction(
+    val id: String,
+    @SerialName("message_id") val messageId: String,
+    @SerialName("user_id") val userId: String,
+    val emoji: String
+)
+
+@Serializable
+data class NewScopeMessageReaction(
+    @SerialName("message_type") val messageType: String,
+    @SerialName("message_id") val messageId: String,
+    @SerialName("user_id") val userId: String,
+    val emoji: String
+)
+
+@Serializable
 data class ScopeReaction(val id: String)
 
 @Serializable
@@ -284,6 +315,50 @@ object ScopeRepository {
             upsert = true,
             onConflict = "fcm_token"
         )
+    }
+
+    suspend fun loadCommentReactions(commentId: String): List<ScopeCommentReaction> =
+        ScopeBackend.client.from("comment_reactions").select(
+            columns = Columns.list("id", "comment_id", "user_id", "reaction")
+        ) { eq("comment_id", commentId) }.decodeList()
+
+    suspend fun toggleCommentReaction(commentId: String, reaction: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val existing = ScopeBackend.client.from("comment_reactions").select(
+            columns = Columns.list("id", "comment_id", "user_id", "reaction")
+        ) {
+            eq("comment_id", commentId); eq("user_id", userId); eq("reaction", reaction); limit(count = 1)
+        }.decodeList<ScopeCommentReaction>().firstOrNull()
+        if (existing != null) {
+            ScopeBackend.client.from("comment_reactions").delete {
+                eq("comment_id", commentId); eq("user_id", userId); eq("reaction", reaction)
+            }
+        } else {
+            ScopeBackend.client.from("comment_reactions").insert(NewScopeCommentReaction(commentId, userId, reaction))
+        }
+    }
+
+    suspend fun loadDirectMessageReactions(messageId: String): List<ScopeMessageReaction> =
+        ScopeBackend.client.from("scope_message_reactions").select(
+            columns = Columns.list("id", "message_id", "user_id", "emoji")
+        ) { eq("message_type", "direct"); eq("message_id", messageId) }.decodeList()
+
+    suspend fun toggleDirectMessageReaction(messageId: String, emoji: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val existing = ScopeBackend.client.from("scope_message_reactions").select(
+            columns = Columns.list("id", "message_id", "user_id", "emoji")
+        ) {
+            eq("message_type", "direct"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji); limit(count = 1)
+        }.decodeList<ScopeMessageReaction>().firstOrNull()
+        if (existing != null) {
+            ScopeBackend.client.from("scope_message_reactions").delete {
+                eq("message_type", "direct"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji)
+            }
+        } else {
+            ScopeBackend.client.from("scope_message_reactions").insert(
+                NewScopeMessageReaction("direct", messageId, userId, emoji)
+            )
+        }
     }
 
     suspend fun loadComments(postId: String): List<ScopeComment> =
