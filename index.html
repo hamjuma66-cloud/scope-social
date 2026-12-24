@@ -4333,6 +4333,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div>
 <div id="statusViewerContent" class="status-viewer-content">
 </div>
+<div id="statusViewerReactions" class="actions" style="justify-content:center;gap:7px;margin-top:10px"></div>
 <div id="statusViewerReply" class="inline hidden" style="margin-top:10px">
 <input id="statusReplyInput" placeholder="Reply privately to this status…" style="margin:0">
 <button class="btn small" onclick="replyToStatus()">Reply
@@ -4670,7 +4671,7 @@ presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'communit
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_discussion_reactions'},({new:row})=>{if(!row)return;const cid=$('activeCommunityId')?.value;if(cid&&activeCommTab==='discussions')renderCommunityDiscussions(cid)});
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_message_reactions'},({new:row,old})=>{if(!row&&!old)return;const cid=$('activeCommunityId')?.value;if(cid&&activeCommTab==='chats')loadCommunityChat(cid)});
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_invites',filter:'invited_user_id=eq.'+currentUser.id},()=>loadCommunityInvites());
-presenceChannel.subscribe(async(s)=>{if(s==='SUBSCRIBED'){await presenceChannel.track({online_at:new Date().toISOString()});touchLastSeen()}}); if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=setInterval(touchLastSeen,60000); if(!notifChannel){ notifChannel=db.channel('scope-notifs-'+currentUser.id) .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:`recipient_id=eq.${currentUser.id}`},()=>{loadNotifications()}) .subscribe(); } } async function touchLastSeen(){if(!currentUser)return;const now=new Date().toISOString();try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}} function emitTyping(){if(!activeChatUserId||!presenceChannel||!currentUser)return;presenceChannel.send({type:'broadcast',event:'typing',payload:{from:currentUser.id,to:activeChatUserId}})} async function createNotification(recipientId,title,message,type='activity'){ if(!recipientId||recipientId===currentUser?.id)return; try{ const {error}=await db.from('notifications').insert({recipient_id:recipientId,title,message,type}); if(error)await db.from('notifications').insert({recipient_id:recipientId,title,message}); presenceChannel?.send({type:'broadcast',event:'notif_ping',payload:{to:recipientId}}); }catch(_){} } /* GO LIVE */ function appendLiveComment(sender,text){const box=$('liveCommentsBox');if(!box)return;const div=document.createElement('div');div.style.marginTop='4px';div.innerHTML=`<b class="gold">${esc(sender)}:</b> ${esc(text)}`;box.appendChild(div);box.scrollTop=box.scrollHeight} 
+presenceChannel.subscribe(async(s)=>{if(s==='SUBSCRIBED'){await presenceChannel.track({online_at:new Date().toISOString()});touchLastSeen()}}); if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=setInterval(touchLastSeen,60000); if(!notifChannel){ notifChannel=db.channel('scope-notifs-'+currentUser.id) .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:`recipient_id=eq.${currentUser.id}`},()=>{loadNotifications()}) .subscribe(); } } async function touchLastSeen(){if(!currentUser)return;const now=new Date().toISOString();try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}} function emitTyping(){if(!activeChatUserId||!presenceChannel||!currentUser)return;presenceChannel.send({type:'broadcast',event:'typing',payload:{from:currentUser.id,to:activeChatUserId}})} async function createNotification(recipientId,title,message,type='activity'){ if(!recipientId||recipientId===currentUser?.id||!currentUser?.id)return; try{ const payload={recipient_id:recipientId,actor_id:currentUser.id,title,message,type}; const {error}=await db.from('notifications').insert(payload); if(error)await db.from('notifications').insert({recipient_id:recipientId,actor_id:currentUser.id,title,message}); presenceChannel?.send({type:'broadcast',event:'notif_ping',payload:{to:recipientId}}); }catch(e){console.warn('Notification could not be delivered.',e)} } /* GO LIVE */ function appendLiveComment(sender,text){const box=$('liveCommentsBox');if(!box)return;const div=document.createElement('div');div.style.marginTop='4px';div.innerHTML=`<b class="gold">${esc(sender)}:</b> ${esc(text)}`;box.appendChild(div);box.scrollTop=box.scrollHeight} 
 let activeScopeDuelId=null,scopeDuelPeer=null,scopeDuelLocalStream=null,scopeDuelRole=null,scopeDuelPendingIce=[],scopeDuelJoiningId=null,scopeDuelHandledSignalIds=new Set();
 let scopeDuelQueuePollTimer=null;
 let scopeDuelQueueMatchedSeen=null;
@@ -4883,27 +4884,82 @@ function scopeTopGo(key){
 }function setFeedPreference(mode){activeFeedPref=mode;document.querySelectorAll('.feed-pref-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));renderFeed()} function refreshSmartFeed(){feedShuffleSeed=Math.random();loadActiveAdsForFeed();loadFeed();notify('Feed refreshed!')} /* ACTIVE ADS FOR FEED */ async function loadActiveAdsForFeed(){ try{ const {data}=await db.from('scope_advertising_proposals').select('*').eq('status','approved').order('created_at',{ascending:false}); activeFeedAdsCache=(data||[]).filter(a=>a.is_active_ad!==false); }catch(_){activeFeedAdsCache=[]} } function renderSponsoredAdCardHtml(ad){ return `<article class="feed-card sponsored-card"> <div class="split"><b>${esc(ad.organization)}</b><span class="badge sponsored">📢 Sponsored</span></div> <div class="scope-mini">${esc(ad.proposal_type||'Advertisement')} · Contact: ${esc(ad.contact_name||'')}</div> <div class="post-text">${esc(ad.details||'')}</div> ${ad.contact_email?`<div class="actions"><a class="btn green small" href="mailto:${
   esc(ad.contact_email)
 }
-">Contact Advertiser ↗</a></div>`:''} </article>`; } /* STATUSES */ function openStatusModal(){$('statusModal').classList.add('open')} async function loadStatuses(){ const strip=$('statusStrip');if(!strip)return; const cutoff=new Date(Date.now()-86400000).toISOString();let rows=[]; try{ const {data}=await db.from('scope_status_updates').select('*').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(30); rows=(data||[]).filter(s=>{const aud=String(s.audience||'PUBLIC').toUpperCase();return s.user_id===currentUser.id||aud==='PUBLIC'||(aud==='FOLLOWERS'&&followingIds.has(s.user_id))}); }catch(_){} const items=rows.map(s=>{ const prof=memberMap.get(s.user_id)||{display_name:'Member'},audLabel=String(s.audience||'PUBLIC').toUpperCase(),media=publicProfileImage(s.media_url||''); return `<div class="status-card status-preview-card" onclick="viewStatus(${
-  esc(JSON.stringify(memberDisplayName(prof)))
-},${
-  esc(JSON.stringify(s.content||''))
-},${
-  esc(JSON.stringify(media))
-},${
-  esc(JSON.stringify(s.user_id))
-})">${media?`<img class="status-preview-media" src="${
-  esc(media)
+">Contact Advertiser ↗</a></div>`:''} </article>`; } /* STATUSES */
+let activeStatusOwnerId=null,activeStatusId=null;
+const SCOPE_STATUS_REACTIONS=[{key:'like',emoji:'👍'},{key:'love',emoji:'❤️'},{key:'laugh',emoji:'😂'},{key:'wow',emoji:'😮'},{key:'care',emoji:'🥰'},{key:'pray',emoji:'🙏'}];
+function openStatusModal(){$('statusModal').classList.add('open')}
+async function scopeResolveStatusMedia(value){
+ const raw=String(value||'').trim();if(!raw)return '';
+ if(/^https?:\/\//i.test(raw))return scopeSafeUrl(raw);
+ if(raw.startsWith('/')||raw.includes('..'))return '';
+ try{const {data,error}=await db.storage.from('scope-private-statuses').createSignedUrl(raw,3600);if(error)throw error;return scopeSafeUrl(data?.signedUrl||'')}catch(e){console.warn('Status media unavailable to this viewer.',e);return ''}
 }
-" alt="Status" onerror="this.style.display='none'">`:`<div class="status-preview-text">${esc((s.content||'Status update').slice(0,54))}</div>`}<span class="status-owner-avatar">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',s.user_id)}</span><span class="sname">${esc(memberDisplayName(prof))}</span><span class="saud">${audLabel==='PRIVATE'?'🔒 Private':audLabel==='FOLLOWERS'?'👥 Followers':'🌍 Public'}</span></div>`; }).join(''); strip.innerHTML=`<div class="status-card add" onclick="openStatusModal()"><span class="avatar" style="margin:auto;background:#3a3020">＋</span><span class="sname">Add Status</span></div>${items}`; } let activeStatusOwnerId=null;
-function viewStatus(name,text,media,ownerId){activeStatusOwnerId=ownerId||null;$('statusViewerOwner').innerHTML=`<b>${esc(name)}</b><span class="scope-mini">SCOPE Status</span>`;const box=$('statusViewerContent'),url=scopeSafeUrl(media||'');const isVideo=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);box.innerHTML=`${url?(isVideo?`<video src="${
-  esc(url)
+async function loadStatuses(){
+ const strip=$('statusStrip');if(!strip||!currentUser)return;
+ let rows=[];
+ try{const {data,error}=await db.from('scope_status_updates').select('*').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(30);if(error)throw error;rows=data||[]}
+ catch(e){console.warn('Statuses could not load.',e)}
+ const items=await Promise.all(rows.map(async s=>{
+  const prof=memberMap.get(s.user_id)||{display_name:'Member'},audLabel=String(s.audience||'public').toUpperCase(),media=await scopeResolveStatusMedia(s.media_url||'');
+  return `<div class="status-card status-preview-card" onclick="viewStatus(${esc(JSON.stringify(memberDisplayName(prof)))},${esc(JSON.stringify(s.content||''))},${esc(JSON.stringify(media))},${esc(JSON.stringify(s.user_id))},${esc(JSON.stringify(s.id))})">${media?`<img class="status-preview-media" src="${esc(media)}" alt="Status" onerror="this.style.display='none'">`:`<div class="status-preview-text">${esc((s.content||'Status update').slice(0,54))}</div>`}<span class="status-owner-avatar">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',s.user_id)}</span><span class="sname">${esc(memberDisplayName(prof))}</span><span class="saud">${audLabel==='PRIVATE'?'🔒 Private':audLabel==='FOLLOWERS'?'👥 Followers':'🌍 Public'}</span></div>`;
+ })).then(x=>x.join(''));
+ strip.innerHTML=`<div class="status-card add" onclick="openStatusModal()"><span class="avatar" style="margin:auto;background:#3a3020">＋</span><span class="sname">Add Status</span></div>${items}`;
 }
-" controls autoplay playsinline class="status-viewer-media"></video>`:`<img src="${
-  esc(url)
+async function viewStatus(name,text,media,ownerId,statusId){
+ activeStatusOwnerId=ownerId||null;activeStatusId=statusId||null;
+ $('statusViewerOwner').innerHTML=`<b>${esc(name)}</b><span class="scope-mini">SCOPE Status</span>`;
+ const box=$('statusViewerContent'),url=scopeSafeUrl(media||''),isVideo=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
+ box.innerHTML=`${url?(isVideo?`<video src="${esc(url)}" controls autoplay playsinline class="status-viewer-media"></video>`:`<img src="${esc(url)}" class="status-viewer-media" alt="Status">`):''}${text?`<div class="status-viewer-text">${esc(text)}</div>`:''}`;
+ $('statusViewerReply').classList.toggle('hidden',!ownerId||ownerId===currentUser.id);
+ $('statusViewModal').classList.add('open');
+ await loadStatusReactions(statusId);
 }
-" class="status-viewer-media" alt="Status">`):''}${text?`<div class="status-viewer-text">${esc(text)}</div>`:''}`;$('statusViewerReply').classList.toggle('hidden',!ownerId||ownerId===currentUser.id);$('statusViewModal').classList.add('open')}
-function closeStatusView(){$('statusViewModal').classList.remove('open');$('statusViewerContent').innerHTML='';activeStatusOwnerId=null}
-async function replyToStatus(){const text=$('statusReplyInput').value.trim();if(!text||!activeStatusOwnerId||activeStatusOwnerId===currentUser.id)return;try{const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:activeStatusOwnerId,content:text});if(error)throw error;$('statusReplyInput').value='';closeStatusView();notify('Status reply sent privately.')}catch(e){notify('Could not send reply: '+e.message,true)}} async function submitStatusUpdate(){ const content=$('statusText').value.trim(),file=$('statusMediaFile').files[0],audience=$('statusAudience').value; if(!content&&!file){notify('Write text or attach an image/video.',true);return} const b=$('publishStatusBtn');b.disabled=true; try{ let media_url=null; if(file){const path=`${currentUser.id}/statuses/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(error)throw error;media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl} const {error}=await db.from('scope_status_updates').insert({user_id:currentUser.id,content,media_url,audience});if(error)throw error; $('statusText').value='';$('statusMediaFile').value='';$('statusModal').classList.remove('open');notify('Status posted (expires in 24h).');loadStatuses(); }catch(e){notify('Status error: '+e.message,true)}finally{b.disabled=false} } /* LIBRARY */ async function loadSavedLibraryIds(){try{const {data}=await db.from('scope_library_saved').select('resource_id').eq('user_id',currentUser.id);savedLibIds=new Set((data||[]).map(r=>r.resource_id))}catch(_){}} function switchLibraryTab(tab){ $('libOpenTabBtn').classList.toggle('active',tab==='open');$('libInstTabBtn').classList.toggle('active',tab==='institutional');$('libSavedTabBtn').classList.toggle('active',tab==='saved'); $('libOpenPane').classList.toggle('hidden',tab!=='open');$('libInstPane').classList.toggle('hidden',tab!=='institutional');$('libSavedPane').classList.toggle('hidden',tab!=='saved'); if(tab==='open')renderOpenLibrary();if(tab==='institutional')renderInstitutionalLibrary();if(tab==='saved')renderSavedLibrary(); } function renderOpenLibrary(){ const q=($('libSearch')?.value||'').trim().toLowerCase(),cat=$('libCategory')?.value||''; const rows=OPEN_LIBRARY_CATALOG.filter(r=>(!cat||r.cat===cat)&&(!q||[r.title,r.author,r.desc,r.cat].some(v=>v.toLowerCase().includes(q)))); $('openLibraryList').innerHTML=rows.map(r=>`<article class="card"><div class="split"><span class="badge">${esc(r.cat)}</span><span class="pill">${esc(r.access)}</span></div><h3 style="margin-top:8px">${esc(r.title)}</h3><div class="scope-mini">By ${esc(r.author)}</div><p>${esc(r.desc)}</p><div class="actions"><a class="btn small" href="${
+async function loadStatusReactions(statusId){
+ const box=$('statusViewerReactions');if(!box)return;
+ if(!statusId){box.innerHTML='';return}
+ const {data,error}=await db.from('scope_status_update_reactions').select('id,user_id,reaction_type').eq('status_id',statusId);
+ if(error){box.innerHTML='<span class="scope-mini">Reactions unavailable.</span>';return}
+ const rows=data||[],mine=rows.find(r=>r.user_id===currentUser.id),owner=activeStatusOwnerId===currentUser.id;
+ box.innerHTML=SCOPE_STATUS_REACTIONS.map(r=>{
+  const count=rows.filter(x=>x.reaction_type===r.key).length,selected=mine?.reaction_type===r.key;
+  return owner?`<span class="comm-react-chip">${r.emoji}${count?' '+count:''}</span>`:`<button type="button" class="comm-react-chip ${selected?'mine':''}" onclick="toggleStatusReaction('${statusId}','${r.key}')">${r.emoji}${count?' '+count:''}</button>`;
+ }).join('')+`<span class="scope-mini" style="align-self:center">${rows.length} reaction${rows.length===1?'':'s'}</span>`;
+}
+async function toggleStatusReaction(statusId,reaction){
+ if(!currentUser||!statusId||activeStatusOwnerId===currentUser.id)return;
+ try{
+  const {data:existing,error:readError}=await db.from('scope_status_update_reactions').select('id,reaction_type').eq('status_id',statusId).eq('user_id',currentUser.id).maybeSingle();
+  if(readError)throw readError;
+  if(existing?.reaction_type===reaction){const {error}=await db.from('scope_status_update_reactions').delete().eq('id',existing.id);if(error)throw error}
+  else if(existing){const {error}=await db.from('scope_status_update_reactions').update({reaction_type:reaction}).eq('id',existing.id);if(error)throw error}
+  else{const {error}=await db.from('scope_status_update_reactions').insert({status_id:statusId,user_id:currentUser.id,reaction_type:reaction});if(error)throw error;const emoji=SCOPE_STATUS_REACTIONS.find(x=>x.key===reaction)?.emoji||reaction;await createNotification(activeStatusOwnerId,'New status reaction',`${memberDisplayName(currentProfile)} reacted ${emoji} to your status.`,'status_reaction')}
+  await loadStatusReactions(statusId);
+ }catch(e){notify('Could not send status reaction: '+e.message,true)}
+}
+function closeStatusView(){$('statusViewModal').classList.remove('open');$('statusViewerContent').innerHTML='';$('statusViewerReactions').innerHTML='';activeStatusOwnerId=null;activeStatusId=null}
+async function replyToStatus(){
+ const text=$('statusReplyInput').value.trim();if(!text||!activeStatusOwnerId||activeStatusOwnerId===currentUser.id)return;
+ try{const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:activeStatusOwnerId,content:text});if(error)throw error;await createNotification(activeStatusOwnerId,'New message','Someone replied privately to your status.','message');$('statusReplyInput').value='';closeStatusView();notify('Status reply sent privately.')}
+ catch(e){notify('Could not send reply: '+e.message,true)}
+}
+async function submitStatusUpdate(){
+ const content=$('statusText').value.trim(),file=$('statusMediaFile').files[0],audience=$('statusAudience').value;
+ if(!content&&!file){notify('Write text or attach an image/video.',true);return}
+ const b=$('publishStatusBtn');b.disabled=true;let uploadedPath=null;
+ try{
+  let media_url=null;
+  if(file){
+   const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${currentUser.id}/statuses/${crypto.randomUUID()}.${ext}`;
+   const {error:uploadError}=await db.storage.from('scope-private-statuses').upload(path,file,{contentType:file.type});
+   if(uploadError)throw uploadError;uploadedPath=path;media_url=path;
+  }
+  const {error}=await db.from('scope_status_updates').insert({user_id:currentUser.id,content,media_url,audience});
+  if(error)throw error;
+  $('statusText').value='';$('statusMediaFile').value='';$('statusModal').classList.remove('open');notify('Status posted with your selected audience.');await loadStatuses();
+ }catch(e){if(uploadedPath)try{await db.storage.from('scope-private-statuses').remove([uploadedPath])}catch(_){}notify('Status error: '+e.message,true)}
+ finally{b.disabled=false}
+}
+/* LIBRARY */ async function loadSavedLibraryIds(){try{const {data}=await db.from('scope_library_saved').select('resource_id').eq('user_id',currentUser.id);savedLibIds=new Set((data||[]).map(r=>r.resource_id))}catch(_){}} function switchLibraryTab(tab){ $('libOpenTabBtn').classList.toggle('active',tab==='open');$('libInstTabBtn').classList.toggle('active',tab==='institutional');$('libSavedTabBtn').classList.toggle('active',tab==='saved'); $('libOpenPane').classList.toggle('hidden',tab!=='open');$('libInstPane').classList.toggle('hidden',tab!=='institutional');$('libSavedPane').classList.toggle('hidden',tab!=='saved'); if(tab==='open')renderOpenLibrary();if(tab==='institutional')renderInstitutionalLibrary();if(tab==='saved')renderSavedLibrary(); } function renderOpenLibrary(){ const q=($('libSearch')?.value||'').trim().toLowerCase(),cat=$('libCategory')?.value||''; const rows=OPEN_LIBRARY_CATALOG.filter(r=>(!cat||r.cat===cat)&&(!q||[r.title,r.author,r.desc,r.cat].some(v=>v.toLowerCase().includes(q)))); $('openLibraryList').innerHTML=rows.map(r=>`<article class="card"><div class="split"><span class="badge">${esc(r.cat)}</span><span class="pill">${esc(r.access)}</span></div><h3 style="margin-top:8px">${esc(r.title)}</h3><div class="scope-mini">By ${esc(r.author)}</div><p>${esc(r.desc)}</p><div class="actions"><a class="btn small" href="${
   esc(r.url)
 }
 " target="_blank" rel="noopener">Open Resource ↗</a><button class="btn secondary small" onclick="toggleSaveLib('${r.id}')">${savedLibIds.has(r.id)?'★ Saved':'☆ Save'}</button></div></article>`).join('')||'<div class="empty">No matching open-access resources.</div>'; } async function toggleSaveLib(id){ try{ if(savedLibIds.has(id)){await db.from('scope_library_saved').delete().eq('user_id',currentUser.id).eq('resource_id',id);savedLibIds.delete(id);notify('Removed from Saved Library.')} else{await db.from('scope_library_saved').insert({user_id:currentUser.id,resource_id:id});savedLibIds.add(id);notify('Saved to your Library!')} renderOpenLibrary();renderSavedLibrary(); }catch(e){notify(e.message,true)} } function renderSavedLibrary(){ const rows=OPEN_LIBRARY_CATALOG.filter(r=>savedLibIds.has(r.id)); $('savedLibraryList').innerHTML=rows.map(r=>`<article class="card"><span class="badge">${esc(r.cat)}</span><h3>${esc(r.title)}</h3><p>${esc(r.desc)}</p><div class="actions"><a class="btn small" href="${
@@ -6318,7 +6374,7 @@ async function loadOpportunities() {
   }, {
     data:lb
   }
-  ]=await Promise.all([db.from('scope_memberships').select('*').eq('user_id',currentUser.id).maybeSingle(),db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(30)]); scopeMembership=mem;raceLeaderboardCache=(lb||[]).filter(r=>r.user_id!==SCOPE_OWNER_UID); $('scopeMembershipNumber').textContent=mem?.membership_number||'—';$('scopeInvitationCode').textContent=mem?.referral_code||'—'; $('scopeInvitationLink').value=mem?.referral_code?`${location.origin}${location.pathname}?ref=${encodeURIComponent(mem.referral_code)}`:''; $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.map(r=>`<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>#${r.race_rank} <b>${esc(r.display_name||'Member')}</b></span><span class="gold">${r.verified_referrals} invites · ${r.race_points} pts</span></div>`).join('')||'<div class="empty">No referrals ranked yet.</div>';
+  ]=await Promise.all([db.from('scope_memberships').select('*').eq('user_id',currentUser.id).maybeSingle(),db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(30)]); scopeMembership=mem;raceLeaderboardCache=(lb||[]).filter(r=>r.user_id!==SCOPE_OWNER_UID); $('scopeMembershipNumber').textContent=mem?.membership_number||'—';$('scopeInvitationCode').textContent=mem?.invitation_code||'—'; $('scopeInvitationLink').value=mem?.invitation_code?`${location.origin}${location.pathname}?ref=${encodeURIComponent(mem.referral_code)}`:''; $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.map(r=>`<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>#${r.race_rank} <b>${esc(r.display_name||'Member')}</b></span><span class="gold">${r.verified_referrals} invites · ${r.race_points} pts</span></div>`).join('')||'<div class="empty">No referrals ranked yet.</div>';
 }
  function copyInvitationLink() {
   navigator.clipboard?.writeText($('scopeInvitationLink').value).then(()=>notify('Link copied!'))
