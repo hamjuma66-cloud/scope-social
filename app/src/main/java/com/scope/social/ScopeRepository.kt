@@ -4,6 +4,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.eq
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -34,6 +35,52 @@ data class ScopeCommunity(
     val name: String,
     val description: String? = null,
     @SerialName("created_by") val createdBy: String
+)
+
+@Serializable
+data class ScopeComment(
+    val id: String,
+    @SerialName("post_id") val postId: String,
+    @SerialName("user_id") val userId: String,
+    val content: String,
+    @SerialName("parent_id") val parentId: String? = null,
+    @SerialName("created_at") val createdAt: String? = null
+)
+
+@Serializable
+data class NewScopeComment(
+    @SerialName("post_id") val postId: String,
+    @SerialName("user_id") val userId: String,
+    val content: String,
+    @SerialName("parent_id") val parentId: String? = null
+)
+
+@Serializable
+data class ScopeDirectMessage(
+    val id: String,
+    @SerialName("sender_id") val senderId: String,
+    @SerialName("recipient_id") val recipientId: String,
+    val content: String,
+    @SerialName("created_at") val createdAt: String? = null
+)
+
+@Serializable
+data class NewScopeDirectMessage(
+    @SerialName("sender_id") val senderId: String,
+    @SerialName("recipient_id") val recipientId: String,
+    val content: String
+)
+
+@Serializable
+data class ScopeProfile(
+    val id: String,
+    @SerialName("display_name") val displayName: String,
+    val username: String? = null,
+    val bio: String? = null,
+    val location: String? = null,
+    val education: String? = null,
+    val occupation: String? = null,
+    val interests: List<String> = emptyList()
 )
 
 @Serializable
@@ -86,6 +133,90 @@ object ScopeRepository {
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 60)
         }.decodeList()
+
+    suspend fun loadComments(postId: String): List<ScopeComment> =
+        ScopeBackend.client.from("post_comments").select(
+            columns = Columns.list("id", "post_id", "user_id", "content", "parent_id", "created_at")
+        ) {
+            eq("post_id", postId)
+            order(column = "created_at", order = Order.ASCENDING)
+            limit(count = 100)
+        }.decodeList()
+
+    suspend fun addComment(postId: String, content: String, parentId: String? = null) {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+            ?: error("Please sign in again.")
+        ScopeBackend.client.from("post_comments").insert(
+            NewScopeComment(postId, userId, content.trim(), parentId)
+        )
+    }
+
+    suspend fun reactToPost(postId: String, reaction: String = "like") {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+            ?: error("Please sign in again.")
+        ScopeBackend.client.from("post_reactions").insert(
+            mapOf("post_id" to postId, "user_id" to userId, "reaction" to reaction)
+        )
+    }
+
+    suspend fun sendDirectMessage(recipientId: String, content: String) {
+        val senderId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+            ?: error("Please sign in again.")
+        require(senderId != recipientId) { "You cannot message your own account." }
+        ScopeBackend.client.from("direct_messages").insert(
+            NewScopeDirectMessage(senderId, recipientId, content.trim())
+        )
+    }
+
+    suspend fun loadDirectMessages(): List<ScopeDirectMessage> {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+            ?: error("Please sign in again.")
+        val sent = ScopeBackend.client.from("direct_messages").select(
+            columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at")
+        ) {
+            eq("sender_id", userId)
+            order(column = "created_at", order = Order.DESCENDING)
+            limit(count = 100)
+        }.decodeList<ScopeDirectMessage>()
+        val received = ScopeBackend.client.from("direct_messages").select(
+            columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at")
+        ) {
+            eq("recipient_id", userId)
+            order(column = "created_at", order = Order.DESCENDING)
+            limit(count = 100)
+        }.decodeList<ScopeDirectMessage>()
+        return (sent + received).distinctBy { it.id }.sortedBy { it.createdAt }
+    }
+
+    suspend fun loadOwnProfile(): ScopeProfile? {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+            ?: return null
+        return ScopeBackend.client.from("profiles").select(
+            columns = Columns.list("id", "display_name", "username", "bio", "location", "education", "occupation", "interests")
+        ) {
+            eq("id", userId)
+            limit(count = 1)
+        }.decodeList<ScopeProfile>().firstOrNull()
+    }
+
+    suspend fun updateOwnProfile(displayName: String, username: String, bio: String, location: String) {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+            ?: error("Please sign in again.")
+        ScopeBackend.client.from("profiles").update(
+            mapOf("display_name" to displayName.trim(), "username" to username.trim().ifBlank { null },
+                "bio" to bio.trim().ifBlank { null }, "location" to location.trim().ifBlank { null })
+        ) {
+            eq("id", userId)
+        }
+    }
+
+    suspend fun joinCommunity(communityId: String) {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+            ?: error("Please sign in again.")
+        ScopeBackend.client.from("community_members").insert(
+            mapOf("community_id" to communityId, "user_id" to userId)
+        )
+    }
 
     suspend fun loadNotifications(): List<ScopeActivityNotification> =
         ScopeBackend.client.from("scope_activity_notifications").select(
