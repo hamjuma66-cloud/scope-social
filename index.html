@@ -6015,32 +6015,22 @@ async function scopeDraftFounderAnnouncement(){
  finally{btn.disabled=false;btn.textContent='✦ Draft with SCOPE AI'}
 }
 async function sendFounderBroadcast() {
-  if(!scopeOwnerAccess) {
-    notify('Founder access only.',true);return
-  }
-  const msg=$('founderBroadcastText').value.trim();if(!msg) {
-    notify('Write your announcement first.',true);return
-  }
-  const b=$('founderBroadcastBtn');b.disabled=true;try {
-    const  {
-      data:users,error
-    }
-    =await db.from('profiles').select('id');if(error)throw error;const rows=(users||[]).filter(u=>u.id).map(u=>( {
-      recipient_id:u.id,title:'SCOPE',message:msg,type:'scope_announcement'
-    }));if(!rows.length)throw Error('No member profiles were found.');for(let i=0;i<rows.length;i+=400) {
-      const  {
-        error:e
-      }
-      =await db.from('notifications').insert(rows.slice(i,i+400));if(e)throw e
-    }
-    $('founderBroadcastText').value='';notify(`Announcement sent to ${rows.length} members.`)
-  }
-  catch(e) {
-    notify('Announcement could not be sent: '+e.message,true)
-  }
-  finally {
-    b.disabled=false
-  }
+  if(!scopeOwnerAccess){notify('Founder access only.',true);return}
+  const msg=$('founderBroadcastText').value.trim();
+  const title=$('founderBroadcastTitle')?.value.trim()||'SCOPE';
+  if(!msg){notify('Write your announcement first.',true);return}
+  const b=$('founderBroadcastBtn');b.disabled=true;
+  try{
+    const {data,error}=await db.rpc('scope_send_founder_announcement',{p_title:title,p_message:msg});
+    if(error)throw error;
+    const delivered=Number(data?.delivered_count||0);
+    if(data?.status!=='sent')throw new Error('The server did not confirm that the announcement was sent.');
+    $('founderBroadcastText').value='';
+    if($('founderBroadcastTitle'))$('founderBroadcastTitle').value='';
+    notify('SCOPE announcement delivered to '+delivered+' member accounts.');
+    await scopeLoadFounderAnnouncements();
+  }catch(e){notify('Announcement could not be sent: '+e.message,true)}
+  finally{b.disabled=false}
 }
 
 async function loadOwnerCentre() {
