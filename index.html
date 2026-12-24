@@ -5730,7 +5730,7 @@ async function loadOrganizationWorkspaceModule(orgId,module,targetId=null){
   }
   const spec=config[module];if(!spec){box.innerHTML='<h3>'+esc(module)+'</h3><p>Workspace module selected.</p>';return;}
   let query=db.from(spec.table).select(spec.columns).eq("organization_id",orgId);
-  if(targetId)query=query.eq("id",targetId);
+  if(targetId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(targetId)))query=query.eq("id",targetId);
   const {data,error}=await query.limit(100);
   if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
   const rows=data||[];
