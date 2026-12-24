@@ -1161,6 +1161,31 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_organization_qr_codes").select(
             columns = Columns.list("qr_token", "organization_id", "entity_type", "entity_id", "label", "scan_count", "last_scanned_at", "is_active", "created_at")
         ) { filter { eq("organization_id", organizationId) }; order(column = "created_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
+    suspend fun loadOrganizationApplications(organizationId: String): List<JsonObject> {
+        val opportunities = ScopeBackend.client.from("scope_organization_opportunities").select(columns = Columns.list("id")) {
+            filter { eq("organization_id", organizationId) }; limit(count = 100)
+        }.decodeList<JsonObject>()
+        val results = mutableListOf<JsonObject>()
+        opportunities.take(30).forEach { opportunity ->
+            val opportunityId = opportunity["id"]?.toString()?.trim('"') ?: return@forEach
+            val rows = ScopeBackend.client.from("scope_organization_applications").select(
+                columns = Columns.list("id", "opportunity_id", "applicant_id", "cover_message", "status", "submitted_at")
+            ) { filter { eq("opportunity_id", opportunityId) }; limit(count = 50) }.decodeList<JsonObject>()
+            results.addAll(rows)
+        }
+        return results.sortedByDescending { it["submitted_at"]?.toString().orEmpty() }.take(100)
+    }
+
+    suspend fun loadOrganizationPartnerships(organizationId: String): List<JsonObject> {
+        val columns = Columns.list("id", "requesting_organization_id", "receiving_organization_id", "partnership_title", "description", "partnership_type", "status", "response_message", "created_at")
+        val outgoing = ScopeBackend.client.from("scope_organization_partnerships").select(columns = columns) {
+            filter { eq("requesting_organization_id", organizationId) }; limit(count = 100)
+        }.decodeList<JsonObject>()
+        val incoming = ScopeBackend.client.from("scope_organization_partnerships").select(columns = columns) {
+            filter { eq("receiving_organization_id", organizationId) }; limit(count = 100)
+        }.decodeList<JsonObject>()
+        return (outgoing + incoming).distinctBy { it["id"]?.toString() }
+    }
     suspend fun loadOrganizationModuleRecords(organizationId: String, table: String, columns: List<String>): List<JsonObject> =
         ScopeBackend.client.from(table).select(columns = Columns.list(*columns.toTypedArray())) {
             filter { eq("organization_id", organizationId) }
