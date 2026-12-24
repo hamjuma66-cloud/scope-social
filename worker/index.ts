@@ -1,3 +1,5 @@
+type Fetcher = { fetch(request: Request): Promise<Response> };
+
 interface Env {
   ASSETS: Fetcher;
   SUPABASE_URL: string;
