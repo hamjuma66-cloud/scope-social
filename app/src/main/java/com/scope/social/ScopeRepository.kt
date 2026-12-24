@@ -91,6 +91,14 @@ data class NewScopeDirectMessage(
 )
 
 @Serializable
+data class ScopeMember(
+    val id: String,
+    @SerialName("display_name") val displayName: String,
+    val username: String? = null,
+    val location: String? = null
+)
+
+@Serializable
 data class ScopeProfile(
     val id: String,
     @SerialName("display_name") val displayName: String,
@@ -229,6 +237,14 @@ object ScopeRepository {
         }.decodeList<ScopeDirectMessage>()
         return (sent + received).distinctBy { it.id }.sortedBy { it.createdAt }
     }
+
+    suspend fun loadMembers(): List<ScopeMember> =
+        ScopeBackend.client.from("profiles").select(
+            columns = Columns.list("id", "display_name", "username", "location")
+        ) {
+            order(column = "display_name", order = Order.ASCENDING)
+            limit(count = 80)
+        }.decodeList()
 
     suspend fun loadOwnProfile(): ScopeProfile? {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
