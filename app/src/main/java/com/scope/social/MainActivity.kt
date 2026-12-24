@@ -429,6 +429,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
     var activeReactionTarget by remember { mutableStateOf<String?>(null) }
     val feedListState = rememberLazyListState()
+    LaunchedEffect(feedListState.firstVisibleItemIndex, feedListState.firstVisibleItemScrollOffset) {
+        if (activeReactionTarget != null) activeReactionTarget = null
+    }
     var reportingPostId by remember { mutableStateOf<String?>(null) }
     var reportReason by rememberSaveable { mutableStateOf("spam") }
     var reportDetails by rememberSaveable { mutableStateOf("") }
