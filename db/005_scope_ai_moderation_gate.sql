@@ -19,12 +19,20 @@ alter table public.scope_blog_posts alter column moderation_status set default '
 
 create or replace function public.scope_gate_ai_moderation()
 returns trigger language plpgsql set search_path=pg_catalog,public as $$
+declare v_content_changed boolean:=false;
 begin
   if tg_op='INSERT' then
     new.moderation_status:='pending_ai_scan';
-  elsif (new.content is distinct from old.content)
-     or (tg_table_name='posts' and new.image_url is distinct from old.image_url)
-     or (tg_table_name='scope_blog_posts' and new.body is distinct from old.body) then
+    return new;
+  end if;
+  if tg_table_name='posts' then
+    v_content_changed := new.content is distinct from old.content or new.image_url is distinct from old.image_url;
+  elsif tg_table_name='post_comments' then
+    v_content_changed := new.content is distinct from old.content;
+  elsif tg_table_name='scope_blog_posts' then
+    v_content_changed := new.title is distinct from old.title or new.body is distinct from old.body;
+  end if;
+  if v_content_changed then
     new.moderation_status:='pending_ai_scan';
   elsif new.moderation_status is distinct from old.moderation_status
      and auth.role()<>'service_role'
