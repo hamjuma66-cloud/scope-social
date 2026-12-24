@@ -2830,6 +2830,13 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
    <button type="button" class="btn" id="scopeAiMusicButton" onclick="scopeGenerateAiMusic()">Create song</button>
    <div id="scopeAiMusicResult" class="scope-ai-generation-result"></div>
   </div>
+  <div class="card" style="margin-top:10px">
+   <h3>🎙 AI Voice Generator</h3>
+   <textarea id="scopeAiVoiceText" rows="4" maxlength="2500" placeholder="Write the words you want SCOPE AI to speak…"></textarea>
+   <div class="two-col"><div><label>Language code</label><input id="scopeAiVoiceLang" value="en" maxlength="12" placeholder="en"></div><div class="scope-mini">MP3 voice output · about $0.0002 per audio minute</div></div>
+   <button type="button" class="btn" id="scopeAiVoiceButton" onclick="scopeGenerateAiVoice()">Generate voice audio</button>
+   <div id="scopeAiVoiceResult" class="scope-ai-generation-result"></div>
+  </div>
  </div>
 </div> 
 </div> 
@@ -4587,6 +4594,18 @@ async function scopeGenerateAiVideo(){
  const prompt=$('scopeAiVideoPrompt').value.trim();if(!prompt)return notify('Describe the video first.',true);
  const b=$('scopeAiVideoButton');b.disabled=true;b.textContent='Generating…';scopeAiShowResult('scopeAiVideoResult','<p class="scope-mini">Creating your video. This can take a little time…</p>');
  try{const result=await scopeAiRequest('/api/ai/video',{prompt,duration:5,aspect:$('scopeAiVideoAspect').value});window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.video={url:result.video,prompt,duration:result.duration};await scopeAiRegisterCreatorAsset('video',result.video,prompt);scopeAiShowResult('scopeAiVideoResult','<video src="'+esc(result.video)+'" controls playsinline style="width:100%;max-height:480px;border-radius:12px"></video><div class="actions"><button class="btn" onclick="scopeAiPublish('+"'video'"+')">Publish as Reel</button><a class="btn secondary" href="'+esc(result.video)+'" target="_blank" rel="noopener">Open video</a></div>');notify(result.stored?'AI video created and saved to your SCOPE library.':'AI video preview created, but storage failed: '+(result.warning||'Open the preview and try again.'),!result.stored)}catch(e){scopeAiShowResult('scopeAiVideoResult','<p class="scope-mini">'+esc(e.message)+'</p>');notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate video'}
+}
+async function scopeGenerateAiVoice(){
+ const text=$('scopeAiVoiceText').value.trim(),lang=$('scopeAiVoiceLang').value.trim()||'en';if(!text)return notify('Enter the text you want spoken.',true);
+ const b=$('scopeAiVoiceButton');b.disabled=true;b.textContent='Generating…';scopeAiShowResult('scopeAiVoiceResult','<p class="scope-mini">Generating your voice audio…</p>');
+ try{
+  const result=await scopeAiRequest('/api/ai/tts',{text,lang});if(!result.audio)throw new Error(result.error||'The voice model returned no audio.');
+  window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.audio={url:result.audio,prompt:text};
+  await scopeAiRegisterCreatorAsset('audio',result.audio,text);
+  scopeAiShowResult('scopeAiVoiceResult','<audio src="'+esc(result.audio)+'" controls style="width:100%"></audio><div class="actions"><button class="btn" onclick="scopeAiSendToChat(\'audio\')">Send voice audio to chat</button><button class="btn secondary" onclick="scopeAiPublish(\'audio\')">Publish audio</button><a class="btn secondary" href="'+esc(result.audio)+'" target="_blank" rel="noopener">Open MP3</a></div>');
+  notify('Voice audio generated and saved to your SCOPE library.');
+ }catch(e){scopeAiShowResult('scopeAiVoiceResult','<p class="scope-mini">'+esc(e.message)+'</p>');notify(e.message,true)}
+ finally{b.disabled=false;b.textContent='Generate voice audio'}
 }
 async function scopeGenerateAiMusic(){
  const prompt=$('scopeAiMusicPrompt').value.trim();if(!prompt)return notify('Describe the song first.',true);
