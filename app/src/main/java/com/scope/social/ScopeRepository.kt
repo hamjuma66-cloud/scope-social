@@ -70,6 +70,12 @@ data class NewScopeMessageReaction(
 )
 
 @Serializable
+data class NewSavedPost(
+    @SerialName("user_id") val userId: String,
+    @SerialName("post_id") val postId: String
+)
+
+@Serializable
 data class ScopeReaction(val id: String)
 
 @Serializable
@@ -317,6 +323,10 @@ object ScopeRepository {
         )
     }
 
+    suspend fun savePost(postId: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("saved_posts").insert(NewSavedPost(userId, postId), upsert = true, onConflict = "user_id,post_id")
+    }
     suspend fun loadCommentReactions(commentId: String): List<ScopeCommentReaction> =
         ScopeBackend.client.from("comment_reactions").select(
             columns = Columns.list("id", "comment_id", "user_id", "reaction")
