@@ -2,6 +2,21 @@ name: Build SCOPE Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "src/**"
+      - "styles.css"
+      - "worker/**"
+      - "deploy/**"
+      - "manifest.json"
+      - "service-worker.js"
+      - "sw.js"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
   push:
     branches: [main]
     paths:
@@ -71,7 +86,7 @@ jobs:
 
       - name: Declare Android microphone and camera permissions
         run: |
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
 
       - name: Build installable debug APK
         working-directory: android
