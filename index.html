@@ -2303,8 +2303,9 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div>
 </div> 
 </div> <!-- GO LIVE SECTION --> 
-<div id="liveSection" class="hidden"> 
-<div class="card"> 
+<div id="liveSection" class="hidden">
+<div class="feed-pref-bar" style="margin-bottom:12px"><button class="feed-pref-pill active" id="scopeSoloLiveTab" onclick="scopeSetLiveBrowseMode('solo')">📹 Solo Live</button><button class="feed-pref-pill" id="scopeDuoLiveTab" onclick="scopeSetLiveBrowseMode('duo')">⚔️ Duo Live</button></div>
+<div class="card" id="scopeSoloLiveControls"> 
 <div class="split"> 
 <div>
 <h3 style="margin:0">🔴 SCOPE Live Broadcast
@@ -2318,7 +2319,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="notice">Tip: Allow Camera & Microphone when prompted. If a connection stalls on mobile data, tap End / Leave and retry.
 </div> 
 </div> 
-<div class="card" id="scopeDuelPanel" style="margin-top:14px;border-color:var(--gold)">
+<div class="card hidden" id="scopeDuelPanel" style="margin-top:14px;border-color:var(--gold)">
  <div class="split"><div><h3 style="margin:0">⚔️ SCOPE Live Duel</h3><p class="sub" style="margin:2px 0">Two people compete face-to-face, including cross-country challenges.</p></div><span class="badge live">DUEL</span></div>
  <div class="two-col" style="margin-top:8px"><div><label>Your country</label><select id="duelHostCountry"><option value="KE" selected>🇰🇪 Kenya</option><option value="TZ">🇹🇿 Tanzania</option><option value="UG">🇺🇬 Uganda</option><option value="RW">🇷🇼 Rwanda</option><option value="NG">🇳🇬 Nigeria</option><option value="GH">🇬🇭 Ghana</option><option value="ZA">🇿🇦 South Africa</option><option value="EG">🇪🇬 Egypt</option><option value="IN">🇮🇳 India</option><option value="GB">🇬🇧 United Kingdom</option><option value="US">🇺🇸 United States</option><option value="CA">🇨🇦 Canada</option><option value="AU">🇦🇺 Australia</option><option value="OTHER">Other</option></select></div><div><label>Match with</label><select id="duelGuestCountry"><option value="ANY" selected>🌍 Any country</option><option value="KE">🇰🇪 Kenya</option><option value="TZ">🇹🇿 Tanzania</option><option value="UG">🇺🇬 Uganda</option><option value="RW">🇷🇼 Rwanda</option><option value="NG">🇳🇬 Nigeria</option><option value="GH">🇬🇭 Ghana</option><option value="ZA">🇿🇦 South Africa</option><option value="EG">🇪🇬 Egypt</option><option value="IN">🇮🇳 India</option><option value="GB">🇬🇧 United Kingdom</option><option value="US">🇺🇸 United States</option><option value="CA">🇨🇦 Canada</option><option value="AU">🇦🇺 Australia</option><option value="OTHER">Other</option></select></div></div>
  <div class="two-col" style="margin-top:8px"><div><label>Enter as / profession</label><select id="duelProfession" onchange="$('duelCustomProfession').classList.toggle('hidden',this.value!=='Other')"><option>Student</option><option>Health professional</option><option>Educator</option><option>Researcher</option><option>Technology</option><option>Business</option><option>Creative / Artist</option><option>Engineer</option><option>Law</option><option>Other</option></select><input id="duelCustomProfession" class="hidden" maxlength="80" placeholder="Write your profession"></div><div><label>Choose Duo activity</label><select id="duelActivityType"><option value="task">Small task / skill challenge</option><option value="question_answer">Question & answer</option><option value="debate">Debate</option><option value="challenge" selected>Open challenge</option><option value="poll">Viewer-voted challenge</option><option value="other">Other activity</option></select></div></div>
@@ -2370,7 +2371,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </button> 
 </div> 
 </div> 
-<h3 style="margin-top:16px">Active Live Streams
+<h3 id="scopeSoloLiveHeading" style="margin-top:16px">Active Live Streams
 </h3> 
 <div id="activeLivesList">
 <div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!
@@ -6407,6 +6408,15 @@ async function scopeCaptureLiveFrame(){const video=$('liveVideoEl');if(!video||v
 async function scopeScanLiveAudioChunk(blob){if(scopeLiveModerationBusy||scopeLiveModerationStopping||!myLiveId)return;scopeLiveModerationBusy=true;try{const audioData=await scopeBlobToDataUri(blob),frames=await scopeCaptureLiveFrame();const result=await scopeModerateContent('live',myLiveId,'',frames,audioData,false,'live');if(result.decision!=='allow'){scopeLiveModerationBlocked=true;notify('Your live stream has been paused and sent to the SCOPE safety review queue.');endLiveBroadcast()}else if(!scopeLiveAnnounced&&scopePendingLiveInfo){presenceChannel?.send({type:'broadcast',event:'live_start',payload:scopePendingLiveInfo});scopeLiveAnnounced=true}}catch(e){scopeLiveModerationBlocked=true;notify('Live safety scanning failed. The stream has been paused for review.',true);endLiveBroadcast()}finally{scopeLiveModerationBusy=false}}
 function scopeStartLiveModeration(){scopeStopLiveModeration();scopeLiveModerationStopping=false;scopeLiveModerationBlocked=false;if(!liveStream)return;const tracks=liveStream.getAudioTracks();if(tracks.length&&window.MediaRecorder){try{const audioOnly=new MediaStream(tracks);scopeLiveAudioRecorder=new MediaRecorder(audioOnly);scopeLiveAudioRecorder.ondataavailable=e=>{if(e.data&&e.data.size)scopeScanLiveAudioChunk(e.data)};scopeLiveAudioRecorder.onerror=()=>{scopeLiveModerationBlocked=true;notify('Live audio safety scanner stopped. Your stream has been paused.',true);endLiveBroadcast()};scopeLiveAudioRecorder.start(12000)}catch(e){scopeLiveModerationBlocked=true;notify('Live safety scanning is unavailable. The stream has been paused.',true);endLiveBroadcast()}}else{scopeLiveModerationBlocked=true;notify('This browser cannot scan live audio safely. The stream has been paused.',true);endLiveBroadcast()}}
 function scopeStopLiveModeration(){scopeLiveModerationStopping=true;if(scopeLiveAudioRecorder){try{if(scopeLiveAudioRecorder.state!=='inactive')scopeLiveAudioRecorder.stop()}catch(_){}scopeLiveAudioRecorder=null}}
+
+
+function scopeSetLiveBrowseMode(mode){
+ const duo=mode==='duo';
+ ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',duo));
+ $('scopeDuelPanel')?.classList.toggle('hidden',!duo);
+ $('scopeSoloLiveTab')?.classList.toggle('active',!duo);
+ $('scopeDuoLiveTab')?.classList.toggle('active',duo);
+}
 
 </script>
  </body> </html>
