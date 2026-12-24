@@ -523,6 +523,8 @@ data class ScopeMusicTrack(
 
 @Serializable
 data class ScopeSavedMusicTrack(@SerialName("track_id") val trackId: String)
+@Serializable
+data class ScopePostMusicItem(@SerialName("post_id") val postId: String, val track: ScopeMusicTrack?)
 
 @Serializable
 data class NewScopeSavedMusicTrack(@SerialName("user_id") val userId: String, @SerialName("track_id") val trackId: String)
@@ -1411,6 +1413,10 @@ object ScopeRepository {
         return ScopeBackend.client.from("scope_music_saved").select(columns = Columns.list("track_id")) { filter { eq("user_id", userId) }; limit(count = 200) }.decodeList<ScopeSavedMusicTrack>().map { it.trackId }.toSet()
     }
 
+    suspend fun loadPostMusic(): List<ScopePostMusicItem> =
+        ScopeBackend.client.from("scope_post_music").select(
+            columns = Columns.list("post_id", "track:scope_music_tracks(id,title,artist,album,artwork_url,preview_url,track_url,duration_seconds)")
+        ).decodeList()
     suspend fun attachMusicToPost(postId: String, trackId: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
         ScopeBackend.client.from("scope_post_music").insert(NewScopePostMusic(postId, userId, trackId))
