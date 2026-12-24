@@ -281,6 +281,10 @@ private fun ScopeHome(onSignOut: () -> Unit) {
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
+    var profileName by rememberSaveable { mutableStateOf("") }
+    var profileUsername by rememberSaveable { mutableStateOf("") }
+    var profileBio by rememberSaveable { mutableStateOf("") }
+    var profileLocation by rememberSaveable { mutableStateOf("") }
     var draft by rememberSaveable { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
@@ -306,6 +310,12 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                 0 -> posts = ScopeRepository.loadFeed()
                 1 -> opportunities = ScopeRepository.loadOpportunities()
                 2 -> communities = ScopeRepository.loadCommunities()
+                4 -> ScopeRepository.loadOwnProfile()?.let { profile ->
+                    profileName = profile.displayName
+                    profileUsername = profile.username.orEmpty()
+                    profileBio = profile.bio.orEmpty()
+                    profileLocation = profile.location.orEmpty()
+                }
                 5 -> notifications = ScopeRepository.loadNotifications()
             }
         } catch (error: Exception) {
@@ -553,13 +563,27 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            } else {
+            } else if (selectedTab == 4) {
                 item {
-                    Text(
-                        "Your individual SCOPE account is active. Profile details, privacy controls, verification and organization management are being integrated.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Edit your profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(value = profileName, onValueChange = { profileName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
+                        OutlinedTextField(value = profileUsername, onValueChange = { profileUsername = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true)
+                        OutlinedTextField(value = profileBio, onValueChange = { profileBio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Bio") }, minLines = 3, maxLines = 5)
+                        OutlinedTextField(value = profileLocation, onValueChange = { profileLocation = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Location") }, singleLine = true)
+                        Button(onClick = {
+                            scope.launch {
+                                runCatching {
+                                    ScopeRepository.updateOwnProfile(profileName, profileUsername, profileBio, profileLocation)
+                                }.onFailure { errorMessage = it.message }
+                            }
+                        }, enabled = profileName.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                            Text("Save profile")
+                        }
+                    }
                 }
+            } else {
+                item { Text("Your individual SCOPE account is active.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
 
             if (loading) item {
