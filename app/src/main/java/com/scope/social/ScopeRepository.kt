@@ -37,6 +37,22 @@ data class NewScopePost(
 )
 
 @Serializable
+data class ScopeCommunityMessage(
+    val id: String,
+    @SerialName("community_id") val communityId: String,
+    @SerialName("sender_id") val senderId: String,
+    val message: String,
+    @SerialName("created_at") val createdAt: String? = null
+)
+
+@Serializable
+data class NewScopeCommunityMessage(
+    @SerialName("community_id") val communityId: String,
+    @SerialName("sender_id") val senderId: String,
+    val message: String
+)
+
+@Serializable
 data class ScopeCommunity(
     val id: String,
     val name: String,
@@ -369,6 +385,22 @@ object ScopeRepository {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Your session has expired. Please sign in again.")
         ScopeBackend.client.from("posts").insert(NewScopePost(userId = userId, content = content.trim(), postType = if (imageUrl != null) "image" else "post", imageUrl = imageUrl))
+    }
+
+    suspend fun loadCommunityMessages(communityId: String): List<ScopeCommunityMessage> =
+        ScopeBackend.client.from("community_messages").select(
+            columns = Columns.list("id", "community_id", "sender_id", "message", "created_at")
+        ) {
+            eq("community_id", communityId)
+            order(column = "created_at", order = Order.ASCENDING)
+            limit(count = 200)
+        }.decodeList()
+
+    suspend fun sendCommunityMessage(communityId: String, message: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("community_messages").insert(
+            NewScopeCommunityMessage(communityId, userId, message.trim())
+        )
     }
 
     suspend fun loadCommunities(): List<ScopeCommunity> =
