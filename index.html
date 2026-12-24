@@ -4734,7 +4734,19 @@ function renderPostCardHtml(p,prefix='feed'){ const prof=memberMap.get(p.user_id
   }
 }
  async function loadFeed() {
-  if(!currentUser)return;const  {
+  if(!currentUser)return;
+  if(!window.scopeQrLinkProcessed){
+    const qrToken=new URLSearchParams(location.search).get("scope_qr");
+    if(qrToken){
+      window.scopeQrLinkProcessed=true;
+      const {data:qrResult,error:qrError}=await db.rpc("scope_track_organization_qr_scan",{p_qr_token:qrToken});
+      if(!qrError&&qrResult?.found&&qrResult.organization_id){
+        history.replaceState(null,"",location.pathname);
+        await openOrganizationWorkspace(qrResult.organization_id);
+      }else if(qrError){notify("This SCOPE QR code could not be verified.",true)}
+    }
+  }
+  const  {
     data:posts,error
   }
   =await db.from('posts').select('*').order('created_at', {
