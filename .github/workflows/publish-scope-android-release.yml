@@ -130,7 +130,16 @@ jobs:
 
       - name: Declare Android microphone and camera permissions
         run: |
-          sed -i '/<application/i\\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\\n    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          text = path.read_text()
+          permissions = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.CAMERA" />
+          """
+          path.write_text(text.replace("<application", permissions + "<application", 1))
+          PY
 
       - name: Build installable debug APK
         working-directory: android
