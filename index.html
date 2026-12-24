@@ -7214,7 +7214,7 @@ window.renderSingleUserReactBar=function(mapObj,itemId,onClickFnName,onListFnNam
  const entry=mapObj[itemId]||{},pairs=Object.entries(entry);
  if(!pairs.length)return '';
  const counts={};pairs.forEach(function(p){counts[p[1]]=(counts[p[1]]||0)+1});
- const chips=Object.entries(counts).map(function(p){return '<button type="button" class="comm-react-chip '+(entry[currentUser.id]===p[0]?'mine':'')+'" onclick="'+onClickFnName+'(\''+itemId+'\',\''+p[0]+'\')">'+p[0]+(p[1]>1?' '+p[1]:'')+'</button>'}).join('');
+ const chips=Object.entries(counts).map(function(p){return '<button type="button" class="comm-react-chip '+(entry[currentUser.id]===p[0]?'mine':'')+'" onclick="scopeToggleCommentReactionById(\''+itemId+'\',\''+p[0]+'\')">'+p[0]+(p[1]>1?' '+p[1]:'')+'</button>'}).join('');
  return chips+'<button type="button" class="comm-react-chip" style="border-color:var(--gold);color:var(--gold)" onclick="'+onListFnName+'(\''+itemId+'\')">👥 '+pairs.length+'</button>';
 };
 let commentHoldTimer=null;
@@ -7583,6 +7583,7 @@ async function scopeLoadCommentReactions(shouldRender){
 window.scopeLoadCommentReactions=scopeLoadCommentReactions;
 const oldLoadFeed=window.loadFeed;
 window.loadFeed=async function(){await oldLoadFeed();await scopeLoadCommentReactions(true)};
+window.scopeToggleCommentReactionById=function(commentId,emoji){const c=(window._comments||[]).find(x=>x.id===commentId);if(!c)return;let domId='feed-'+c.post_id;const panel=Array.from(document.querySelectorAll('[id^="scope-comments-"]')).find(x=>x.innerHTML.includes(commentId));if(panel)domId=panel.id.replace('scope-comments-','');window.toggleCommentReact(commentId,emoji,c.post_id,domId)};
 window.toggleCommentReact=async function(commentId,emoji,postId,domId){
  try{
   const existing=await db.from('comment_reactions').select('id,reaction').eq('comment_id',commentId).eq('user_id',currentUser.id).maybeSingle();
@@ -7637,6 +7638,25 @@ window.toggleSettingsSection=function(id){
  }
  ['setSecPrivacy','setSecPassword','setSecBlocked'].forEach(k=>{const el=$(k);if(!el)return;if(k===id)el.classList.toggle('hidden');else el.classList.add('hidden')});
  advanced?.classList.add('hidden');danger?.classList.add('hidden');
+};
+})();
+</script>
+
+<script id="scope-header-routing-sync">
+(function(){
+const oldNavigate=window.navigateScope;
+window.navigateScope=function(id,fromHistory){
+ if(id==='creatorStudio')return window.scopeOpenCreatorStudio();
+ const result=oldNavigate(id,fromHistory);
+ const key=id==='communities'?'community':id==='trade'?'market':id==='profile'?'profile':null;
+ document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key)});
+ return result;
+};
+const oldSwitch=window.switchFeedView;
+window.switchFeedView=function(tab){
+ const result=oldSwitch(tab);
+ document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',(tab==='reels'&&b.dataset.scopeShortcut==='reels')||(tab==='live'&&b.dataset.scopeShortcut==='live'))});
+ return result;
 };
 })();
 </script>
