@@ -5,6 +5,8 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -523,6 +525,12 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                             )
                             if (opportunity.isVerified) Text("Verified listing", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                             opportunity.deadline?.let { Text("Deadline: $it", style = MaterialTheme.typography.labelSmall) }
+                            opportunity.applicationUrl?.let { url ->
+                                TextButton(onClick = {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                        .onFailure { errorMessage = "Unable to open the application link." }
+                                }) { Text("View opportunity / Apply") }
+                            }
                         }
                     }
                 }
