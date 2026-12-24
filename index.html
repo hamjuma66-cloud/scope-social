@@ -4899,7 +4899,7 @@ function renderCommentsBoxHtml(postId,domId){
   depth=depth||0;const page=c.page_id?scopePagesById.get(c.page_id):null,cp=memberMap.get(c.user_id)||{},cname=page?.name||memberDisplayName(cp),handle=(page?.username||cp.username||cname.replace(/\s+/g,'').toLowerCase());
   const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');
   const replies=children.filter(r=>r.parent_id===c.id).map(r=>renderOne(r,depth+1)).join('');
-  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">↶</button></div>'+replies+'</div>';
+  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">↶ Reply</button></div>'+replies+'</div>';
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
@@ -5096,7 +5096,7 @@ async function scopeAddComment(postId,domId) {
   const payload={post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment',audio_url,parent_id:(window.scopeCommentReplyParents||{})[domId]||null};
   let inserted=await db.from('post_comments').insert(payload).select('id').single();
   if(inserted.error&&audio_url)throw new Error('Voice comment upload was saved, but could not be attached: '+inserted.error.message);
-  if(inserted.error)inserted=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment'}).select('id').single();
+  if(inserted.error)inserted=await db.from('post_comments').insert({post_id:postId,user_id:currentUser.id,page_id:commentPage?.id||null,content:content||'🎤 Audio comment',parent_id:(window.scopeCommentReplyParents||{})[domId]||null}).select('id').single();
   if(inserted.error||!inserted.data?.id){notify(inserted.error?.message||'Comment could not be saved.',true);return}
   const moderation=await scopeModerateContent('comment',inserted.data.id,content,[],audioData,Boolean(audioBlob&&!audioData),'comment');
   if(moderation.decision==='block')notify('SCOPE safety filters blocked this comment. Edit it to remove targeted insults, harassment, threats or prohibited material.',true);else if(moderation.decision==='review')notify('Your comment was received privately and is awaiting a safety review. It is not visible to others yet.',true);
@@ -7687,4 +7687,66 @@ window.scopeOpenCreatorStudio=function(){
 };
 })();
 </script>
+
+<style id="scope-single-shortcut-and-comment-repair">
+.scope-top-shortcuts [data-scope-shortcut].active{background:#26334a!important;color:var(--gold)!important;border-color:var(--gold)!important;box-shadow:0 0 0 1px #e9b94e33}
+.mobile-dock button.active,.app-sidebar button.active,[data-view].active{background:transparent!important;color:inherit!important;border-color:transparent!important;box-shadow:none!important}
+.scope-comment{display:block;background:#101d31;border:1px solid var(--line);border-radius:13px;padding:9px 11px 19px;margin:9px 0 15px;max-width:94%;overflow-wrap:anywhere}
+.scope-comment .post-text{margin:5px 0 4px;padding:0;line-height:1.45}
+.scope-comment .comment-actions{margin-top:5px}
+.scope-comment .comment-actions button{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid #43536b;border-radius:12px;background:#16263d;color:var(--gold);font-size:11px;font-weight:700}
+</style>
+<script id="scope-single-shortcut-reels-reply-repair">
+(function(){
+ 'use strict';
+ const originalNavigate=window.navigateScope;
+ const originalSwitch=window.switchFeedView;
+ const originalTopGo=window.scopeTopGo;
+ function syncShortcut(key){
+   document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(b){
+     b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key);
+     if(key&&b.dataset.scopeShortcut===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+   });
+   document.querySelectorAll('.mobile-dock button,.app-sidebar button,[data-view]').forEach(function(b){
+     b.classList.remove('active');b.removeAttribute('aria-current');
+   });
+ }
+ function keyForView(id){
+   if(id==='feed')return activeFeedTab==='reels'?'reels':activeFeedTab==='live'?'live':'home';
+   if(id==='communities')return 'community';
+   if(id==='trade')return 'market';
+   if(id==='profile')return 'profile';
+   return null;
+ }
+ window.navigateScope=function(id,fromHistory){
+   const result=originalNavigate.apply(this,arguments);
+   syncShortcut(keyForView(id));
+   return result;
+ };
+ window.switchFeedView=function(tab){
+   const result=originalSwitch.apply(this,arguments);
+   syncShortcut(tab==='reels'?'reels':tab==='live'?'live':'home');
+   return result;
+ };
+ window.scopeTopGo=async function(key){
+   if(!currentUser)return;
+   syncShortcut(key);
+   const result=await originalTopGo.apply(this,arguments);
+   syncShortcut(key);
+   return result;
+ };
+ window.replyToComment=function(domId,handle,parentId){
+   const input=$('scope-comment-'+domId);if(!input)return;
+   window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};
+   window.scopeCommentReplyParents[domId]=parentId||null;
+   const hint=$('comment-reply-hint-'+domId);
+   const cleanHandle=String(handle||'member').replace(/^@/,'');
+   if(hint){hint.textContent='Replying to @'+cleanHandle;hint.classList.remove('hidden')}
+   const prefix='@'+cleanHandle+' ';
+   if(!input.value.startsWith(prefix))input.value=prefix+input.value.replace(/^@[^ ]+\s*/,'');
+   input.focus();
+ };
+})();
+</script>
+
 </body> </html>
