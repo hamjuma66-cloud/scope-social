@@ -8778,4 +8778,146 @@ if(composer&&!voiceButton()){
 }
 })();
 </script>
+
+<style id="scope-visual-refinement-v2">
+/* SCOPE: stable, readable, framed mobile interface */
+html,body{max-width:100%;overflow-x:hidden}
+body.scope-app{font-size:16px;line-height:1.48}
+body.scope-app main{width:100%;max-width:900px;margin:0 auto;padding-left:12px;padding-right:12px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.scope-app .scope-header{position:sticky;top:0;z-index:90;padding:10px 12px;background:rgba(7,14,27,.97);backdrop-filter:blur(12px);border-bottom:1px solid #b88b37}
+.scope-header .scope-top-shortcuts{gap:7px;padding:6px 2px;border:0;background:transparent}
+.scope-header .scope-top-shortcuts button{min-height:40px;padding:8px 13px;font-size:14px;font-weight:750;border-radius:12px;border:1px solid #46658e;background:linear-gradient(145deg,#183c68,#10233e);color:#eaf2ff;box-shadow:none}
+.scope-header .scope-top-shortcuts button[data-scope-shortcut="reels"],.scope-header .scope-top-shortcuts button[data-scope-shortcut="live"]{border-color:#d7ad53;background:linear-gradient(145deg,#8c6726,#493719);color:#fff4d4}
+.scope-header .scope-top-shortcuts button.active{outline:2px solid #f1c86e;outline-offset:1px;filter:brightness(1.12)}
+body.scope-app .mobile-dock{z-index:100;background:#09172a;border:1px solid #b88b37;border-bottom:0;padding:7px 8px max(8px,env(safe-area-inset-bottom));box-shadow:0 -5px 22px #0007}
+body.scope-app .mobile-dock>button{min-width:0;min-height:48px;border-radius:12px}
+body.scope-app .mobile-dock>button.active{background:linear-gradient(145deg,#254b77,#122945);border:1px solid #d7ad53}
+body.scope-app button,body.scope-app .btn{font-size:14px;line-height:1.25}
+body.scope-app label{font-size:14px;font-weight:650}
+body.scope-app input,body.scope-app select,body.scope-app textarea{font-size:16px;min-height:42px}
+body.scope-app .scope-mini,body.scope-app .small,body.scope-app .stats{font-size:13px}
+body.scope-app .post-text{font-size:16px;line-height:1.55}
+body.scope-app .feed-card,body.scope-app .composer-card,body.scope-app .reel-card,body.scope-app .card,body.scope-app .notification-item{box-sizing:border-box;width:100%;max-width:100%;min-width:0;transform:none!important;transition:none!important;animation:none!important;resize:none!important;box-shadow:0 2px 10px #0003}
+body.scope-app .feed-card:hover,body.scope-app .composer-card:hover,body.scope-app .reel-card:hover{transform:none!important;filter:none!important}
+body.scope-app .feed-card{padding:13px;border-radius:14px;margin:0 0 12px}
+body.scope-app .post-image,body.scope-app .post-video{display:block;width:100%;height:auto;max-height:min(48dvh,420px);object-fit:contain;border-radius:10px;cursor:default!important}
+body.scope-app .expandable-img{cursor:default!important}
+#reelsSection .reels-snap{display:flex;flex-direction:column;gap:10px;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+#reelsSection .reel-card{width:100%;max-width:560px;margin:0 auto 10px;scroll-snap-align:start;scroll-snap-stop:always;border:1px solid #334b6a;border-radius:14px;overflow:hidden;background:#050b16}
+#reelsSection .reel-video-wrap{width:100%;height:min(74dvh,720px);max-height:none;aspect-ratio:9/16;background:#000;overflow:hidden}
+#reelsSection .reel-autoplay-video{display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#000}
+#reelsSection .reel-body{padding:12px 13px}
+.scope-reels-tools{margin:0 0 12px;border:1px solid #b88b37;border-radius:12px;background:#101e33;padding:10px 12px}
+.scope-reels-tools summary{cursor:pointer;color:#f1cc78;font-weight:750;font-size:14px}
+#reelsView,#liveView{min-height:60vh}
+#liveView #liveSection{display:block}
+#liveView #scopeDuelPanel,#liveView #scopeSoloLiveControls{max-width:100%;min-width:0}
+#liveView .feed-pref-bar{display:flex;gap:8px;flex-wrap:wrap}
+#liveView .feed-pref-pill{flex:1 1 30%;min-height:44px;border:1px solid #46658e;background:#142b48;color:#eaf2ff;border-radius:12px;font-size:14px;font-weight:750}
+#liveView .feed-pref-pill.active{background:linear-gradient(145deg,#8c6726,#493719);border-color:#f0c76b;color:#fff4d4}
+#liveView video{max-width:100%;object-fit:contain}
+#liveView .live-stage{width:100%;max-width:100%;border-radius:14px;overflow:hidden}
+.scope-view{box-sizing:border-box;max-width:100%;min-width:0}
+@media(max-width:600px){body.scope-app main{padding-left:10px;padding-right:10px}.scope-header .scope-top-shortcuts button{padding:8px 10px;font-size:13px}.reel-video-wrap{height:min(70dvh,650px)}}
+</style>
+<script id="scope-navigation-media-refinement-v2">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const dashboard=$('dashboard'),feed=$('feed'),reels=$('reelsSection'),live=$('liveSection');
+ if(dashboard&&feed&&reels&&live){
+  function makeDedicatedView(id,section,label){
+   if($(id))return $(id);
+   const view=document.createElement('section');
+   view.id=id;view.className='section scope-view';view.setAttribute('aria-label',label);
+   section.classList.remove('hidden');
+   view.appendChild(section);
+   dashboard.appendChild(view);
+   return view;
+  }
+  makeDedicatedView('reelsView',reels,'SCOPE Reels');
+  makeDedicatedView('liveView',live,'SCOPE Live');
+  // Keep the Reels feed immediately visible; creator tools remain available in a compact disclosure.
+  if(!reels.querySelector('.scope-reels-tools')){
+   const list=$('reelsList');
+   if(list&&list.parentElement===reels){
+    const tools=document.createElement('details');tools.className='scope-reels-tools';
+    const summary=document.createElement('summary');summary.textContent='＋ Create a Reel · Filters';
+    tools.appendChild(summary);
+    const prior=[];let node=reels.firstElementChild;
+    while(node&&node!==list){const next=node.nextElementSibling;prior.push(node);node=next}
+    prior.forEach(n=>tools.appendChild(n));
+    reels.insertBefore(tools,list);
+   }
+  }
+  // The Reels player is an uninterrupted vertical stream: no overlay play icon or oversized controls.
+  function refineReelMedia(root){
+   (root||document).querySelectorAll('.reel-autoplay-video').forEach(v=>{
+    v.removeAttribute('controls');v.controls=false;v.autoplay=true;v.muted=true;v.playsInline=true;
+    v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';
+    v.disablePictureInPicture=true;
+    if(!v.dataset.scopeAutoPlayBound){
+     v.dataset.scopeAutoPlayBound='1';
+     v.addEventListener('loadeddata',()=>{if(v.getBoundingClientRect().top<innerHeight&&v.getBoundingClientRect().bottom>0)v.play().catch(()=>{})});
+    }
+   });
+  }
+  function disablePostImageExpansion(root){
+   (root||document).querySelectorAll('.feed-card .post-image,.feed-card .expandable-img').forEach(img=>{
+    img.removeAttribute('onclick');img.style.cursor='default';img.setAttribute('draggable','false');
+   });
+  }
+  const mediaRoot=$('reelsList');
+  if(mediaRoot){
+   new MutationObserver(()=>{refineReelMedia(mediaRoot);disablePostImageExpansion(document)}).observe(mediaRoot,{childList:true,subtree:true});
+  }
+  const feedRoot=$('feedList');
+  if(feedRoot)new MutationObserver(()=>disablePostImageExpansion(feedRoot)).observe(feedRoot,{childList:true,subtree:true});
+  refineReelMedia(document);disablePostImageExpansion(document);
+  const originalTopGo=window.scopeTopGo;
+  window.scopeTopGo=function(key){
+   document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));
+   if(key==='reels'){
+    if(typeof navigateScope==='function')navigateScope('reelsView');
+    Promise.resolve(typeof loadFeed==='function'?loadFeed():null).then(()=>{if(typeof renderReels==='function')renderReels();refineReelMedia(document);});
+   }else if(key==='live'){
+    if(typeof navigateScope==='function')navigateScope('liveView');
+    if(typeof scopeSetLiveBrowseMode==='function')scopeSetLiveBrowseMode('solo');
+    if(typeof renderActiveLivesList==='function')renderActiveLivesList();
+    if(typeof scopeLoadDuels==='function')scopeLoadDuels();
+   }else if(key==='community'&&typeof navigateScope==='function')navigateScope('communities');
+   else if(key==='market'&&typeof navigateScope==='function')navigateScope('trade');
+   else if(key==='profile'&&typeof openScopeProfile==='function'&&window.currentUser)openScopeProfile(currentUser.id);
+   else if((key==='home'||key==='feed')&&typeof navigateScope==='function'){navigateScope('feed');if(typeof switchFeedView==='function')switchFeedView('posts')}
+   else if(typeof originalTopGo==='function')originalTopGo(key);
+  };
+  const originalMoreGo=window.scopeMoreGo;
+  if(typeof originalMoreGo==='function'){
+   window.scopeMoreGo=function(id){originalMoreGo.apply(this,arguments);if(id==='feed'&&typeof switchFeedView==='function')switchFeedView('posts')};
+  }
+  // Feed belongs only in the lower navigation; remove any legacy duplicate from the top strip.
+  document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut="home"],.scope-top-shortcuts [data-scope-shortcut="feed"]').forEach(n=>n.remove());
+  // Handle browser Back/Forward when Reels or Live is the restored destination.
+  window.addEventListener('popstate',function(){
+   const view=history.state&&history.state.scopeView;
+   if(view==='reelsView'){if(typeof renderReels==='function')renderReels();refineReelMedia(document)}
+   if(view==='liveView'){if(typeof scopeSetLiveBrowseMode==='function')scopeSetLiveBrowseMode('solo');if(typeof renderActiveLivesList==='function')renderActiveLivesList();if(typeof scopeLoadDuels==='function')scopeLoadDuels()}
+  });
+ }
+ // Keep Solo, Duo and the existing Puzzle Arena as distinct Live modes.
+ const originalLiveMode=window.scopeSetLiveBrowseMode;
+ window.scopeSetLiveBrowseMode=function(mode){
+  const duo=mode==='duo',puzzle=mode==='puzzle';
+  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',duo||puzzle));
+  $('scopeDuelPanel')?.classList.toggle('hidden',!duo);
+  $('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
+  $('scopeSoloLiveTab')?.classList.toggle('active',mode==='solo');
+  $('scopeDuoLiveTab')?.classList.toggle('active',duo);
+  $('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
+  if(puzzle&&typeof scopeLoadPuzzleArena==='function')scopeLoadPuzzleArena();
+  if(!['solo','duo','puzzle'].includes(mode)&&typeof originalLiveMode==='function')originalLiveMode(mode);
+ };
+})();
+</script>
+
 </body> </html>
