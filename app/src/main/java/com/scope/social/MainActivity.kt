@@ -674,24 +674,76 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 comments.forEach { comment ->
                                     var commentReactions by remember(comment.id) { mutableStateOf<List<ScopeCommentReaction>>(emptyList()) }
                                     LaunchedEffect(comment.id) { runCatching { commentReactions = ScopeRepository.loadCommentReactions(comment.id) } }
-                                    Column(Modifier.fillMaxWidth().padding(start = if (comment.parentId == null) 0.dp else 18.dp, top = 5.dp, bottom = 5.dp)) {
-                                        Text(comment.content, style = MaterialTheme.typography.bodyMedium)
-                                        Row(modifier = Modifier.offset(y = (-3).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            commentReactions.groupBy { it.reaction }.forEach { (reaction, reactionItems) ->
-                                                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                                                    Text("$reaction ${reactionItems.size}", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+                                    var commentReactionPicker by remember(comment.id) { mutableStateOf(false) }
+                                    Column(
+                                        Modifier.fillMaxWidth()
+                                            .padding(start = if (comment.parentId == null) 0.dp else 24.dp, top = 7.dp, bottom = 5.dp)
+                                    ) {
+                                        Box {
+                                            Surface(
+                                                shape = RoundedCornerShape(
+                                                    topStart = 18.dp, topEnd = 18.dp,
+                                                    bottomEnd = if (comment.parentId == null) 18.dp else 5.dp,
+                                                    bottomStart = if (comment.parentId == null) 5.dp else 18.dp
+                                                ),
+                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                modifier = Modifier.widthIn(max = 330.dp)
+                                                    .combinedClickable(
+                                                        onClick = { },
+                                                        onLongClick = { commentReactionPicker = true }
+                                                    )
+                                            ) {
+                                                Column(Modifier.padding(horizontal = 13.dp, vertical = 9.dp)) {
+                                                    Text(
+                                                        members.firstOrNull { it.id == comment.userId }?.displayName ?: "SCOPE member",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    Text(comment.content, style = MaterialTheme.typography.bodyMedium)
                                                 }
                                             }
-                                            TextButton(onClick = {
-                                                scope.launch {
-                                                    runCatching {
-                                                        ScopeRepository.toggleCommentReaction(comment.id, "like")
-                                                        commentReactions = ScopeRepository.loadCommentReactions(comment.id)
-                                                    }.onFailure { errorMessage = it.message }
+                                            DropdownMenu(
+                                                expanded = commentReactionPicker,
+                                                onDismissRequest = { commentReactionPicker = false }
+                                            ) {
+                                                listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
+                                                    DropdownMenuItem(
+                                                        text = { Text(emoji) },
+                                                        onClick = {
+                                                            commentReactionPicker = false
+                                                            scope.launch {
+                                                                runCatching {
+                                                                    ScopeRepository.toggleCommentReaction(comment.id, emoji)
+                                                                    commentReactions = ScopeRepository.loadCommentReactions(comment.id)
+                                                                }.onFailure { errorMessage = it.message }
+                                                            }
+                                                        }
+                                                    )
                                                 }
-                                            }) { Text("👍") }
+                                            }
                                         }
-                                        TextButton(onClick = { replyTo = comment.id }) { Text("Reply") }
+                                        Row(
+                                            modifier = Modifier.offset(y = (-4).dp).padding(start = 9.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            commentReactions.groupBy { it.reaction }.forEach { (reaction, reactionItems) ->
+                                                Surface(
+                                                    shape = RoundedCornerShape(18.dp),
+                                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                                ) {
+                                                    Text(
+                                                        "$reaction ${reactionItems.size}",
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                                        style = MaterialTheme.typography.labelSmall
+                                                    )
+                                                }
+                                            }
+                                            TextButton(onClick = { replyTo = comment.id }) {
+                                                Text("Reply", style = MaterialTheme.typography.labelSmall)
+                                            }
+                                        }
                                     }
                                 }
                                 if (replyTo != null) {
