@@ -144,6 +144,12 @@ data class NewScopeComment(
 )
 
 @Serializable
+data class NewScopeFollow(
+    @SerialName("follower_id") val followerId: String,
+    @SerialName("following_id") val followingId: String
+)
+
+@Serializable
 data class ScopeRowId(val id: String)
 
 @Serializable
@@ -187,6 +193,9 @@ data class MessageDeliveredUpdate(@SerialName("delivered_at") val deliveredAt: S
 
 @Serializable
 data class MessageReadUpdate(@SerialName("read_at") val readAt: String)
+
+@Serializable
+data class FollowingId(@SerialName("following_id") val followingId: String)
 
 @Serializable
 data class ScopeMember(
@@ -660,6 +669,27 @@ object ScopeRepository {
             limit(count = 100)
         }.decodeList<ScopeDirectMessage>()
         return (sent + received).distinctBy { it.id }.sortedBy { it.createdAt }
+    }
+
+    suspend fun loadFollowingIds(): Set<String> {
+        val userId = currentUserId() ?: return emptySet()
+        return ScopeBackend.client.from("follows").select(
+            columns = Columns.list("following_id")
+        ) { eq("follower_id", userId); limit(count = 500) }.decodeList<FollowingId>().map { it.followingId }.toSet()
+    }
+
+    suspend fun toggleFollow(targetUserId: String): Boolean {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        require(userId != targetUserId) { "You cannot follow your own account." }
+        val existing = ScopeBackend.client.from("follows").select(
+            columns = Columns.list("id")
+        ) { eq("follower_id", userId); eq("following_id", targetUserId); limit(count = 1) }.decodeList<ScopeRowId>().firstOrNull()
+        if (existing != null) {
+            ScopeBackend.client.from("follows").delete { eq("follower_id", userId); eq("following_id", targetUserId) }
+            return false
+        }
+        ScopeBackend.client.from("follows").insert(NewScopeFollow(userId, targetUserId))
+        return true
     }
 
     suspend fun loadMembers(): List<ScopeMember> =
