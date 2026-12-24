@@ -2547,7 +2547,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <p class="sub">Tap any person—or <b>SCOPE AI Help</b> for instant app guidance.
 </p>
 </div> 
-<button class="btn secondary small" onclick="loadMessages()">Refresh
+<button class="btn secondary small" onclick="toggleMessageSettings()">⚙ Message settings</button><button class="btn secondary small" onclick="loadMessages()">Refresh
 </button> 
 </div> 
 <div class="convo-item ai-pin" onclick="openAiChat()"> <span class="avatar" style="background:#1c4738;color:var(--green);border:2px solid var(--green)">🤖</span> 
@@ -2559,7 +2559,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div> 
 </div> 
 </div> 
-<div id="conversationList">
+<div id="messageSettingsPanel" class="card hidden" style="margin:10px 0"><b>Message preferences</b><div class="two-col" style="margin-top:8px"><div><label>Bubble colour</label><select id="dmBubbleTheme" onchange="saveDmTheme()"><option value="default">SCOPE default</option><option value="ocean">Ocean blue</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="forest">Forest green</option><option value="amber">Amber</option></select></div><div><label>Message previews</label><select id="dmPreviewMode" onchange="saveDmTheme()"><option value="show">Show previews</option><option value="hide">Hide previews</option></select></div></div><p class="scope-mini">Mute, mark as read and delete a conversation by holding its chat.</p></div><div id="conversationList">
 <div class="empty">Loading conversations…
 </div>
 </div> 
