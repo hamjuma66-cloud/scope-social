@@ -635,6 +635,15 @@ data class ScopeActivityNotification(
 )
 
 @Serializable
+data class ScopeSavedOpportunity(@SerialName("opportunity_id") val opportunityId: String)
+
+@Serializable
+data class NewScopeSavedOpportunity(
+    @SerialName("user_id") val userId: String,
+    @SerialName("opportunity_id") val opportunityId: String
+)
+
+@Serializable
 data class ScopeOpportunity(
     val id: String,
     val title: String,
@@ -1456,4 +1465,27 @@ object ScopeRepository {
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 60)
         }.decodeList()
+    suspend fun loadSavedOpportunityIds(): Set<String> {
+        val userId = currentUserId() ?: return emptySet()
+        return ScopeBackend.client.from("saved_opportunities").select(columns = Columns.list("opportunity_id")) {
+            filter { eq("user_id", userId) }
+        }.decodeList<ScopeSavedOpportunity>().map { it.opportunityId }.toSet()
+    }
+
+    suspend fun toggleSavedOpportunity(opportunityId: String): Boolean {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val existing = ScopeBackend.client.from("saved_opportunities").select(columns = Columns.list("id")) {
+            filter { eq("user_id", userId); eq("opportunity_id", opportunityId) }
+            limit(count = 1)
+        }.decodeList<ScopeRowId>().firstOrNull()
+        if (existing == null) {
+            ScopeBackend.client.from("saved_opportunities").insert(NewScopeSavedOpportunity(userId, opportunityId))
+            return true
+        }
+        ScopeBackend.client.from("saved_opportunities").delete {
+            filter { eq("user_id", userId); eq("opportunity_id", opportunityId) }
+        }
+        return false
+    }
+
 }
