@@ -94,3 +94,9 @@ where (
   or (po.moderation_status='visible'
       and exists(select 1 from public.scope_pages pg where pg.id=po.page_id and pg.visibility='public'))
 );
+
+-- New live sessions remain private until the first audio/video safety scan passes.
+alter table public.scope_live_sessions drop constraint if exists scope_live_sessions_status_check;
+alter table public.scope_live_sessions add constraint scope_live_sessions_status_check
+  check(status in('pending_ai_scan','live','ended','under_review'));
+alter table public.scope_live_sessions alter column status set default 'pending_ai_scan';
