@@ -10,10 +10,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
-import com.google.firebase.FirebaseApp
-import com.google.firebase.messaging.FirebaseMessaging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -117,15 +113,7 @@ private fun ScopeApp() {
     val appContext = LocalContext.current
 
     LaunchedEffect(signedIn) {
-        if (signedIn && FirebaseApp.getApps(appContext).isNotEmpty()) {
-            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-                CoroutineScope(Dispatchers.IO).launch {
-                    runCatching {
-                        ScopeRepository.savePushToken(token, "${Build.MANUFACTURER} ${Build.MODEL}")
-                    }
-                }
-            }
-        }
+        if (signedIn) ScopePushRegistration.register(appContext)
     }
 
     LaunchedEffect(Unit) {
