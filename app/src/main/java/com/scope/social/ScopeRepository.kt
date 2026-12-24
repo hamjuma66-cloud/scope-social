@@ -170,6 +170,24 @@ data class ScopeLiveDuel(
 )
 
 @Serializable
+data class ScopeNotificationPreferences(
+    @SerialName("user_id") val userId: String,
+    @SerialName("in_app_enabled") val inAppEnabled: Boolean = true,
+    @SerialName("push_enabled") val pushEnabled: Boolean = true,
+    @SerialName("email_enabled") val emailEnabled: Boolean = false,
+    @SerialName("message_notifications") val messageNotifications: Boolean = true,
+    @SerialName("comment_notifications") val commentNotifications: Boolean = true,
+    @SerialName("reply_notifications") val replyNotifications: Boolean = true,
+    @SerialName("mention_notifications") val mentionNotifications: Boolean = true,
+    @SerialName("reaction_notifications") val reactionNotifications: Boolean = true,
+    @SerialName("opportunity_notifications") val opportunityNotifications: Boolean = true,
+    @SerialName("announcement_notifications") val announcementNotifications: Boolean = true
+)
+
+@Serializable
+data class ScopePushTokenActiveUpdate(@SerialName("is_active") val isActive: Boolean)
+
+@Serializable
 data class ScopeCreatorMode(
     @SerialName("user_id") val userId: String,
     @SerialName("creator_mode_enabled") val enabled: Boolean = false,
@@ -416,6 +434,23 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_live_duels").select(
             columns = Columns.list("id", "title", "status", "host_country", "guest_country", "winner_id")
         ) { eq("id", duelId); limit(count = 1) }.decodeList<ScopeLiveDuel>().firstOrNull()
+
+    suspend fun loadNotificationPreferences(): ScopeNotificationPreferences? {
+        val userId = currentUserId() ?: return null
+        return ScopeBackend.client.from("scope_notification_preferences").select(
+            columns = Columns.list("user_id", "in_app_enabled", "push_enabled", "email_enabled", "message_notifications", "comment_notifications", "reply_notifications", "mention_notifications", "reaction_notifications", "opportunity_notifications", "announcement_notifications")
+        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeNotificationPreferences>().firstOrNull()
+            ?: ScopeNotificationPreferences(userId)
+    }
+
+    suspend fun saveNotificationPreferences(preferences: ScopeNotificationPreferences) {
+        ScopeBackend.client.from("scope_notification_preferences").insert(
+            preferences, upsert = true, onConflict = "user_id"
+        )
+        ScopeBackend.client.from("scope_mobile_push_tokens").update(
+            ScopePushTokenActiveUpdate(preferences.pushEnabled)
+        ) { eq("user_id", preferences.userId) }
+    }
 
     suspend fun loadCreatorMode(): ScopeCreatorMode? {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return null
