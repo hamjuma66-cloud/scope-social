@@ -167,6 +167,21 @@ data class NewScopeReaction(
 )
 
 @Serializable
+data class NewScopeOpportunity(
+    @SerialName("created_by") val createdBy: String,
+    val title: String,
+    val organization: String,
+    val description: String,
+    val category: String,
+    @SerialName("opportunity_type") val opportunityType: String?,
+    val country: String,
+    val region: String?,
+    val city: String?,
+    @SerialName("application_url") val applicationUrl: String?,
+    val deadline: String? = null
+)
+
+@Serializable
 data class ScopeMobilePushToken(
     @SerialName("user_id") val userId: String,
     @SerialName("fcm_token") val fcmToken: String,
@@ -458,6 +473,7 @@ data class ScopeOpportunity(
     val organization: String,
     val description: String,
     val category: String,
+    @SerialName("opportunity_type") val opportunityType: String? = null,
     val country: String,
     val region: String? = null,
     val city: String? = null,
@@ -513,6 +529,17 @@ object ScopeRepository {
         )
     }
 
+    suspend fun publishOpportunity(
+        title: String, organization: String, description: String, category: String,
+        opportunityType: String, country: String, region: String, city: String, applicationUrl: String
+    ) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("opportunities").insert(
+            NewScopeOpportunity(userId, title.trim(), organization.trim(), description.trim(), category.trim(),
+                opportunityType.trim().ifBlank { null }, country.trim(), region.trim().ifBlank { null },
+                city.trim().ifBlank { null }, applicationUrl.trim().ifBlank { null })
+        )
+    }
     suspend fun loadCommunities(): List<ScopeCommunity> =
         ScopeBackend.client.from("communities").select(
             columns = Columns.list("id", "name", "description", "created_by")
