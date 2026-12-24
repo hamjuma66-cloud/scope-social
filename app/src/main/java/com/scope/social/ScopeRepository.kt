@@ -107,7 +107,7 @@ data class ScopeProfile(
     val location: String? = null,
     val education: String? = null,
     val occupation: String? = null,
-    val interests: List<String> = emptyList()
+    val interests: List<String>? = null
 )
 
 @Serializable
