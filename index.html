@@ -1972,6 +1972,11 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 .community-voice-bubble .audio-player-box{width:145px;max-width:145px;padding:0;margin:0;background:transparent;border:0}
 .community-voice-bubble .audio-player-box audio{width:132px;height:28px}
 .community-voice-bubble .btime{font-size:9px;margin-top:0}
+
+.community-voice-bubble .audio-player-box{width:145px;max-width:145px;padding:0;margin:0;background:transparent;border:0}
+.community-voice-bubble .audio-player-box audio{width:132px;height:28px}
+.discussion-reaction-target.bubble{max-width:100%;align-self:stretch;color:var(--text);background:#13243a;border:1px solid var(--line);border-radius:14px;padding:12px;margin:9px 0;white-space:normal}
+.discussion-reaction-target.bubble .post-text{color:inherit}
 </style>
  </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
@@ -2821,7 +2826,9 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div> 
 <div id="commMutedNotice" class="notice hidden" style="margin-top:8px;color:var(--gold)">🔇 Only admins can send messages in this chat right now.
 </div> 
+<div id="communityAudioPreview" class="hidden" style="margin-top:7px"></div>
 <div class="inline" id="commChatComposer" style="margin-top:10px"> 
+<button class="btn secondary small" id="communityMicBtn" onclick="toggleCommunityAudioRecord()" title="Record voice message">🎙</button>
 <input id="communityChatText" placeholder="Send a casual message… (swipe left to reply)" onkeydown="if(event.key==='Enter')sendCommunityChat()"> 
 <button class="btn small" id="sendCommChatBtn" onclick="sendCommunityChat()">Send
 </button> 
@@ -4308,6 +4315,7 @@ let localOrgsMap=JSON.parse(localStorage.getItem('scope_local_orgs')||'[]');
 let orgMembersMap=JSON.parse(localStorage.getItem('scope_org_members')||'{}');
 let ownerTradeCache=[],ownerAdsCache=[],ownerActiveAdsCache=[];
 let commUserReacts=JSON.parse(localStorage.getItem('scope_comm_user_reacts')||'{}');
+let communityAudioRecorder=null,communityAudioChunks=[],communityAudioBlob=null;
 let commDiscussionReacts=JSON.parse(localStorage.getItem('scope_comm_discussion_reacts')||'{}');
 let dmUserReacts=JSON.parse(localStorage.getItem('scope_dm_user_reacts')||'{}');
 let commentUserReacts=JSON.parse(localStorage.getItem('scope_comment_user_reacts')||'{}');
@@ -5245,6 +5253,7 @@ function checkScopePuzzleAnswer(){
 let scopeCommSwipeOrigin=null;
 function scopeCommSwipeStart(ev,el){scopeCommSwipeOrigin={id:el.dataset.messageId,x:ev.clientX,y:ev.clientY,text:el.dataset.text||''}}
 function scopeCommSwipeEnd(ev,el){if(!scopeCommSwipeOrigin||scopeCommSwipeOrigin.id!==el.dataset.messageId)return;const dx=ev.clientX-scopeCommSwipeOrigin.x,dy=Math.abs(ev.clientY-scopeCommSwipeOrigin.y);if(dx<-55&&dy<70)setCommReply(scopeCommSwipeOrigin.text);scopeCommSwipeOrigin=null}
+function scopeDiscussionSwipeEnd(ev,el){if(!scopeCommSwipeOrigin||scopeCommSwipeOrigin.id!==el.dataset.messageId)return;const dx=ev.clientX-scopeCommSwipeOrigin.x,dy=Math.abs(ev.clientY-scopeCommSwipeOrigin.y);if(dx<-55&&dy<70){const input=$('disc-reply-'+el.dataset.messageId);if(input){input.focus();input.placeholder='Replying to selected discussion…'}}scopeCommSwipeOrigin=null}
 function scopeCommSwipeCancel(){scopeCommSwipeOrigin=null}
 function setCommReply(text) {
   commReplyTo=text;$('commReplyText').textContent='Replying to: '+text.slice(0,60);$('commReplyBar').classList.remove('hidden');$('communityChatText').focus()
@@ -5271,25 +5280,27 @@ function setCommReply(text) {
     const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
   }).join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;
 }
- async function sendCommunityChat() {
-  const cid=$('activeCommunityId').value,inp=$('communityChatText');let content=inp.value.trim();if(!cid||!content)return; if(activeCommMuted&&!activeCommIsAdmin) {
-    notify('Only admins can send messages right now.',true);return
-  }
-   if(commReplyTo) {
-    content=`> ${commReplyTo}\n${content}`;clearCommReply()
-  }
-   const b=$('sendCommChatBtn');b.disabled=true; try {
-    const  {
-      error
-    }
-    =await db.from('community_messages').insert({community_id:cid,sender_id:currentUser.id,message:content,content});if(error)throw error;inp.value='';await loadCommunityChat(cid)
-  }
-   catch(e) {
-    notify('Chat error: '+e.message,true)
-  }
-  finally {
-    b.disabled=false
-  }
+ async function toggleCommunityAudioRecord(){
+ const btn=$('communityMicBtn'),preview=$('communityAudioPreview');
+ if(communityAudioRecorder&&communityAudioRecorder.state==='recording'){communityAudioRecorder.stop();btn.textContent='🎙';return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  communityAudioRecorder=new MediaRecorder(stream);communityAudioChunks=[];
+  communityAudioRecorder.ondataavailable=e=>{if(e.data.size)communityAudioChunks.push(e.data)};
+  communityAudioRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());communityAudioBlob=new Blob(communityAudioChunks,{type:'audio/webm'});preview.innerHTML='<span class="scope-mini">Voice message ready.</span> <button class="btn danger small" onclick="communityAudioBlob=null;$(\'communityAudioPreview\').classList.add(\'hidden\')">Discard</button>';preview.classList.remove('hidden')};
+  communityAudioRecorder.start();btn.textContent='⏹';notify('Recording community voice message…');
+ }catch(e){notify('Microphone unavailable: '+e.message,true)}
+}
+async function sendCommunityChat() {
+ const cid=$('activeCommunityId').value,inp=$('communityChatText');let content=inp.value.trim();if(!cid||(!content&&!communityAudioBlob))return;
+ if(activeCommMuted&&!activeCommIsAdmin){notify('Only admins can send messages right now.',true);return}
+ let audio_url=null;const b=$('sendCommChatBtn');b.disabled=true;
+ try{
+  if(communityAudioBlob){const path=`${currentUser.id}/community-audio/${crypto.randomUUID()}.webm`;const {error:upErr}=await db.storage.from('scope-media').upload(path,communityAudioBlob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
+  if(commReplyTo){content=`> ${commReplyTo}\\n${content}`;clearCommReply()}
+  const body=content||'🎤 Voice message';const {error}=await db.from('community_messages').insert({community_id:cid,sender_id:currentUser.id,message:body,content:body,audio_url});if(error)throw error;
+  inp.value='';communityAudioBlob=null;$('communityAudioPreview').innerHTML='';$('communityAudioPreview').classList.add('hidden');await loadCommunityChat(cid);
+ }catch(e){notify('Chat error: '+e.message,true)}finally{b.disabled=false}
 }
  /* COMMUNITY DISCUSSIONS */
  function createCommunityDiscussion() {
@@ -5320,7 +5331,7 @@ function setCommReply(text) {
   const box=$('communityDiscussionList'),list=commDiscussionsMap[cid]||[]; box.innerHTML=list.map(d=> {
     const prof=memberMap.get(d.user_id)|| {
       display_name:'Member'
-    }; return `<article class="card discussion-reaction-target" data-message-id="${d.id}" style="margin-top:10px;border-color:var(--line)"><div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div><div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}<hr class="hr">${d.replies.map(r=>`<div class="comment discussion-reaction-target" data-message-id="${r.id||d.id}"><b>${
+    }; return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div><div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}<hr class="hr">${d.replies.map(r=>`<div class="comment discussion-reaction-target" data-message-id="${r.id||d.id}"><b>${
       esc(memberDisplayName(memberMap.get(r.user_id)))
     }
     :</b> ${
