@@ -376,6 +376,19 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var selectedCommunityId by rememberSaveable { mutableStateOf<String?>(null) }
     var communityMessages by remember { mutableStateOf<List<ScopeCommunityMessage>>(emptyList()) }
     var communityMessageDraft by rememberSaveable { mutableStateOf("") }
+    var marketProducts by remember { mutableStateOf<List<ScopeMarketProduct>>(emptyList()) }
+    var myMarketProducts by remember { mutableStateOf<List<ScopeMarketProduct>>(emptyList()) }
+    var marketMode by rememberSaveable { mutableStateOf("Explore") }
+    var marketSearch by rememberSaveable { mutableStateOf("") }
+    var marketProductName by rememberSaveable { mutableStateOf("") }
+    var marketProductDescription by rememberSaveable { mutableStateOf("") }
+    var marketProductCategory by rememberSaveable { mutableStateOf("General") }
+    var marketProductPrice by rememberSaveable { mutableStateOf("") }
+    var marketProductCurrency by rememberSaveable { mutableStateOf("KES") }
+    var marketProductCondition by rememberSaveable { mutableStateOf("new") }
+    var marketProductLocation by rememberSaveable { mutableStateOf("") }
+    var marketContactMethod by rememberSaveable { mutableStateOf("in_app") }
+    var marketContactDetails by rememberSaveable { mutableStateOf("") }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var opportunitiesMode by rememberSaveable { mutableStateOf("Explore") }
     var opportunitySearch by rememberSaveable { mutableStateOf("") }
@@ -519,6 +532,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     creatorMode = ScopeRepository.loadCreatorMode()
                     creatorEligibility = ScopeRepository.loadCreatorEligibility()
                     creatorDrafts = ScopeRepository.loadCreatorDrafts()
+                } else if (moreSection == "Market") {
+                    marketProducts = ScopeRepository.loadMarketProducts()
+                    myMarketProducts = ScopeRepository.loadMyMarketProducts()
                 } else if (moreSection == "Privacy & Feed") {
                     userSettings = ScopeRepository.loadUserSettings()
                 } else if (moreSection == "Settings") {
@@ -1070,7 +1086,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 }
             } else if (selectedTab == 6) {
                 if (moreSection == null) {
-                    val sections = listOf("SCOPE AI", "Creator Studio", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings", "Privacy & Feed")
+                    val sections = listOf("SCOPE AI", "Market", "Creator Studio", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings", "Privacy & Feed")
                     items(sections) { section ->
                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             TextButton(onClick = { moreSection = section }, modifier = Modifier.fillMaxWidth()) {
@@ -1083,7 +1099,63 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         TextButton(onClick = { moreSection = null }) { Text("← More") }
                         Text(moreSection ?: "More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
-                    if (moreSection == "SCOPE AI") {
+                    if (moreSection == "Market") {
+                        item {
+                            Text("SCOPE Market", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Explore products and services, or manage your own listings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                                listOf("Explore", "Sell", "My Listings").forEach { mode -> Button(onClick = { marketMode = mode }, enabled = marketMode != mode) { Text(mode) } }
+                            }
+                        }
+                        if (marketMode == "Sell") {
+                            item {
+                                Text("Create a market listing", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                OutlinedTextField(value = marketProductName, onValueChange = { marketProductName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Product / service name") }, singleLine = true)
+                                OutlinedTextField(value = marketProductDescription, onValueChange = { marketProductDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Description") }, minLines = 3)
+                                OutlinedTextField(value = marketProductCategory, onValueChange = { marketProductCategory = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Category") }, singleLine = true)
+                                OutlinedTextField(value = marketProductPrice, onValueChange = { marketProductPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Price (optional)") }, singleLine = true)
+                                OutlinedTextField(value = marketProductCurrency, onValueChange = { marketProductCurrency = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Currency (KES, USD…)") }, singleLine = true)
+                                OutlinedTextField(value = marketProductCondition, onValueChange = { marketProductCondition = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Condition") }, singleLine = true)
+                                OutlinedTextField(value = marketProductLocation, onValueChange = { marketProductLocation = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Location") }, singleLine = true)
+                                OutlinedTextField(value = marketContactMethod, onValueChange = { marketContactMethod = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Contact method (in_app / WhatsApp / email)") }, singleLine = true)
+                                OutlinedTextField(value = marketContactDetails, onValueChange = { marketContactDetails = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Contact details (optional)") }, singleLine = true)
+                                Button(enabled = marketProductName.isNotBlank(), onClick = {
+                                    scope.launch { runCatching { ScopeRepository.publishMarketProduct(marketProductName, marketProductDescription, marketProductCategory, marketProductPrice.toDoubleOrNull(), marketProductCurrency.ifBlank { "KES" }, marketProductCondition.ifBlank { "new" }, marketProductLocation, marketContactMethod.ifBlank { "in_app" }, marketContactDetails); marketProducts = ScopeRepository.loadMarketProducts(); myMarketProducts = ScopeRepository.loadMyMarketProducts(); marketMode = "My Listings"; marketProductName = ""; marketProductDescription = ""; marketProductPrice = "" }.onFailure { errorMessage = it.message } }
+                                }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Publish listing") }
+                            }
+                        } else {
+                            if (marketMode == "Explore") {
+                                item { OutlinedTextField(value = marketSearch, onValueChange = { marketSearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search products, services, categories and locations") }, singleLine = true) }
+                                val visibleMarket = marketProducts.filter { marketSearch.isBlank() || listOf(it.productName, it.description.orEmpty(), it.category.orEmpty(), it.location.orEmpty()).any { value -> value.contains(marketSearch, ignoreCase = true) } }
+                                if (visibleMarket.isEmpty()) item { Text("No active listings match your search yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                items(visibleMarket, key = { it.id }) { product ->
+                                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                        Column(Modifier.padding(13.dp)) {
+                                            Text(product.productName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                            Text(product.description.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                                            Text(product.price?.let { product.currency + " " + it } ?: "Price on request", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+                                            Text(listOfNotNull(product.category, product.productCondition, product.location).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            TextButton(onClick = {
+                                                if (product.contactMethod == "whatsapp" && !product.contactDetails.isNullOrBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + product.contactDetails.filter { it.isDigit() }))) }.onFailure { errorMessage = it.message }
+                                                else errorMessage = "Open the seller conversation from Messages to enquire about this listing."
+                                            }) { Text("Contact seller") }
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (myMarketProducts.isEmpty()) item { Text("You have not published any market listings yet.") }
+                                items(myMarketProducts, key = { it.id }) { product ->
+                                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                        Column(Modifier.padding(13.dp)) {
+                                            Text(product.productName, fontWeight = FontWeight.SemiBold)
+                                            Text(product.listingStatus.orEmpty(), style = MaterialTheme.typography.labelSmall)
+                                            TextButton(onClick = { scope.launch { runCatching { ScopeRepository.updateMarketListingStatus(product.id, if (product.listingStatus == "active") "paused" else "active"); myMarketProducts = ScopeRepository.loadMyMarketProducts(); marketProducts = ScopeRepository.loadMarketProducts() }.onFailure { errorMessage = it.message } } }) { Text(if (product.listingStatus == "active") "Pause listing" else "Reactivate listing") }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (moreSection == "SCOPE AI") {
                         item {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("SCOPE AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
