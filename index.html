@@ -7511,7 +7511,7 @@ if(settings&&!$('scopeAgeEligibilitySetting')){
  const title=settings.querySelector('.section-title');if(title)title.insertAdjacentElement('afterend',card);else settings.prepend(card);
 }
 /* Make the reel composer say exactly what it does, without asking members to self-label AI content. */
-const reelComposer=$('#reelsSection .composer-card');
+const reelComposer=document.querySelector('#reelsSection .composer-card');
 if(reelComposer){
  const h=reelComposer.querySelector('h3');if(h)h.textContent='Publish a Reel';
  const h4=reelComposer.querySelector('h4');if(h4)h4.textContent='Choose a video from your gallery';
@@ -7530,7 +7530,7 @@ window.scopeStartAiSpeechInput=function(){
  rec.onend=function(){if(button){button.disabled=false;button.textContent='🎙'}};
  try{rec.start()}catch(e){if(button){button.disabled=false;button.textContent='🎙'}notify('Could not start speech input: '+e.message,true)}
 };
-const aiComposer=$('#aiChatThreadView .inline[style*="margin-top:8px"]');
+const aiComposer=document.querySelector('#aiChatThreadView .inline[style*="margin-top:8px"]');
 if(aiComposer&&!$('scopeAiSpeakButton')){
  const button=document.createElement('button');button.type='button';button.id='scopeAiSpeakButton';button.className='btn secondary small';button.textContent='🎙';button.title='Speak to SCOPE AI';button.setAttribute('aria-label','Speak to SCOPE AI');button.onclick=window.scopeStartAiSpeechInput;
  const send=aiComposer.querySelector('button.btn.green');if(send)send.insertAdjacentElement('beforebegin',button);else aiComposer.appendChild(button);
