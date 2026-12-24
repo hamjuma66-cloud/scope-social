@@ -179,6 +179,7 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val unreadNotificationCount = notifications.count { !it.isRead }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 30.dp),
@@ -405,7 +406,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) }
+                        label = { Text(if (index == 5 && unreadNotificationCount > 0) "Alerts $unreadNotificationCount" else destination.label) }
                     )
                 }
             }
@@ -805,6 +806,16 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
+                            if (!notification.isRead) {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        runCatching {
+                                            ScopeRepository.markNotificationRead(notification.id)
+                                            notifications = notifications.map { current -> if (current.id == notification.id) current.copy(isRead = true) else current }
+                                        }.onFailure { errorMessage = it.message }
+                                    }
+                                }) { Text("Mark as read") }
+                            }
                         }
                     }
                 }
