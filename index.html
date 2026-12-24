@@ -4899,7 +4899,7 @@ function renderCommentsBoxHtml(postId,domId){
   depth=depth||0;const page=c.page_id?scopePagesById.get(c.page_id):null,cp=memberMap.get(c.user_id)||{},cname=page?.name||memberDisplayName(cp),handle=(page?.username||cp.username||cname.replace(/\s+/g,'').toLowerCase());
   const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');
   const replies=children.filter(r=>r.parent_id===c.id).map(r=>renderOne(r,depth+1)).join('');
-  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">↶</button></div>'+replies+'</div>';
+  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(cname)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
@@ -7687,4 +7687,82 @@ window.scopeOpenCreatorStudio=function(){
 };
 })();
 </script>
+
+<style id="scope-navigation-comments-final">
+.scope-comment{display:table!important;width:fit-content!important;max-width:min(88%,560px)!important;min-width:0!important;margin:9px 0 17px!important;padding:8px 11px 20px!important;background:#123b67!important;border:1px solid #2875b8!important;border-radius:13px 13px 13px 4px!important;box-shadow:0 2px 8px #0003!important;overflow-wrap:anywhere!important}
+.scope-comment .post-text{display:block!important;width:auto!important;max-width:100%!important;margin:5px 0 2px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;line-height:1.42!important}
+.scope-comment .scope-comment{display:table!important;margin:8px 0 16px 12px!important;background:#174a78!important;border-color:#3986c3!important}
+.scope-comment .comment-actions{display:flex!important;justify-content:flex-start!important;margin:5px 0 0!important}
+.scope-comment .comment-actions button{border:0!important;background:transparent!important;color:#b9e2ff!important;font-size:12px!important;font-weight:700!important;padding:3px 5px!important;border-radius:6px!important}
+.scope-comment .comment-actions button:hover{background:#ffffff18!important}
+.scope-comment .comment-reaction-attachment{background:#0b1423!important}
+.scope-comment .scope-comment-tools{z-index:25!important}
+.scope-comment .scope-mini{color:#c1d9ee!important}
+.scope-comment .scope-inline-audio{max-width:100%!important}
+.scope-top-shortcuts [data-scope-shortcut].active{background:var(--gold)!important;color:#172033!important;border-color:var(--gold)!important}
+</style>
+<script id="scope-navigation-comments-final-js">
+(function(){
+ 'use strict';
+ function syncScopeShortcut(){
+  const view=document.querySelector('#dashboard>.scope-view.active,main>section.scope-view.active')?.id||'feed';
+  let key='';
+  if(view==='feed')key=activeFeedTab==='reels'?'reels':activeFeedTab==='live'?'live':'home';
+  else if(view==='communities')key='community';
+  else if(view==='trade')key='market';
+  else if(view==='profile')key='profile';
+  document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key)});
+ }
+ const shortcutNav=document.querySelector('.scope-top-shortcuts');
+ if(shortcutNav&&!document.querySelector('[data-scope-shortcut="home"]')){
+  const home=document.createElement('button');home.type='button';home.dataset.scopeShortcut='home';home.textContent='Feed';home.addEventListener('click',function(){window.scopeTopGo('home')});
+  shortcutNav.insertBefore(home,shortcutNav.firstChild);
+ }
+ if(shortcutNav)shortcutNav.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';
+ const baseNavigate=window.navigateScope;
+ if(typeof baseNavigate==='function')window.navigateScope=function(id,fromHistory){
+  const result=baseNavigate.call(this,id,fromHistory);
+  if(id==='feed'&&!fromHistory&&typeof window.switchFeedView==='function')window.switchFeedView('posts');
+  syncScopeShortcut();return result;
+ };
+ const baseSwitch=window.switchFeedView;
+ if(typeof baseSwitch==='function')window.switchFeedView=function(tab){
+  const result=baseSwitch.call(this,tab);
+  if(currentUser){
+   try{localStorage.setItem('scope_active_feed_tab_'+currentUser.id,tab)}catch(_){}
+   history.replaceState({...history.state,scopeView:'feed',feedTab:tab},'',
+    location.pathname+location.search+'#scope=feed&tab='+encodeURIComponent(tab));
+  }
+  syncScopeShortcut();return result;
+ };
+ window.scopeTopGo=function(key){
+  if(!currentUser)return;
+  if(key==='home'){window.navigateScope('feed');window.switchFeedView('posts');return}
+  if(key==='reels'||key==='live'){window.navigateScope('feed');window.switchFeedView(key);return}
+  if(key==='community'){window.navigateScope('communities');return}
+  if(key==='market'){window.navigateScope('trade');return}
+  if(key==='profile'){window.openScopeProfile(currentUser.id);document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut==='profile'));return}
+ };
+ window.bindReelsAutoplay=function(){
+  if(window.reelsObserver)window.reelsObserver.disconnect();
+  const videos=Array.from(document.querySelectorAll('#reelsSection .reel-autoplay-video'));
+  videos.forEach(function(v){v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.setAttribute('autoplay','');v.setAttribute('playsinline','');v.loop=true});
+  if(!('IntersectionObserver'in window)){
+   videos.forEach(function(v){if(v.getBoundingClientRect().top<innerHeight&&v.getBoundingClientRect().bottom>0)v.play().catch(function(){})});
+   return;
+  }
+  window.reelsObserver=new IntersectionObserver(function(entries){
+   entries.forEach(function(entry){const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.55){
+    videos.forEach(function(other){if(other!==v)other.pause()});v.muted=true;v.play().catch(function(){});
+   }else v.pause()});
+  },{threshold:[0.2,0.55,0.8]});
+  videos.forEach(function(v){window.reelsObserver.observe(v)});
+ };
+ const baseRenderReels=window.renderReels;
+ if(typeof baseRenderReels==='function')window.renderReels=function(){const result=baseRenderReels.apply(this,arguments);window.bindReelsAutoplay();return result};
+ document.addEventListener('visibilitychange',function(){if(document.hidden)document.querySelectorAll('.reel-autoplay-video').forEach(v=>v.pause())});
+ syncScopeShortcut();
+})();
+</script>
+
 </body> </html>
