@@ -5687,6 +5687,7 @@ async function loadOrganizationProfiles() {
   } catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
 async function openOrganizationWorkspace(orgId){
+  navigateScope("organizations");openOrganizationExplore();
   const box=$("organizationDirectory");if(!box)return;
   box.innerHTML='<div class="empty">Opening organization…</div>';
   try{
