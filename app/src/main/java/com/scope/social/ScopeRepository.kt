@@ -406,6 +406,48 @@ data class NewScopeOrganizationProfile(
 )
 
 @Serializable
+data class ScopeOrganizationDepartment(
+    val id: String,
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("department_name") val departmentName: String,
+    val description: String? = null,
+    @SerialName("is_active") val isActive: Boolean = true
+)
+
+@Serializable
+data class ScopeOrganizationProject(
+    val id: String,
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("project_name") val projectName: String,
+    val description: String? = null,
+    @SerialName("project_type") val projectType: String,
+    val status: String,
+    @SerialName("progress_percentage") val progressPercentage: Int = 0
+)
+
+@Serializable
+data class ScopeOrganizationEvent(
+    val id: String,
+    @SerialName("organization_id") val organizationId: String,
+    val title: String,
+    val description: String? = null,
+    @SerialName("event_type") val eventType: String,
+    val location: String? = null,
+    @SerialName("starts_at") val startsAt: String,
+    val status: String
+)
+
+@Serializable
+data class ScopeOrganizationStaff(
+    val id: String,
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("job_title") val jobTitle: String? = null,
+    @SerialName("staff_role") val staffRole: String,
+    @SerialName("employment_status") val employmentStatus: String
+)
+
+@Serializable
 data class ScopeRaceEntry(
     @SerialName("user_id") val userId: String? = null,
     @SerialName("display_name") val displayName: String? = null,
@@ -948,6 +990,25 @@ object ScopeRepository {
         ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeOrganizationProfile>().firstOrNull()
     }
 
+    suspend fun loadOrganizationDepartments(organizationId: String): List<ScopeOrganizationDepartment> =
+        ScopeBackend.client.from("scope_organization_departments").select(
+            columns = Columns.list("id", "organization_id", "department_name", "description", "is_active")
+        ) { filter { eq("organization_id", organizationId) }; order(column = "department_name", order = Order.ASCENDING) }.decodeList()
+
+    suspend fun loadOrganizationProjects(organizationId: String): List<ScopeOrganizationProject> =
+        ScopeBackend.client.from("scope_organization_projects").select(
+            columns = Columns.list("id", "organization_id", "project_name", "description", "project_type", "status", "progress_percentage")
+        ) { filter { eq("organization_id", organizationId) }; order(column = "created_at", order = Order.DESCENDING) }.decodeList()
+
+    suspend fun loadOrganizationEvents(organizationId: String): List<ScopeOrganizationEvent> =
+        ScopeBackend.client.from("scope_organization_events").select(
+            columns = Columns.list("id", "organization_id", "title", "description", "event_type", "location", "starts_at", "status")
+        ) { filter { eq("organization_id", organizationId) }; order(column = "starts_at", order = Order.ASCENDING) }.decodeList()
+
+    suspend fun loadOrganizationStaff(organizationId: String): List<ScopeOrganizationStaff> =
+        ScopeBackend.client.from("scope_organization_staff").select(
+            columns = Columns.list("id", "organization_id", "user_id", "job_title", "staff_role", "employment_status")
+        ) { filter { eq("organization_id", organizationId) }; order(column = "joined_at", order = Order.DESCENDING) }.decodeList()
     suspend fun saveMyOrganization(name: String, website: String, country: String, email: String, description: String, category: String, phone: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
         val profile = NewScopeOrganizationProfile(userId, name.trim(), website.trim().ifBlank { null }, country.trim().ifBlank { null }, email.trim().ifBlank { null }, description.trim().ifBlank { null }, category.trim().ifBlank { null }, phone.trim().ifBlank { null })
