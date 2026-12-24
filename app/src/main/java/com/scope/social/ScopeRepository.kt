@@ -1,5 +1,9 @@
 package com.scope.social
 
+import android.content.Context
+import android.net.Uri
+import io.ktor.http.ContentType
+import java.util.UUID
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -27,7 +31,8 @@ data class NewScopePost(
     val content: String,
     val visibility: String = "followers_only",
     @SerialName("post_type") val postType: String = "post",
-    val category: String = "casual"
+    val category: String = "casual",
+    @SerialName("image_url") val imageUrl: String? = null
 )
 
 @Serializable
@@ -335,6 +340,19 @@ data class ScopeOpportunity(
 )
 
 object ScopeRepository {
+    suspend fun uploadPostImage(context: Context, uri: Uri): String {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
+        require(mimeType in listOf("image/jpeg", "image/png", "image/webp", "image/gif")) { "Choose a JPG, PNG, WebP or GIF image." }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: error("Unable to read the selected image.")
+        require(bytes.size <= 25 * 1024 * 1024) { "The selected image exceeds SCOPE's 25 MB upload limit." }
+        val extension = when (mimeType) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
+        val path = "$userId/posts/${UUID.randomUUID()}.$extension"
+        val bucket = ScopeBackend.client.storage.from("scope-media")
+        bucket.upload(path, bytes) { contentType = ContentType.parse(mimeType) }
+        return bucket.publicUrl(path)
+    }
     suspend fun loadFeed(): List<ScopePost> =
         ScopeBackend.client.from("posts").select(
             columns = Columns.list(
@@ -346,10 +364,10 @@ object ScopeRepository {
             limit(count = 40)
         }.decodeList()
 
-    suspend fun publishPost(content: String) {
+    suspend fun publishPost(content: String, imageUrl: String? = null) {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Your session has expired. Please sign in again.")
-        ScopeBackend.client.from("posts").insert(NewScopePost(userId = userId, content = content.trim()))
+        ScopeBackend.client.from("posts").insert(NewScopePost(userId = userId, content = content.trim(), postType = if (imageUrl != null) "image" else "post", imageUrl = imageUrl))
     }
 
     suspend fun loadCommunities(): List<ScopeCommunity> =
