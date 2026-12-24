@@ -749,7 +749,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                             item {
                                 Text("Privacy and discovery", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 TextButton(onClick = {
-                                    val next = when (prefs.profileVisibility) { "public" -> "members_only"; "members_only" -> "private"; else -> "public" }
+                                    val next = when (prefs.profileVisibility) { "public" -> "followers"; "followers" -> "private"; else -> "public" }
                                     val updated = prefs.copy(profileVisibility = next)
                                     userSettings = updated
                                     scope.launch { runCatching { ScopeRepository.saveUserSettings(updated) }.onFailure { errorMessage = it.message } }
