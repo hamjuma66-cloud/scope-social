@@ -8738,7 +8738,7 @@ async function listenTurn(){
    setVoiceButton('💬 SCOPE AI is replying…');
    try{
     await window.sendAiChatMessage();
-    const last=Array.isArray(window.aiChatHistory)?window.aiChatHistory.filter(m=>m.role==='ai'&&m.text!=='Thinking…').at(-1):null;
+    const last=typeof aiChatHistory!=='undefined'&&Array.isArray(aiChatHistory)?aiChatHistory.filter(m=>m.role==='ai'&&m.text!=='Thinking…').at(-1):null;
     const textToSpeak=last?.text||'I am here. Could you say that again?';
     await speakReply(textToSpeak);
    }catch(_){}
