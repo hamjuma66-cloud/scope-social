@@ -1,56 +1,108 @@
-# SCOPE advanced features — implementation boundary and next integration work
+# SCOPE advanced features — current implementation and remaining verification
 
-This note preserves the requirements for the next backend pass. Do not mark either feature complete until it has been tested with two real accounts on separate networks/devices.
+This document is the source of truth for the advanced-feature work. Do not describe any feature as production-complete until its required multi-account/device tests pass. Preserve the existing root `index.html` as the production app source.
 
-## 1. SCOPE Live Duel (separate from Live Broadcast)
+## 1. SCOPE Live Duel — separate from normal Live Broadcast
 
-Required experience:
-- A dedicated Duel entry inside the Live section, separate from the existing solo Audio Live and Video Live broadcast controls.
-- One member creates a duel and invites another member by username/member search or invitation link.
-- The invited member accepts or declines.
-- Both participants appear side-by-side on one stage; viewers watch the same session.
-- The two participants may be in different countries (for example Kenya and Tanzania).
-- Audience reactions, voting/score and session end state must update live.
-- The host can end the duel; participants can leave; viewers can report the session.
-- Camera/microphone permissions, reconnect handling, poor-network state, and mobile data usage must be handled.
+### Implemented in the current release
+- A dedicated Live Duel panel in the Live section, separate from solo Audio Live and Video Live.
+- Country selection, username invitation, accept/decline flow and persistent duel records.
+- Two participant video elements in a side-by-side stage.
+- Authenticated WebRTC offer/answer/ICE signalling stored in Supabase.
+- Persistent duel comments, reactions and votes.
+- Duel invitation, participant, signal and event tables with RLS.
+- Supabase Realtime publication for the three duel tables.
+- Duplicate join guard and a fetch for queued signalling records to reduce missed-offer/ICE races.
+- A duel comment viewer for live sessions.
+- Short-lived Cloudflare TURN credential endpoint is present in the Worker; the browser requests credentials and falls back to Cloudflare STUN if TURN credentials are not configured.
 
-Backend required before activation:
-- A persistent duel/session record with host, guest, status, title, timestamps and winner/score fields.
-- Participant-scoped invitation and signalling permissions.
-- WebRTC offer/answer/ICE signalling through Supabase Realtime or a Cloudflare Durable Object.
-- STUN plus a TURN relay for networks where peer-to-peer connectivity fails. TURN credentials must be short-lived and issued server-side.
-- Server-side authorization so only the two accepted participants can publish media; viewers are receive-only.
-- Live vote/reaction persistence and anti-spam/rate limits.
+### Supabase objects
+- `scope_live_duels`
+- `scope_live_duel_signals`
+- `scope_live_duel_events`
 
-Do not simulate a live duel with a static two-column mock-up. It is only operational after two remote devices can connect, exchange audio/video, and recover from a dropped connection.
+RLS is enabled on all three. Signals are restricted to the two participants. Duel events are readable for a live duel or by its participants. The tables are included in `supabase_realtime`.
 
-## 2. Owner AI Communications Studio
+### Still required before calling Duel production-ready
+- Configure `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` as Cloudflare Worker secrets for `scope-social`. These are not currently bound. Never put them in HTML, GitHub or chat.
+- Test two signed-in accounts on separate phones/networks, including Kenya–Tanzania.
+- Verify offer/answer/ICE exchange, camera/microphone permission denial, reconnect, mobile data and cleanup after a participant leaves.
+- Add a Cloudflare Realtime SFU (or equivalent managed media relay) if the product must support a shared audience video feed. Current Duel viewer mode displays persisted comments/reactions/votes; it is not yet an SFU audience-video implementation.
+- Add server-enforced vote rules, anti-spam/rate limits, participant timeout/heartbeat and host/guest winner logic. Current vote events are persisted but not yet tallied into a trusted score.
+- Confirm host end, guest leave and viewer leave have separate semantics. The current stage-end control is a simple session end for participants.
 
-Required experience:
-- Owner-only studio for drafting platform announcements, moderation notices, safety alerts, event invitations and member/community messages.
-- AI can tailor tone, audience, language and length; preview and edit before sending.
-- Autosend means scheduled/approved delivery, not an unreviewed AI agent sending arbitrary messages.
-- Owner can preview the exact recipients/count, schedule, pause/cancel, and inspect delivery status.
-- Audit log records who approved each message, the final content, audience, schedule and delivery outcome.
+Normal Live Broadcast remains a separate feature and was not replaced.
 
-Secure architecture:
-- Call an authenticated Cloudflare Worker/Pages Function from the owner UI.
-- Store the AI provider key only as a Cloudflare secret; never in index.html, localStorage, GitHub, or browser JavaScript.
-- Verify the caller's Supabase JWT and owner role on every request.
-- Use an AI provider API to draft content; enforce message length, moderation and prompt-injection boundaries.
-- Store drafts and approved schedules in Supabase with strict RLS.
-- A scheduled Worker/cron sends only approved messages and records results; support idempotency, rate limits, unsubscribe/notification preferences and a global pause switch.
-- Never allow the model to choose or expand recipients beyond the owner's explicit audience selection.
+## 2. Comments and threaded replies
 
-Required secrets and service setup:
-- AI provider API key (Cloudflare secret).
-- Supabase server-side credentials only if required by the Worker; service-role key must never be exposed to the browser.
-- Cloudflare scheduled trigger and message-delivery provider/configuration if email/SMS/push delivery is needed.
+### Implemented
+- Feed loading selects `parent_id` from `post_comments`.
+- Comments render as top-level entries with nested replies.
+- Reply action stores the selected parent ID on insert.
+- Comment panel has an explicit View comments / Comment action.
+- Existing long-press reaction picker, report and delete controls are retained.
+- The existing comments table has a nullable `parent_id` column and public authenticated read policy.
 
-## 3. Song and audio publishing
+### Still required
+- Test with real posts containing multiple comments and replies on two accounts.
+- Confirm author profile lookup, audio comment playback, reaction counts and deletion refresh correctly on Android browsers.
+- Add pagination/virtualization for posts with large comment threads.
 
-The composer already has an online preview search and the post creation path stores audio URL/title metadata when the posts schema supports it. Audio must not silently disappear if the database rejects those columns. Confirm the posts audio columns and storage policies during the planned Supabase migration review. Online previews are short licensed preview clips, not a blanket licence to redistribute full commercial songs.
+## 3. Chat colour themes
 
-## 4. Android packaging
+### Implemented
+- Ocean, violet, rose, forest and amber themes now have actual CSS for both sent and received message bubbles.
+- Selected theme is applied to the page and restored from local device preferences on reload.
 
-Capacitor configuration, a build guide and a GitHub Actions debug-APK workflow are now in the repository. The workflow produces a test APK artifact; it does not create a Play-Store-signed release. Real-device permission, media, notification, login and navigation testing remains mandatory.
+### Limitation / next improvement
+- Theme preference is currently device-local (localStorage), not synced across the member's devices or separately stored per conversation.
+- Test every theme against real message bubbles, including text, attachments, voice notes, reply previews and dark-mode contrast.
+
+## 4. SCOPE AI and Owner AI Communications
+
+### Implemented
+- Cloudflare Worker `scope-social` has a Workers AI binding named `AI`.
+- Authenticated `POST /api/ai/assistant` uses Workers AI for the SCOPE AI Help conversation.
+- Authenticated `POST /api/owner/ai-draft` verifies the Supabase user JWT and calls `scope_is_owner` before generating an announcement draft.
+- Owner Centre has an AI drafting control. It fills the announcement editor only; the owner must review and edit before sending.
+- AI provider keys are not placed in the browser. Workers AI is accessed through the Cloudflare binding.
+
+### Scheduled owner announcements
+- Owner Centre supports a title, message, schedule time, schedule listing and cancellation of pending announcements.
+- Supabase `scope_announcements` stores drafts/scheduled/sending/sent/failed/cancelled states.
+- Supabase Cron runs `private.scope_process_due_announcements()` every minute.
+- Due announcements for the explicitly selected `all` audience are sent as in-app notifications.
+- Delivery rows are recorded in `scope_announcement_deliveries`; announcement counts/status are updated.
+- Cron job name: `scope-send-scheduled-announcements`.
+
+### Still required
+- Test AI responses and owner authorization while signed in as the real owner; verify non-owner receives 403.
+- Test scheduling, delivery, cancellation, retry/failure and delivery audit rows with controlled test accounts.
+- Add recipient-count preview and selected audience controls before enabling any non-`all` audience.
+- Add a global pause switch, rate limits, idempotency key/unique delivery constraint and a formal approval/audit record for final content.
+- Email, push and external messaging delivery are not configured; scheduled delivery currently means in-app notifications only.
+- Do not allow the model to choose recipients or autonomously send messages.
+
+## 5. Worker security and endpoints
+- `GET /api/health` is public and reports Worker/AI binding status.
+- `GET /api/me` requires a valid Supabase access token.
+- `POST /api/turn-credentials` requires a valid Supabase access token and configured Cloudflare TURN secrets.
+- `POST /api/ai/assistant` requires a valid Supabase access token.
+- `POST /api/owner/ai-draft` requires a valid Supabase access token and owner role.
+- Worker secret names required for TURN: `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`.
+- Never expose Supabase service-role keys, Cloudflare API tokens, TURN key secrets or AI provider keys to browser code.
+
+## 6. Validation completed in this pass
+- Embedded JavaScript syntax checks passed after the index changes.
+- Supabase confirms all three Duel tables exist with RLS enabled and their policies are present.
+- Supabase confirms `post_comments.parent_id` exists and authenticated users can read comments.
+- Supabase confirms the scheduled-announcement Cron job is active.
+- Cloudflare confirms the `scope-social` Worker has an `AI` binding.
+- Live `/api/health` browser check returned `status: ok` and `ai: true`.
+- Unauthenticated `/api/me` check returned `Authentication required.`.
+- Public landing page was opened in a browser: login UI and branding rendered without visible errors.
+
+These checks do not replace signed-in, two-account, two-device testing.
+
+## 7. Android packaging
+Capacitor configuration, build guide and GitHub Actions debug-APK workflow remain in the repository. The workflow is a test APK pipeline, not a Play Store-signed release. Real-device permission, media, notification, login and navigation testing remains mandatory.
