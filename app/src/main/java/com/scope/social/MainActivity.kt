@@ -1027,7 +1027,13 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     color = if (aiMessage.role == "user") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.widthIn(max = 340.dp)
                                 ) {
-                                    Text(aiMessage.content, modifier = Modifier.padding(13.dp), style = MaterialTheme.typography.bodyMedium)
+                                    Column(Modifier.padding(13.dp)) {
+                                        Text(aiMessage.content, style = MaterialTheme.typography.bodyMedium)
+                                        aiMessage.mediaUrl?.let { mediaUrl ->
+                                            AsyncImage(model = mediaUrl, contentDescription = "SCOPE AI generated image",
+                                                modifier = Modifier.fillMaxWidth().height(240.dp).padding(top = 8.dp), contentScale = ContentScale.Fit)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1089,8 +1095,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                             }
                                             val bytes = ScopeRepository.generateScopeAiImage(prompt)
                                             aiGeneratedBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                            val imageUrl = ScopeRepository.uploadAiImage(bytes)
                                             ScopeRepository.saveAiMessage(conversationId!!, "user", "Create an image: " + prompt)
-                                            ScopeRepository.saveAiMessage(conversationId, "assistant", "SCOPE AI generated an image for this prompt.")
+                                            ScopeRepository.saveAiMessage(conversationId, "assistant", "SCOPE AI generated an image for this prompt.", imageUrl, "image")
                                             aiMessages = ScopeRepository.loadAiMessages(conversationId)
                                             aiConversations = ScopeRepository.loadAiConversations()
                                         } catch (error: Exception) {
