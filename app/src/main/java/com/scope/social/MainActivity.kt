@@ -87,7 +87,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         createScopeNotificationChannel(this)
-        setContent { ScopeApp() }
+        setContent {
+            ScopeApp(openAlerts = intent?.getBooleanExtra("scope_notification", false) == true)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("scope_notification", false)) {
+            setContent { ScopeApp(openAlerts = true) }
+        }
     }
 }
 
@@ -109,7 +119,7 @@ private fun createScopeNotificationChannel(context: Context) {
 }
 
 @Composable
-private fun ScopeApp() {
+private fun ScopeApp(openAlerts: Boolean = false) {
     var checkingSession by remember { mutableStateOf(true) }
     var signedIn by remember { mutableStateOf(false) }
     val appContext = LocalContext.current
@@ -148,7 +158,7 @@ private fun ScopeApp() {
                     CircularProgressIndicator()
                     Text("Preparing SCOPE…", modifier = Modifier.padding(top = 12.dp))
                 }
-                signedIn -> ScopeHome(onSignOut = { signedIn = false })
+                signedIn -> ScopeHome(onSignOut = { signedIn = false }, initialTab = if (openAlerts) 5 else 0)
                 else -> ScopeAuthScreen(onAuthenticated = { signedIn = true })
             }
         }
@@ -277,8 +287,8 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
 }
 
 @Composable
-private fun ScopeHome(onSignOut: () -> Unit) {
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
+    var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     var posts by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
