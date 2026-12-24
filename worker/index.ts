@@ -400,11 +400,13 @@ export default {
       const prompt = String(body.prompt || "").trim().slice(0, 2500);
       const lyrics = String(body.lyrics || "").trim().slice(0, 5000);
       if (!prompt) return json({ error: "Describe the music or song you want to create." }, 400);
-      const safety = await checkAiPromptSafety(prompt);
+      const instrumental = Boolean(body.instrumental);
+      const safety = await checkAiPromptSafety(prompt + (instrumental ? "" : "\nLyrics: " + lyrics));
       if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
       const generated = await env.AI.run("minimax/music-2.6", {
-        prompt, is_instrumental: Boolean(body.instrumental),
-        lyrics: lyrics || undefined, lyrics_optimizer: !lyrics
+        prompt, is_instrumental: instrumental,
+        lyrics: instrumental ? undefined : (lyrics || undefined),
+        lyrics_optimizer: !lyrics && !instrumental
       });
       const remoteUrl = String(generated?.result?.audio || generated?.audio || "");
       if (!remoteUrl) return json({ error: "The music model did not return an audio track." }, 502);
