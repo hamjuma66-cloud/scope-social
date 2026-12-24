@@ -593,9 +593,9 @@ data class NewScopeMarketPurchase(
 @Serializable
 data class ScopeMarketPurchase(
     val id: String,
-    @SerialName("buyer_id") val buyerId: String,
-    @SerialName("product_id") val productId: String,
-    @SerialName("seller_id") val sellerId: String,
+    @SerialName("buyer_id") val buyerId: String? = null,
+    @SerialName("product_id") val productId: String? = null,
+    @SerialName("seller_id") val sellerId: String? = null,
     @SerialName("order_reference") val orderReference: String? = null,
     val quantity: Int = 1,
     @SerialName("unit_price") val unitPrice: Double = 0.0,
