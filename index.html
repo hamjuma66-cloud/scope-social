@@ -4905,7 +4905,7 @@ function scopeShowMessageActions(kind,id,ownerId){
  if(!node)return;const text=node.dataset.text||'',mine=ownerId===currentUser.id;
  const panel=document.createElement('div');panel.id='scopeMessageActionPanel';panel.style.cssText='position:fixed;top:max(112px,calc(env(safe-area-inset-top) + 108px));right:12px;z-index:10003;display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--panel);border:1px solid var(--gold);border-radius:14px;box-shadow:0 12px 30px #0009;min-width:170px';
  const add=(label,fn,color)=>{const b=document.createElement('button');b.type='button';b.className='btn secondary small';b.textContent=label;if(color)b.style.color=color;b.onclick=fn;panel.appendChild(b)};
- add('↩ Reply',()=>{if(kind==='dm')setDmReply(text);else if(kind==='community')setCommReply(text);else{const input=$('disc-reply-'+id);if(input)input.focus()}scopeCloseMessageActions()});
+ add('↩ Reply',()=>{if(kind==='dm')setDmReply(text);else if(kind==='community')setCommReply(text);else{const input=$('disc-reply-'+(node.dataset.parentId||id));if(input)input.focus()}scopeCloseMessageActions()});
  add('😊 React',()=>{scopeCloseMessageActions();showMessageReactionPicker(kind,id,window.innerWidth/2,150,ownerId)});
  if(mine&&node.dataset.isAudio!=='true')add('✏️ Edit',()=>{scopeCloseMessageActions();scopeEditHeldMessage(kind,id,text)});
  if(mine)add('🗑 Delete',()=>{scopeCloseMessageActions();scopeDeleteHeldMessage(kind,id)});
@@ -5031,7 +5031,7 @@ document.addEventListener('pointercancel',()=>{if(scopeLongPressTimer)clearTimeo
         })
       }
     }
-     peerConn=createPeerConnection(payload.from);activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream)); await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp)); const answer=await peerConn.createAnswer();await peerConn.setLocalDescription(answer); presenceChannel?.send( {
+     peerConn=await createPeerConnection(payload.from);activeCallStream.getTracks().forEach(t=>peerConn.addTrack(t,activeCallStream)); await peerConn.setRemoteDescription(new RTCSessionDescription(payload.sdp)); const answer=await peerConn.createAnswer();await peerConn.setLocalDescription(answer); presenceChannel?.send( {
       type:'broadcast',event:'call_answer',payload: {
         to:payload.from,from:currentUser.id,sdp:answer
       }
@@ -5325,7 +5325,7 @@ function checkScopePuzzleAnswer(){
 let scopeCommSwipeOrigin=null;
 function scopeCommSwipeStart(ev,el){scopeCommSwipeOrigin={id:el.dataset.messageId,x:ev.clientX,y:ev.clientY,text:el.dataset.text||''}}
 function scopeCommSwipeEnd(ev,el){if(!scopeCommSwipeOrigin||scopeCommSwipeOrigin.id!==el.dataset.messageId)return;const dx=ev.clientX-scopeCommSwipeOrigin.x,dy=Math.abs(ev.clientY-scopeCommSwipeOrigin.y);if(dx<-55&&dy<70)setCommReply(scopeCommSwipeOrigin.text);scopeCommSwipeOrigin=null}
-function scopeDiscussionSwipeEnd(ev,el){if(!scopeCommSwipeOrigin||scopeCommSwipeOrigin.id!==el.dataset.messageId)return;const dx=ev.clientX-scopeCommSwipeOrigin.x,dy=Math.abs(ev.clientY-scopeCommSwipeOrigin.y);if(dx<-55&&dy<70){const input=$('disc-reply-'+el.dataset.messageId);if(input){input.focus();input.placeholder='Replying to selected discussion…'}}scopeCommSwipeOrigin=null}
+function scopeDiscussionSwipeEnd(ev,el){if(!scopeCommSwipeOrigin||scopeCommSwipeOrigin.id!==el.dataset.messageId)return;const dx=ev.clientX-scopeCommSwipeOrigin.x,dy=Math.abs(ev.clientY-scopeCommSwipeOrigin.y);if(dx<-55&&dy<70){const input=$('disc-reply-'+(el.dataset.parentId||el.dataset.messageId));if(input){input.focus();input.placeholder='Replying to selected discussion…'}}scopeCommSwipeOrigin=null}
 function scopeCommSwipeCancel(){scopeCommSwipeOrigin=null}
 function setCommReply(text) {
   commReplyTo=text;$('commReplyText').textContent='Replying to: '+text.slice(0,60);$('commReplyBar').classList.remove('hidden');$('communityChatText').focus()
@@ -5403,7 +5403,7 @@ async function sendCommunityChat() {
   const box=$('communityDiscussionList'),list=commDiscussionsMap[cid]||[]; box.innerHTML=list.map(d=> {
     const prof=memberMap.get(d.user_id)|| {
       display_name:'Member'
-    }; return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div><div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}<hr class="hr">${d.replies.map(r=>`<div class="bubble theirs comment discussion-reaction-target" data-message-id="${r.id||d.id}" data-owner-id="${r.user_id}" data-text="${esc(String(r.text||'').slice(0,120))}"><b>${
+    }; return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div><div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}<hr class="hr">${d.replies.map(r=>`<div class="bubble theirs comment discussion-reaction-target" data-message-id="${r.id||d.id}" data-parent-id="${d.id}" data-owner-id="${r.user_id}" data-text="${esc(String(r.text||'').slice(0,120))}"><b>${
       esc(memberDisplayName(memberMap.get(r.user_id)))
     }
     :</b> ${
