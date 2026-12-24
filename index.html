@@ -8703,13 +8703,16 @@ window.scopeAiEditUploadedImage=async function(){
  }catch(error){if(result)result.innerHTML='<p class="scope-mini">'+esc(error.message)+'</p>';notify('Image editing failed: '+error.message,true)}
  finally{if(button){button.disabled=!editImageData;button.textContent='Edit image with SCOPE AI'}}
 };
-/* Voice conversation: hands-free, alternating microphone turns and spoken replies. */
-let voiceActive=false,voiceRecognition=null,voiceRestartTimer=null;
+/* Voice conversation: native WebView microphone recording, AI transcription, and spoken replies. */
+let voiceActive=false,voiceStream=null,voiceRecorder=null,voiceChunks=[],voiceBusy=false;
 function voiceButton(){return document.getElementById('scopeAiLiveVoiceButton')}
 function setVoiceButton(label){const b=voiceButton();if(b){b.textContent=label;b.classList.toggle('live',voiceActive)}}
 function stopVoice(){
- voiceActive=false;if(voiceRestartTimer)clearTimeout(voiceRestartTimer);voiceRestartTimer=null;
- try{voiceRecognition&&voiceRecognition.stop()}catch(_){}
+ voiceActive=false;voiceBusy=false;
+ try{if(voiceRecorder&&voiceRecorder.state!=='inactive')voiceRecorder.stop()}catch(_){}
+ voiceRecorder=null;voiceChunks=[];
+ try{voiceStream?.getTracks().forEach(t=>t.stop())}catch(_){}
+ voiceStream=null;
  try{window.speechSynthesis?.cancel()}catch(_){}
  setVoiceButton('☎ Talk live');
 }
@@ -8722,36 +8725,49 @@ function speakReply(text){
   window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
  });
 }
-async function listenTurn(){
- if(!voiceActive)return;
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){stopVoice();notify('Live voice chat needs a browser with speech recognition. You can still use the 🎙 speech input and 🔊 reply buttons.',true);return}
- const rec=new Speech();voiceRecognition=rec;rec.lang='en-KE';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
- let transcript='';
- rec.onstart=()=>setVoiceButton('🎧 Listening…');
- rec.onresult=e=>{transcript=e.results?.[0]?.[0]?.transcript||''};
- rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')notify('Microphone issue: '+e.error,true)};
- rec.onend=async()=>{
+function startVoiceRecording(){
+ if(!voiceActive||voiceBusy||!voiceStream)return;
+ if(!window.MediaRecorder){stopVoice();notify('Audio recording is not supported in this app version.',true);return}
+ voiceChunks=[];
+ let options={};
+ if(MediaRecorder.isTypeSupported('audio/webm;codecs=opus'))options.mimeType='audio/webm;codecs=opus';
+ else if(MediaRecorder.isTypeSupported('audio/mp4'))options.mimeType='audio/mp4';
+ try{voiceRecorder=new MediaRecorder(voiceStream,options)}catch(error){stopVoice();notify('Could not start the voice recorder: '+error.message,true);return}
+ const recorder=voiceRecorder;
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};
+ recorder.onerror=()=>{if(voiceActive)notify('The microphone recording stopped unexpectedly.',true)};
+ recorder.onstop=async()=>{
   if(!voiceActive)return;
-  if(transcript.trim()){
-   const input=document.getElementById('aiChatInput');if(input)input.value=transcript.trim();
-   setVoiceButton('💬 SCOPE AI is replying…');
-   try{
-    await window.sendAiChatMessage();
-    const last=typeof aiChatHistory!=='undefined'&&Array.isArray(aiChatHistory)?aiChatHistory.filter(m=>m.role==='ai'&&m.text!=='Thinking…').at(-1):null;
-    const textToSpeak=last?.text||'I am here. Could you say that again?';
-    await speakReply(textToSpeak);
-   }catch(_){}
-  }
-  if(voiceActive)voiceRestartTimer=setTimeout(listenTurn,350);
+  const blob=new Blob(voiceChunks,{type:recorder.mimeType||'audio/webm'});
+  voiceRecorder=null;voiceChunks=[];
+  if(!blob.size){startVoiceRecording();return}
+  if(blob.size>5*1024*1024){notify('That voice turn was too large. Please keep each turn shorter than 5 MB.',true);startVoiceRecording();return}
+  voiceBusy=true;setVoiceButton('💬 SCOPE AI is replying…');
+  try{
+   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read the voice recording.'));reader.readAsDataURL(blob)});
+   window.scopeAiPendingAudio=dataUrl;
+   const input=document.getElementById('aiChatInput');if(input)input.value='Please listen to my voice message and reply conversationally.';
+   await window.sendAiChatMessage();
+   const last=typeof aiChatHistory!=='undefined'&&Array.isArray(aiChatHistory)?aiChatHistory.filter(m=>m.role==='ai'&&m.text!=='Thinking…').at(-1):null;
+   await speakReply(last?.text||'I am here. What would you like to talk about?');
+  }catch(error){notify('Voice chat could not complete: '+error.message,true)}
+  voiceBusy=false;
+  if(voiceActive)startVoiceRecording();else setVoiceButton('☎ Talk live');
  };
- try{rec.start()}catch(_){if(voiceActive)voiceRestartTimer=setTimeout(listenTurn,700)}
+ recorder.start();
+ setVoiceButton('⏹ Send voice');
 }
-window.scopeToggleAiLiveVoice=function(){
- if(voiceActive){stopVoice();return}
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){notify('Live voice chat is not supported in this browser. Use the 🎙 speech input button instead.',true);return}
- voiceActive=true;setVoiceButton('🎧 Listening…');listenTurn();
+window.scopeToggleAiLiveVoice=async function(){
+ if(voiceActive){
+  if(voiceRecorder&&voiceRecorder.state==='recording'){
+   voiceBusy=true;setVoiceButton('💬 Sending voice…');voiceRecorder.stop();return;
+  }
+  stopVoice();return;
+ }
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify('This device does not support in-app voice recording. Update Chrome/Android System WebView and try again.',true);return}
+ voiceActive=true;setVoiceButton('🎧 Requesting microphone…');
+ try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!voiceActive){voiceStream.getTracks().forEach(t=>t.stop());return}startVoiceRecording()}
+ catch(error){stopVoice();notify('Microphone access was not granted: '+error.message,true)}
 };
 window.addEventListener('pagehide',stopVoice);
 const composer=document.querySelector('#aiChatThreadView .inline[style*="margin-top:8px"]');
