@@ -426,6 +426,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     }
                     TextButton(onClick = {
                         scope.launch {
+                            runCatching { ScopeRepository.deactivatePushTokens() }
                             runCatching { ScopeBackend.client.auth.signOut() }
                             onSignOut()
                         }
