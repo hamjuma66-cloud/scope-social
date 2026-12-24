@@ -1368,7 +1368,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                 items(marketPurchases, key = { it.id }) { purchase ->
                                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                                         Column(Modifier.padding(12.dp)) {
-                                            Text("Order " + purchase.orderReference.orEmpty(), fontWeight = FontWeight.SemiBold)
+                                            Text((marketProducts + myMarketProducts).firstOrNull { it.id == purchase.productId }?.productName ?: "Market item", fontWeight = FontWeight.SemiBold)
+                                            Text(if (purchase.buyerId == currentUserId) "You requested this purchase" else "Purchase request received", style = MaterialTheme.typography.labelSmall)
+                                            Text("Order " + purchase.orderReference.orEmpty(), fontWeight = FontWeight.Medium)
                                             Text(purchase.currency + " " + purchase.totalAmount + " · Qty " + purchase.quantity)
                                             Text(purchase.purchaseStatus.replaceFirstChar { it.uppercase() } + " · " + purchase.paymentStatus.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall)
                                             Text("Payment is not collected by SCOPE. Contact the seller to arrange payment and delivery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
