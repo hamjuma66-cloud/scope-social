@@ -1962,6 +1962,16 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 
 /* Final mobile navigation fit: six equal, non-scrolling shortcuts. */
 .scope-header .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;min-width:0;overflow:visible;flex-wrap:unset;padding:4px 5px;box-sizing:border-box}.scope-header .scope-top-shortcuts button{display:block;min-width:0;width:100%;max-width:100%;flex:none;padding:7px 1px;font-size:clamp(8px,2.4vw,11px);line-height:1.1;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center;box-sizing:border-box}.scope-header .brand-wrap{min-width:0;max-width:100%}
+
+/* Interaction corrections: reveal comment reactions only after press-and-hold. */
+.scope-comment .comment-reaction-attachment{display:none!important}
+.scope-comment.scope-tools-open .comment-reaction-attachment{display:flex!important}
+.more-menu-wrap{position:relative;margin-left:auto}
+.feed-card .more-menu-wrap>.dropdown-menu{position:absolute;right:0;left:auto;top:calc(100% + 6px);min-width:210px;max-height:min(65vh,420px);overflow-y:auto;z-index:1000}
+.community-voice-bubble{width:max-content;max-width:190px;min-width:118px;padding:5px 8px 14px}
+.community-voice-bubble .audio-player-box{width:145px;max-width:145px;padding:0;margin:0;background:transparent;border:0}
+.community-voice-bubble .audio-player-box audio{width:132px;height:28px}
+.community-voice-bubble .btime{font-size:9px;margin-top:0}
 </style>
  </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
@@ -4494,7 +4504,7 @@ let scopePostReactHoldTimer=null,scopePostReactHoldOpened=false;
 function scopePostReactHoldStart(ev,postId,domId){scopePostReactHoldOpened=false;clearTimeout(scopePostReactHoldTimer);scopePostReactHoldTimer=setTimeout(()=>{scopePostReactHoldOpened=true;scopeShowPostReactionPicker(postId,domId,ev.clientX||innerWidth/2,ev.clientY||innerHeight/2)},480)}
 function scopePostReactHoldEnd(){clearTimeout(scopePostReactHoldTimer)}
 function scopePostStarClick(ev,postId,domId){if(scopePostReactHoldOpened){ev.preventDefault();ev.stopPropagation();scopePostReactHoldOpened=false;return}setPostReaction(postId,'star',domId)}
-function scopeShowPostReactionPicker(postId,domId,x,y){document.querySelectorAll('.scope-post-reaction-picker').forEach(n=>n.remove());const p=document.createElement('div');p.className='scope-message-picker scope-post-reaction-picker';p.style.left=Math.max(8,Math.min((x||innerWidth/2)-120,innerWidth-248))+'px';p.style.top=Math.max(8,(y||innerHeight/2)-62)+'px';p.innerHTML=REACTIONS.filter(r=>r.key!=='star').map(r=>`<button type="button" aria-label="${esc(r.label)}" onclick="setPostReaction('${postId}','${r.key}','${domId}');this.closest('.scope-post-reaction-picker').remove()">${r.emoji}</button>`).join('');document.body.appendChild(p);}function openReactionsModal(postId){ const list=(window._reactions||[]).filter(r=>r.post_id===postId); $('reactionsModalTitle').textContent=`Reactions (${list.length})`; const box=$('reactionsModalList'); if(!list.length)box.innerHTML='<div class="empty">No reactions yet.</div>'; else box.innerHTML=list.map(r=>{ const prof=memberMap.get(r.user_id)||{display_name:'SCOPE Member'},meta=REACTIONS.find(x=>x.key===r.reaction)||{emoji:'👍',label:r.reaction}; return `<div class="reactor-item" onclick="$('reactionsModal').classList.remove('open');openScopeProfile('${r.user_id}')"><div class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',r.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">@${esc(prof.username||'member')}</div></div></div><span style="font-size:20px" title="${
+function scopeShowPostReactionPicker(postId,domId,x,y){document.querySelectorAll('.scope-post-reaction-picker').forEach(n=>n.remove());const p=document.createElement('div');p.className='scope-message-picker scope-post-reaction-picker';p.style.left=Math.max(8,Math.min((x||innerWidth/2)-120,innerWidth-248))+'px';p.style.top=Math.max(8,(y||innerHeight/2)-62)+'px';p.innerHTML=REACTIONS.map(r=>`<button type="button" aria-label="${esc(r.label)}" onclick="setPostReaction('${postId}','${r.key}','${domId}');this.closest('.scope-post-reaction-picker').remove()">${r.emoji}</button>`).join('');document.body.appendChild(p);}function openReactionsModal(postId){ const list=(window._reactions||[]).filter(r=>r.post_id===postId); $('reactionsModalTitle').textContent=`Reactions (${list.length})`; const box=$('reactionsModalList'); if(!list.length)box.innerHTML='<div class="empty">No reactions yet.</div>'; else box.innerHTML=list.map(r=>{ const prof=memberMap.get(r.user_id)||{display_name:'SCOPE Member'},meta=REACTIONS.find(x=>x.key===r.reaction)||{emoji:'👍',label:r.reaction}; return `<div class="reactor-item" onclick="$('reactionsModal').classList.remove('open');openScopeProfile('${r.user_id}')"><div class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',r.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">@${esc(prof.username||'member')}</div></div></div><span style="font-size:20px" title="${
   esc(meta.label)
 }
 ">${meta.emoji}</span></div>`; }).join(''); $('reactionsModal').classList.add('open'); } function openUserMapReactorsModal(mapObj,itemId,title='Reactions'){ const entry=mapObj[itemId]||{},pairs=Object.entries(entry); $('reactionsModalTitle').textContent=`${title} (${pairs.length})`; const box=$('reactionsModalList'); if(!pairs.length)box.innerHTML='<div class="empty">No reactions yet.</div>'; else box.innerHTML=pairs.map(([uid,emoji])=>{ const prof=memberMap.get(uid)||{display_name:'SCOPE Member'}; return `<div class="reactor-item" onclick="$('reactionsModal').classList.remove('open');openScopeProfile('${uid}')"><div class="inline" style="gap:10px">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',uid)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">@${esc(prof.username||'member')}</div></div></div><span style="font-size:20px">${esc(emoji)}</span></div>`; }).join(''); $('reactionsModal').classList.add('open'); } async function setPostReaction(postId,reaction,domId){ const row=$('react-row-'+domId); try{ window._reactions=window._reactions||[]; const idx=window._reactions.findIndex(r=>r.post_id===postId&&r.user_id===currentUser.id),same=idx>=0&&window._reactions[idx].reaction===reaction; if(same){await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id);window._reactions.splice(idx,1)} else{ await db.from('post_reactions').upsert({post_id:postId,user_id:currentUser.id,reaction},{onConflict:'post_id,user_id'}); if(idx>=0)window._reactions[idx].reaction=reaction;else window._reactions.push({post_id:postId,user_id:currentUser.id,reaction}); const post=scopeFeedCache.find(x=>x.id===postId);if(post)createNotification(post.user_id,'New reaction',`${memberDisplayName(currentProfile)} reacted ${reaction} to your post.`,'reaction'); } if(row)row.outerHTML=renderReactionRow(postId,domId); }catch(e){notify(e.message,true)} } function toggleSingleUserReact(mapObj,storageKey,itemId,emoji){ if(!mapObj[itemId])mapObj[itemId]={}; if(mapObj[itemId][currentUser.id]===emoji)delete mapObj[itemId][currentUser.id]; else mapObj[itemId][currentUser.id]=emoji; localStorage.setItem(storageKey,JSON.stringify(mapObj)); } function renderSingleUserReactBar(mapObj,itemId,onClickFnName,onListFnName,emojis=['👍','❤️','😂','⭐']){ const entry=mapObj[itemId]||{},vals=Object.values(entry),myE=entry[currentUser.id]||''; const chips=emojis.map(em=>{ const cnt=vals.filter(v=>v===em).length; return `<button type="button" class="comm-react-chip ${
@@ -5231,7 +5241,12 @@ function checkScopePuzzleAnswer(){
   notify('Member removed.');await loadCommunities();renderCommunityMembersPanel(cid)
 }
  /* COMMUNITY CHATS */
- function setCommReply(text) {
+ 
+let scopeCommSwipeOrigin=null;
+function scopeCommSwipeStart(ev,el){scopeCommSwipeOrigin={id:el.dataset.messageId,x:ev.clientX,y:ev.clientY,text:el.dataset.text||''}}
+function scopeCommSwipeEnd(ev,el){if(!scopeCommSwipeOrigin||scopeCommSwipeOrigin.id!==el.dataset.messageId)return;const dx=ev.clientX-scopeCommSwipeOrigin.x,dy=Math.abs(ev.clientY-scopeCommSwipeOrigin.y);if(dx<-55&&dy<70)setCommReply(scopeCommSwipeOrigin.text);scopeCommSwipeOrigin=null}
+function scopeCommSwipeCancel(){scopeCommSwipeOrigin=null}
+function setCommReply(text) {
   commReplyTo=text;$('commReplyText').textContent='Replying to: '+text.slice(0,60);$('commReplyBar').classList.remove('hidden');$('communityChatText').focus()
 }
  function clearCommReply() {
@@ -5253,11 +5268,7 @@ function checkScopePuzzleAnswer(){
     box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return
   }
    box.innerHTML=(data||[]).map(m=> {
-    const prof=memberMap.get(m.user_id)|| {
-      display_name:'Member'
-    },isMe=m.user_id===currentUser.id; const rxEntry=commUserReacts[m.id]|| {
-      
-    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'}" data-message-id="${m.id}" data-text="${esc(String(m.content||'').slice(0,80))}" ondblclick="setCommReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div><div>${esc(m.content)}</div>${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
+    const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
   }).join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;
 }
  async function sendCommunityChat() {
@@ -5271,9 +5282,7 @@ function checkScopePuzzleAnswer(){
     const  {
       error
     }
-    =await db.from('community_messages').insert( {
-      community_id:cid,user_id:currentUser.id,content
-    });if(error)throw error;inp.value='';await loadCommunityChat(cid)
+    =await db.from('community_messages').insert({community_id:cid,sender_id:currentUser.id,message:content,content});if(error)throw error;inp.value='';await loadCommunityChat(cid)
   }
    catch(e) {
     notify('Chat error: '+e.message,true)
@@ -5832,8 +5841,12 @@ async function scopeDraftFounderAnnouncement(){
  const instruction=$('founderAiInstruction').value.trim();if(!instruction){notify('Describe what the announcement should say.',true);return}
  const btn=$('founderAiDraftBtn');btn.disabled=true;btn.textContent='Drafting…';
  try{
-  const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Your session has expired. Sign in again.');
-  const response=await fetch('/api/owner/ai-draft',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({instruction,audience:'all SCOPE members',tone:$('founderAiTone').value})});
+  let {data:{session}}=await db.auth.getSession();
+  if(!session){const refreshed=await db.auth.refreshSession();session=refreshed.data?.session||null}
+  if(!session)throw new Error('Your session could not be refreshed. Please sign in again, then retry.');
+  const sendDraft=token=>fetch('/api/owner/ai-draft',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({instruction,audience:'all SCOPE members',tone:$('founderAiTone').value})});
+  let response=await sendDraft(session.access_token);
+  if(response.status===401){const refreshed=await db.auth.refreshSession();session=refreshed.data?.session||null;if(session)response=await sendDraft(session.access_token)}
   const result=await response.json();if(!response.ok)throw new Error(result.error||'AI drafting failed.');
   $('founderBroadcastText').value=result.draft||'';$('founderBroadcastText').focus();notify('AI draft ready. Review and edit it before sending.');
  }catch(e){notify('AI draft failed: '+e.message,true)}
