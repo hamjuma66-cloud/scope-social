@@ -17,7 +17,6 @@ The Gradle build automatically applies the Google Services plugin when this file
 In Supabase Dashboard → Edge Functions → Secrets, add:
 
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete JSON contents of a Firebase service-account key with permission to send FCM messages.
-- `SUPABASE_SERVICE_ROLE_KEY`: the project's service-role key. Server-side only; never add it to Android, web JavaScript, or Git.
 - `SCOPE_PUSH_WEBHOOK_SECRET`: a long, random secret string.
 
 Do not commit any of these secret values.
@@ -33,7 +32,7 @@ In Supabase Dashboard → Database → Webhooks, create a webhook:
 - Header: `x-scope-webhook-secret: <the same SCOPE_PUSH_WEBHOOK_SECRET value>`
 - Payload: the normal database webhook payload, including its `record` object.
 
-The Edge Function checks the secret header, looks up only active device tokens for the notification recipient, obtains a short-lived Google OAuth access token from the service-account credentials, and sends the notification through FCM.
+Supabase provides its project URL and service-role key to Edge Functions as server-side environment variables. The Edge Function checks the secret header, looks up only active device tokens for the notification recipient, obtains a short-lived Google OAuth access token from the service-account credentials, and sends the notification through FCM.
 
 ## 4. Test on a physical Android phone
 
