@@ -3984,6 +3984,57 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <section class="section scope-view" id="orgWorkspacePage"><div class="split"><div><h2 class="section-title">Organization workspace</h2><p class="sub">Manage this organization from your individual account.</p></div><button class="btn secondary small" onclick="scopeBackToOrganizationDetail()">← Organization</button></div><div id="orgWorkspacePageMount"></div></section>
 <section class="section scope-view" id="orgDetailPage"><div class="split"><div><h2 class="section-title">Organization profile</h2><p class="sub">A dedicated page for this organization.</p></div><button class="btn secondary small" onclick="navigateScope('orgExplorePage')">← Organizations</button></div><div id="orgDetailContent"></div></section>
 
+
+<section class="section scope-view" id="portals">
+ <div class="split"><div><span class="recognition">SCOPE NETWORKS</span><h2 class="section-title">🌐 SCOPE Portals</h2><p class="sub">Find your professional, academic or working community. Each portal has its own private posts, research, documents and connections.</p></div></div>
+ <div class="card" style="border-color:var(--gold);background:linear-gradient(135deg,#172840,#101827 70%,#302719);margin:12px 0"><b class="gold">One SCOPE. Every path.</b><p class="scope-mini">Choose a community category. Students enter course-based portals; workers and professionals enter their field; businesses can build trusted partnerships.</p></div>
+ <div id="scopePortalCategories" class="grid" style="margin-top:12px"><div class="empty">Loading portal categories…</div></div>
+</section>
+<section class="section scope-view" id="portalCategoryPage">
+ <div class="split"><div><h2 class="section-title" id="scopePortalCategoryTitle">Choose your portal</h2><p class="sub" id="scopePortalCategoryIntro"></p></div><button class="btn secondary small" onclick="navigateScope('portals')">← All portals</button></div>
+ <div class="card" style="margin-top:12px">
+  <label id="scopePortalProfessionLabel">Course / profession</label><input id="scopePortalProfession" maxlength="120" placeholder="Choose or type your course / profession">
+  <div id="scopePortalSuggestions" class="quick-tags" style="margin-top:8px"></div>
+  <div class="two-col" style="margin-top:10px">
+   <div><label>Country (required)</label><input id="scopePortalCountry" maxlength="80" placeholder="Select your country"></div>
+   <div id="scopePortalInstitutionWrap"><label id="scopePortalInstitutionLabel">Institution / university</label><input id="scopePortalInstitution" maxlength="140" placeholder="Your institution"></div>
+  </div>
+  <div id="scopePortalExtraFields"></div>
+  <div class="notice" id="scopePortalVerificationNotice" style="margin-top:10px">Some portals require identity verification before entry.</div>
+  <button class="btn" style="margin-top:12px" onclick="scopePreparePortal()">Continue to portal →</button>
+ </div>
+</section>
+<section class="section scope-view" id="portalVerificationPage">
+ <div class="split"><div><h2 class="section-title">Verify your portal membership</h2><p class="sub">Your documents and face photo are private and visible only to you and authorised SCOPE reviewers.</p></div><button class="btn secondary small" onclick="navigateScope('portalCategoryPage')">← Back</button></div>
+ <div class="card" style="margin-top:12px;border-color:var(--gold)">
+  <div id="scopePortalVerifyFields"></div>
+  <label>Identity / membership document *</label><input id="scopePortalEvidenceFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+  <div class="scope-mini">For students: upload your student ID. For licensed professionals: upload your registration/licence evidence. For businesses: upload registration or ownership evidence.</div>
+  <label style="margin-top:12px">Face capture *</label><video id="scopePortalFaceVideo" autoplay playsinline muted class="hidden" style="width:100%;max-height:280px;object-fit:cover;border-radius:14px;background:#000"></video>
+  <canvas id="scopePortalFaceCanvas" class="hidden"></canvas>
+  <div class="actions"><button type="button" class="btn secondary small" onclick="scopeStartPortalFaceCamera()">Open camera</button><button type="button" class="btn secondary small" onclick="scopeCapturePortalFace()">Capture face</button></div>
+  <div id="scopePortalFacePreview" class="scope-mini">No face image captured yet.</div>
+  <label>Or upload a clear face photo *</label><input id="scopePortalFaceFile" type="file" accept="image/jpeg,image/png,image/webp">
+  <div class="notice" style="margin-top:10px">SCOPE uses this image for human identity review; it does not perform automated facial recognition. Only the minimum ID details are retained.</div>
+  <button class="btn" style="margin-top:12px" onclick="scopeSubmitPortalVerification()">Submit for verification</button>
+  <div id="scopePortalVerifyStatus" class="scope-mini" style="margin-top:8px"></div>
+ </div>
+</section>
+<section class="section scope-view" id="portalRoomPage">
+ <div class="split"><div><span class="badge" style="border-color:var(--gold);color:var(--gold)">SCOPE PORTAL</span><h2 class="section-title" id="scopePortalRoomTitle">Portal</h2><p class="sub" id="scopePortalRoomSubtitle"></p></div><button class="btn secondary small" onclick="navigateScope('portals')">← Portals</button></div>
+ <div class="tabs" style="margin:10px 0"><button class="tab active" id="scopePortalAllTab" onclick="scopeSetPortalAudience('all')">All posts</button><button class="tab" id="scopePortalNationalTab" onclick="scopeSetPortalAudience('national')">National posts</button></div>
+ <div class="card" style="border-color:var(--gold)">
+  <h3>Share with your portal</h3>
+  <label>Post type</label><select id="scopePortalPostType"><option value="discussion">Discussion</option><option value="research">Research / publication</option><option value="report_proposal">Report proposal</option><option value="document">Document / resource</option><option value="picture">Picture / field work</option><option value="project">Project / collaboration</option><option value="partnership">Partnership request</option><option value="opportunity">Opportunity</option></select>
+  <label>Title</label><input id="scopePortalPostTitle" maxlength="180" placeholder="Give your post a clear title">
+  <label>Details</label><textarea id="scopePortalPostContent" maxlength="8000" placeholder="Share research, ideas, findings, a proposal or collaboration request…"></textarea>
+  <label>Attach a document, image or research file (optional)</label><input id="scopePortalPostFile" type="file" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv">
+  <button class="btn" onclick="scopeCreatePortalPost()">Publish to this portal</button>
+ </div>
+ <div class="split" style="margin-top:14px"><h3>Portal discussions & resources</h3><button class="btn secondary small" onclick="scopeLoadPortalRoom()">Refresh</button></div>
+ <div id="scopePortalPosts"><div class="empty">Loading portal posts…</div></div>
+</section>
+
 </div> <!-- PROJECTS --> 
 <div class="section scope-view" id="projects"> 
 <h2 class="section-title">Projects & collaboration
