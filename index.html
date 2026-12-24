@@ -5907,7 +5907,7 @@ async function loadOrganizationProfiles(){
  try{const {data,error}=await db.from('scope_organization_profiles').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;dbOrgs=data||[]}
  catch(e){notify('Organization directory could not load: '+e.message,true)}
  const combined=[...dbOrgs.map(o=>({id:o.id,owner_id:o.user_id,organization_name:o.organization_name,country:o.country||'',website:o.website||'',phone:o.phone||'',about:o.description||'',logo_url:o.logo_url||'',category:o.category||''})),...localOrgsMap];
- const seen=new Set(),unique=combined.filter(o=>{const key=String(o.id||o.organization_name);if(seen.has(key))return false;seen.add(key);return true});
+ const seen=new Set(),unique=combined.filter(o=>{const key=String(o.organization_name||o.id||'').trim().toLowerCase();if(seen.has(key))return false;seen.add(key);return true});
  const q=($('orgSearchInput')?.value||'').trim().toLowerCase(),type=$('orgTypeFilter')?.value||'';
  const visible=unique.filter(o=>(!q||[o.organization_name,o.country,o.about].some(v=>String(v||'').toLowerCase().includes(q)))&&(!type||String(o.category||'').toLowerCase()===type.toLowerCase()));
  $('organizationDirectory').innerHTML=visible.map(o=>{const own=o.owner_id===currentUser?.id;return '<article class="card"><div class="inline" style="gap:10px">'+avatarHtml(o.logo_url,o.organization_name,'scope-avatar',null,true)+'<div><h3 style="margin:0">'+esc(o.organization_name)+'</h3><div class="scope-mini">'+esc(o.country||'Global')+' · '+esc(o.category||'Organization')+'</div></div></div><p style="margin-top:8px">'+esc(o.about||'')+'</p><div class="actions">'+(o.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(o.website))+'" target="_blank" rel="noopener">Website ↗</a>':'')+(own&&o.id&&!String(o.id).startsWith('org-')?'<button class="btn small" onclick="scopeOpenOrganizationWorkspace(\''+o.id+'\')">Manage workspace</button>':'')+'</div></article>'}).join('')||'<div class="empty">No organizations registered yet. Create one from your individual account.</div>';
@@ -6454,11 +6454,11 @@ async function scopeCreatorDeleteDraft(id){
 async function scopeCreatorPublishDraft(id){
  if(!scopeCreatorRequireMode())return;
  const draft=(window.scopeCreatorDrafts||[]).find(x=>x.id===id);if(!draft)return;
- let image_url=null,video_url=null,post_type='post';
+ let image_url=null,video_url=null,audio_url=null,audio_title=null,post_type='post';
  const asset=draft.draft_data?.media_asset_id?(window.scopeCreatorAssets||[]).find(x=>x.id===draft.draft_data.media_asset_id):null;
- if(asset){if(asset.asset_type==='video'){video_url=asset.file_url;image_url=asset.file_url;post_type='reel'}else if(asset.asset_type==='image')image_url=asset.file_url}
+ if(asset){if(asset.asset_type==='video'){video_url=asset.file_url;image_url=asset.file_url;post_type='reel'}else if(asset.asset_type==='image')image_url=asset.file_url;else if(asset.asset_type==='audio'){audio_url=asset.file_url;audio_title=asset.asset_name}}
  if(['reel','video'].includes(draft.content_type)&&!video_url)return notify('Choose a video asset before publishing this Reel.',true);
- const payload={user_id:currentUser.id,content:draft.content,image_url,video_url,post_type,category:'professional',content_origin:'human_created'};
+ const payload={user_id:currentUser.id,content:draft.content,image_url,video_url,audio_url,audio_title,post_type,category:'professional',content_origin:'human_created'};
  const {data:post,error}=await db.from('posts').insert(payload).select('id').single();if(error)return notify(error.message,true);
  let frames=[],forceReview=false;try{if(asset){const res=await fetch(asset.file_url),blob=await res.blob();if(asset.asset_type==='video'||asset.asset_type==='image')frames=await scopeBuildMediaFrames(new File([blob],asset.asset_name,{type:blob.type||asset.mime_type}));if(!frames.length)forceReview=true}}catch(_){forceReview=true}
  const moderation=await scopeModerateContent('post',post.id,draft.content,frames,'',forceReview,'creator-draft');
@@ -6533,7 +6533,7 @@ async function scopeLoadCreatorTools(){
    db.from('scope_creator_collections').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
    db.from('scope_creator_series').select('*').eq('creator_id',uid).order('created_at',{ascending:false}),
    db.from('scope_creator_collaborations').select('*').or('creator_id.eq.'+uid+',invited_creator_id.eq.'+uid).order('invited_at',{ascending:false}),
-   db.from('scope_creator_challenges').select('*').eq('challenge_status','active').order('starts_at',{ascending:true}),
+   db.from('scope_creator_challenges').select('*').eq('challenge_status','active').lte('starts_at',new Date().toISOString()).gte('ends_at',new Date().toISOString()).order('starts_at',{ascending:true}),
    db.from('posts').select('id,content,created_at,post_type').eq('user_id',uid).is('page_id',null).eq('moderation_status','visible').order('created_at',{ascending:false}).limit(100),
    db.from('scope_creator_content_analytics').select('views,reactions,comments').eq('user_id',uid),
    db.from('scope_creator_earning_sources').select('net_amount,currency,source_type,earned_at').eq('creator_id',uid).order('earned_at',{ascending:false}),
