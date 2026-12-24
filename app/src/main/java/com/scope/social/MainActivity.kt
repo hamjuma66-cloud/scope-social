@@ -319,6 +319,11 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var userSettings by remember { mutableStateOf<ScopeUserSettings?>(null) }
     var creatorEligibility by remember { mutableStateOf<ScopeCreatorEligibility?>(null) }
     var creatorDrafts by remember { mutableStateOf<List<ScopeCreatorDraft>>(emptyList()) }
+    var aiConversations by remember { mutableStateOf<List<ScopeAiConversation>>(emptyList()) }
+    var selectedAiConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+    var aiMessages by remember { mutableStateOf<List<ScopeAiMessage>>(emptyList()) }
+    var aiDraft by rememberSaveable { mutableStateOf("") }
+    var aiThinking by remember { mutableStateOf(false) }
     var raceLeaderboard by remember { mutableStateOf<List<ScopeRaceEntry>>(emptyList()) }
     var myReferrals by remember { mutableStateOf<List<ScopeReferral>>(emptyList()) }
     var organizationProfile by remember { mutableStateOf<ScopeOrganizationProfile?>(null) }
@@ -452,7 +457,10 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     profileLocation = profile.location.orEmpty()
                 }
                 5 -> notifications = ScopeRepository.loadNotifications()
-                6 -> if (moreSection == "Reels") {
+                6 -> if (moreSection == "SCOPE AI") {
+                    aiConversations = ScopeRepository.loadAiConversations()
+                    if (selectedAiConversationId == null) selectedAiConversationId = aiConversations.firstOrNull()?.id
+                } else if (moreSection == "Reels") {
                     reels = ScopeRepository.loadFeed().filter { !it.videoUrl.isNullOrBlank() || it.postType.equals("reel", ignoreCase = true) }
                 } else if (moreSection == "Creator Studio") {
                     creatorMode = ScopeRepository.loadCreatorMode()
@@ -486,6 +494,14 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         }
     }
 
+    LaunchedEffect(selectedTab, moreSection, selectedAiConversationId) {
+        if (selectedTab == 6 && moreSection == "SCOPE AI" && selectedAiConversationId != null) {
+            runCatching { aiMessages = ScopeRepository.loadAiMessages(selectedAiConversationId!!) }
+                .onFailure { errorMessage = it.message }
+        } else if (selectedTab == 6 && moreSection == "SCOPE AI") {
+            aiMessages = emptyList()
+        }
+    }
     LaunchedEffect(selectedTab, moreSection, liveMode, liveQueue?.status) {
         if (selectedTab == 6 && moreSection == "SCOPE Live" &&
             liveMode == "Live Challenges" && liveQueue?.status == "waiting"
@@ -954,7 +970,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 }
             } else if (selectedTab == 6) {
                 if (moreSection == null) {
-                    val sections = listOf("Creator Studio", "Founder Centre", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings", "Privacy & Feed")
+                    val sections = listOf("SCOPE AI", "Creator Studio", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings", "Privacy & Feed")
                     items(sections) { section ->
                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             TextButton(onClick = { moreSection = section }, modifier = Modifier.fillMaxWidth()) {
@@ -967,7 +983,87 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         TextButton(onClick = { moreSection = null }) { Text("← More") }
                         Text(moreSection ?: "More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
-                    if (moreSection == "Reels") {
+                    if (moreSection == "SCOPE AI") {
+                        item {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("SCOPE AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Button(onClick = {
+                                    scope.launch {
+                                        runCatching {
+                                            val created = ScopeRepository.createAiConversation()
+                                            aiConversations = listOf(created) + aiConversations
+                                            selectedAiConversationId = created.id
+                                            aiMessages = emptyList()
+                                        }.onFailure { errorMessage = it.message }
+                                    }
+                                }) { Text("New chat") }
+                            }
+                        }
+                        if (aiConversations.isNotEmpty()) {
+                            item {
+                                Text("Your saved chats", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    aiConversations.take(5).forEach { conversation ->
+                                        TextButton(onClick = { selectedAiConversationId = conversation.id }) {
+                                            Text((if (selectedAiConversationId == conversation.id) "• " else "") + conversation.title.take(18))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (selectedAiConversationId == null) {
+                            item { Text("Start a conversation. Your chats are saved to your SCOPE account.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                        items(aiMessages, key = { it.id }) { aiMessage ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = if (aiMessage.role == "user") Arrangement.End else Arrangement.Start) {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (aiMessage.role == "user") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.widthIn(max = 340.dp)
+                                ) {
+                                    Text(aiMessage.content, modifier = Modifier.padding(13.dp), style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                        if (aiThinking) {
+                            item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(modifier = Modifier.width(18.dp).height(18.dp), strokeWidth = 2.dp); Text("SCOPE AI is thinking…", modifier = Modifier.padding(start = 9.dp)) } }
+                        }
+                        item {
+                            OutlinedTextField(value = aiDraft, onValueChange = { aiDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Ask SCOPE AI") }, minLines = 2, maxLines = 6)
+                            Button(
+                                enabled = aiDraft.isNotBlank() && !aiThinking,
+                                onClick = {
+                                    val prompt = aiDraft.trim()
+                                    scope.launch {
+                                        aiThinking = true
+                                        try {
+                                            var conversationId = selectedAiConversationId
+                                            if (conversationId == null) {
+                                                val created = ScopeRepository.createAiConversation()
+                                                conversationId = created.id
+                                                selectedAiConversationId = conversationId
+                                                aiConversations = listOf(created) + aiConversations
+                                            }
+                                            ScopeRepository.saveAiMessage(conversationId!!, "user", prompt)
+                                            aiDraft = ""
+                                            aiMessages = ScopeRepository.loadAiMessages(conversationId)
+                                            val history = aiMessages.map { it.role to it.content }
+                                            val answer = ScopeRepository.askScopeAi(history)
+                                            ScopeRepository.saveAiMessage(conversationId, "assistant", answer)
+                                            aiMessages = ScopeRepository.loadAiMessages(conversationId)
+                                            aiConversations = ScopeRepository.loadAiConversations()
+                                        } catch (error: Exception) {
+                                            errorMessage = error.message ?: "SCOPE AI could not complete that request."
+                                        } finally {
+                                            aiThinking = false
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            ) { Text(if (aiThinking) "Thinking…" else "Send to SCOPE AI") }
+                            Text("SCOPE AI can help with learning, research, writing, planning and ideas.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 7.dp))
+                        }
+                    } else if (moreSection == "Reels") {
                         if (reels.isEmpty() && !loading) {
                             item { Text("No Reels are available yet. Video posts will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
