@@ -771,11 +771,32 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     }
                     items(communityMessages, key = { it.id }) { message ->
                         val isMine = message.senderId == currentUserId
-                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
-                            Card(modifier = Modifier.widthIn(max = 320.dp)) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(members.firstOrNull { it.id == message.senderId }?.displayName ?: "SCOPE member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                    Text(message.message, style = MaterialTheme.typography.bodyMedium)
+                        var reactions by remember(message.id) { mutableStateOf<List<ScopeMessageReaction>>(emptyList()) }
+                        LaunchedEffect(message.id) { runCatching { reactions = ScopeRepository.loadCommunityMessageReactions(message.id) } }
+                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
+                            Column(Modifier.widthIn(max = 320.dp)) {
+                                Card {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(members.firstOrNull { it.id == message.senderId }?.displayName ?: "SCOPE member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        Text(message.message, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                                Row(modifier = Modifier.offset(y = (-7).dp).padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    reactions.groupBy { it.emoji }.forEach { (emoji, reactionItems) ->
+                                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                            Text("$emoji ${reactionItems.size}", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                    listOf("👍", "❤️", "😂").forEach { emoji ->
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                runCatching {
+                                                    ScopeRepository.toggleCommunityMessageReaction(message.id, emoji)
+                                                    reactions = ScopeRepository.loadCommunityMessageReactions(message.id)
+                                                }.onFailure { errorMessage = it.message }
+                                            }
+                                        }) { Text(emoji) }
+                                    }
                                 }
                             }
                         }
