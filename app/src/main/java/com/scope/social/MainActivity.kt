@@ -722,7 +722,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                             }
                                             if (commentReactionPicker) {
                                                 Row(
-                                                    modifier = Modifier.padding(top = 5.dp).surfaceReactionBar(),
+                                                    modifier = Modifier.padding(top = 5.dp),
                                                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                                                 ) {
                                                     listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
