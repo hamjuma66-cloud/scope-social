@@ -2848,6 +2848,15 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
    <div id="scopeAiImageResult" class="scope-ai-generation-result"></div>
   </div>
   <div class="card" style="margin-top:10px">
+   <h3>🎨 Edit an uploaded image</h3>
+   <p class="scope-mini">Upload a photo or artwork, then describe a style or transformation: cinematic portrait, watercolor, anime-inspired, pencil sketch, 3D illustration, vintage film, studio lighting, and more.</p>
+   <input id="scopeAiEditImageInput" type="file" accept="image/png,image/jpeg,image/webp">
+   <div id="scopeAiEditImagePreview" class="scope-ai-generation-result"></div>
+   <textarea id="scopeAiEditImagePrompt" rows="3" placeholder="Describe the style or changes. Example: Turn this into a dramatic cinematic football portrait with stadium lights, while preserving the person's face and identity."></textarea>
+   <button type="button" class="btn" id="scopeAiEditImageButton" onclick="scopeAiEditUploadedImage()" disabled>Edit image with SCOPE AI</button>
+   <div id="scopeAiEditImageResult" class="scope-ai-generation-result"></div>
+  </div>
+  <div class="card" style="margin-top:10px">
    <h3>🎬 AI Video Creator</h3>
    <textarea id="scopeAiVideoPrompt" rows="3" placeholder="Describe the scene, action, camera movement and mood…"></textarea>
    <div class="two-col"><div><label>Duration</label><select id="scopeAiVideoDuration" disabled><option value="5">5 seconds · Seedance</option></select></div><div><label>Orientation</label><select id="scopeAiVideoAspect"><option value="portrait">Portrait · Reels</option><option value="landscape">Landscape</option></select></div></div>
@@ -8650,6 +8659,106 @@ body.scope-app #appSidebar button[data-view="myProfile"]{display:none!important}
  document.addEventListener('keydown',function(e){if(e.key==='Escape')syncActive()});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',syncActive,{once:true});
  else syncActive();
+})();
+</script>
+<script id="scope-ai-image-edit-and-voice-v1">
+(function(){
+'use strict';
+let editImageData='';
+const fileInput=document.getElementById('scopeAiEditImageInput');
+if(fileInput)fileInput.addEventListener('change',async function(){
+ const file=this.files&&this.files[0];editImageData='';
+ const preview=document.getElementById('scopeAiEditImagePreview');
+ const button=document.getElementById('scopeAiEditImageButton');
+ const result=document.getElementById('scopeAiEditImageResult');
+ if(preview)preview.innerHTML='';if(result)result.innerHTML='';
+ if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){notify('Choose a PNG, JPEG or WebP image up to 5 MB.',true);this.value='';return}
+ try{
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  editImageData=canvas.toDataURL('image/png');
+  if(preview)preview.innerHTML='<img src="'+editImageData+'" alt="Image selected for editing" style="display:block;width:100%;max-height:260px;object-fit:contain;border-radius:12px">';
+  if(button)button.disabled=false;
+ }catch(error){notify('This image could not be prepared: '+error.message,true);this.value='';}
+});
+window.scopeAiEditUploadedImage=async function(){
+ const prompt=document.getElementById('scopeAiEditImagePrompt')?.value.trim();
+ const button=document.getElementById('scopeAiEditImageButton');
+ const result=document.getElementById('scopeAiEditImageResult');
+ if(!editImageData)return notify('Choose an image to edit first.',true);
+ if(!prompt)return notify('Describe the style or changes you want.',true);
+ if(button){button.disabled=true;button.textContent='Editing…'}
+ if(result)result.innerHTML='<p class="scope-mini">SCOPE AI is transforming your image. This may take a little while…</p>';
+ try{
+  const response=await scopeAiRequest('/api/ai/image-edit',{prompt,imageData:editImageData});
+  const url=scopeSafeUrl(response.image);
+  if(!url)throw new Error('The image service returned an invalid result.');
+  if(result)result.innerHTML='<img src="'+esc(url)+'" alt="Edited image" style="display:block;width:100%;max-height:520px;object-fit:contain;border-radius:12px"><div class="actions"><a class="btn secondary" href="'+esc(url)+'" target="_blank" rel="noopener">Open edited image</a><button type="button" class="btn" onclick="scopeAiPublish(\'image\')">Publish image</button></div>';
+  window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.image={url,prompt};
+  await scopeAiRegisterCreatorAsset('image',url,prompt);
+  notify('Your edited image has been saved to your SCOPE AI library.');
+ }catch(error){if(result)result.innerHTML='<p class="scope-mini">'+esc(error.message)+'</p>';notify('Image editing failed: '+error.message,true)}
+ finally{if(button){button.disabled=!editImageData;button.textContent='Edit image with SCOPE AI'}}
+};
+/* Voice conversation: hands-free, alternating microphone turns and spoken replies. */
+let voiceActive=false,voiceRecognition=null,voiceRestartTimer=null;
+function voiceButton(){return document.getElementById('scopeAiLiveVoiceButton')}
+function setVoiceButton(label){const b=voiceButton();if(b){b.textContent=label;b.classList.toggle('live',voiceActive)}}
+function stopVoice(){
+ voiceActive=false;if(voiceRestartTimer)clearTimeout(voiceRestartTimer);voiceRestartTimer=null;
+ try{voiceRecognition&&voiceRecognition.stop()}catch(_){}
+ try{window.speechSynthesis?.cancel()}catch(_){}
+ setVoiceButton('☎ Talk live');
+}
+function speakReply(text){
+ return new Promise(resolve=>{
+  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){resolve();return}
+  const utterance=new SpeechSynthesisUtterance(String(text||''));
+  utterance.lang='en-KE';utterance.rate=1;utterance.pitch=1;
+  utterance.onend=resolve;utterance.onerror=resolve;
+  window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+ });
+}
+async function listenTurn(){
+ if(!voiceActive)return;
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){stopVoice();notify('Live voice chat needs a browser with speech recognition. You can still use the 🎙 speech input and 🔊 reply buttons.',true);return}
+ const rec=new Speech();voiceRecognition=rec;rec.lang='en-KE';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
+ let transcript='';
+ rec.onstart=()=>setVoiceButton('🎧 Listening…');
+ rec.onresult=e=>{transcript=e.results?.[0]?.[0]?.transcript||''};
+ rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')notify('Microphone issue: '+e.error,true)};
+ rec.onend=async()=>{
+  if(!voiceActive)return;
+  if(transcript.trim()){
+   const input=document.getElementById('aiChatInput');if(input)input.value=transcript.trim();
+   setVoiceButton('💬 SCOPE AI is replying…');
+   try{
+    await window.sendAiChatMessage();
+    const last=Array.isArray(window.aiChatHistory)?window.aiChatHistory.filter(m=>m.role==='ai'&&m.text!=='Thinking…').at(-1):null;
+    const textToSpeak=last?.text||'I am here. Could you say that again?';
+    await speakReply(textToSpeak);
+   }catch(_){}
+  }
+  if(voiceActive)voiceRestartTimer=setTimeout(listenTurn,350);
+ };
+ try{rec.start()}catch(_){if(voiceActive)voiceRestartTimer=setTimeout(listenTurn,700)}
+}
+window.scopeToggleAiLiveVoice=function(){
+ if(voiceActive){stopVoice();return}
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){notify('Live voice chat is not supported in this browser. Use the 🎙 speech input button instead.',true);return}
+ voiceActive=true;setVoiceButton('🎧 Listening…');listenTurn();
+};
+window.addEventListener('pagehide',stopVoice);
+const composer=document.querySelector('#aiChatThreadView .inline[style*="margin-top:8px"]');
+if(composer&&!voiceButton()){
+ const button=document.createElement('button');button.type='button';button.id='scopeAiLiveVoiceButton';button.className='btn secondary small';button.textContent='☎ Talk live';button.title='Start a spoken conversation with SCOPE AI';button.onclick=window.scopeToggleAiLiveVoice;
+ const send=composer.querySelector('button.btn.green');if(send)send.insertAdjacentElement('beforebegin',button);else composer.appendChild(button);
+}
 })();
 </script>
 </body> </html>
