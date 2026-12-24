@@ -406,6 +406,19 @@ data class NewScopeOrganizationProfile(
 )
 
 @Serializable
+data class ScopeOrganizationQrCode(
+    @SerialName("qr_token") val qrToken: String,
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("entity_type") val entityType: String,
+    @SerialName("entity_id") val entityId: String? = null,
+    val label: String,
+    @SerialName("scan_count") val scanCount: Long = 0,
+    @SerialName("last_scanned_at") val lastScannedAt: String? = null,
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("created_at") val createdAt: String? = null
+)
+
+@Serializable
 data class ScopeOrganizationDepartment(
     val id: String,
     @SerialName("organization_id") val organizationId: String,
@@ -445,6 +458,16 @@ data class ScopeOrganizationStaff(
     @SerialName("job_title") val jobTitle: String? = null,
     @SerialName("staff_role") val staffRole: String,
     @SerialName("employment_status") val employmentStatus: String
+)
+
+@Serializable
+data class NewScopeOrganizationQrCode(
+    @SerialName("qr_token") val qrToken: String,
+    @SerialName("organization_id") val organizationId: String,
+    @SerialName("entity_type") val entityType: String,
+    @SerialName("entity_id") val entityId: String?,
+    val label: String,
+    @SerialName("created_by") val createdBy: String
 )
 
 @Serializable
@@ -990,6 +1013,19 @@ object ScopeRepository {
         ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeOrganizationProfile>().firstOrNull()
     }
 
+    suspend fun createOrganizationQrCode(organizationId: String, entityType: String, entityId: String, label: String): String {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val token = UUID.randomUUID().toString()
+        ScopeBackend.client.from("scope_organization_qr_codes").insert(
+            NewScopeOrganizationQrCode(token, organizationId, entityType, entityId.ifBlank { null }, label.trim().ifBlank { entityType }, userId)
+        )
+        return token
+    }
+
+    suspend fun loadOrganizationQrCodes(organizationId: String): List<ScopeOrganizationQrCode> =
+        ScopeBackend.client.from("scope_organization_qr_codes").select(
+            columns = Columns.list("qr_token", "organization_id", "entity_type", "entity_id", "label", "scan_count", "last_scanned_at", "is_active", "created_at")
+        ) { filter { eq("organization_id", organizationId) }; order(column = "created_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
     suspend fun loadOrganizationDepartments(organizationId: String): List<ScopeOrganizationDepartment> =
         ScopeBackend.client.from("scope_organization_departments").select(
             columns = Columns.list("id", "organization_id", "department_name", "description", "is_active")
