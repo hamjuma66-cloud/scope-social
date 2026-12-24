@@ -1908,6 +1908,9 @@ body.scope-app .menu{display:none!important}
 .dropdown-menu{right:0;left:auto;z-index:160;max-height:min(70dvh,520px);overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:760px){body.scope-app header{min-height:58px;gap:8px;padding:7px 10px}.scope-top-shortcuts{justify-content:flex-end;gap:2px;overflow-x:auto;scrollbar-width:none}.scope-top-shortcuts button{padding:7px 8px;font-size:11px}body.scope-app .app-sidebar{top:58px}body.scope-app main{padding-top:12px}body.scope-app .top-actions .btn{padding:6px 8px}body.scope-app .menu{display:flex!important;align-items:center;justify-content:center;gap:4px;padding:6px 8px;font-size:12px}body.scope-app .menu::after{content:"More";font-size:11px;font-weight:700}}
 @media(max-width:390px){.scope-top-shortcuts button{padding:6px 6px;font-size:10px}.scope-top-shortcuts button:nth-child(4){display:none}}
+
+/* Final mobile navigation override: keep the single More control visible. */
+@media(max-width:760px){#mobileDock>button:last-child{display:flex!important;flex:1!important;align-items:center;justify-content:center;gap:4px;border:1px solid #53647e;background:#172943;border-radius:11px}#mobileDock{display:flex;gap:4px}#mobileDock>button{min-width:0;flex:1;padding:7px 3px}}
 </style>
  </head> <body class="auth-pending"> 
 <header> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
