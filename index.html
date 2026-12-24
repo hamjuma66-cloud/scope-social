@@ -4311,6 +4311,7 @@ let ownerFeedRanking=localStorage.getItem('scope_owner_feed_ranking')||'smart';
 let ownerAdFrequency=Number(localStorage.getItem('scope_owner_ad_freq')??'3');
 let activeCallStream=null,callTimerInt=null,callSeconds=0,callMuted=false,callVideoOn=false,callSpeakerOn=true,callFacingMode='user';
 let peerConn=null,activeCallPeerId=null,activeCallKind='dm',activeCallIsVideo=false,incomingCallPayload=null,pendingIceCandidates=[];
+let activeCallLogId=null,activeCallAnsweredAt=null;
 let ringInterval=null,ringAudioCtx=null;
 let activeLiveStreams=new Map(),myLiveId=null,liveStream=null,liveMuted=false,liveCamOn=true,liveFacingMode='user';
 let watchingLiveId=null,liveViewerMuted=false,liveHostPeers=new Map(),liveViewerPc=null;
@@ -5016,7 +5017,26 @@ document.addEventListener('pointercancel',()=>{if(scopeLongPressTimer)clearTimeo
     }
   }; return pc;
 }
- async function startInAppCall(kind,targetId,title,withVideo=false,communityName='') {
+ function scopePlaceCallPanelInChat(){
+ const panel=$('callOverlay'),thread=$('chatThreadView'),messages=$('chatMessages');
+ if(!panel||!thread||!messages)return;
+ if(panel.parentElement!==thread)thread.insertBefore(panel,messages);
+ panel.classList.add('call-inline');
+}
+async function loadCallHistory(peerId=activeChatUserId){
+ const box=$('callHistoryList');if(!box||!currentUser||!peerId)return;
+ const {data,error}=await db.from('scope_call_logs').select('*').or(`and(caller_id.eq.${currentUser.id},recipient_id.eq.${peerId}),and(caller_id.eq.${peerId},recipient_id.eq.${currentUser.id})`).order('started_at',{ascending:true}).limit(40);
+ if(error){box.innerHTML='<div class="scope-mini">Call history unavailable.</div>';return}
+ const rows=data||[];
+ box.innerHTML=rows.map(call=>{
+  const incoming=call.recipient_id===currentUser.id;
+  const label=call.status==='missed'?(incoming?'Missed call':'No answer'):call.status==='declined'?'Call declined':call.status==='failed'?'Call failed':call.status==='ringing'?'Unanswered call':'Call ended';
+  const mins=Math.floor((call.duration_seconds||0)/60),secs=(call.duration_seconds||0)%60;
+  const duration=call.duration_seconds?`${mins}:${String(secs).padStart(2,'0')}`:'';
+  return `<div class="call-history-item"><span>${call.call_type==='video'?'📹':'📞'} ${label} <span class="scope-mini">${new Date(call.started_at).toLocaleString()}</span></span><span class="call-status">${duration}</span></div>`;
+ }).join('');
+}
+async function startInAppCall(kind,targetId,title,withVideo=false,communityName='') {
   ensureAudioUnlocked();activeCallPeerId=targetId;activeCallKind=kind;activeCallIsVideo=!!withVideo;callVideoOn=!!withVideo;callMuted=false;callSpeakerOn=true;callFacingMode='user';pendingIceCandidates=[]; $('callOverlay').classList.add('open');$('callTypeLabel').textContent=(kind==='community'?'COMMUNITY ':'IN-APP ')+(withVideo?'VIDEO CALL':'VOICE CALL'); $('callTitle').textContent=title||'SCOPE Call';$('callTimer').textContent='Ringing…';$('callHint').textContent='Calling… waiting for answer.'; $('callMuteBtn').classList.remove('muted');$('callMuteBtn').textContent='🎙';$('callSpeakerBtn').classList.add('active');$('callSpeakerBtn').textContent='🔊'; $('callCamBtn').classList.toggle('hidden',!withVideo);$('callCamBtn').textContent='📹';$('callFlipBtn').classList.toggle('hidden',!withVideo); $('callVideosWrap').classList.toggle('active',!!withVideo);$('localCallVideo').classList.add('mirror'); const prof=memberMap.get(targetId);$('callAvatar').innerHTML=withVideo?'':avatarHtml(prof?memberImage(prof):'',title||'C','scope-avatar'); playOutgoingRingback(); try {
     activeCallStream=await navigator.mediaDevices.getUserMedia( {
       audio: {
