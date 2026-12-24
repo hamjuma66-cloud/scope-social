@@ -8605,4 +8605,165 @@ body.scope-app main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!imp
 body:not(.scope-app) #mobileDock{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 
+
+<style id="scope-shortcut-system-v1">
+/* SCOPE primary shortcuts: five top destinations, five bottom destinations, one More drawer. */
+body.scope-app .scope-header .scope-top-shortcuts{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:7px!important;padding:8px clamp(8px,2vw,16px)!important;
+ border:1px solid var(--scope-border)!important;border-radius:0!important;
+ background:linear-gradient(180deg,#0b1627,#101d31)!important;
+}
+body.scope-app .scope-header .scope-top-shortcuts button{
+ min-width:0!important;min-height:48px!important;padding:6px 3px!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+ border:1px solid #344761!important;border-radius:11px!important;
+ background:linear-gradient(145deg,#192c45,#101c2e)!important;
+ font-size:clamp(10px,2.8vw,12px)!important;line-height:1.15!important;font-weight:750!important;
+}
+body.scope-app .scope-header .scope-top-shortcuts button::before{
+ display:block;font-size:17px;line-height:1.1;
+}
+body.scope-app .scope-top-shortcuts [data-scope-shortcut="reels"]::before{content:"▣"}
+body.scope-app .scope-top-shortcuts [data-scope-shortcut="live"]::before{content:"●";color:#ff7777}
+body.scope-app .scope-top-shortcuts [data-scope-shortcut="community"]::before{content:"◎"}
+body.scope-app .scope-top-shortcuts [data-scope-shortcut="profile"]::before{content:"◉"}
+body.scope-app .scope-top-shortcuts [data-scope-shortcut="market"]::before{content:"◇"}
+body.scope-app .scope-header .scope-top-shortcuts button.active{
+ color:var(--gold)!important;border-color:var(--gold)!important;
+ background:linear-gradient(145deg,#344052,#202d40)!important;
+ box-shadow:inset 0 0 0 1px #e8c77c25,0 3px 12px #0003!important;
+}
+body.scope-app .mobile-dock{
+ display:flex!important;gap:5px!important;padding:7px 7px max(7px,env(safe-area-inset-bottom))!important;
+ background:#0b1627!important;border-top:1px solid #344761!important;
+}
+body.scope-app .mobile-dock>button{
+ min-height:54px!important;gap:4px!important;border-radius:12px!important;
+ font-size:clamp(10px,2.7vw,12px)!important;font-weight:700!important;
+}
+body.scope-app .mobile-dock>button:last-child{border:1px solid #526783!important;background:#172943!important}
+body.scope-app .mobile-dock>button.active{
+ color:var(--gold)!important;background:#1a2b43!important;border-color:#8c7443!important;
+}
+body.scope-app .mobile-dock>button svg{width:21px!important;height:21px!important}
+body.scope-app #appSidebar{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+body.scope-app #appSidebar .nav-label{margin-top:16px}
+body.scope-app #appSidebar button[data-view="feed"],
+body.scope-app #appSidebar button[data-view="members"],
+body.scope-app #appSidebar button[data-view="messages"],
+body.scope-app #appSidebar button[data-view="notifications"],
+body.scope-app #appSidebar button[data-view="communities"],
+body.scope-app #appSidebar button[data-view="trade"],
+body.scope-app #appSidebar button[data-view="myProfile"]{display:none!important}
+@media(max-width:380px){
+ body.scope-app .scope-header .scope-top-shortcuts{gap:4px!important;padding-left:5px!important;padding-right:5px!important}
+ body.scope-app .scope-header .scope-top-shortcuts button{font-size:9px!important;min-height:46px!important}
+ body.scope-app .mobile-dock{gap:2px!important;padding-left:3px!important;padding-right:3px!important}
+ body.scope-app .mobile-dock>button{font-size:9px!important}
+}
+</style>
+<script id="scope-shortcut-system-v1-js">
+(function(){
+ 'use strict';
+ const topKeys=['reels','live','community','profile','market'];
+ const bottomViews=['feed','members','messages','notifications'];
+ function setActive(top,bottom){
+  document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(b){
+   const active=!!top&&b.dataset.scopeShortcut===top;
+   b.classList.toggle('active',active);
+   if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('#mobileDock>button[data-view]').forEach(function(b){
+   const active=!!bottom&&b.dataset.view===bottom;
+   b.classList.toggle('active',active);
+   if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
+  const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
+  const opened=!!document.getElementById('appSidebar')?.classList.contains('open');
+  if(more){more.classList.toggle('active',opened);more.setAttribute('aria-expanded',String(opened));if(opened)more.setAttribute('aria-current','true');else more.removeAttribute('aria-current')}
+ }
+ function run(action){
+  if(!window.currentUser){return}
+  closeMoreMenu();
+  if(action==='reels'){setActive('reels',null);navigateScope('reelsSection');return}
+  if(action==='live'){setActive('live',null);navigateScope('liveSection');return}
+  if(action==='community'){setActive('community',null);navigateScope('communities');return}
+  if(action==='profile'){setActive('profile',null);openScopeProfile(currentUser.id);return}
+  if(action==='market'){setActive('market',null);navigateScope('trade');return}
+  if(action==='feed'){setActive(null,'feed');navigateScope('feed');if(typeof switchFeedView==='function')switchFeedView('posts');return}
+  if(action==='members'){setActive(null,'members');navigateScope('members');return}
+  if(action==='messages'){setActive(null,'messages');navigateScope('messages');return}
+  if(action==='notifications'){setActive(null,'notifications');navigateScope('notifications');return}
+ }
+ window.scopeShortcutNavigate=run;
+ document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(b){
+  const key=b.dataset.scopeShortcut;
+  if(!topKeys.includes(key))return;
+  b.onclick=function(e){e.preventDefault();e.stopPropagation();run(key)};
+  b.setAttribute('aria-label',({reels:'Open Reels',live:'Open Live',community:'Open Community',profile:'Open your Profile',market:'Open Market'})[key]);
+ });
+ document.querySelectorAll('#mobileDock>button[data-view]').forEach(function(b){
+  const key=b.dataset.view;
+  if(!bottomViews.includes(key))return;
+  b.onclick=function(e){e.preventDefault();e.stopPropagation();run(key)};
+ });
+ const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
+ if(more){
+  more.onclick=function(e){e.preventDefault();e.stopPropagation();toggleMoreMenu();setActive(null,null)};
+  more.setAttribute('aria-label','Open More destinations');
+  more.setAttribute('aria-controls','appSidebar');
+  more.setAttribute('aria-haspopup','true');
+ }
+ const oldToggle=window.toggleMoreMenu;
+ if(typeof oldToggle==='function')window.toggleMoreMenu=function(){
+  const result=oldToggle.apply(this,arguments);setActive(null,null);return result;
+ };
+ const oldClose=window.closeMoreMenu;
+ if(typeof oldClose==='function')window.closeMoreMenu=function(){
+  const result=oldClose.apply(this,arguments);setActive(null,null);return result;
+ };
+ const oldNavigate=window.navigateScope;
+ if(typeof oldNavigate==='function')window.navigateScope=function(id){
+  const result=oldNavigate.apply(this,arguments);
+  if(id==='feed')setActive(null,'feed');
+  else if(id==='members')setActive(null,'members');
+  else if(id==='messages')setActive(null,'messages');
+  else if(id==='notifications')setActive(null,'notifications');
+  else if(id==='communities')setActive('community',null);
+  else if(id==='trade')setActive('market',null);
+  else if(id==='reelsSection')setActive('reels',null);
+  else if(id==='liveSection')setActive('live',null);
+  else if(id!=='creatorStudio')setActive(null,null);
+  return result;
+ };
+ const oldOpenProfile=window.openScopeProfile;
+ if(typeof oldOpenProfile==='function')window.openScopeProfile=async function(id){
+  const result=await oldOpenProfile.apply(this,arguments);
+  if(id===currentUser?.id)setActive('profile',null);
+  return result;
+ };
+ document.addEventListener('click',function(e){
+  if(e.target.closest('#sidebarBackdrop'))setActive(null,null);
+  const b=e.target.closest('#appSidebar button[data-view]');
+  if(b)setActive(null,null);
+ });
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')setActive(null,null)});
+ function initialSync(){
+  const active=document.querySelector('#dashboard>.scope-view.active,main>section.scope-view.active');
+  const id=active?.id||'feed';
+  if(id==='feed')setActive(null,'feed');
+  else if(id==='members')setActive(null,'members');
+  else if(id==='messages')setActive(null,'messages');
+  else if(id==='notifications')setActive(null,'notifications');
+  else if(id==='communities')setActive('community',null);
+  else if(id==='trade')setActive('market',null);
+  else if(id==='reelsSection')setActive('reels',null);
+  else if(id==='liveSection')setActive('live',null);
+  else setActive(null,null);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialSync,{once:true});else initialSync();
+})();
+</script>
+
 </body> </html>
