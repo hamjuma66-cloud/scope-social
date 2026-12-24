@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -322,6 +324,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var directMessages by remember { mutableStateOf<List<ScopeDirectMessage>>(emptyList()) }
     var currentUserId by remember { mutableStateOf<String?>(null) }
     var replyingToMessage by remember { mutableStateOf<ScopeDirectMessage?>(null) }
+    var conversationMuted by remember { mutableStateOf(false) }
+    var messageToDelete by remember { mutableStateOf<ScopeDirectMessage?>(null) }
     var selectedRecipientId by rememberSaveable { mutableStateOf<String?>(null) }
     var messageDraft by rememberSaveable { mutableStateOf("") }
     var memberSearch by rememberSaveable { mutableStateOf("") }
@@ -361,6 +365,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     currentUserId = ScopeRepository.currentUserId()
                     directMessages = ScopeRepository.loadDirectMessages()
                     selectedRecipientId?.let { recipient ->
+                        conversationMuted = ScopeRepository.isConversationMuted(recipient)
                         ScopeRepository.markConversationDelivered(recipient)
                         ScopeRepository.markConversationRead(recipient)
                         directMessages = ScopeRepository.loadDirectMessages()
@@ -869,6 +874,12 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     item {
                         Text("Private conversation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("Member ID: $selectedRecipientId", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = {
+                            scope.launch {
+                                runCatching { conversationMuted = ScopeRepository.toggleConversationMute(selectedRecipientId!!) }
+                                    .onFailure { errorMessage = it.message }
+                            }
+                        }) { Text(if (conversationMuted) "Unmute conversation" else "Mute conversation") }
                     }
                     items(directMessages.filter { it.senderId == selectedRecipientId || it.recipientId == selectedRecipientId }, key = { it.id }) { message ->
                         val isMine = message.senderId == currentUserId
@@ -885,6 +896,25 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                             Text(receipt, color = if (message.readAt != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
                                         }
                                         TextButton(onClick = { replyingToMessage = message }) { Text("Reply") }
+                                        if (messageToDelete?.id == message.id) {
+                                            AlertDialog(
+                                                onDismissRequest = { messageToDelete = null },
+                                                title = { Text("Delete message?") },
+                                                text = { Text("This removes the message from the conversation.") },
+                                                confirmButton = {
+                                                    TextButton(onClick = {
+                                                        scope.launch {
+                                                            runCatching {
+                                                                ScopeRepository.deleteDirectMessage(message.id)
+                                                                directMessages = directMessages.filterNot { it.id == message.id }
+                                                                messageToDelete = null
+                                                            }.onFailure { errorMessage = it.message }
+                                                        }
+                                                    }) { Text("Delete") }
+                                                },
+                                                dismissButton = { TextButton(onClick = { messageToDelete = null }) { Text("Cancel") } }
+                                            )
+                                        }
                                     }
                                 }
                                 Row(modifier = Modifier.offset(y = (-7).dp).padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
