@@ -2034,8 +2034,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </button> 
 <button class="btn secondary small" onclick="logout()" id="topLogout" style="display:none">Log out
 </button> 
-<button class="menu" onclick="toggleMoreMenu()" aria-label="Open menu">☰
-</button> 
+ 
 </div> 
 </header> 
 <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeMoreMenu()">
@@ -2045,7 +2044,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div> 
 <button data-view="feed" onclick="scopeMoreGo('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home Feed, Reels & Live</span> 
 </button> 
-<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
+<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>People</span> 
 </button> 
 <button data-view="messages" onclick="scopeMoreGo('messages')"> <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages & AI Help</span><b id="msgBadge" class="nav-badge zero">0</b> 
 </button> 
@@ -2091,7 +2090,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <nav class="mobile-dock" id="mobileDock"> 
 <button data-view="feed" onclick="scopeMoreGo('feed')" class="active"> <svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Feed</span> 
 </button> 
-<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>Members</span> 
+<button data-view="members" onclick="scopeMoreGo('members')"> <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 5"/></svg><span>People</span> 
 </button> 
 <button data-view="messages" onclick="scopeMoreGo('messages')"> <span class="dock-ico-wrap"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><b id="mobileMsgBadge" class="dock-badge zero">0</b></span><span>Chats</span> 
 </button> 
