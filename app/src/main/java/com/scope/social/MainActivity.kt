@@ -1173,7 +1173,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     AsyncImage(model = track.artworkUrl, contentDescription = track.title, modifier = Modifier.size(54.dp), contentScale = ContentScale.Crop)
                                     Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(track.title, fontWeight = FontWeight.SemiBold); Text(track.artist.orEmpty(), style = MaterialTheme.typography.labelSmall); Text(track.album.orEmpty(), style = MaterialTheme.typography.labelSmall) }
                                     TextButton(enabled = !track.previewUrl.isNullOrBlank(), onClick = { if (previewTrackKey == "search-" + track.providerTrackId) stopMusicPreview() else playMusicPreview(track.previewUrl, "search-" + track.providerTrackId) }) { Text(if (previewTrackKey == "search-" + track.providerTrackId) "Stop" else "Preview") }
-                                    TextButton(onClick = {
+                                    TextButton(enabled = !track.previewUrl.isNullOrBlank(), onClick = {
                                         scope.launch {
                                             runCatching {
                                                 val trackId = ScopeRepository.registerAppleMusicTrack(track)
