@@ -6088,7 +6088,7 @@ async function loadOpportunities() {
   $('founderBroadcastTitle').value='';$('founderBroadcastText').value='';$('founderBroadcastSchedule').value='';
   notify('Announcement scheduled. The server will send it when due.');await scopeLoadFounderAnnouncements();
  }catch(e){notify('Could not schedule announcement: '+e.message,true)}
- finally{btn.disabled=false}
+ finally{buttons.forEach(x=>x.disabled=false)}
 }
 async function scopeLoadFounderAnnouncements(){
  if(!scopeOwnerAccess)return;const box=$('founderScheduledList');if(!box)return;box.textContent='Loading scheduled announcements…';
@@ -6106,7 +6106,7 @@ async function scopeGenerateOwnerMedia(kind){
  const prompt=$("ownerAiMediaPrompt")?.value.trim();if(!prompt){notify("Describe the image or video first.",true);return}
  const image=kind==="image",btn=$(image?"ownerAiImageBtn":"ownerAiVideoBtn"),status=$("ownerAiMediaStatus"),output=$("ownerAiMediaOutput");
  if(!btn||!status||!output)return;
- btn.disabled=true;status.textContent=image?"SCOPE AI is creating your image…":"SCOPE AI is creating your video…";output.innerHTML="";
+ const buttons=[$("ownerAiImageBtn"),$("ownerAiVideoBtn")].filter(Boolean);buttons.forEach(x=>x.disabled=true);status.textContent=image?"SCOPE AI is creating your image…":"SCOPE AI is creating your video…";output.innerHTML="";
  try{
   let {data:{session}}=await db.auth.getSession();
   if(!session){const refreshed=await db.auth.refreshSession();session=refreshed.data?.session||null}
