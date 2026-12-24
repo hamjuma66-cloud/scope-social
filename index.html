@@ -4478,7 +4478,7 @@ async function scopeAiPublish(kind){
   let frames=[],audioData='',forceReview=false;
   try{const response=await fetch(asset.url);if(!response.ok)throw new Error('Media scan fetch failed');const blob=await response.blob();if(kind==='audio'){if(blob.size<=2*1024*1024)audioData=await scopeBlobToDataUri(blob);else forceReview=true}else{const file=new File([blob],kind==='video'?'scope-ai-video.mp4':'scope-ai-image.png',{type:blob.type|| (kind==='video'?'video/mp4':'image/png')});frames=await scopeBuildMediaFrames(file);if(!frames.length)forceReview=true}}catch(_){forceReview=true}
   const moderation=await scopeModerateContent('post',created.id,asset.prompt||'AI-generated SCOPE media',frames,audioData,forceReview,'ai-generated-'+kind);
-  notify(moderation.decision==='allow'?'Published from SCOPE AI Studio.':'Published to private safety review; it will appear after approval.');
+  notify(moderation.decision==='allow'?'Published from SCOPE AI Studio.':moderation.decision==='block'?'This AI-generated post was blocked by SCOPE safety checks.':'Published to private safety review; it will appear after approval.',moderation.decision==='block');
   await loadFeed();if(kind==='video')renderReels();
  }catch(e){notify('Could not publish AI media: '+e.message,true)}
 }
