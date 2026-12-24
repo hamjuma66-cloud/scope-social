@@ -13,6 +13,7 @@ import android.net.Uri
 import android.widget.VideoView
 import com.google.zxing.BarcodeFormat
 import com.google.firebase.FirebaseApp
+import kotlinx.serialization.json.JsonObject
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.QRCodeWriter
@@ -355,6 +356,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
     var organizationProjects by remember { mutableStateOf<List<ScopeOrganizationProject>>(emptyList()) }
     var organizationEvents by remember { mutableStateOf<List<ScopeOrganizationEvent>>(emptyList()) }
     var organizationStaff by remember { mutableStateOf<List<ScopeOrganizationStaff>>(emptyList()) }
+    var organizationGenericRows by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
+    var organizationGenericLoading by remember { mutableStateOf(false) }
     var organizationQrType by rememberSaveable { mutableStateOf("Organization") }
     var organizationQrTarget by rememberSaveable { mutableStateOf("") }
     var organizationQrBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -524,6 +527,45 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
         activeReactionTarget = null
     }
 
+    val organizationGenericConfig: Triple<String, List<String>, String>? = when (organizationWorkspaceSection) {
+        "Campaigns" -> Triple("scope_organization_campaigns", listOf("id","title","description","campaign_type","target_amount","currency","amount_raised","status"), "title")
+        "Notices" -> Triple("scope_organization_notices", listOf("id","title","message","notice_type","audience","publish_status","publish_at"), "title")
+        "Compliance" -> Triple("scope_organization_compliance_records", listOf("id","document_title","document_type","issuing_authority","reference_number","expiry_date","record_status"), "document_title")
+        "Certificates" -> Triple("scope_organization_certificates", listOf("id","certificate_title","recipient_name","certificate_number","issued_at","expires_at","certificate_status"), "certificate_title")
+        "Resources" -> Triple("scope_organization_resources", listOf("id","resource_name","description","resource_type","external_url","folder_name","visibility","is_pinned"), "resource_name")
+        "Surveys" -> Triple("scope_organization_surveys", listOf("id","title","description","survey_type","audience","is_anonymous","status","opens_at","closes_at"), "title")
+        "Analytics" -> Triple("scope_organization_analytics", listOf("id","metric_date","profile_views","post_views","post_reactions","comments_count","new_members","applications_received","opportunity_views","link_clicks"), "metric_date")
+        "Invitations" -> Triple("scope_organization_invitations", listOf("id","invited_email","role","status","expires_at","created_at"), "invited_email")
+        "Join Requests" -> Triple("scope_organization_join_requests", listOf("id","user_id","request_message","status","created_at"), "request_message")
+        "Enquiries" -> Triple("scope_organization_enquiries", listOf("id","subject","message","enquiry_type","status","created_at","response_message"), "subject")
+        "Messages" -> Triple("scope_organization_messages", listOf("id","sender_id","message_type","message_text","media_url","created_at"), "message_text")
+        "Activity Log" -> Triple("scope_organization_activity_log", listOf("id","actor_id","activity_type","description","target_type","created_at"), "activity_type")
+        "Followers" -> Triple("scope_organization_followers", listOf("id","user_id","followed_at"), "user_id")
+        "External Links" -> Triple("scope_organization_external_links", listOf("id","platform","link_title","link_url","description","is_public","display_order"), "link_title")
+        "Staff Assignments" -> Triple("scope_organization_staff_assignments", listOf("id","user_id","job_title","employment_type","start_date","end_date","is_active"), "job_title")
+        "Staff Roles" -> Triple("scope_organization_staff_roles", listOf("id","role_name","description","permissions"), "role_name")
+        "Event Attendance" -> Triple("scope_organization_event_attendance", listOf("id","event_id","user_id","attendance_status","checked_in_at","attendance_notes"), "attendance_status")
+        "Event Waitlist" -> Triple("scope_organization_event_waitlist", listOf("id","event_id","user_id","queue_position","waitlist_status","created_at"), "waitlist_status")
+        "Verification" -> Triple("scope_organization_verification", listOf("id","organization_name","registration_number","official_website","official_email","contact_person","verification_status","reviewer_notes","created_at"), "verification_status")
+        "Exports" -> Triple("scope_organization_exports", listOf("id","export_type","export_format","export_status","file_path","file_size_bytes","requested_at","completed_at","expires_at"), "export_type")
+        "Recruitment Stages" -> Triple("scope_organization_recruitment_stages", listOf("id","opportunity_id","stage_name","stage_order","description","created_at"), "stage_name")
+        "Interviews" -> Triple("scope_organization_interviews", listOf("id","application_id","interview_title","interview_type","meeting_link","venue","scheduled_at","duration_minutes","status"), "interview_title")
+        "Collaborators" -> Triple("scope_organization_collaborators", listOf("id","partnership_id","user_id","collaboration_role","joined_at"), "collaboration_role")
+        "Ownership" -> Triple("scope_organization_ownership_transfers", listOf("id","current_owner_id","proposed_owner_id","transfer_reason","transfer_status","created_at"), "transfer_status")
+        "Recovery" -> Triple("scope_organization_recovery_requests", listOf("id","current_owner_id","claimant_user_id","request_type","reason","request_status","review_notes","created_at"), "request_status")
+        else -> null
+    }
+    LaunchedEffect(organizationWorkspaceSection, organizationProfile?.id) {
+        val profileId = organizationProfile?.id
+        val config = organizationGenericConfig
+        if (profileId != null && config != null) {
+            organizationGenericLoading = true
+            runCatching { ScopeRepository.loadOrganizationModuleRecords(profileId, config.first, config.second) }
+                .onSuccess { organizationGenericRows = it }
+                .onFailure { errorMessage = it.message ?: "Unable to load this organization module."; organizationGenericRows = emptyList() }
+            organizationGenericLoading = false
+        } else { organizationGenericRows = emptyList() }
+    }
     LaunchedEffect(selectedTab, moreSection, selectedCommunityId, selectedRecipientId) {
         loading = true
         errorMessage = null
@@ -1687,7 +1729,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                             item {
                                 Text("Organization workspace", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("Overview", "Departments", "Events", "Projects", "People", "QR Centre").forEach { section ->
+                                    listOf("Overview", "Departments", "Events", "Projects", "People", "Campaigns", "Notices", "Compliance", "Certificates", "Resources", "Surveys", "Analytics", "Invitations", "Join Requests", "Enquiries", "Messages", "Activity Log", "Followers", "External Links", "Staff Roles", "Staff Assignments", "Event Attendance", "Event Waitlist", "Verification", "Exports", "Recruitment Stages", "Interviews", "Collaborators", "Ownership", "Recovery", "QR Centre").forEach { section ->
                                         TextButton(onClick = { organizationWorkspaceSection = section }) { Text((if (organizationWorkspaceSection == section) "• " else "") + section) }
                                     }
                                 }
