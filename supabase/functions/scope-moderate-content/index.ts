@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
     if (!["post", "comment", "blog", "live", "profile"].includes(contentType) || !contentId) return json({ error: "Invalid content type or content ID." }, 400);
     const text = typeof body.text === "string" ? body.text.trim().slice(0, 6000) : "";
     const imageFrames = Array.isArray(body.imageFrames) ? body.imageFrames.slice(0, 3) : [];
-    if (!text && !imageFrames.length) return json({ error: "There is no text or media to scan." }, 400);
+    if (!text && !imageFrames.length && !body.forceReview) return json({ error: "There is no text or media to scan." }, 400);
     if (imageFrames.some(frame => typeof frame !== "string" || !/^data:image\\/(jpeg|jpg|png|webp);base64,/i.test(frame) || frame.length > 2_800_000)) return json({ error: "Media frames must be compressed JPEG, PNG or WebP images." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -58,16 +58,26 @@ Deno.serve(async (req: Request) => {
 
     let decision: "allow" | "block" | "review" = "review", reason = "AI moderation did not return a clear decision.", categories: string[] = [];
     try {
+      if (body.forceReview) {
+        decision = "review";
+        reason = "This media type does not yet have a reliable automated scanner and is held for human review.";
+      } else {
       const scan = await fetch(WORKER_SCAN_URL, { method: "POST", headers: { Authorization: authorization, "Content-Type": "application/json" }, body: JSON.stringify({ context: body.context || contentType, text, imageFrames }) });
       const result = await scan.json().catch(() => ({})) as { decision?: string; reason?: string; categories?: string[] };
       decision = scan.ok && result.decision === "allow" ? "allow" : scan.ok && result.decision === "block" ? "block" : "review";
       reason = String(result.reason || result.error || reason).slice(0, 500);
       categories = Array.isArray(result.categories) ? result.categories.slice(0, 8).map(x => String(x).slice(0, 40)) : [];
+      }
     } catch (error) {
       reason = "AI moderation is temporarily unavailable; content is held for human review.";
       console.error("SCOPE moderation worker call failed:", error instanceof Error ? error.message : String(error));
     }
 
+    const { data: existingQueue } = await admin.from("scope_moderation_review_queue").select("report_count").eq("content_type", contentType).eq("content_id", contentId).maybeSingle();
+    if (decision === "allow" && Number(existingQueue?.report_count || 0) >= 3) {
+      decision = "review";
+      reason = "This item has reached the three-report threshold and must be reviewed by the SCOPE Owner Centre.";
+    }
     const held = decision !== "allow";
     let updateError: unknown = null;
     if (contentType === "post") updateError = (await admin.from("posts").update({ moderation_status: held ? "under_review" : "visible" }).eq("id", contentId).eq("user_id", user.id)).error;
