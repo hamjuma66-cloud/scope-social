@@ -1478,7 +1478,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(members.firstOrNull { it.id == staff.userId }?.displayName ?: "SCOPE member", fontWeight = FontWeight.SemiBold); Text(staff.jobTitle.orEmpty()); Text(staff.staffRole + " · " + staff.employmentStatus, style = MaterialTheme.typography.labelSmall) } }
                                     }
                                 }
-                                "QR Centre" -> item {
+                                "QR Centre" -> {
+                                    item {
                                     Text("QR Centre", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text("Create a scannable code for the organization, departments, events, projects, records, staff or attendance.", style = MaterialTheme.typography.bodySmall)
                                     OutlinedTextField(value = organizationQrType, onValueChange = { organizationQrType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("QR type") }, singleLine = true)
@@ -1497,6 +1498,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Generate and save QR code") }
                                     organizationQrBitmap?.let { bitmap -> Image(bitmap = bitmap.asImageBitmap(), contentDescription = "Organization QR code", modifier = Modifier.fillMaxWidth().height(280.dp), contentScale = ContentScale.Fit) }
                                     Text("Saved QR codes: " + organizationQrCodes.size, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                                    }
                                     items(organizationQrCodes, key = { it.qrToken }) { qr ->
                                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
                                             Column(Modifier.padding(10.dp)) {
