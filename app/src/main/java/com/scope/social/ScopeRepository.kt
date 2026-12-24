@@ -718,9 +718,9 @@ object ScopeRepository {
             ?: ScopeNotificationPreferences(userId)
     }
 
-    suspend fun deactivatePushTokens() {
+    suspend fun removePushTokensOnSignOut {
         val userId = currentUserId() ?: return
-        ScopeBackend.client.from("scope_mobile_push_tokens").update(ScopePushTokenActiveUpdate(false)) {
+        ScopeBackend.client.from("scope_mobile_push_tokens").delete {
             eq("user_id", userId)
         }
     }
