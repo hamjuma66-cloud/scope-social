@@ -2603,14 +2603,14 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="empty">Loading members…
 </div>
 </div> 
-</div> <!-- MESSAGES (Includes Pinned SCOPE AI Help Chat) --> 
+</div> <!-- MESSAGES (Includes Pinned SCOPE AI Chat) --> 
 <div class="section scope-view" id="messages"> 
 <div id="inboxView"> 
 <div class="split"> 
 <div>
 <h2 class="section-title">Messages
 </h2>
-<p class="sub">Tap any person—or <b>SCOPE AI Help</b> for instant app guidance.
+<p class="sub">Tap any person—or <b>SCOPE AI</b> for instant app guidance.
 </p>
 </div> 
 <button class="btn secondary small" onclick="toggleMessageSettings()">⚙ Message settings</button><button class="btn secondary small" onclick="loadMessages()">Refresh
@@ -2619,7 +2619,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="convo-item ai-pin" onclick="openAiChat()"> <span class="avatar" style="background:#1c4738;color:var(--green);border:2px solid var(--green)">🤖</span> 
 <div class="convo-meta"> 
 <div class="convo-name">
-<span>SCOPE AI Help <span class="badge sponsored">AI Assistant</span></span><span class="scope-mini">Always Online</span>
+<span>SCOPE AI </span><span class="scope-mini">Always Online</span>
 </div> 
 <div class="convo-preview">Ask me anything about posting, badges, communities, calls, ads & more…
 </div> 
@@ -2674,8 +2674,8 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <button class="btn secondary small" onclick="closeChatThread()">←
 </button> <span class="avatar" style="background:#1c4738;color:var(--green);border:2px solid var(--green)">🤖</span> 
 <div>
-<b>SCOPE AI Help</b>
-<div class="chat-status online">Online · App Knowledge Assistant
+<b>SCOPE AI</b>
+<div class="chat-status online">Online
 </div>
 </div> 
 </div> 
@@ -4328,7 +4328,7 @@ let viewedChatPeers=new Set(JSON.parse(localStorage.getItem('scope_viewed_peers'
 let autoAppliedJobs=new Set(JSON.parse(localStorage.getItem('scope_auto_applied_jobs')||'[]'));
 let autoApplyEnabled=localStorage.getItem('scope_auto_apply_enabled')==='1';
 let aiChatHistory=[ {
-  role:'ai',text:'Hi! I\'m **SCOPE AI Help** 🤖. I know everything about this app—ask me how to post with music, earn badges, create communities, run organizations, upload your CV, change your password, or submit Trade & Ads requests!'
+  role:'ai',text:'Hi! I\'m **SCOPE AI** 🤖. I know everything about this app—ask me how to post with music, earn badges, create communities, run organizations, upload your CV, change your password, or submit Trade & Ads requests!'
 }
 ];
 const urlParams=new URLSearchParams(location.search);
