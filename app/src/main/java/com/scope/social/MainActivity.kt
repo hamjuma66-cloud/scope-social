@@ -388,7 +388,13 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     opportunities = ScopeRepository.loadOpportunities()
                     members = ScopeRepository.loadMembers()
                 }
-                2 -> if (selectedCommunityId == null) communities = ScopeRepository.loadCommunities() else communityMessages = ScopeRepository.loadCommunityMessages(selectedCommunityId!!)
+                2 -> {
+                    currentUserId = ScopeRepository.currentUserId()
+                    if (selectedCommunityId == null) communities = ScopeRepository.loadCommunities() else {
+                        communityMessages = ScopeRepository.loadCommunityMessages(selectedCommunityId!!)
+                        members = ScopeRepository.loadMembers()
+                    }
+                }
                 3 -> {
                     currentUserId = ScopeRepository.currentUserId()
                     directMessages = ScopeRepository.loadDirectMessages()
