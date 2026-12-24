@@ -356,6 +356,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
     var organizationQrType by rememberSaveable { mutableStateOf("Organization") }
     var organizationQrTarget by rememberSaveable { mutableStateOf("") }
     var organizationQrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var profileQrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var organizationQrCodes by remember { mutableStateOf<List<ScopeOrganizationQrCode>>(emptyList()) }
     var newDepartmentName by rememberSaveable { mutableStateOf("") }
     var newDepartmentDescription by rememberSaveable { mutableStateOf("") }
@@ -481,7 +482,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
         previewPlayer = null
         previewTrackKey = null
     }
-    fun makeOrganizationQr(payload: String): Bitmap {
+    fun makeQrBitmap(payload: String): Bitmap {
         val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 640, 640,
             mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.H, EncodeHintType.MARGIN to 2))
         val bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
@@ -1719,7 +1720,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                             runCatching {
                                                 val token = ScopeRepository.createOrganizationQrCode(orgId, organizationQrType, organizationQrTarget.trim(), organizationQrType + " QR")
                                                 val payload = "https://scope-social.hamjuma66.workers.dev/?scope_qr=" + token
-                                                organizationQrBitmap = makeOrganizationQr(payload)
+                                                organizationQrBitmap = makeQrBitmap(payload)
                                                 organizationQrCodes = ScopeRepository.loadOrganizationQrCodes(orgId)
                                             }.onFailure { errorMessage = it.message }
                                         }
@@ -2009,6 +2010,14 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                             }
                         }, enabled = profileName.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                             Text("Save profile")
+                        }
+                        Button(onClick = {
+                            val userId = currentUserId ?: return@Button
+                            val profileUrl = "https://scope-social.hamjuma66.workers.dev/?scope_profile=" + Uri.encode(userId)
+                            runCatching { profileQrBitmap = makeQrBitmap(profileUrl) }.onFailure { errorMessage = it.message }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Create my profile QR code") }
+                        profileQrBitmap?.let { bitmap ->
+                            Image(bitmap = bitmap.asImageBitmap(), contentDescription = "SCOPE professional profile QR code", modifier = Modifier.fillMaxWidth().height(260.dp), contentScale = ContentScale.Fit)
                         }
                     }
                 }
