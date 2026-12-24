@@ -660,6 +660,48 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 }
                             }
                         }
+                    } else if (moreSection == "SCOPE Live") {
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("Video", "Audio", "Live Challenges").forEach { mode ->
+                                    TextButton(onClick = { liveMode = mode }) { Text(if (liveMode == mode) "• $mode" else mode) }
+                                }
+                            }
+                            Text("SCOPE Live has separate Video, Audio and Live Challenges modes.", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (liveMode == "Live Challenges") {
+                            item {
+                                Text("Cross-country challenge matching", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text("Choose your country and preferred opponent country. The queue pairs eligible participants when a match is available.", modifier = Modifier.padding(vertical = 6.dp))
+                                OutlinedTextField(value = liveCountry, onValueChange = { liveCountry = it.uppercase().take(5) }, modifier = Modifier.fillMaxWidth(), label = { Text("Your country code (KE, TZ, UG, RW, OTHER)") }, singleLine = true)
+                                OutlinedTextField(value = opponentCountry, onValueChange = { opponentCountry = it.uppercase().take(5) }, modifier = Modifier.fillMaxWidth(), label = { Text("Opponent country (ANY, KE, TZ, UG, RW, OTHER)") }, singleLine = true)
+                                Button(onClick = {
+                                    scope.launch {
+                                        runCatching {
+                                            ScopeRepository.joinLiveDuelQueue(liveCountry, opponentCountry)
+                                            liveQueue = ScopeRepository.loadMyLiveDuelQueue()
+                                            liveQueue?.matchedDuelId?.let { liveDuel = ScopeRepository.loadLiveDuel(it) }
+                                        }.onFailure { errorMessage = it.message }
+                                    }
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Find a challenger") }
+                                if (liveQueue?.status == "waiting") Text("You are in the matchmaking queue.", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                                liveDuel?.let { duel ->
+                                    Text(duel.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
+                                    Text("Match status: ${duel.status}")
+                                }
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        runCatching { ScopeRepository.leaveLiveDuelQueue(); liveQueue = null; liveDuel = null }
+                                            .onFailure { errorMessage = it.message }
+                                    }
+                                }) { Text("Leave matchmaking queue") }
+                            }
+                        } else {
+                            item {
+                                Text("$liveMode Live", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text("The native Video and Audio broadcast controls will be enabled with the live-media service integration. The three modes remain separate.", modifier = Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     } else {
                         item { Text("This SCOPE module is reserved in the native navigation and will be connected to its existing platform workflows before the release build.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
