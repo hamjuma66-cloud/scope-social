@@ -1930,12 +1930,13 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                             }
                         }) { Text(if (conversationMuted) "Unmute conversation" else "Mute conversation") }
                     }
-                    if (callHistory.isNotEmpty()) {
+                    val completedCallHistory = callHistory.filter { it.status.lowercase() !in setOf("ringing", "answered") }
+                    if (completedCallHistory.isNotEmpty()) {
                         item {
                             Card(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text("Recent calls", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                    callHistory.take(5).forEach { call ->
+                                    completedCallHistory.take(5).forEach { call ->
                                         val outgoing = call.callerId == currentUserId
                                         val kind = if (call.callType == "video") "Video call" else "Voice call"
                                         val status = when (call.status.lowercase()) { "missed" -> "Missed"; "declined" -> "Declined"; "answered", "ended" -> if (call.durationSeconds > 0) "${call.durationSeconds / 60}m ${call.durationSeconds % 60}s" else "Completed"; else -> call.status.replaceFirstChar { it.uppercase() } }
