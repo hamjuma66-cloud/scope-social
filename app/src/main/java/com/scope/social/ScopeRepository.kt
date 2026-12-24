@@ -1126,6 +1126,7 @@ object ScopeRepository {
         val userId = currentUserId() ?: error("Please sign in again.")
         ScopeBackend.client.from("scope_organization_events").insert(NewScopeOrganizationEvent(organizationId, userId, title.trim(), description.trim().ifBlank { null }, "General", location.trim().ifBlank { null }, false, startsAt.trim()))
     }
+    // QR tokens are stored in Supabase so public scans can be counted without exposing workspace records.
     suspend fun createOrganizationQrCode(organizationId: String, entityType: String, entityId: String, label: String): String {
         val userId = currentUserId() ?: error("Please sign in again.")
         val token = UUID.randomUUID().toString()
