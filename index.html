@@ -8738,6 +8738,7 @@ function startVoiceRecording(){
  recorder.onerror=()=>{if(voiceActive)notify('The microphone recording stopped unexpectedly.',true)};
  recorder.onstop=async()=>{
   if(!voiceActive)return;
+  voiceBusy=false;
   const blob=new Blob(voiceChunks,{type:recorder.mimeType||'audio/webm'});
   voiceRecorder=null;voiceChunks=[];
   if(!blob.size){startVoiceRecording();return}
