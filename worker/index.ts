@@ -37,6 +37,60 @@ export default {
       return (await response.json()) === true;
     }
 
+    async function saveGeneratedAsset(remoteUrl: string, auth: { user?: any; token?: string }, kind: "image" | "video" | "audio") {
+      const parsed = new URL(remoteUrl);
+      const host = parsed.hostname.toLowerCase();
+      const allowed = host === "examples.aig.cloudflare.com" ||
+        host.endsWith(".oss-accelerate.aliyuncs.com") ||
+        host.endsWith(".aliyuncs.com") ||
+        host.endsWith(".minimax.io") ||
+        host.endsWith(".minimax.chat") ||
+        host.endsWith(".googleusercontent.com") ||
+        host.endsWith(".lightricks.com") ||
+        host.endsWith(".ltx.io") ||
+        host.endsWith(".cloudfront.net");
+      if (parsed.protocol !== "https:" || !allowed) throw new Error("The AI provider returned an untrusted media URL.");
+      const remote = await fetch(remoteUrl);
+      if (!remote.ok || !remote.body) throw new Error("The generated media could not be downloaded from its provider.");
+      const contentType = remote.headers.get("content-type") || "";
+      const expected = kind === "image" ? "image/" : kind === "video" ? "video/" : "audio/";
+      if (!contentType.toLowerCase().startsWith(expected)) throw new Error("The AI provider returned an unexpected media format.");
+      const maxBytes = kind === "video" ? 45_000_000 : 12_000_000;
+      const reader = remote.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw new Error("The generated file is larger than SCOPE's current upload limit.");
+        }
+        chunks.push(part.value);
+      }
+      const bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+      const ext = kind === "image" ? (contentType.includes("png") ? "png" : "jpg") : kind === "video" ? "mp4" : "mp3";
+      const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
+      const uploaded = await fetch(env.SUPABASE_URL + "/storage/v1/object/scope-media/" + path, {
+        method: "POST",
+        headers: {
+          apikey: env.SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + auth.token,
+          "Content-Type": contentType,
+          "x-upsert": "false"
+        },
+        body: bytes
+      });
+      if (!uploaded.ok) {
+        const detail = (await uploaded.text()).slice(0, 300);
+        throw new Error("Generated media could not be saved to your SCOPE library: " + detail);
+      }
+      return env.SUPABASE_URL + "/storage/v1/object/public/scope-media/" + path;
+    }
+
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
 
     if (url.pathname === "/api/health") {
@@ -54,7 +108,10 @@ export default {
         hasCommentView: html.includes("View comments"),
         hasOwnerAiDraft: html.includes("Draft with SCOPE AI"),
         hasModerationScanner: html.includes("scopeModerateContent"),
-        hasOfficialScopePage: html.includes("SCOPE Official Page")
+        hasOfficialScopePage: html.includes("SCOPE Official Page"),
+        hasAiCreationStudio: html.includes("scopeAiStudioPanel"),
+        hasAiMultimodalChat: html.includes("scopeAiImageInput") && html.includes("scopeAiAudioInput"),
+        hasCreatorModeEligibility: html.includes("creator_mode_enabled")
       });
     }
 
@@ -195,24 +252,110 @@ export default {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
       if (!env.AI) return json({ error: "Workers AI is not enabled." }, 503);
-      const body = await request.json().catch(() => ({})) as { messages?: Array<{ role: string; content: string }> };
+      const body = await request.json().catch(() => ({})) as {
+        messages?: Array<{ role: string; content: string }>;
+        imageData?: string;
+        audioData?: string;
+      };
       const messages = Array.isArray(body.messages)
         ? body.messages.slice(-16)
             .filter(m => ["user", "assistant"].includes(m.role) && typeof m.content === "string")
             .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
         : [];
-      if (!messages.length) return json({ error: "Add a message first." }, 400);
+      let attachmentContext = "";
+      let transcript = "";
+      if (body.imageData) {
+        if (body.imageData.length > 7_000_000 || !/^data:image\/(png|jpeg|webp);base64,/i.test(body.imageData)) {
+          return json({ error: "Choose a PNG, JPEG or WebP image smaller than 5 MB." }, 400);
+        }
+        const question = messages.filter(m => m.role === "user").at(-1)?.content || "Describe and analyze this image.";
+        const vision = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+          task: "query", image: body.imageData, question: question.slice(0, 1200)
+        });
+        attachmentContext += "\n\n[Image analysis from SCOPE Vision AI: " +
+          String(vision?.answer || vision?.response || vision?.text || JSON.stringify(vision)).slice(0, 5000) + "]";
+      }
+      if (body.audioData) {
+        if (body.audioData.length > 9_000_000 || !/^data:audio\/[a-z0-9.+-]+;base64,/i.test(body.audioData)) {
+          return json({ error: "Choose an audio recording smaller than 6 MB." }, 400);
+        }
+        const encoded = body.audioData.slice(body.audioData.indexOf(",") + 1);
+        const binary = atob(encoded);
+        const audioBytes = Array.from(binary, c => c.charCodeAt(0));
+        const speech = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: audioBytes, task: "transcribe" });
+        transcript = String(speech?.text || "").trim().slice(0, 5000);
+        if (transcript) attachmentContext += "\n\n[Audio transcription: " + transcript + "]";
+      }
+      if (!messages.length && !attachmentContext) return json({ error: "Write a message or attach an image/audio recording." }, 400);
+      if (attachmentContext) {
+        const lastUser = [...messages].reverse().find(m => m.role === "user");
+        if (lastUser) lastUser.content = (lastUser.content + attachmentContext).slice(0, 9000);
+        else messages.push({ role: "user", content: attachmentContext.slice(0, 9000) });
+      }
       const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
         messages: [
           {
             role: "system",
-            content: "You are SCOPE AI, the helpful assistant inside SCOPE, a safe social, education, research, creativity and opportunity platform. Be accurate, concise, respectful and privacy-preserving. Never claim you performed actions you did not perform."
+            content: "You are SCOPE AI, the helpful assistant inside SCOPE, a safe social, education, research, creativity and opportunity platform. Be accurate, concise, respectful and privacy-preserving. When a user attaches an image, use the supplied visual analysis. When a user sends audio, use its transcription. Never claim you performed actions you did not perform."
           },
           ...messages
         ],
         max_tokens: 900
       });
-      return json({ reply: result.response || result.result || result.output_text || "I could not generate a reply right now." });
+      return json({ reply: result.response || result.result || result.output_text || "I could not generate a reply right now.", transcript });
+    }
+
+    if (url.pathname === "/api/ai/image" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "AI image generation is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { prompt?: string; size?: string; negativePrompt?: string };
+      const prompt = String(body.prompt || "").trim().slice(0, 2500);
+      const size = ["768x1024", "1024x768", "1024x1024"].includes(String(body.size)) ? String(body.size) : "1024x1024";
+      if (!prompt) return json({ error: "Describe the image you want to create." }, 400);
+      const generated = await env.AI.run("alibaba/wan-2.6-image", {
+        prompt, size, negative_prompt: String(body.negativePrompt || "").slice(0, 800)
+      });
+      const remoteUrl = String(generated?.result?.image || generated?.image || "");
+      if (!remoteUrl) return json({ error: "The image model did not return an image." }, 502);
+      const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "image");
+      return json({ image: savedUrl, model: "alibaba/wan-2.6-image", stored: true });
+    }
+
+    if (url.pathname === "/api/ai/video" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "AI video generation is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { prompt?: string; duration?: number; aspect?: string };
+      const prompt = String(body.prompt || "").trim().slice(0, 3500);
+      const duration = [6, 8, 10].includes(Number(body.duration)) ? Number(body.duration) : 6;
+      const resolution = body.aspect === "portrait" ? "720x1280" : "1280x720";
+      if (!prompt) return json({ error: "Describe the video you want to create." }, 400);
+      const generated = await env.AI.run("lightricks/ltx-2-5-fast", {
+        prompt, duration, resolution, fps: 24, generate_audio: true
+      });
+      const remoteUrl = String(generated?.result?.video || generated?.video || "");
+      if (!remoteUrl) return json({ error: "The video model did not return a video. Please try a shorter prompt." }, 502);
+      const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "video");
+      return json({ video: savedUrl, model: "lightricks/ltx-2-5-fast", duration, stored: true });
+    }
+
+    if (url.pathname === "/api/ai/music" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "AI music generation is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { prompt?: string; lyrics?: string; instrumental?: boolean };
+      const prompt = String(body.prompt || "").trim().slice(0, 2500);
+      const lyrics = String(body.lyrics || "").trim().slice(0, 5000);
+      if (!prompt) return json({ error: "Describe the music or song you want to create." }, 400);
+      const generated = await env.AI.run("minimax/music-2.6", {
+        prompt, is_instrumental: Boolean(body.instrumental),
+        lyrics: lyrics || undefined, lyrics_optimizer: !lyrics
+      });
+      const remoteUrl = String(generated?.result?.audio || generated?.audio || "");
+      if (!remoteUrl) return json({ error: "The music model did not return an audio track." }, 502);
+      const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "audio");
+      return json({ audio: savedUrl, model: "minimax/music-2.6", stored: true });
     }
 
     if (url.pathname === "/api/owner/ai-draft" && request.method === "POST") {
