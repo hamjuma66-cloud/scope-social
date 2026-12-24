@@ -12,7 +12,7 @@ begin
   end if;
   insert into public.scope_moderation_review_queue(content_type,content_id,report_count,status,updated_at)
   values(v_type,v_id,0,'pending',now())
-  on conflict(content_type,content_id) do nothing;
+  on conflict(content_type,content_id) do update set status='pending',updated_at=now();
   return new;
 end;
 $$;
