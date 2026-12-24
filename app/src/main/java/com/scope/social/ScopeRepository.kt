@@ -70,6 +70,15 @@ data class NewScopeMessageReaction(
 )
 
 @Serializable
+data class NewScopeContentReport(
+    @SerialName("reporter_id") val reporterId: String,
+    @SerialName("target_type") val targetType: String,
+    @SerialName("target_id") val targetId: String,
+    val reason: String,
+    val details: String? = null
+)
+
+@Serializable
 data class NewSavedPost(
     @SerialName("user_id") val userId: String,
     @SerialName("post_id") val postId: String
@@ -361,6 +370,12 @@ object ScopeRepository {
         )
     }
 
+    suspend fun reportPost(postId: String, reason: String, details: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("content_reports").insert(
+            NewScopeContentReport(userId, "post", postId, reason, details.trim().ifBlank { null })
+        )
+    }
     suspend fun savePost(postId: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
         ScopeBackend.client.from("saved_posts").insert(NewSavedPost(userId, postId), upsert = true, onConflict = "user_id,post_id")
