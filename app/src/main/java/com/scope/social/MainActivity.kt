@@ -281,6 +281,11 @@ private fun ScopeHome(onSignOut: () -> Unit) {
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
+    var members by remember { mutableStateOf<List<ScopeMember>>(emptyList()) }
+    var directMessages by remember { mutableStateOf<List<ScopeDirectMessage>>(emptyList()) }
+    var selectedRecipientId by rememberSaveable { mutableStateOf<String?>(null) }
+    var messageDraft by rememberSaveable { mutableStateOf("") }
+    var memberSearch by rememberSaveable { mutableStateOf("") }
     var profileName by rememberSaveable { mutableStateOf("") }
     var profileUsername by rememberSaveable { mutableStateOf("") }
     var profileBio by rememberSaveable { mutableStateOf("") }
@@ -308,8 +313,12 @@ private fun ScopeHome(onSignOut: () -> Unit) {
         try {
             when (selectedTab) {
                 0 -> posts = ScopeRepository.loadFeed()
-                1 -> opportunities = ScopeRepository.loadOpportunities()
+                1 -> {
+                    opportunities = ScopeRepository.loadOpportunities()
+                    members = ScopeRepository.loadMembers()
+                }
                 2 -> communities = ScopeRepository.loadCommunities()
+                3 -> directMessages = ScopeRepository.loadDirectMessages()
                 4 -> ScopeRepository.loadOwnProfile()?.let { profile ->
                     profileName = profile.displayName
                     profileUsername = profile.username.orEmpty()
@@ -517,6 +526,22 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                         }
                     }
                 }
+                item {
+                    Text("Discover members", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+                    OutlinedTextField(value = memberSearch, onValueChange = { memberSearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search members") }, singleLine = true)
+                }
+                items(members.filter { it.displayName.contains(memberSearch, ignoreCase = true) || (it.username?.contains(memberSearch, ignoreCase = true) == true) }, key = { it.id }) { member ->
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(member.displayName, fontWeight = FontWeight.SemiBold)
+                                member.username?.let { Text("@$it", style = MaterialTheme.typography.labelSmall) }
+                                member.location?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            }
+                            TextButton(onClick = { selectedRecipientId = member.id; selectedTab = 3 }) { Text("Message") }
+                        }
+                    }
+                }
             } else if (selectedTab == 2) {
                 if (!loading && communities.isEmpty()) {
                     item { Text("No communities are available to display yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -557,11 +582,32 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                     }
                 }
             } else if (selectedTab == 3) {
-                item {
-                    Text(
-                        "Your private conversations will appear here. Messaging integration is next.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (selectedRecipientId == null) {
+                    item { Text("Choose a member from Discover to start a private conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                } else {
+                    item {
+                        Text("Private conversation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Member ID: $selectedRecipientId", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    items(directMessages.filter { it.senderId == selectedRecipientId || it.recipientId == selectedRecipientId }, key = { it.id }) { message ->
+                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                            Text(message.content, modifier = Modifier.padding(12.dp))
+                        }
+                    }
+                    item {
+                        OutlinedTextField(value = messageDraft, onValueChange = { messageDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Write a message") }, maxLines = 4)
+                        Button(onClick = {
+                            val body = messageDraft.trim()
+                            val recipient = selectedRecipientId
+                            if (body.isNotEmpty() && recipient != null) scope.launch {
+                                runCatching {
+                                    ScopeRepository.sendDirectMessage(recipient, body)
+                                    messageDraft = ""
+                                    directMessages = ScopeRepository.loadDirectMessages()
+                                }.onFailure { errorMessage = it.message }
+                            }
+                        }, enabled = messageDraft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Send message") }
+                    }
                 }
             } else if (selectedTab == 4) {
                 item {
