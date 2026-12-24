@@ -8281,4 +8281,66 @@ window.loadOwnerCentre=async function(){const result=await originalOwnerLoad();a
 })();
 </script>
 
+<style id="scope-single-shortcut-and-comment-repair">
+.scope-top-shortcuts [data-scope-shortcut].active{background:#26334a!important;color:var(--gold)!important;border-color:var(--gold)!important;box-shadow:0 0 0 1px #e9b94e33}
+.mobile-dock button.active,.app-sidebar button.active,[data-view].active{background:transparent!important;color:inherit!important;border-color:transparent!important;box-shadow:none!important}
+.scope-comment{display:block;background:#101d31;border:1px solid var(--line);border-radius:13px;padding:9px 11px 19px;margin:9px 0 15px;max-width:94%;overflow-wrap:anywhere}
+.scope-comment .post-text{margin:5px 0 4px;padding:0;line-height:1.45}
+.scope-comment .comment-actions{margin-top:5px}
+.scope-comment .comment-actions button{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid #43536b;border-radius:12px;background:#16263d;color:var(--gold);font-size:11px;font-weight:700}
+</style>
+<script id="scope-single-shortcut-reels-reply-repair">
+(function(){
+ 'use strict';
+ const originalNavigate=window.navigateScope;
+ const originalSwitch=window.switchFeedView;
+ const originalTopGo=window.scopeTopGo;
+ function syncShortcut(key){
+   document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(b){
+     b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key);
+     if(key&&b.dataset.scopeShortcut===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+   });
+   document.querySelectorAll('.mobile-dock button,.app-sidebar button,[data-view]').forEach(function(b){
+     b.classList.remove('active');b.removeAttribute('aria-current');
+   });
+ }
+ function keyForView(id){
+   if(id==='feed')return activeFeedTab==='reels'?'reels':activeFeedTab==='live'?'live':'home';
+   if(id==='communities')return 'community';
+   if(id==='trade')return 'market';
+   if(id==='profile')return 'profile';
+   return null;
+ }
+ window.navigateScope=function(id,fromHistory){
+   const result=originalNavigate.apply(this,arguments);
+   syncShortcut(keyForView(id));
+   return result;
+ };
+ window.switchFeedView=function(tab){
+   const result=originalSwitch.apply(this,arguments);
+   syncShortcut(tab==='reels'?'reels':tab==='live'?'live':'home');
+   return result;
+ };
+ window.scopeTopGo=async function(key){
+   if(!currentUser)return;
+   syncShortcut(key);
+   const result=await originalTopGo.apply(this,arguments);
+   syncShortcut(key);
+   return result;
+ };
+ window.replyToComment=function(domId,handle,parentId){
+   const input=$('scope-comment-'+domId);if(!input)return;
+   window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};
+   window.scopeCommentReplyParents[domId]=parentId||null;
+   const hint=$('comment-reply-hint-'+domId);
+   const cleanHandle=String(handle||'member').replace(/^@/,'');
+   if(hint){hint.textContent='Replying to @'+cleanHandle;hint.classList.remove('hidden')}
+   const prefix='@'+cleanHandle+' ';
+   if(!input.value.startsWith(prefix))input.value=prefix+input.value.replace(/^@[^ ]+\s*/,'');
+   input.focus();
+ };
+})();
+</script>
+
+
 </body> </html>
