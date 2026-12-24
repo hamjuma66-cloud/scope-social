@@ -65,6 +65,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -364,6 +365,20 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
             errorMessage = error.message ?: "Unable to load this section."
         } finally {
             loading = false
+        }
+    }
+
+    LaunchedEffect(selectedTab, moreSection, liveMode, liveQueue?.status) {
+        if (selectedTab == 6 && moreSection == "SCOPE Live" &&
+            liveMode == "Live Challenges" && liveQueue?.status == "waiting"
+        ) {
+            while (true) {
+                delay(5000)
+                runCatching {
+                    liveQueue = ScopeRepository.loadMyLiveDuelQueue()
+                    liveQueue?.matchedDuelId?.let { liveDuel = ScopeRepository.loadLiveDuel(it) }
+                }.onFailure { errorMessage = it.message }
+            }
         }
     }
 
