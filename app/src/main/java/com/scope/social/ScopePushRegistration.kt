@@ -14,7 +14,7 @@ object ScopePushRegistration {
             ?: FirebaseApp.initializeApp(context)
             ?: return
 
-        FirebaseMessaging.getInstance(app).token.addOnSuccessListener { token ->
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             CoroutineScope(Dispatchers.IO).launch {
                 runCatching {
                     ScopeRepository.savePushToken(
