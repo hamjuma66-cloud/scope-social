@@ -1431,6 +1431,66 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                             }
                         } else { item { CircularProgressIndicator() } }
                     } else if (moreSection == "Organizations") {
+                        if (organizationProfile != null) {
+                            item {
+                                Text("Organization workspace", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("Overview", "Departments", "Events", "Projects", "People", "QR Centre").forEach { section ->
+                                        TextButton(onClick = { organizationWorkspaceSection = section }) { Text((if (organizationWorkspaceSection == section) "• " else "") + section) }
+                                    }
+                                }
+                            }
+                            when (organizationWorkspaceSection) {
+                                "Overview" -> item {
+                                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                                        Column(Modifier.padding(14.dp)) {
+                                            Text(organizationProfile?.organizationName.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                            Text(organizationDescription, style = MaterialTheme.typography.bodyMedium)
+                                            Text(organizationCategory + " · " + organizationCountry, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))
+                                            Text("Departments: " + organizationDepartments.size + "   Events: " + organizationEvents.size, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                                            Text("Projects: " + organizationProjects.size + "   Team members: " + organizationStaff.size, style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
+                                }
+                                "Departments" -> {
+                                    if (organizationDepartments.isEmpty()) item { Text("No departments have been added yet.") }
+                                    items(organizationDepartments, key = { it.id }) { department ->
+                                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(department.departmentName, fontWeight = FontWeight.SemiBold); Text(department.description.orEmpty()); Text(if (department.isActive) "Active" else "Inactive", style = MaterialTheme.typography.labelSmall) } }
+                                    }
+                                }
+                                "Events" -> {
+                                    if (organizationEvents.isEmpty()) item { Text("No organization events have been created yet.") }
+                                    items(organizationEvents, key = { it.id }) { event ->
+                                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(event.title, fontWeight = FontWeight.SemiBold); Text(event.description.orEmpty()); Text(event.eventType + " · " + (event.location ?: "Online"), style = MaterialTheme.typography.labelSmall) } }
+                                    }
+                                }
+                                "Projects" -> {
+                                    if (organizationProjects.isEmpty()) item { Text("No projects have been added yet.") }
+                                    items(organizationProjects, key = { it.id }) { project ->
+                                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(project.projectName, fontWeight = FontWeight.SemiBold); Text(project.description.orEmpty()); Text(project.projectType + " · " + project.status + " · " + project.progressPercentage + "%", style = MaterialTheme.typography.labelSmall) } }
+                                    }
+                                }
+                                "People" -> {
+                                    if (organizationStaff.isEmpty()) item { Text("No team members have been added yet.") }
+                                    items(organizationStaff, key = { it.id }) { staff ->
+                                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(members.firstOrNull { it.id == staff.userId }?.displayName ?: "SCOPE member", fontWeight = FontWeight.SemiBold); Text(staff.jobTitle.orEmpty()); Text(staff.staffRole + " · " + staff.employmentStatus, style = MaterialTheme.typography.labelSmall) } }
+                                    }
+                                }
+                                "QR Centre" -> item {
+                                    Text("QR Centre", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Create a scannable code for the organization, departments, events, projects, records, staff or attendance.", style = MaterialTheme.typography.bodySmall)
+                                    OutlinedTextField(value = organizationQrType, onValueChange = { organizationQrType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("QR type") }, singleLine = true)
+                                    OutlinedTextField(value = organizationQrTarget, onValueChange = { organizationQrTarget = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Record ID or tracking reference (optional)") }, singleLine = true)
+                                    Button(onClick = {
+                                        val orgId = organizationProfile?.id ?: return@Button
+                                        val target = organizationQrTarget.trim().ifBlank { orgId }
+                                        val payload = "https://scope-social.hamjuma66.workers.dev/?scope_org=" + orgId + "&scope_type=" + Uri.encode(organizationQrType) + "&scope_target=" + Uri.encode(target)
+                                        runCatching { organizationQrBitmap = makeOrganizationQr(payload) }.onFailure { errorMessage = it.message }
+                                    }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Generate QR code") }
+                                    organizationQrBitmap?.let { bitmap -> Image(bitmap = bitmap.asImageBitmap(), contentDescription = "Organization QR code", modifier = Modifier.fillMaxWidth().height(280.dp), contentScale = ContentScale.Fit) }
+                                }
+                            }
+                        }
                         item {
                             Text("Organization profile", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text("Organizations are created and managed inside your individual SCOPE account. There is no separate organization login.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
