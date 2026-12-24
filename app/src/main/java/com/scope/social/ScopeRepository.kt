@@ -125,6 +125,39 @@ data class ScopeCommunityMembership(
 )
 
 @Serializable
+data class ScopeCreatorMode(
+    @SerialName("user_id") val userId: String,
+    @SerialName("creator_mode_enabled") val enabled: Boolean = false,
+    @SerialName("activation_threshold") val activationThreshold: Int = 500,
+    @SerialName("last_verified_follower_count") val followerCount: Int = 0
+)
+
+@Serializable
+data class ScopeCreatorEligibility(
+    @SerialName("user_id") val userId: String,
+    @SerialName("follower_count") val followerCount: Int = 0,
+    @SerialName("required_followers") val monetizationThreshold: Int = 5000,
+    @SerialName("monetization_eligible") val monetizationEligible: Boolean = false
+)
+
+@Serializable
+data class ScopeCreatorDraft(
+    val id: String,
+    val title: String? = null,
+    val content: String,
+    @SerialName("content_type") val contentType: String = "post",
+    @SerialName("created_at") val createdAt: String? = null
+)
+
+@Serializable
+data class NewScopeCreatorDraft(
+    @SerialName("user_id") val userId: String,
+    val title: String?,
+    val content: String,
+    @SerialName("content_type") val contentType: String = "post"
+)
+
+@Serializable
 data class ScopeActivityNotification(
     val id: String,
     val title: String,
@@ -296,6 +329,34 @@ object ScopeRepository {
         )
     }
 
+    suspend fun loadCreatorMode(): ScopeCreatorMode? {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return null
+        return ScopeBackend.client.from("scope_creator_mode_settings").select(
+            columns = Columns.list("user_id", "creator_mode_enabled", "activation_threshold", "last_verified_follower_count")
+        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeCreatorMode>().firstOrNull()
+    }
+
+    suspend fun loadCreatorEligibility(): ScopeCreatorEligibility? {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return null
+        return ScopeBackend.client.from("scope_creator_eligibility").select(
+            columns = Columns.list("user_id", "follower_count", "required_followers", "monetization_eligible")
+        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeCreatorEligibility>().firstOrNull()
+    }
+
+    suspend fun loadCreatorDrafts(): List<ScopeCreatorDraft> =
+        ScopeBackend.client.from("scope_creator_drafts").select(
+            columns = Columns.list("id", "title", "content", "content_type", "created_at")
+        ) {
+            order(column = "created_at", order = Order.DESCENDING)
+            limit(count = 50)
+        }.decodeList()
+
+    suspend fun saveCreatorDraft(title: String, content: String) {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_creator_drafts").insert(
+            NewScopeCreatorDraft(userId, title.trim().ifBlank { null }, content.trim())
+        )
+    }
     suspend fun loadNotifications(): List<ScopeActivityNotification> =
         ScopeBackend.client.from("scope_activity_notifications").select(
             columns = Columns.list("id", "title", "message", "event_type", "is_read", "created_at")
