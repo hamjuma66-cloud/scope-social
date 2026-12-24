@@ -7889,7 +7889,7 @@ window.scopeOpenCreatorStudio=function(){
 <script id="scope-more-navigation-fix-js">
 (function(){
  'use strict';
- const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
+ const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","portals","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
  window.scopeMoreGo=function(view){
   if(!currentUser)return;
   closeMoreMenu();
@@ -9416,6 +9416,26 @@ body.scope-app .feed-card .post-image{display:block;width:100%!important;height:
   const img=event.target&&event.target.matches&&event.target.matches('.feed-card .post-image')?event.target:null;
   if(!img)return;event.preventDefault();if(typeof window.openImageLightbox==='function')window.openImageLightbox(img.currentSrc||img.src,img.alt||'SCOPE post image');
  });
+})();
+</script>
+
+<style id="scope-more-shortcut-access-fix">
+.scope-header .scope-top-shortcuts{display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
+.scope-header .scope-top-shortcuts::-webkit-scrollbar{display:none!important}
+.scope-header .scope-top-shortcuts [data-scope-shortcut="more"]{flex:0 0 auto!important;min-width:58px!important;background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;border:1px solid #ffe29a!important;font-weight:850!important}
+</style>
+<script id="scope-more-shortcut-access-fix-js">
+(function(){
+ const nav=document.querySelector('.scope-top-shortcuts');
+ if(!nav)return;
+ if(!nav.querySelector('[data-scope-shortcut="more"]')){
+  const button=document.createElement('button');
+  button.type='button';button.dataset.scopeShortcut='more';button.textContent='More';
+  button.setAttribute('aria-label','Open More destinations');button.setAttribute('aria-controls','appSidebar');button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
+  button.addEventListener('click',function(){if(typeof window.scopeTopGo==='function')window.scopeTopGo('more')});
+  nav.appendChild(button);
+ }
+ nav.style.gridTemplateColumns='none';
 })();
 </script>
 </body> </html>
