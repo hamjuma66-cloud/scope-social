@@ -452,6 +452,29 @@ object ScopeRepository {
         }
     }
 
+    suspend fun loadCommunityMessageReactions(messageId: String): List<ScopeMessageReaction> =
+        ScopeBackend.client.from("scope_message_reactions").select(
+            columns = Columns.list("id", "message_id", "user_id", "emoji")
+        ) { eq("message_type", "community"); eq("message_id", messageId) }.decodeList()
+
+    suspend fun toggleCommunityMessageReaction(messageId: String, emoji: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val existing = ScopeBackend.client.from("scope_message_reactions").select(
+            columns = Columns.list("id", "message_id", "user_id", "emoji")
+        ) {
+            eq("message_type", "community"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji); limit(count = 1)
+        }.decodeList<ScopeMessageReaction>().firstOrNull()
+        if (existing != null) {
+            ScopeBackend.client.from("scope_message_reactions").delete {
+                eq("message_type", "community"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji)
+            }
+        } else {
+            ScopeBackend.client.from("scope_message_reactions").insert(
+                NewScopeMessageReaction("community", messageId, userId, emoji)
+            )
+        }
+    }
+
     suspend fun loadDirectMessageReactions(messageId: String): List<ScopeMessageReaction> =
         ScopeBackend.client.from("scope_message_reactions").select(
             columns = Columns.list("id", "message_id", "user_id", "emoji")
