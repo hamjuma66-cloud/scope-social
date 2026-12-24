@@ -1,108 +1,119 @@
-# SCOPE advanced features — current implementation and remaining verification
+# SCOPE advanced features — implementation and verification status
 
-This document is the source of truth for the advanced-feature work. Do not describe any feature as production-complete until its required multi-account/device tests pass. Preserve the existing root `index.html` as the production app source.
+Root `index.html` remains the authoritative production application source. Preserve it and every existing feature. This document distinguishes implemented code from live-device verification.
 
-## 1. SCOPE Live Duel — separate from normal Live Broadcast
+## 1. Live Duel and matchmaking
 
-### Implemented in the current release
-- A dedicated Live Duel panel in the Live section, separate from solo Audio Live and Video Live.
-- Country selection, username invitation, accept/decline flow and persistent duel records.
-- Two participant video elements in a side-by-side stage.
-- Authenticated WebRTC offer/answer/ICE signalling stored in Supabase.
-- Persistent duel comments, reactions and votes.
-- Duel invitation, participant, signal and event tables with RLS.
-- Supabase Realtime publication for the three duel tables.
-- Duplicate join guard and a fetch for queued signalling records to reduce missed-offer/ICE races.
-- A duel comment viewer for live sessions.
-- Short-lived Cloudflare TURN credential endpoint is present in the Worker; the browser requests credentials and falls back to Cloudflare STUN if TURN credentials are not configured.
+Implemented:
+- Dedicated SCOPE Live Duel, separate from normal Live Broadcast.
+- Country preference and username invitations, accept/decline.
+- Automatic country-preference matchmaking queue with join, status polling and leave-queue actions.
+- Server-side Supabase queue RPCs: `scope_join_live_duel_queue`, `scope_get_live_duel_queue_status`, `scope_leave_live_duel_queue`.
+- Persistent duel records, authenticated offer/answer/ICE signalling, queued-signal recovery and duplicate-signal protection.
+- Side-by-side participant video stage, persisted comments, reactions and votes.
+- Cloudflare TURN credentials are now configured as Worker secrets. The browser obtains short-lived credentials for calls, Live Broadcast and Live Duel; STUN-only fallback remains if credentials cannot be obtained.
 
-### Supabase objects
-- `scope_live_duels`
-- `scope_live_duel_signals`
-- `scope_live_duel_events`
+Supabase objects include `scope_live_duels`, `scope_live_duel_signals`, `scope_live_duel_events`, and `scope_live_duel_queue`, with RLS and the queue RPC permissions configured.
 
-RLS is enabled on all three. Signals are restricted to the two participants. Duel events are readable for a live duel or by its participants. The tables are included in `supabase_realtime`.
+Still required:
+- Test Kenya–Tanzania and other country pairings using two real signed-in accounts on separate phones and networks.
+- Test camera/microphone permissions, ICE exchange, reconnect, mobile data and cleanup.
+- Viewer mode currently provides persisted Duel comments/reactions/votes, not a shared audience video SFU. Add an SFU only if audience video is required.
+- Votes are persisted but need server-enforced anti-spam, trusted tally/scoring, participant heartbeat and winner rules before competitive results are treated as authoritative.
 
-### Still required before calling Duel production-ready
-- Configure `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` as Cloudflare Worker secrets for `scope-social`. These are not currently bound. Never put them in HTML, GitHub or chat.
-- Test two signed-in accounts on separate phones/networks, including Kenya–Tanzania.
-- Verify offer/answer/ICE exchange, camera/microphone permission denial, reconnect, mobile data and cleanup after a participant leaves.
-- Add a Cloudflare Realtime SFU (or equivalent managed media relay) if the product must support a shared audience video feed. Current Duel viewer mode displays persisted comments/reactions/votes; it is not yet an SFU audience-video implementation.
-- Add server-enforced vote rules, anti-spam/rate limits, participant timeout/heartbeat and host/guest winner logic. Current vote events are persisted but not yet tallied into a trusted score.
-- Confirm host end, guest leave and viewer leave have separate semantics. The current stage-end control is a simple session end for participants.
+## 2. Calls and Live Broadcast
 
-Normal Live Broadcast remains a separate feature and was not replaced.
+Implemented:
+- Outgoing ringback and incoming ringtone.
+- Direct voice/video calls use WebRTC and now await short-lived Cloudflare TURN configuration on both caller and recipient.
+- Live Broadcast remains separate from Live Duel; video and audio-only broadcast use WebRTC host/viewer peer connections and Cloudflare TURN.
+- Audio-only Live viewer playback is routed to the dedicated audio element.
+- Audio messages in DMs, post comments and community chat use the SCOPE media bucket. Community voice messages have compact bubble styling.
 
-## 2. Comments and threaded replies
+Limitations:
+- Direct one-to-one calls and single-host Live Broadcast require two-device tests before being called verified.
+- Community call UI exists, but true multi-participant mesh/group calling is not yet a complete, tested group-call implementation.
+- Large-scale broadcast needs an SFU/media relay rather than one peer connection per viewer.
 
-### Implemented
-- Feed loading selects `parent_id` from `post_comments`.
-- Comments render as top-level entries with nested replies.
-- Reply action stores the selected parent ID on insert.
-- Comment panel has an explicit View comments / Comment action.
-- Existing long-press reaction picker, report and delete controls are retained.
-- The existing comments table has a nullable `parent_id` column and public authenticated read policy.
+## 3. Comments, discussion and community chat
 
-### Still required
-- Test with real posts containing multiple comments and replies on two accounts.
-- Confirm author profile lookup, audio comment playback, reaction counts and deletion refresh correctly on Android browsers.
-- Add pagination/virtualization for posts with large comment threads.
+Implemented:
+- Feed comments render in bubbles with nested replies and a View comments action.
+- Comment reaction controls are hidden until a press-and-hold; report, edit (own text comments) and delete controls are available.
+- Post reaction picker opens on a press-and-hold of the star and includes all reaction choices, including star. A normal tap applies the default star.
+- Community chat uses the actual database sender fields (`sender_id`, `message`) and renders messages in bubbles.
+- Community chat supports voice recording/upload, compact voice-message bubbles, swipe-left reply and press-and-hold reactions.
+- Community discussions and their replies render as bubbles and support hold reactions and reply/edit/delete interactions.
+- Community invitations use the app's `community_invites` table with RLS and member/admin invitation checks.
 
-## 3. Chat colour themes
+Still required:
+- Test comments, threaded replies, audio playback, reactions and community invitations with two accounts.
+- Community discussion content is currently stored locally in the app's local discussion map; move it to a server table before treating it as cross-device shared discussion.
+- Add pagination/virtualization for large threads.
 
-### Implemented
-- Ocean, violet, rose, forest and amber themes now have actual CSS for both sent and received message bubbles.
-- Selected theme is applied to the page and restored from local device preferences on reload.
+## 4. Direct messages and chat options
 
-### Limitation / next improvement
-- Theme preference is currently device-local (localStorage), not synced across the member's devices or separately stored per conversation.
-- Test every theme against real message bubbles, including text, attachments, voice notes, reply previews and dark-mode contrast.
+Implemented:
+- Hold a message to reveal reactions and a top-right three-dot options control for reply, edit and delete (where permitted).
+- Hold a conversation to reveal tap options for mute/unmute, mark as seen and delete chat.
+- Message edits are restricted to the sender; recipient delivery/read-status updates are separately protected by a database trigger and participant RLS.
+- Voice messages use compact bubble styling.
+- Ocean, violet, rose, forest and amber themes apply to sent and received bubbles and are applied on login from local device preferences.
 
-## 4. SCOPE AI and Owner AI Communications
+Limitations:
+- Chat theme preference is device-local, not synced between a member's devices or stored separately per conversation.
+- Test editing, deletion, read receipts, mute and every theme with real conversations on Android.
 
-### Implemented
-- Cloudflare Worker `scope-social` has a Workers AI binding named `AI`.
-- Authenticated `POST /api/ai/assistant` uses Workers AI for the SCOPE AI Help conversation.
-- Authenticated `POST /api/owner/ai-draft` verifies the Supabase user JWT and calls `scope_is_owner` before generating an announcement draft.
-- Owner Centre has an AI drafting control. It fills the announcement editor only; the owner must review and edit before sending.
-- AI provider keys are not placed in the browser. Workers AI is accessed through the Cloudflare binding.
+## 5. Post More menu and navigation
 
-### Scheduled owner announcements
-- Owner Centre supports a title, message, schedule time, schedule listing and cancellation of pending announcements.
-- Supabase `scope_announcements` stores drafts/scheduled/sending/sent/failed/cancelled states.
-- Supabase Cron runs `private.scope_process_due_announcements()` every minute.
-- Due announcements for the explicitly selected `all` audience are sent as in-app notifications.
-- Delivery rows are recorded in `scope_announcement_deliveries`; announcement counts/status are updated.
-- Cron job name: `scope-send-scheduled-announcements`.
+Implemented:
+- Right-aligned, scrollable post More menu with private insights, edit, report, not interested/remove from feed, block, save/unsave, share/copy link and delete where permitted.
+- Selected main section is restored after refresh.
+- Home/Reels/Live top-shortcut selection is saved and restored.
+- Browser back/forward navigation tracks the main SCOPE sections.
 
-### Still required
-- Test AI responses and owner authorization while signed in as the real owner; verify non-owner receives 403.
-- Test scheduling, delivery, cancellation, retry/failure and delivery audit rows with controlled test accounts.
-- Add recipient-count preview and selected audience controls before enabling any non-`all` audience.
-- Add a global pause switch, rate limits, idempotency key/unique delivery constraint and a formal approval/audit record for final content.
-- Email, push and external messaging delivery are not configured; scheduled delivery currently means in-app notifications only.
-- Do not allow the model to choose recipients or autonomously send messages.
+Still required:
+- Test browser back/forward, refresh, top shortcuts and detail navigation on Android.
+- Audit every profile/detail surface to ensure it replaces the prior surface rather than stacking a floating overlay.
 
-## 5. Worker security and endpoints
-- `GET /api/health` is public and reports Worker/AI binding status.
-- `GET /api/me` requires a valid Supabase access token.
-- `POST /api/turn-credentials` requires a valid Supabase access token and configured Cloudflare TURN secrets.
-- `POST /api/ai/assistant` requires a valid Supabase access token.
-- `POST /api/owner/ai-draft` requires a valid Supabase access token and owner role.
-- Worker secret names required for TURN: `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`.
-- Never expose Supabase service-role keys, Cloudflare API tokens, TURN key secrets or AI provider keys to browser code.
+## 6. SCOPE AI and Owner AI announcements
 
-## 6. Validation completed in this pass
-- Embedded JavaScript syntax checks passed after the index changes.
-- Supabase confirms all three Duel tables exist with RLS enabled and their policies are present.
-- Supabase confirms `post_comments.parent_id` exists and authenticated users can read comments.
-- Supabase confirms the scheduled-announcement Cron job is active.
-- Cloudflare confirms the `scope-social` Worker has an `AI` binding.
-- Live `/api/health` browser check returned `status: ok` and `ai: true`.
-- Unauthenticated `/api/me` check returned `Authentication required.`.
-- Public landing page was opened in a browser: login UI and branding rendered without visible errors.
+Implemented:
+- Cloudflare Worker has Workers AI binding `AI`.
+- Authenticated `POST /api/ai/assistant` provides SCOPE AI.
+- Authenticated `POST /api/owner/ai-draft` verifies the Supabase JWT and owner role before generating a draft.
+- Owner Centre refreshes the Supabase session and retries the AI draft request once after HTTP 401.
+- Worker `SUPABASE_ANON_KEY` binding has been aligned with the app's Supabase publishable key.
+- Owner announcement scheduling, listing and cancellation.
+- Supabase Cron job `scope-send-scheduled-announcements` processes due announcements into in-app notifications with delivery audit rows.
+- AI drafts are not sent automatically; the owner reviews and approves the final message.
 
-These checks do not replace signed-in, two-account, two-device testing.
+Still required:
+- Test AI drafting as the actual owner and confirm a non-owner gets 403.
+- Test scheduled delivery, cancellation and audit rows with controlled accounts.
+- Add recipient preview, pause switch, idempotency protection and rate limits.
+- Scheduled announcements currently deliver in-app notifications only; email and push delivery are not configured.
 
-## 7. Android packaging
-Capacitor configuration, build guide and GitHub Actions debug-APK workflow remain in the repository. The workflow is a test APK pipeline, not a Play Store-signed release. Real-device permission, media, notification, login and navigation testing remains mandatory.
+## 7. Database and security changes
+
+- `community_messages` includes `audio_url` and `edited_at`.
+- `direct_messages` includes `edited_at`; participant read/delivery updates and sender-only content edits are protected.
+- `post_comments` includes `edited_at`.
+- `community_invites` exists with RLS for member invitations and invitee responses.
+- `scope_saved_posts` is used by the post Save/Unsave action.
+- Duel queue tables/RPCs are deployed.
+- TURN key ID and API token are stored only as Cloudflare Worker secrets; do not place them in HTML, GitHub or chat.
+
+## 8. Validation status
+
+- Embedded JavaScript syntax checks passed after each recent HTML commit.
+- Supabase schema and RLS were inspected for community messages, direct messages, invitations, saved posts and Duel queue.
+- Cloudflare Worker health endpoint returned HTTP 200, AI enabled and `turnConfigured: true`.
+- Health diagnostics confirmed the deployed asset includes the Duel panel, comments and Owner AI draft UI.
+- Public landing/health pages loaded in browser checks.
+
+These checks do not replace authenticated multi-account/device testing. Do not claim calls, Live, matchmaking, AI owner authorization or messaging fully production-verified until those tests pass.
+
+## 9. Android packaging
+
+Capacitor configuration, build guide and GitHub Actions debug-APK workflow remain. The debug APK is for testing, not a Play Store-signed release. Test permissions, camera/microphone, calls, notifications, login, media playback and navigation on a real Android device.
