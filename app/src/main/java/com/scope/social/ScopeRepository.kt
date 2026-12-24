@@ -1343,7 +1343,7 @@ object ScopeRepository {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    require(total <= 100 * 1024 * 1024) { "The generated video is larger than the 100 MB SCOPE upload limit." }
+                    require(total <= 24 * 1024 * 1024) { "The generated video is larger than the 24 MB SCOPE media limit." }
                     output.write(buffer, 0, count)
                 }
             }
