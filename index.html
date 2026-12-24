@@ -6237,7 +6237,7 @@ async function loadOpportunities() {
   const {data,error}=await db.from('scope_projects').select('*').order('created_at',{ascending:false}).limit(60);
   const box=$('projectList');if(!box)return;
   if(error){box.innerHTML='<div class="empty">Projects could not load: '+esc(error.message)+'</div>';return}
-  box.innerHTML=(data||[]).map(p=>`<article class="card"><span class="badge">${esc(p.area||'Project')}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.collaboration_url&&/^https?:\\/\\//i.test(p.collaboration_url)?'<div class="actions"><a class="btn secondary small" href="'+esc(p.collaboration_url)+'" target="_blank" rel="noopener noreferrer">Open project ↗</a></div>':''}</article>`).join('')||'<div class="empty">No projects yet. Share the first one!</div>'
+  box.innerHTML=(data||[]).map(p=>`<article class="card"><span class="badge">${esc(p.area||'Project')}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.collaboration_url&&/^https?:\/\//i.test(p.collaboration_url)?'<div class="actions"><a class="btn secondary small" href="'+esc(p.collaboration_url)+'" target="_blank" rel="noopener noreferrer">Open project ↗</a></div>':''}</article>`).join('')||'<div class="empty">No projects yet. Share the first one!</div>'
 }
  async function loadScopeInvitationCentre() {
   const [ {
