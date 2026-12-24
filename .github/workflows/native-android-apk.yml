@@ -37,6 +37,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Configure Firebase Messaging
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          else
+            echo "::notice::Firebase push messaging is waiting for the GOOGLE_SERVICES_JSON repository secret."
+          fi
       - name: Build native debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload native debug APK
