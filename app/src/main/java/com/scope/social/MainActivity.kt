@@ -36,10 +36,14 @@ import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -515,9 +519,28 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     var commentsVisible by remember(post.id) { mutableStateOf(false) }
                     var commentDraft by remember(post.id) { mutableStateOf("") }
                     var replyTo by remember(post.id) { mutableStateOf<String?>(null) }
+                    var postMenuExpanded by remember(post.id) { mutableStateOf(false) }
                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Column(Modifier.padding(15.dp)) {
-                            Text("SCOPE member", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("SCOPE member", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Box {
+                                    IconButton(onClick = { postMenuExpanded = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Post options") }
+                                    DropdownMenu(expanded = postMenuExpanded, onDismissRequest = { postMenuExpanded = false }) {
+                                        DropdownMenuItem(text = { Text("Save post") }, onClick = {
+                                            postMenuExpanded = false
+                                            scope.launch { runCatching { ScopeRepository.savePost(post.id) }.onFailure { errorMessage = it.message } }
+                                        })
+                                        DropdownMenuItem(text = { Text("Share post") }, onClick = {
+                                            postMenuExpanded = false
+                                            runCatching {
+                                                val shareIntent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, post.content ?: "") }
+                                                context.startActivity(Intent.createChooser(shareIntent, "Share SCOPE post"))
+                                            }.onFailure { errorMessage = "Unable to share this post." }
+                                        })
+                                    }
+                                }
+                            }
                             Text(post.content ?: "Shared a ${post.postType}.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
                             post.category?.let {
                                 Text(it.replaceFirstChar { ch -> ch.uppercase() }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
