@@ -297,6 +297,26 @@ data class ScopeNotificationPreferences(
 data class ScopePushTokenActiveUpdate(@SerialName("is_active") val isActive: Boolean)
 
 @Serializable
+data class ScopeRaceEntry(
+    @SerialName("user_id") val userId: String? = null,
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("membership_number") val membershipNumber: String? = null,
+    @SerialName("verified_referrals") val verifiedReferrals: Int? = null,
+    @SerialName("race_points") val racePoints: Int? = null,
+    @SerialName("race_rank") val raceRank: Long? = null
+)
+
+@Serializable
+data class ScopeReferral(
+    val id: String,
+    @SerialName("inviter_id") val inviterId: String,
+    @SerialName("referred_user_id") val referredUserId: String,
+    @SerialName("invitation_code") val invitationCode: String,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("verified_at") val verifiedAt: String? = null
+)
+
+@Serializable
 data class ScopeCreatorMode(
     @SerialName("user_id") val userId: String,
     @SerialName("creator_mode_enabled") val enabled: Boolean = false,
@@ -731,6 +751,18 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_mobile_push_tokens").update(
             ScopePushTokenActiveUpdate(preferences.pushEnabled)
         ) { eq("user_id", preferences.userId) }
+    }
+
+    suspend fun loadRaceLeaderboard(): List<ScopeRaceEntry> =
+        ScopeBackend.client.from("scope_race_leaderboard_visible").select(
+            columns = Columns.list("user_id", "display_name", "membership_number", "verified_referrals", "race_points", "race_rank")
+        ) { order(column = "race_rank", order = Order.ASCENDING); limit(count = 100) }.decodeList()
+
+    suspend fun loadMyReferrals(): List<ScopeReferral> {
+        val userId = currentUserId() ?: return emptyList()
+        return ScopeBackend.client.from("scope_referrals").select(
+            columns = Columns.list("id", "inviter_id", "referred_user_id", "invitation_code", "created_at", "verified_at")
+        ) { eq("inviter_id", userId); order(column = "created_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
     }
 
     suspend fun loadCreatorMode(): ScopeCreatorMode? {
