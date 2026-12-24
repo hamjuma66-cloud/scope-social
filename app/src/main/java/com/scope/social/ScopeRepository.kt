@@ -38,6 +38,16 @@ data class ScopeCommunity(
 )
 
 @Serializable
+data class ScopeReaction(val id: String)
+
+@Serializable
+data class NewScopeReaction(
+    @SerialName("post_id") val postId: String,
+    @SerialName("user_id") val userId: String,
+    val reaction: String = "like"
+)
+
+@Serializable
 data class ScopeMobilePushToken(
     @SerialName("user_id") val userId: String,
     @SerialName("fcm_token") val fcmToken: String,
@@ -172,9 +182,23 @@ object ScopeRepository {
     suspend fun reactToPost(postId: String, reaction: String = "like") {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
-        ScopeBackend.client.from("post_reactions").insert(
-            mapOf("post_id" to postId, "user_id" to userId, "reaction" to reaction)
-        )
+        val existing = ScopeBackend.client.from("post_reactions").select(
+            columns = Columns.list("id")
+        ) {
+            eq("post_id", postId)
+            eq("user_id", userId)
+            limit(count = 1)
+        }.decodeList<ScopeReaction>().firstOrNull()
+        if (existing != null) {
+            ScopeBackend.client.from("post_reactions").delete {
+                eq("post_id", postId)
+                eq("user_id", userId)
+            }
+        } else {
+            ScopeBackend.client.from("post_reactions").insert(
+                NewScopeReaction(postId, userId, reaction)
+            )
+        }
     }
 
     suspend fun sendDirectMessage(recipientId: String, content: String) {
@@ -232,7 +256,9 @@ object ScopeRepository {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
         ScopeBackend.client.from("community_members").insert(
-            mapOf("community_id" to communityId, "user_id" to userId)
+            mapOf("community_id" to communityId, "user_id" to userId),
+            upsert = true,
+            onConflict = "community_id,user_id"
         )
     }
 
