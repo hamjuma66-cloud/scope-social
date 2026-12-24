@@ -4613,11 +4613,12 @@ function renderCommentsBoxHtml(postId,domId){ const comments=(window._comments||
 }
  /* MESSAGES */
  async function loadMessages() {
-  if(!currentUser)return; let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {
-    ascending:false
-  }).limit(200); if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {
-    ascending:false
-  }).limit(200); allMessagesCache=res.data||[];renderConversationList();
+  if(!currentUser)return;
+  /* A message becomes delivered only after the recipient's SCOPE session retrieves it. */
+  try{await db.from('direct_messages').update({delivered_at:new Date().toISOString()}).eq('recipient_id',currentUser.id).is('delivered_at',null).is('read_at',null)}catch(_){}
+  let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
+  if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
+  allMessagesCache=res.data||[];renderConversationList();
 }
  function renderConversationList() {
   const groups=new Map();let totalIncomingUnread=0; for(const m of allMessagesCache) {
