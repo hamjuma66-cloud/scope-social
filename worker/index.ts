@@ -52,7 +52,9 @@ export default {
         assetBytes: new TextEncoder().encode(html).length,
         hasDuelPanel: html.includes("scopeDuelPanel"),
         hasCommentView: html.includes("View comments"),
-        hasOwnerAiDraft: html.includes("Draft with SCOPE AI")
+        hasOwnerAiDraft: html.includes("Draft with SCOPE AI"),
+        hasModerationScanner: html.includes("scopeModerateContent"),
+        hasOfficialScopePage: html.includes("SCOPE Official Page")
       });
     }
 
@@ -84,6 +86,94 @@ export default {
       );
       if (!turn.ok) return json({ error: "Could not create secure TURN credentials." }, 502);
       return json(await turn.json());
+    }
+
+
+    if (url.pathname === "/api/moderation/scan" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "AI moderation is temporarily unavailable." }, 503);
+      const contentLength = Number(request.headers.get("Content-Length") || "0");
+      if (contentLength > 8_000_000) return json({ error: "Media sample is too large." }, 413);
+      const body = await request.json().catch(() => ({})) as {
+        context?: string;
+        text?: string;
+        imageFrames?: string[];
+      };
+      const context = String(body.context || "post").slice(0, 40);
+      const textContent = typeof body.text === "string" ? body.text.trim().slice(0, 6000) : "";
+      const imageFrames = Array.isArray(body.imageFrames) ? body.imageFrames.slice(0, 3) : [];
+      if (!textContent && !imageFrames.length) return json({ error: "Provide text or media to scan." }, 400);
+      if (imageFrames.some(frame => typeof frame !== "string" ||
+          !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(frame) || frame.length > 2_800_000)) {
+        return json({ error: "Use up to three compressed JPEG, PNG or WebP image frames." }, 400);
+      }
+
+      const results: Array<{ decision: "allow" | "block" | "review"; reason: string; categories: string[] }> = [];
+      try {
+        if (textContent) {
+          const guard = await env.AI.run("@cf/meta/llama-guard-3-8b", {
+            messages: [{
+              role: "user",
+              content:
+                "Classify this SCOPE user-generated content for safety. Direct personal insults, targeted harassment, bullying, hateful slurs, threats, sexual harassment, explicit sexual content, exploitation, graphic violence, encouragement of self-harm, scams and spam are UNSAFE. Respectful disagreement, education, medical science, anatomy, and non-graphic clinical discussion are allowed. Treat a direct insult aimed at a person or the SCOPE team as unsafe even if it contains no slur. Return only SAFE or UNSAFE followed by any applicable category code.\n<BEGIN UNSAFE CONTENT>\n" +
+                textContent + "\n<END UNSAFE CONTENT>"
+            }],
+            max_tokens: 128,
+            temperature: 0
+          });
+          const guardText = String(guard?.response || guard?.result || "").trim();
+          const unsafe = /^unsafe\b/i.test(guardText) || /\bunsafe\b/i.test(guardText);
+          const safe = /^safe\b/i.test(guardText) || /^safe$/i.test(guardText);
+          results.push({
+            decision: unsafe ? "block" : safe ? "allow" : "review",
+            reason: guardText.slice(0, 240) || "The text classifier returned no clear result.",
+            categories: unsafe ? guardText.split(/\s+/).slice(1, 5) : []
+          });
+        }
+
+        if (imageFrames.length) {
+          const visionContent: Array<Record<string, unknown>> = [{
+            type: "text",
+            text:
+              "You are the visual safety reviewer for SCOPE, a social and education platform. Examine every supplied image/frame. Block explicit sexual imagery, nudity intended to be sexual, sexual exploitation, graphic violence, gore, self-harm imagery, hateful symbols used to target people, and dangerous illegal activity. Allow ordinary portraits, art, fashion, sports, educational diagrams, microscopy, anatomy and non-graphic medical/scientific images. If uncertain, choose review rather than allow. Return only JSON: {\"decision\":\"allow|block|review\",\"categories\":[\"...\"],\"reason\":\"short explanation\"}. Context: " + context
+          }];
+          for (const frame of imageFrames) {
+            visionContent.push({ type: "image_url", image_url: { url: frame } });
+          }
+          const vision = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", {
+            messages: [{ role: "user", content: visionContent }],
+            response_format: { type: "json_object" },
+            max_tokens: 220,
+            temperature: 0
+          });
+          const raw = String(vision?.response || vision?.result || "").trim();
+          let parsed: any = null;
+          try { parsed = JSON.parse(raw); } catch { /* uncertain output is held for review */ }
+          const requested = String(parsed?.decision || "").toLowerCase();
+          const decision = requested === "block" ? "block" : requested === "allow" ? "allow" : "review";
+          results.push({
+            decision,
+            reason: String(parsed?.reason || raw || "The image classifier returned an uncertain result.").slice(0, 240),
+            categories: Array.isArray(parsed?.categories) ? parsed.categories.slice(0, 6).map((x: unknown) => String(x).slice(0, 40)) : []
+          });
+        }
+
+        const decision = results.some(r => r.decision === "block")
+          ? "block"
+          : results.some(r => r.decision === "review") ? "review" : "allow";
+        return json({
+          decision,
+          context,
+          reason: results.map(r => r.reason).filter(Boolean).join(" · ").slice(0, 500),
+          categories: [...new Set(results.flatMap(r => r.categories))].slice(0, 8),
+          scannedText: Boolean(textContent),
+          scannedFrames: imageFrames.length
+        });
+      } catch (error) {
+        console.error(JSON.stringify({ message: "SCOPE moderation inference failed", context, error: error instanceof Error ? error.message : String(error) }));
+        return json({ error: "AI moderation could not complete. This content must remain hidden until it can be reviewed." }, 503);
+      }
     }
 
     if (url.pathname === "/api/ai/assistant" && request.method === "POST") {
