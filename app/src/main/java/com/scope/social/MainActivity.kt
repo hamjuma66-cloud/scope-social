@@ -201,7 +201,6 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val unreadNotificationCount = notifications.count { !it.isRead }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 30.dp),
@@ -353,6 +352,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var communityMessageDraft by rememberSaveable { mutableStateOf("") }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
+    val unreadNotificationCount = notifications.count { !it.isRead }
     var unreadMessageCount by remember { mutableIntStateOf(0) }
     var members by remember { mutableStateOf<List<ScopeMember>>(emptyList()) }
     var followingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -1549,7 +1549,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     }
                                     if (reactionPickerVisible) {
                                         Row(
-                                            modifier = Modifier.padding(top = 4.dp).surfaceReactionBar(),
+                                            modifier = Modifier.padding(top = 4.dp),
                                             horizontalArrangement = Arrangement.spacedBy(7.dp)
                                         ) {
                                             listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
