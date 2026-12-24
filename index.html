@@ -7473,7 +7473,6 @@ function renderPrompt(duel,started){
    const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_reveal',content:answer});
    if(error)notify(error.message,true);else reveal.disabled=true;
   });
- }
 }
 const oldJoin=window.scopeJoinDuel;
 window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='activity_start');renderPrompt(data,started)};
