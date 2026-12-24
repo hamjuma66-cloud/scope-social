@@ -2365,7 +2365,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div> 
 </div> <!-- GO LIVE SECTION --> 
 <div id="liveSection" class="hidden">
-<div class="feed-pref-bar" style="margin-bottom:12px"><button class="feed-pref-pill active" id="scopeSoloLiveTab" onclick="scopeSetLiveBrowseMode('solo')">📹 Solo Live</button><button class="feed-pref-pill" id="scopeDuoLiveTab" onclick="scopeSetLiveBrowseMode('duo')">⚔️ Duo Live</button></div>
+<div class="feed-pref-bar" style="margin-bottom:12px"><button class="feed-pref-pill active" id="scopeSoloLiveTab" onclick="scopeSetLiveBrowseMode('solo')">📹 Solo Live</button><button class="feed-pref-pill" id="scopeDuoLiveTab" onclick="scopeSetLiveBrowseMode('duo')">⚔️ Duo Live</button><button class="feed-pref-pill" id="scopePuzzleLiveTab" onclick="scopeSetLiveBrowseMode('puzzle')">🧩 Puzzle Arena</button></div>
 <div class="card" id="scopeSoloLiveControls"> 
 <div class="split"> 
 <div>
@@ -2438,6 +2438,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!
 </div>
 </div> 
+<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
 </div> 
 </div> <!-- PRIVATE INSIGHTS PAGE --> 
 <section class="section scope-view" id="creatorStudio">
@@ -3743,6 +3744,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="scope-race-note">SCOPE RACE recognises verified community-building referrals. Your verified invitations and progress remain visible here.</div>
 <div id="scopeRaceLeaderboard" class="empty">Loading rankings…
 </div>
+<div class="scope-race-note"><b>🧩 Daily brain challenge</b><div class="scope-mini">The interactive SCOPE Live Puzzle Arena is now part of Live. Your personal score and streak are saved on this device.</div><button class="btn small" type="button" onclick="navigateScope('liveSection');scopeSetLiveBrowseMode('puzzle')">Open Puzzle Arena ↗</button></div>
 <div class="scope-puzzle-card" id="scopePuzzleStudio"><div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h3 style="margin:6px 0">Daily Puzzle Studio</h3><p class="sub">A fresh brain teaser for members. Generate another puzzle whenever you want.</p></div><button class="btn secondary small" type="button" onclick="generateScopePuzzle()">New puzzle</button></div><div id="scopePuzzleQuestion" style="font-weight:700;margin-top:10px">Tap “New puzzle” to generate a challenge.</div><div class="puzzle-answer"><input id="scopePuzzleAnswer" autocomplete="off" placeholder="Your answer"><button class="btn" type="button" onclick="checkScopePuzzleAnswer()">Check</button></div><div id="scopePuzzleFeedback" class="scope-mini" aria-live="polite"></div></div> 
 </div> 
 </section> <!-- SAVED --> 
@@ -7819,6 +7821,150 @@ window.scopeOpenCreatorStudio=function(){
   /* The inline handler is the single route owner; this listener only closes the drawer. */
   closeMoreMenu();
  });
+})();
+</script>
+
+
+<style id="scope-live-puzzle-arena">
+#scopePuzzleArenaPanel{position:relative;overflow:hidden}
+#scopePuzzleArenaPanel .scope-puzzle-card{background:transparent;border:0;padding:0;margin:0}
+.scope-puzzle-scoreboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.scope-puzzle-stat{background:#0b1423;border:1px solid #70592c;border-radius:12px;padding:9px;text-align:center}
+.scope-puzzle-stat strong{display:block;color:var(--gold);font-size:clamp(18px,4vw,25px);font-weight:900;font-variant-numeric:tabular-nums}
+.scope-puzzle-stat span{font-size:10px;color:#c3cddd;text-transform:uppercase;letter-spacing:1px}
+.scope-puzzle-clock{height:8px;border-radius:99px;background:#26344b;overflow:hidden;margin:8px 0 12px}
+.scope-puzzle-clock>span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e9b94e,#fff0ae);border-radius:99px;transition:width .35s linear}
+.scope-puzzle-question{position:relative;border:1px solid #8c6c32;background:linear-gradient(120deg,#172b49,#101827);border-radius:14px;padding:16px;min-height:88px;display:flex;align-items:center;overflow:hidden}
+.scope-puzzle-question.is-changing{animation:scopeQuestionIn .42s ease both}
+@keyframes scopeQuestionIn{0%{opacity:0;transform:translateY(12px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.scope-puzzle-live-bubbles{position:relative;height:28px;overflow:hidden;margin:5px 0}
+.scope-puzzle-live-bubbles i{position:absolute;bottom:-20px;width:9px;height:9px;border-radius:50%;background:#e9b94e88;box-shadow:0 0 12px #e9b94e66;animation:scopeBubbleRise 2.6s linear infinite}
+.scope-puzzle-live-bubbles i:nth-child(1){left:8%;animation-delay:0s}.scope-puzzle-live-bubbles i:nth-child(2){left:27%;animation-delay:.5s;width:6px;height:6px}.scope-puzzle-live-bubbles i:nth-child(3){left:51%;animation-delay:1s;width:12px;height:12px}.scope-puzzle-live-bubbles i:nth-child(4){left:73%;animation-delay:.25s;width:7px;height:7px}.scope-puzzle-live-bubbles i:nth-child(5){left:91%;animation-delay:1.3s;width:5px;height:5px}
+@keyframes scopeBubbleRise{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translateY(-48px) scale(1.25);opacity:0}}
+.scope-puzzle-answer-row{display:flex;gap:8px;align-items:stretch;margin-top:10px;flex-wrap:wrap}
+.scope-puzzle-answer-row input{flex:1 1 170px;min-width:0;margin:0}
+.scope-puzzle-answer-row button{flex:0 0 auto}
+.scope-puzzle-feedback{min-height:42px;margin-top:10px;padding:10px 12px;border-radius:10px;background:#0b1423;border:1px solid #344761;color:#cbd6e5;font-weight:700}
+.scope-puzzle-feedback.correct{color:#ffe39a;border-color:#d8a93e;background:#382d18;animation:scopeCorrectPop .48s ease both}
+.scope-puzzle-feedback.reveal{color:#ffe39a;border-color:#e9b94e;background:#302719;animation:scopeReveal .65s ease both}
+@keyframes scopeCorrectPop{0%{transform:scale(.94);opacity:.35}65%{transform:scale(1.035)}100%{transform:scale(1);opacity:1}}
+@keyframes scopeReveal{0%{opacity:0;filter:blur(8px);letter-spacing:8px}100%{opacity:1;filter:blur(0);letter-spacing:normal}}
+.scope-puzzle-celebration{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.scope-puzzle-confetti{position:absolute;top:-12px;width:7px;height:13px;border-radius:2px;background:var(--gold);animation:scopeConfettiFall 1.35s ease-in forwards}
+@keyframes scopeConfettiFall{0%{transform:translateY(-10px) rotate(0);opacity:1}100%{transform:translateY(260px) rotate(640deg);opacity:0}}
+.scope-puzzle-answer-reveal{color:#ffe39a;text-shadow:0 0 18px #e9b94e66;font-weight:900}
+#statusViewerActions{position:relative;min-height:38px}
+.scope-status-reaction-flight{position:absolute;left:50%;top:0;font-size:26px;pointer-events:none;z-index:10;animation:scopeReactionFlight .9s cubic-bezier(.18,.72,.25,1) forwards;filter:drop-shadow(0 3px 8px #0008)}
+@keyframes scopeReactionFlight{0%{opacity:0;transform:translate(-50%,8px) scale(.35)}18%{opacity:1;transform:translate(-50%,0) scale(1.25)}65%{opacity:1;transform:translate(-50%,-28px) scale(1)}100%{opacity:0;transform:translate(-50%,-62px) scale(.72)}}
+.scope-status-reaction-sent{animation:scopeReactionSent .32s ease both}
+@keyframes scopeReactionSent{0%{transform:scale(.92)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media(max-width:420px){.scope-puzzle-answer-row button{flex:1}.scope-puzzle-scoreboard{gap:5px}.scope-puzzle-stat{padding:8px 4px}}
+</style>
+<script id="scope-live-puzzle-arena-js">
+(function(){
+ 'use strict';
+ const $id=id=>document.getElementById(id);
+ let timer=null,remaining=20,roundState='idle',stats={score:0,streak:0,best:0,played:0},lastPuzzleIndex=-1;
+ const bank=[
+  {q:'I have keys but no locks, space but no room. What am I?',a:['keyboard','a keyboard'],hint:'You use it to type.'},
+  {q:'What number comes next: 2, 6, 12, 20, 30, __?',a:['42'],hint:'The gaps increase by two each time.'},
+  {q:'Unscramble this science word: NEOG',a:['gene'],hint:'A unit of heredity.'},
+  {q:'A lab has 3 boxes with 4 slides each. How many slides are there?',a:['12','twelve'],hint:'Multiply the boxes by the slides in each box.'},
+  {q:'What has a face and two hands but no arms or legs?',a:['clock','a clock'],hint:'It helps you keep time.'},
+  {q:'Which is heavier: 1 kg of cotton or 1 kg of iron?',a:['same','equal','they weigh the same','they are equal'],hint:'Compare the units, not the materials.'},
+  {q:'How many sides does a hexagon have?',a:['6','six'],hint:'The prefix “hexa” means six.'},
+  {q:'Which blood cells help defend the body against infection?',a:['white blood cells','wbc','leukocytes','leucocytes'],hint:'They are also called leukocytes.'},
+  {q:'What is the chemical symbol for gold?',a:['au'],hint:'It comes from the Latin word aurum.'},
+  {q:'If a train travels 60 km in one hour, how far in 2.5 hours at the same speed?',a:['150','150 km','150km'],hint:'Multiply 60 by 2.5.'},
+  {q:'What is the powerhouse of the cell?',a:['mitochondrion','mitochondria'],hint:'It produces most of the cell’s ATP.'},
+  {q:'What is 15% of 200?',a:['30'],hint:'10% is 20; 5% is 10.'}
+ ];
+ function userKey(){return 'scope_live_puzzle_stats_'+(window.currentUser&&currentUser.id?currentUser.id:'guest')}
+ function loadStats(){try{const v=JSON.parse(localStorage.getItem(userKey())||'{}');stats={score:Number(v.score)||0,streak:0,best:Number(v.best)||0,played:Number(v.played)||0}}catch(_){stats={score:0,streak:0,best:0,played:0}}renderStats()}
+ function saveStats(){try{localStorage.setItem(userKey(),JSON.stringify({score:stats.score,best:stats.best,played:stats.played}))}catch(_){}renderStats()}
+ function renderStats(){const map={scopePuzzleScore:stats.score,scopePuzzleStreak:stats.streak,scopePuzzleBest:stats.best};Object.keys(map).forEach(id=>{const el=$id(id);if(el)el.textContent=map[id].toLocaleString()})}
+ function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+ function clock(){const n=$id('scopePuzzleTime'),bar=$id('scopePuzzleClockFill');if(n)n.textContent=remaining+'s';if(bar)bar.style.width=(remaining/20*100)+'%'}
+ function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'')}
+ function confetti(){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';for(let i=0;i<28;i++){const p=document.createElement('i');p.className='scope-puzzle-confetti';p.style.left=(Math.random()*100)+'%';p.style.animationDelay=(Math.random()*.35)+'s';p.style.transform='rotate('+(Math.random()*180)+'deg)';host.appendChild(p)}setTimeout(()=>{if(host)host.innerHTML=''},1700)}
+ function revealButton(){let b=$id('scopePuzzleRevealBtn');if(!b){const row=$id('scopePuzzleAnswer')?.parentElement;if(row){b=document.createElement('button');b.id='scopePuzzleRevealBtn';b.type='button';b.className='btn secondary';b.textContent='Reveal answer';b.addEventListener('click',revealAnswer);row.appendChild(b)}}return b}
+ function installUI(){
+  const mount=$id('scopePuzzleArenaMount'),studio=$id('scopePuzzleStudio');if(!mount||!studio)return;
+  mount.appendChild(studio);
+  studio.querySelector('.split')?.querySelector('h3')?.replaceChildren(document.createTextNode('Daily Live Challenge'));
+  const desc=studio.querySelector('.split .sub');if(desc)desc.textContent='One question at a time. Beat the 20-second clock, earn gold points, build a streak, or reveal the answer when you need help.';
+  const badge=studio.querySelector('.split .badge');if(badge)badge.textContent='LIVE CHALLENGE';
+  const q=$id('scopePuzzleQuestion');if(q){q.classList.add('scope-puzzle-question');q.id='scopePuzzleQuestion'}
+  const scoreboard=document.createElement('div');scoreboard.className='scope-puzzle-scoreboard';scoreboard.innerHTML='<div class="scope-puzzle-stat"><strong id="scopePuzzleScore">0</strong><span>Your points</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleStreak">0</strong><span>Streak</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleBest">0</strong><span>Personal best</span></div>';
+  const clockBox=document.createElement('div');clockBox.innerHTML='<div class="split"><b class="gold">⏱ <span id="scopePuzzleTime">20</span></b><span class="scope-mini">Time remaining</span></div><div class="scope-puzzle-clock"><span id="scopePuzzleClockFill"></span></div>';
+  const bubbles=document.createElement('div');bubbles.className='scope-puzzle-live-bubbles';bubbles.innerHTML='<i></i><i></i><i></i><i></i><i></i>';
+  const celebration=document.createElement('div');celebration.id='scopePuzzleCelebration';celebration.className='scope-puzzle-celebration';
+  studio.insertBefore(scoreboard,q||studio.firstChild);studio.insertBefore(clockBox,q||studio.firstChild);studio.insertBefore(bubbles,q||studio.firstChild);studio.appendChild(celebration);
+  const answer=$id('scopePuzzleAnswer');if(answer){answer.placeholder='Type your answer before time runs out…';answer.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.checkScopePuzzleAnswer()}})}
+  const check=studio.querySelector('button[onclick="checkScopePuzzleAnswer()"]');if(check)check.textContent='Submit answer';
+  revealButton();loadStats();window.scopePuzzleArenaReady=true;
+ }
+ function startTimer(){stopTimer();remaining=20;clock();timer=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(remaining===0){stopTimer();roundState='timedout';const b=studioButton('checkScopePuzzleAnswer');if(b)b.disabled=true;feedback('⏳ Time is up. Reveal the answer or start another round.','');}},1000)}
+ function studioButton(fn){return $id('scopePuzzleStudio')?.querySelector('button[onclick="'+fn+'()"]')||null}
+ function normalize(v){return String(v||'').toLowerCase().trim().replace(/[^a-z0-9\s]/g,'').replace(/\s+/g,' ')}
+ window.generateScopePuzzle=function(){
+  stopTimer();let n=Math.floor(Math.random()*bank.length);if(bank.length>1&&n===lastPuzzleIndex)n=(n+1)%bank.length;lastPuzzleIndex=n;
+  const p=bank[n];window.scopeCurrentPuzzle=p;roundState='active';remaining=20;
+  const q=$id('scopePuzzleQuestion');if(q){q.textContent=p.q;q.classList.remove('is-changing');void q.offsetWidth;q.classList.add('is-changing')}
+  const a=$id('scopePuzzleAnswer');if(a){a.value='';a.disabled=false}
+  const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=false;
+  const reveal=$id('scopePuzzleRevealBtn');if(reveal){reveal.disabled=false;reveal.textContent='Reveal answer'}
+  feedback('The clock is running. Trust your thinking!','');startTimer();renderStats();
+ };
+ window.checkScopePuzzleAnswer=function(){
+  const p=window.scopeCurrentPuzzle;if(!p||roundState!=='active'){feedback('Start a new round to answer this puzzle.','');return}
+  const a=normalize($id('scopePuzzleAnswer')?.value),correct=p.a.some(v=>normalize(v)===a);
+  if(!a){feedback('Type an answer first, or reveal the answer if you need help.','');return}
+  if(!correct){feedback('Not quite. Keep thinking — the clock is still running. Hint: '+p.hint,'');const input=$id('scopePuzzleAnswer');if(input){input.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240})}return}
+  roundState='correct';stopTimer();stats.streak+=1;stats.played+=1;const earned=100+(remaining*5)+Math.max(0,stats.streak-1)*25;stats.score+=earned;stats.best=Math.max(stats.best,stats.score);saveStats();
+  const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
+  const reveal=$id('scopePuzzleRevealBtn');if(reveal)reveal.disabled=true;
+  feedback('🏆 Correct! +'+earned+' points. '+(stats.streak>1?stats.streak+' in a row — keep the streak alive!':'Brilliant work!'),'correct');confetti();
+ };
+ function revealAnswer(){
+  const p=window.scopeCurrentPuzzle;if(!p||roundState==='idle'||roundState==='correct'||roundState==='revealed')return;
+  stopTimer();roundState='revealed';stats.streak=0;renderStats();
+  const answer=p.a[0];feedback('✨ ANSWER REVEALED  ·  '+answer,'reveal');
+  const el=$id('scopePuzzleFeedback');if(el){const strong=document.createElement('span');strong.className='scope-puzzle-answer-reveal';strong.textContent='  '+answer;el.appendChild(strong)}
+  const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
+  const b=$id('scopePuzzleRevealBtn');if(b){b.disabled=true;b.textContent='Answer revealed'}
+ }
+ window.scopePuzzleRevealAnswer=revealAnswer;
+ window.scopeSetLiveBrowseMode=function(mode){
+  const duo=mode==='duo',puzzle=mode==='puzzle';
+  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$id(id)?.classList.toggle('hidden',duo||puzzle));
+  $id('scopeDuelPanel')?.classList.toggle('hidden',!duo);
+  $id('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
+  $id('scopeSoloLiveTab')?.classList.toggle('active',!duo&&!puzzle);
+  $id('scopeDuoLiveTab')?.classList.toggle('active',duo);
+  $id('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
+  if(duo&&window.scopeLoadDuels)scopeLoadDuels();
+  if(puzzle){loadStats();if(!window.scopeCurrentPuzzle)window.generateScopePuzzle()}
+ };
+ const baseReactionRender=window.scopeRenderStatusReaction;
+ window.scopeToggleStatusReaction=async function(){
+  if(!scopeActiveStatusId||!currentUser)return;
+  const button=$id('statusReactionButton'),actions=$id('statusViewerActions');if(button?.disabled)return;
+  if(button)button.disabled=true;
+  try{
+   const q=await db.from('scope_status_update_reactions').select('id,reaction_type').eq('status_id',scopeActiveStatusId).eq('user_id',currentUser.id).maybeSingle();if(q.error)throw q.error;
+   if(q.data){const d=await db.from('scope_status_update_reactions').delete().eq('id',q.data.id);if(d.error)throw d.error;await scopeRenderStatusReaction();if(button){button.textContent='React';button.classList.remove('active');button.classList.add('scope-status-reaction-sent');setTimeout(()=>button.classList.remove('scope-status-reaction-sent'),380)}}
+   else{
+    const i=await db.from('scope_status_update_reactions').insert({status_id:scopeActiveStatusId,user_id:currentUser.id,reaction_type:'like'});if(i.error)throw i.error;
+    const fly=document.createElement('span');fly.className='scope-status-reaction-flight';fly.textContent='👍';actions?.appendChild(fly);
+    await scopeRenderStatusReaction();if(button){button.textContent='Sent ✓';button.classList.add('active','scope-status-reaction-sent')}
+    setTimeout(()=>{fly.remove();if(button&&button.isConnected)button.textContent='👍 Reacted'},950);
+   }
+  }catch(e){notify('Status reaction failed: '+e.message,true);if(button)button.disabled=false}
+  finally{if(button&&button.isConnected)button.disabled=false}
+ };
+ document.addEventListener('DOMContentLoaded',installUI,{once:true});
+ if(document.readyState!=='loading')installUI();
 })();
 </script>
 
