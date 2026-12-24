@@ -37,7 +37,8 @@ export default {
                 temperature: 0
             });
             const verdict = String(guard?.response || guard?.result || "").trim();
-            return { safe: /^safe\b/i.test(verdict), reason: verdict.slice(0, 180) || "The safety classifier did not return a clear result." };
+            const firstToken = verdict.match(/^\s*(SAFE|UNSAFE)\b/i)?.[1]?.toUpperCase() || "";
+            return { safe: firstToken === "SAFE", reason: verdict.slice(0, 180) || "The safety classifier did not return a clear result." };
         }
         async function saveGeneratedBytes(bytes, contentType, auth, kind) {
             const maxBytes = kind === "video" ? 25 * 1024 * 1024 : 12_000_000;
@@ -220,8 +221,9 @@ export default {
                         temperature: 0
                     });
                     const guardText = String(guard?.response || guard?.result || "").trim();
-                    const unsafe = /^unsafe\b/i.test(guardText) || /\bunsafe\b/i.test(guardText);
-                    const safe = /^safe\b/i.test(guardText) || /^safe$/i.test(guardText);
+                    const firstToken = guardText.match(/^\s*(SAFE|UNSAFE)\b/i)?.[1]?.toUpperCase() || "";
+                    const unsafe = firstToken === "UNSAFE";
+                    const safe = firstToken === "SAFE";
                     results.push({
                         decision: unsafe ? "block" : safe ? "allow" : "review",
                         reason: guardText.slice(0, 240) || "The text classifier returned no clear result.",
