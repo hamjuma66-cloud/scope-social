@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Groups
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -231,7 +233,30 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
 @Composable
 private fun ScopeHome(onSignOut: () -> Unit) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var posts by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
+    var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
+    var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var publishing by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(selectedTab) {
+        loading = true
+        errorMessage = null
+        try {
+            when (selectedTab) {
+                0 -> posts = ScopeRepository.loadFeed()
+                1 -> opportunities = ScopeRepository.loadOpportunities()
+                2 -> communities = ScopeRepository.loadCommunities()
+            }
+        } catch (error: Exception) {
+            errorMessage = error.message ?: "Unable to load this section."
+        } finally {
+            loading = false
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -248,11 +273,11 @@ private fun ScopeHome(onSignOut: () -> Unit) {
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp)
         ) {
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 22.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -274,21 +299,134 @@ private fun ScopeHome(onSignOut: () -> Unit) {
                     destinations[selectedTab].description,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 22.dp)
+                    modifier = Modifier.padding(top = 5.dp, bottom = 18.dp)
                 )
             }
-            item {
-                Text(
-                    "Your SCOPE account is connected.",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    "This is the native foundation. Feature modules are being integrated against the existing SCOPE database and permissions.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 28.dp)
-                )
+
+            if (selectedTab == 0) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text("Share something with SCOPE", style = MaterialTheme.typography.titleMedium)
+                            OutlinedTextField(
+                                value = draft,
+                                onValueChange = { draft = it },
+                                placeholder = { Text("What would you like to share?") },
+                                minLines = 3,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                            Button(
+                                enabled = draft.isNotBlank() && !publishing,
+                                onClick = {
+                                    scope.launch {
+                                        publishing = true
+                                        errorMessage = null
+                                        try {
+                                            ScopeRepository.publishPost(draft)
+                                            draft = ""
+                                            posts = ScopeRepository.loadFeed()
+                                        } catch (error: Exception) {
+                                            errorMessage = error.message ?: "Your post could not be published."
+                                        } finally {
+                                            publishing = false
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.End).padding(top = 8.dp)
+                            ) {
+                                Text(if (publishing) "Publishing…" else "Publish")
+                            }
+                        }
+                    }
+                }
+                item { Text("Latest updates", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 16.dp)) }
+                if (!loading && posts.isEmpty()) {
+                    item {
+                        Text(
+                            "Your feed is empty for now. Follow members to see their updates, or share your first post.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
+                    }
+                }
+                items(posts, key = { it.id }) { post ->
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                        Column(Modifier.padding(15.dp)) {
+                            Text("SCOPE member", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(post.content ?: "Shared a ${post.postType}.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+                            post.category?.let {
+                                Text(it.replaceFirstChar { ch -> ch.uppercase() }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+                            }
+                            post.createdAt?.let {
+                                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp))
+                            }
+                        }
+                    }
+                }
+            } else if (selectedTab == 1) {
+                if (!loading && opportunities.isEmpty()) {
+                    item { Text("No opportunities are available to display yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                items(opportunities, key = { it.id }) { opportunity ->
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                        Column(Modifier.padding(15.dp)) {
+                            Text(opportunity.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(opportunity.organization, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(opportunity.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                            Text(
+                                listOfNotNull(opportunity.category, opportunity.city, opportunity.country).joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                            if (opportunity.isVerified) Text("Verified listing", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                            opportunity.deadline?.let { Text("Deadline: $it", style = MaterialTheme.typography.labelSmall) }
+                        }
+                    }
+                }
+            } else if (selectedTab == 2) {
+                if (!loading && communities.isEmpty()) {
+                    item { Text("No communities are available to display yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                items(communities, key = { it.id }) { community ->
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                        Column(Modifier.padding(15.dp)) {
+                            Text(community.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(community.description ?: "A SCOPE community.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                }
+            } else if (selectedTab == 3) {
+                item {
+                    Text(
+                        "Your private conversations will appear here. Messaging integration is next.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                item {
+                    Text(
+                        "Your individual SCOPE account is active. Profile details, privacy controls, verification and organization management are being integrated.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
+
+            if (loading) item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) { CircularProgressIndicator() }
+            }
+            errorMessage?.let { message ->
+                item {
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
