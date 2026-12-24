@@ -20,7 +20,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import io.github.jan.supabase.postgrest.result.decodeAs
 
 @Serializable
 data class ScopeAiConversation(
@@ -204,6 +203,9 @@ data class NewScopeFollow(
 data class ScopeRowId(val id: String)
 
 @Serializable
+data class ScopeUserId(@SerialName("user_id") val userId: String)
+
+@Serializable
 data class ScopeSafetyControl(
     val id: String,
     @SerialName("user_id") val userId: String,
@@ -358,6 +360,8 @@ data class ScopeNotificationPreferences(
 
 @Serializable
 data class ScopePushTokenActiveUpdate(@SerialName("is_active") val isActive: Boolean)
+@Serializable
+data class ScopeMobilePushTokenUpdate(@SerialName("device_name") val deviceName: String, @SerialName("is_active") val isActive: Boolean)
 
 @Serializable
 data class ScopeOrganizationProfile(
@@ -497,7 +501,7 @@ object ScopeRepository {
         ScopeBackend.client.from("community_messages").select(
             columns = Columns.list("id", "community_id", "sender_id", "message", "created_at")
         ) {
-            eq("community_id", communityId)
+            filter { eq("community_id", communityId) }
             order(column = "created_at", order = Order.ASCENDING)
             limit(count = 200)
         }.decodeList()
@@ -520,10 +524,19 @@ object ScopeRepository {
     suspend fun savePushToken(token: String, deviceName: String) {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return
         val pushEnabled = loadNotificationPreferences()?.pushEnabled ?: true
-        ScopeBackend.client.from("scope_mobile_push_tokens").upsert(
-            ScopeMobilePushToken(userId, token, deviceName = deviceName, isActive = pushEnabled),
-            onConflict = "fcm_token"
-        )
+        val existing = ScopeBackend.client.from("scope_mobile_push_tokens").select(columns = Columns.list("id")) {
+            filter { eq("fcm_token", token) }
+            limit(count = 1)
+        }.decodeList<ScopeRowId>().firstOrNull()
+        if (existing == null) {
+            ScopeBackend.client.from("scope_mobile_push_tokens").insert(
+                ScopeMobilePushToken(userId, token, deviceName = deviceName, isActive = pushEnabled)
+            )
+        } else {
+            ScopeBackend.client.from("scope_mobile_push_tokens").update(
+                ScopeMobilePushTokenUpdate(deviceName, pushEnabled)
+            ) { filter { eq("fcm_token", token) } }
+        }
     }
 
     suspend fun reportPost(postId: String, reason: String, details: String) {
@@ -537,8 +550,8 @@ object ScopeRepository {
         val existing = ScopeBackend.client.from("saved_posts").select(
             columns = Columns.list("id")
         ) {
-            eq("user_id", userId)
-            eq("post_id", postId)
+            filter { eq("user_id", userId) }
+            filter { eq("post_id", postId) }
             limit(count = 1)
         }.decodeList<ScopeRowId>().firstOrNull()
         if (existing == null) {
@@ -548,18 +561,18 @@ object ScopeRepository {
     suspend fun loadCommentReactions(commentId: String): List<ScopeCommentReaction> =
         ScopeBackend.client.from("comment_reactions").select(
             columns = Columns.list("id", "comment_id", "user_id", "reaction")
-        ) { eq("comment_id", commentId) }.decodeList()
+        ) { filter { eq("comment_id", commentId) } }.decodeList()
 
     suspend fun toggleCommentReaction(commentId: String, reaction: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
         val existing = ScopeBackend.client.from("comment_reactions").select(
             columns = Columns.list("id", "comment_id", "user_id", "reaction")
         ) {
-            eq("comment_id", commentId); eq("user_id", userId); eq("reaction", reaction); limit(count = 1)
+            filter { eq("comment_id", commentId) }; filter { eq("user_id", userId) }; filter { eq("reaction", reaction) }; limit(count = 1)
         }.decodeList<ScopeCommentReaction>().firstOrNull()
         if (existing != null) {
             ScopeBackend.client.from("comment_reactions").delete {
-                eq("comment_id", commentId); eq("user_id", userId); eq("reaction", reaction)
+                filter { eq("comment_id", commentId) }; filter { eq("user_id", userId) }; filter { eq("reaction", reaction) }
             }
         } else {
             ScopeBackend.client.from("comment_reactions").insert(NewScopeCommentReaction(commentId, userId, reaction))
@@ -569,18 +582,18 @@ object ScopeRepository {
     suspend fun loadCommunityMessageReactions(messageId: String): List<ScopeMessageReaction> =
         ScopeBackend.client.from("scope_message_reactions").select(
             columns = Columns.list("id", "message_id", "user_id", "emoji")
-        ) { eq("message_type", "community"); eq("message_id", messageId) }.decodeList()
+        ) { filter { eq("message_type", "community") }; filter { eq("message_id", messageId) } }.decodeList()
 
     suspend fun toggleCommunityMessageReaction(messageId: String, emoji: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
         val existing = ScopeBackend.client.from("scope_message_reactions").select(
             columns = Columns.list("id", "message_id", "user_id", "emoji")
         ) {
-            eq("message_type", "community"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji); limit(count = 1)
+            filter { eq("message_type", "community") }; filter { eq("message_id", messageId) }; filter { eq("user_id", userId) }; filter { eq("emoji", emoji) }; limit(count = 1)
         }.decodeList<ScopeMessageReaction>().firstOrNull()
         if (existing != null) {
             ScopeBackend.client.from("scope_message_reactions").delete {
-                eq("message_type", "community"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji)
+                filter { eq("message_type", "community") }; filter { eq("message_id", messageId) }; filter { eq("user_id", userId) }; filter { eq("emoji", emoji) }
             }
         } else {
             ScopeBackend.client.from("scope_message_reactions").insert(
@@ -592,18 +605,18 @@ object ScopeRepository {
     suspend fun loadDirectMessageReactions(messageId: String): List<ScopeMessageReaction> =
         ScopeBackend.client.from("scope_message_reactions").select(
             columns = Columns.list("id", "message_id", "user_id", "emoji")
-        ) { eq("message_type", "direct"); eq("message_id", messageId) }.decodeList()
+        ) { filter { eq("message_type", "direct") }; filter { eq("message_id", messageId) } }.decodeList()
 
     suspend fun toggleDirectMessageReaction(messageId: String, emoji: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
         val existing = ScopeBackend.client.from("scope_message_reactions").select(
             columns = Columns.list("id", "message_id", "user_id", "emoji")
         ) {
-            eq("message_type", "direct"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji); limit(count = 1)
+            filter { eq("message_type", "direct") }; filter { eq("message_id", messageId) }; filter { eq("user_id", userId) }; filter { eq("emoji", emoji) }; limit(count = 1)
         }.decodeList<ScopeMessageReaction>().firstOrNull()
         if (existing != null) {
             ScopeBackend.client.from("scope_message_reactions").delete {
-                eq("message_type", "direct"); eq("message_id", messageId); eq("user_id", userId); eq("emoji", emoji)
+                filter { eq("message_type", "direct") }; filter { eq("message_id", messageId) }; filter { eq("user_id", userId) }; filter { eq("emoji", emoji) }
             }
         } else {
             ScopeBackend.client.from("scope_message_reactions").insert(
@@ -616,7 +629,7 @@ object ScopeRepository {
         ScopeBackend.client.from("post_comments").select(
             columns = Columns.list("id", "post_id", "user_id", "content", "parent_id", "created_at")
         ) {
-            eq("post_id", postId)
+            filter { eq("post_id", postId) }
             order(column = "created_at", order = Order.ASCENDING)
             limit(count = 100)
         }.decodeList()
@@ -635,14 +648,14 @@ object ScopeRepository {
         val existing = ScopeBackend.client.from("post_reactions").select(
             columns = Columns.list("id")
         ) {
-            eq("post_id", postId)
-            eq("user_id", userId)
+            filter { eq("post_id", postId) }
+            filter { eq("user_id", userId) }
             limit(count = 1)
         }.decodeList<ScopeReaction>().firstOrNull()
         if (existing != null) {
             ScopeBackend.client.from("post_reactions").delete {
-                eq("post_id", postId)
-                eq("user_id", userId)
+                filter { eq("post_id", postId) }
+                filter { eq("user_id", userId) }
             }
         } else {
             ScopeBackend.client.from("post_reactions").insert(
@@ -652,7 +665,7 @@ object ScopeRepository {
     }
 
     suspend fun deleteDirectMessage(messageId: String) {
-        ScopeBackend.client.from("direct_messages").delete { eq("id", messageId) }
+        ScopeBackend.client.from("direct_messages").delete { filter { eq("id", messageId) } }
     }
 
     suspend fun isConversationMuted(targetUserId: String): Boolean {
@@ -660,7 +673,7 @@ object ScopeRepository {
         return ScopeBackend.client.from("scope_user_safety_controls").select(
             columns = Columns.list("id", "user_id", "target_user_id", "control_type")
         ) {
-            eq("user_id", userId); eq("target_user_id", targetUserId); eq("control_type", "mute"); limit(count = 1)
+            filter { eq("user_id", userId) }; filter { eq("target_user_id", targetUserId) }; filter { eq("control_type", "mute") }; limit(count = 1)
         }.decodeList<ScopeSafetyControl>().isNotEmpty()
     }
 
@@ -669,10 +682,10 @@ object ScopeRepository {
         val existing = ScopeBackend.client.from("scope_user_safety_controls").select(
             columns = Columns.list("id", "user_id", "target_user_id", "control_type")
         ) {
-            eq("user_id", userId); eq("target_user_id", targetUserId); eq("control_type", "mute"); limit(count = 1)
+            filter { eq("user_id", userId) }; filter { eq("target_user_id", targetUserId) }; filter { eq("control_type", "mute") }; limit(count = 1)
         }.decodeList<ScopeSafetyControl>().firstOrNull()
         if (existing != null) {
-            ScopeBackend.client.from("scope_user_safety_controls").delete { eq("id", existing.id) }
+            ScopeBackend.client.from("scope_user_safety_controls").delete { filter { eq("id", existing.id) } }
             return false
         }
         ScopeBackend.client.from("scope_user_safety_controls").insert(NewScopeSafetyControl(userId, targetUserId, "mute"))
@@ -692,16 +705,16 @@ object ScopeRepository {
     suspend fun markConversationDelivered(senderId: String) {
         val userId = currentUserId() ?: return
         ScopeBackend.client.from("direct_messages").update(MessageDeliveredUpdate(java.time.Instant.now().toString())) {
-            eq("sender_id", senderId)
-            eq("recipient_id", userId)
+            filter { eq("sender_id", senderId) }
+            filter { eq("recipient_id", userId) }
         }
     }
 
     suspend fun markConversationRead(senderId: String) {
         val userId = currentUserId() ?: return
         ScopeBackend.client.from("direct_messages").update(MessageReadUpdate(java.time.Instant.now().toString())) {
-            eq("sender_id", senderId)
-            eq("recipient_id", userId)
+            filter { eq("sender_id", senderId) }
+            filter { eq("recipient_id", userId) }
         }
     }
     suspend fun loadUnreadReceivedMessageCount(): Int {
@@ -709,7 +722,7 @@ object ScopeRepository {
         return ScopeBackend.client.from("direct_messages").select(
             columns = Columns.list("read_at")
         ) {
-            eq("recipient_id", userId)
+            filter { eq("recipient_id", userId) }
             limit(count = 500)
         }.decodeList<ScopeUnreadMessage>().count { it.readAt == null }
     }
@@ -720,14 +733,14 @@ object ScopeRepository {
         val sent = ScopeBackend.client.from("direct_messages").select(
             columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at", "delivered_at", "read_at", "reply_to_text", "edited_at")
         ) {
-            eq("sender_id", userId)
+            filter { eq("sender_id", userId) }
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 100)
         }.decodeList<ScopeDirectMessage>()
         val received = ScopeBackend.client.from("direct_messages").select(
             columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at", "delivered_at", "read_at", "reply_to_text", "edited_at")
         ) {
-            eq("recipient_id", userId)
+            filter { eq("recipient_id", userId) }
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 100)
         }.decodeList<ScopeDirectMessage>()
@@ -738,7 +751,7 @@ object ScopeRepository {
         val userId = currentUserId() ?: return emptySet()
         return ScopeBackend.client.from("follows").select(
             columns = Columns.list("following_id")
-        ) { eq("follower_id", userId); limit(count = 500) }.decodeList<FollowingId>().map { it.followingId }.toSet()
+        ) { filter { eq("follower_id", userId) }; limit(count = 500) }.decodeList<FollowingId>().map { it.followingId }.toSet()
     }
 
     suspend fun toggleFollow(targetUserId: String): Boolean {
@@ -746,9 +759,9 @@ object ScopeRepository {
         require(userId != targetUserId) { "You cannot follow your own account." }
         val existing = ScopeBackend.client.from("follows").select(
             columns = Columns.list("id")
-        ) { eq("follower_id", userId); eq("following_id", targetUserId); limit(count = 1) }.decodeList<ScopeRowId>().firstOrNull()
+        ) { filter { eq("follower_id", userId) }; filter { eq("following_id", targetUserId) }; limit(count = 1) }.decodeList<ScopeRowId>().firstOrNull()
         if (existing != null) {
-            ScopeBackend.client.from("follows").delete { eq("follower_id", userId); eq("following_id", targetUserId) }
+            ScopeBackend.client.from("follows").delete { filter { eq("follower_id", userId) }; filter { eq("following_id", targetUserId) } }
             return false
         }
         ScopeBackend.client.from("follows").insert(NewScopeFollow(userId, targetUserId))
@@ -769,7 +782,7 @@ object ScopeRepository {
         return ScopeBackend.client.from("profiles").select(
             columns = Columns.list("id", "display_name", "username", "bio", "location", "education", "occupation", "interests")
         ) {
-            eq("id", userId)
+            filter { eq("id", userId) }
             limit(count = 1)
         }.decodeList<ScopeProfile>().firstOrNull()
     }
@@ -785,7 +798,7 @@ object ScopeRepository {
                 location.trim().ifBlank { null }
             )
         ) {
-            eq("id", userId)
+            filter { eq("id", userId) }
         }
     }
 
@@ -795,8 +808,8 @@ object ScopeRepository {
         val existing = ScopeBackend.client.from("community_members").select(
             columns = Columns.list("id")
         ) {
-            eq("community_id", communityId)
-            eq("user_id", userId)
+            filter { eq("community_id", communityId) }
+            filter { eq("user_id", userId) }
             limit(count = 1)
         }.decodeList<ScopeRowId>().firstOrNull()
         if (existing == null) {
@@ -824,7 +837,7 @@ object ScopeRepository {
         return ScopeBackend.client.from("scope_live_duel_queue").select(
             columns = Columns.list("id", "user_id", "country", "preferred_country", "status", "matched_duel_id")
         ) {
-            eq("user_id", userId)
+            filter { eq("user_id", userId) }
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 1)
         }.decodeList<ScopeLiveDuelQueue>().firstOrNull()
@@ -833,55 +846,66 @@ object ScopeRepository {
     suspend fun loadLiveDuel(duelId: String): ScopeLiveDuel? =
         ScopeBackend.client.from("scope_live_duels").select(
             columns = Columns.list("id", "title", "status", "host_country", "guest_country", "winner_id")
-        ) { eq("id", duelId); limit(count = 1) }.decodeList<ScopeLiveDuel>().firstOrNull()
+        ) { filter { eq("id", duelId) }; limit(count = 1) }.decodeList<ScopeLiveDuel>().firstOrNull()
 
     suspend fun loadUserSettings(): ScopeUserSettings? {
         val userId = currentUserId() ?: return null
         return ScopeBackend.client.from("scope_user_settings").select(
             columns = Columns.list("user_id", "profile_visibility", "show_online_status", "allow_profile_search", "allow_message_requests", "allow_tagging", "show_follower_list", "show_following_list", "allow_unknown_messages", "allow_unknown_comments", "require_tag_approval", "hide_activity_from_nonfollowers", "filter_sensitive_content", "hide_violent_content", "hide_adult_content", "hide_harassment_content", "hide_spam_content", "allow_educational_sensitive_content", "preferred_ai_content")
-        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeUserSettings>().firstOrNull()
+        ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeUserSettings>().firstOrNull()
             ?: ScopeUserSettings(userId)
     }
 
     suspend fun saveUserSettings(settings: ScopeUserSettings) {
-        ScopeBackend.client.from("scope_user_settings").upsert(settings, onConflict = "user_id")
+        val existing = ScopeBackend.client.from("scope_user_settings").select(columns = Columns.list("user_id")) {
+            filter { eq("user_id", settings.userId) }
+            limit(count = 1)
+        }.decodeList<ScopeUserId>().firstOrNull()
+        if (existing == null) ScopeBackend.client.from("scope_user_settings").insert(settings)
+        else ScopeBackend.client.from("scope_user_settings").update(settings) { filter { eq("user_id", settings.userId) } }
     }
     suspend fun loadNotificationPreferences(): ScopeNotificationPreferences? {
         val userId = currentUserId() ?: return null
         return ScopeBackend.client.from("scope_notification_preferences").select(
             columns = Columns.list("user_id", "in_app_enabled", "push_enabled", "email_enabled", "message_notifications", "comment_notifications", "reply_notifications", "mention_notifications", "reaction_notifications", "opportunity_notifications", "announcement_notifications")
-        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeNotificationPreferences>().firstOrNull()
+        ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeNotificationPreferences>().firstOrNull()
             ?: ScopeNotificationPreferences(userId)
     }
 
     suspend fun removePushTokensOnSignOut() {
         val userId = currentUserId() ?: return
         ScopeBackend.client.from("scope_mobile_push_tokens").delete {
-            eq("user_id", userId)
+            filter { eq("user_id", userId) }
         }
     }
     suspend fun saveNotificationPreferences(preferences: ScopeNotificationPreferences) {
-        ScopeBackend.client.from("scope_notification_preferences").upsert(
-            preferences, onConflict = "user_id"
-        )
+        val existing = ScopeBackend.client.from("scope_notification_preferences").select(columns = Columns.list("user_id")) {
+            filter { eq("user_id", preferences.userId) }
+            limit(count = 1)
+        }.decodeList<ScopeUserId>().firstOrNull()
+        if (existing == null) ScopeBackend.client.from("scope_notification_preferences").insert(preferences)
+        else ScopeBackend.client.from("scope_notification_preferences").update(preferences) { filter { eq("user_id", preferences.userId) } }
         ScopeBackend.client.from("scope_mobile_push_tokens").update(
             ScopePushTokenActiveUpdate(preferences.pushEnabled)
-        ) { eq("user_id", preferences.userId) }
+        ) { filter { eq("user_id", preferences.userId) } }
     }
 
     suspend fun loadMyOrganization(): ScopeOrganizationProfile? {
         val userId = currentUserId() ?: return null
         return ScopeBackend.client.from("scope_organization_profiles").select(
             columns = Columns.list("id", "user_id", "organization_name", "website", "country", "contact_email", "description")
-        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeOrganizationProfile>().firstOrNull()
+        ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeOrganizationProfile>().firstOrNull()
     }
 
     suspend fun saveMyOrganization(name: String, website: String, country: String, email: String, description: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
-        ScopeBackend.client.from("scope_organization_profiles").upsert(
-            NewScopeOrganizationProfile(userId, name.trim(), website.trim().ifBlank { null }, country.trim().ifBlank { null }, email.trim().ifBlank { null }, description.trim().ifBlank { null }),
-            onConflict = "user_id"
-        )
+        val profile = NewScopeOrganizationProfile(userId, name.trim(), website.trim().ifBlank { null }, country.trim().ifBlank { null }, email.trim().ifBlank { null }, description.trim().ifBlank { null })
+        val existing = ScopeBackend.client.from("scope_organization_profiles").select(columns = Columns.list("id")) {
+            filter { eq("user_id", userId) }
+            limit(count = 1)
+        }.decodeList<ScopeRowId>().firstOrNull()
+        if (existing == null) ScopeBackend.client.from("scope_organization_profiles").insert(profile)
+        else ScopeBackend.client.from("scope_organization_profiles").update(profile) { filter { eq("user_id", userId) } }
     }
 
     suspend fun loadRaceLeaderboard(): List<ScopeRaceEntry> =
@@ -893,21 +917,21 @@ object ScopeRepository {
         val userId = currentUserId() ?: return emptyList()
         return ScopeBackend.client.from("scope_referrals").select(
             columns = Columns.list("id", "inviter_id", "referred_user_id", "invitation_code", "created_at", "verified_at")
-        ) { eq("inviter_id", userId); order(column = "created_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
+        ) { filter { eq("inviter_id", userId) }; order(column = "created_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
     }
 
     suspend fun loadCreatorMode(): ScopeCreatorMode? {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return null
         return ScopeBackend.client.from("scope_creator_mode_settings").select(
             columns = Columns.list("user_id", "creator_mode_enabled", "activation_threshold", "last_verified_follower_count")
-        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeCreatorMode>().firstOrNull()
+        ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeCreatorMode>().firstOrNull()
     }
 
     suspend fun loadCreatorEligibility(): ScopeCreatorEligibility? {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return null
         return ScopeBackend.client.from("scope_creator_eligibility").select(
             columns = Columns.list("user_id", "follower_count", "required_followers", "monetization_eligible")
-        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeCreatorEligibility>().firstOrNull()
+        ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeCreatorEligibility>().firstOrNull()
     }
 
     suspend fun loadCreatorDrafts(): List<ScopeCreatorDraft> =
@@ -943,7 +967,7 @@ object ScopeRepository {
         return ScopeBackend.client.from("scope_ai_conversations").select(
             columns = Columns.list("id", "user_id", "title", "created_at", "updated_at")
         ) {
-            eq("user_id", userId)
+            filter { eq("user_id", userId) }
             order(column = "updated_at", order = Order.DESCENDING)
             limit(count = 50)
         }.decodeList()
@@ -966,7 +990,7 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_ai_messages").select(
             columns = Columns.list("id", "conversation_id", "user_id", "role", "content", "media_url", "media_type", "created_at")
         ) {
-            eq("conversation_id", conversationId)
+            filter { eq("conversation_id", conversationId) }
             order(column = "created_at", order = Order.ASCENDING)
             limit(count = 300)
         }.decodeList()
@@ -976,8 +1000,8 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_ai_conversations").update(
             ScopeAiConversationUpdate(title.trim().take(60).ifBlank { "New conversation" }, java.time.Instant.now().toString())
         ) {
-            eq("id", conversationId)
-            eq("user_id", userId)
+            filter { eq("id", conversationId) }
+            filter { eq("user_id", userId) }
         }
     }
     suspend fun saveAiMessage(conversationId: String, role: String, content: String, mediaUrl: String? = null, mediaType: String? = null) {
@@ -987,7 +1011,7 @@ object ScopeRepository {
         )
         ScopeBackend.client.from("scope_ai_conversations").update(
             ScopeAiConversationTouch(java.time.Instant.now().toString())
-        ) { eq("id", conversationId); eq("user_id", userId) }
+        ) { filter { eq("id", conversationId) }; filter { eq("user_id", userId) } }
     }
 
     suspend fun uploadAiImage(bytes: ByteArray): String {
