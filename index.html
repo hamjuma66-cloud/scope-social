@@ -7257,7 +7257,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.scope
 window.scopeRenderStatusReaction=async function(){return};
 window.scopeToggleStatusReaction=async function(emoji){
  if(!window.scopeActiveStatusId||!currentUser)return;
- const statusId=window.scopeActiveStatusId,ownerId=window.activeStatusOwnerId;
+ const statusId=window.scopeActiveStatusId,ownerId=window.scopeStatusReactionOwnerId;
  const box=$('statusViewerContent');if(!box)return;
  const floater=document.createElement('div');floater.className='status-float-reaction';floater.textContent=emoji;
  box.appendChild(floater);
@@ -7274,7 +7274,7 @@ window.scopeToggleStatusReaction=async function(emoji){
 const oldViewStatus=window.viewStatus;
 window.viewStatus=function(name,textValue,media,ownerId,statusId){
  oldViewStatus(name,textValue,media,ownerId,statusId);
- window.scopeActiveStatusId=statusId||null;
+ window.scopeActiveStatusId=statusId||null;window.scopeStatusReactionOwnerId=ownerId||null;
  const actions=$('statusViewerActions');if(!actions)return;
  actions.innerHTML='';
  if(!statusId||ownerId===currentUser.id)return;
