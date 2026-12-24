@@ -403,6 +403,10 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var opportunitiesMode by rememberSaveable { mutableStateOf("Explore") }
     var opportunitySearch by rememberSaveable { mutableStateOf("") }
+    var opportunityCategoryFilter by rememberSaveable { mutableStateOf("") }
+    var opportunityCountryFilter by rememberSaveable { mutableStateOf("") }
+    var opportunityTypeFilter by rememberSaveable { mutableStateOf("") }
+    var savedOpportunityIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var newOpportunityTitle by rememberSaveable { mutableStateOf("") }
     var newOpportunityOrganization by rememberSaveable { mutableStateOf("") }
     var newOpportunityDescription by rememberSaveable { mutableStateOf("") }
@@ -526,6 +530,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 1 -> {
                     currentUserId = ScopeRepository.currentUserId()
                     opportunities = ScopeRepository.loadOpportunities()
+                    savedOpportunityIds = ScopeRepository.loadSavedOpportunityIds()
                     members = ScopeRepository.loadMembers()
                 }
                 2 -> {
@@ -957,7 +962,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 item {
                     Text("Opportunities", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                        listOf("Explore", "Post").forEach { mode ->
+                        listOf("Explore", "Saved", "Post").forEach { mode ->
                             Button(onClick = { opportunitiesMode = mode }, enabled = opportunitiesMode != mode) { Text(mode) }
                         }
                     }
@@ -991,12 +996,25 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     }
                 } else {
                     item {
-                        OutlinedTextField(value = opportunitySearch, onValueChange = { opportunitySearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search jobs, scholarships, internships, grants…") }, singleLine = true)
+                        OutlinedTextField(value = opportunitySearch, onValueChange = { opportunitySearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search roles, employers, skills, scholarships, internships and grants") }, singleLine = true)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = opportunityCategoryFilter, onValueChange = { opportunityCategoryFilter = it }, modifier = Modifier.weight(1f), label = { Text("Category") }, singleLine = true)
+                            OutlinedTextField(value = opportunityTypeFilter, onValueChange = { opportunityTypeFilter = it }, modifier = Modifier.weight(1f), label = { Text("Paid / remote / type") }, singleLine = true)
+                        }
+                        OutlinedTextField(value = opportunityCountryFilter, onValueChange = { opportunityCountryFilter = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country / location") }, singleLine = true)
+                        Text(if (opportunitiesMode == "Saved") "Your saved opportunities" else "Explore opportunities", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                     }
-                    if (!loading && opportunities.isEmpty()) {
-                    item { Text("No opportunities are available to display yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-                items(opportunities.filter { opportunitySearch.isBlank() || listOf(it.title, it.organization, it.description, it.category, it.country, it.city.orEmpty()).any { value -> value.contains(opportunitySearch, ignoreCase = true) } }, key = { it.id }) { opportunity ->
+                    val visibleOpportunities = opportunities.filter { opportunity ->
+                        (opportunitiesMode != "Saved" || opportunity.id in savedOpportunityIds) &&
+                            (opportunitySearch.isBlank() || listOf(opportunity.title, opportunity.organization, opportunity.description, opportunity.category, opportunity.country, opportunity.city.orEmpty(), opportunity.region.orEmpty()).any { value -> value.contains(opportunitySearch, ignoreCase = true) }) &&
+                            (opportunityCategoryFilter.isBlank() || opportunity.category.contains(opportunityCategoryFilter, ignoreCase = true)) &&
+                            (opportunityCountryFilter.isBlank() || listOf(opportunity.country, opportunity.region.orEmpty(), opportunity.city.orEmpty()).any { it.contains(opportunityCountryFilter, ignoreCase = true) }) &&
+                            (opportunityTypeFilter.isBlank() || opportunity.opportunityType.orEmpty().contains(opportunityTypeFilter, ignoreCase = true))
+                    }
+                    if (!loading && visibleOpportunities.isEmpty()) {
+                        item { Text(if (opportunitiesMode == "Saved") "You have not saved any opportunities matching these filters." else "No opportunities match these filters yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    items(visibleOpportunities, key = { it.id }) { opportunity ->
                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Column(Modifier.padding(15.dp)) {
                             Text(opportunity.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
