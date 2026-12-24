@@ -81,15 +81,26 @@ data class ScopeDirectMessage(
     @SerialName("sender_id") val senderId: String,
     @SerialName("recipient_id") val recipientId: String,
     val content: String,
-    @SerialName("created_at") val createdAt: String? = null
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("delivered_at") val deliveredAt: String? = null,
+    @SerialName("read_at") val readAt: String? = null,
+    @SerialName("reply_to_text") val replyToText: String? = null,
+    @SerialName("edited_at") val editedAt: String? = null
 )
 
 @Serializable
 data class NewScopeDirectMessage(
     @SerialName("sender_id") val senderId: String,
     @SerialName("recipient_id") val recipientId: String,
-    val content: String
+    val content: String,
+    @SerialName("reply_to_text") val replyToText: String? = null
 )
+
+@Serializable
+data class MessageDeliveredUpdate(@SerialName("delivered_at") val deliveredAt: String)
+
+@Serializable
+data class MessageReadUpdate(@SerialName("read_at") val readAt: String)
 
 @Serializable
 data class ScopeMember(
@@ -290,20 +301,37 @@ object ScopeRepository {
         }
     }
 
-    suspend fun sendDirectMessage(recipientId: String, content: String) {
+    suspend fun sendDirectMessage(recipientId: String, content: String, replyToText: String? = null) {
         val senderId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
         require(senderId != recipientId) { "You cannot message your own account." }
         ScopeBackend.client.from("direct_messages").insert(
-            NewScopeDirectMessage(senderId, recipientId, content.trim())
+            NewScopeDirectMessage(senderId, recipientId, content.trim(), replyToText)
         )
     }
 
+    suspend fun currentUserId(): String? = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
+
+    suspend fun markConversationDelivered(senderId: String) {
+        val userId = currentUserId() ?: return
+        ScopeBackend.client.from("direct_messages").update(MessageDeliveredUpdate(java.time.Instant.now().toString())) {
+            eq("sender_id", senderId)
+            eq("recipient_id", userId)
+        }
+    }
+
+    suspend fun markConversationRead(senderId: String) {
+        val userId = currentUserId() ?: return
+        ScopeBackend.client.from("direct_messages").update(MessageReadUpdate(java.time.Instant.now().toString())) {
+            eq("sender_id", senderId)
+            eq("recipient_id", userId)
+        }
+    }
     suspend fun loadDirectMessages(): List<ScopeDirectMessage> {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
         val sent = ScopeBackend.client.from("direct_messages").select(
-            columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at")
+            columns = Columns.list("id", "sender_id", "recipient_id", "content", "created_at", "delivered_at", "read_at", "reply_to_text", "edited_at")
         ) {
             eq("sender_id", userId)
             order(column = "created_at", order = Order.DESCENDING)
