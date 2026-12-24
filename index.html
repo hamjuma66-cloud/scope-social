@@ -2253,12 +2253,12 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
  <p class="scope-mini">Search Apple Music previews (about 30 seconds), or upload your own audio using the separate phone-audio control below. Choose one source.</p>
  <div class="inline" style="gap:6px">
   <input id="musicSearchInput" placeholder="Search a song or artist…" style="flex:1;min-width:0">
-  <button type="button" class="btn secondary small" onclick="searchOnlineMusic()">Search previews</button>
+  <button type="button" class="btn secondary small" onclick="searchOnlineMusic()">Search online songs</button>
  </div>
  <div id="musicSearchResults" class="scope-editbox hidden" style="margin-top:8px"></div>
- <div class="split" style="margin-top:8px">
-  <span id="musicSelectedLabel" class="scope-mini">No online preview selected</span>
-  <button type="button" class="btn secondary small" onclick="scopeClearPostMusic()">Clear</button>
+ <div id="musicSelectedWrap" class="split hidden" style="margin-top:8px">
+  <span id="musicSelectedLabel" class="scope-mini"></span>
+  <button type="button" class="btn secondary small" onclick="scopeClearPostMusic()">Remove selection</button>
  </div>
  <select id="postOnlineSong" class="hidden" aria-hidden="true"><option value="">No online preview</option></select>
 </div> 
@@ -4975,12 +4975,12 @@ function scopeSelectOnlineMusic(index){
  const track=(window.scopeOnlineMusicResults||[])[index];if(!track||!/^https:\/\//i.test(track.previewUrl||''))return;
  const title=track.trackName+' — '+track.artistName,select=$('postOnlineSong');
  select.innerHTML='';const option=document.createElement('option');option.value=track.previewUrl+'|'+title;option.textContent=title;select.appendChild(option);select.value=option.value;
- $('musicSelectedLabel').textContent='Selected: '+title+' · Apple Music preview';
+ $('musicSelectedLabel').textContent='Selected: '+title+' · Apple Music preview';$('musicSelectedWrap').classList.remove('hidden');
  $('musicSearchResults').classList.add('hidden');
 }
 function scopeClearPostMusic(){
  const select=$('postOnlineSong');select.innerHTML='<option value="">No online preview</option>';select.value='';
- $('musicSelectedLabel').textContent='No online preview selected';$('musicSearchResults').classList.add('hidden');
+ $('musicSelectedLabel').textContent='';$('musicSelectedWrap').classList.add('hidden');$('musicSearchResults').classList.add('hidden');
 }
 async function createPost() {
  const content=$('postContent').value.trim(),file=$('postImage').files[0],audioFile=$('postAudioFile').files[0],onlineVal=$('postOnlineSong').value,category=$('postCategory').value;
