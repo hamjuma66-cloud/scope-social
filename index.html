@@ -4591,7 +4591,29 @@ async function scopeGenerateAiVideo(){
 async function scopeGenerateAiMusic(){
  const prompt=$('scopeAiMusicPrompt').value.trim();if(!prompt)return notify('Describe the song first.',true);
  const b=$('scopeAiMusicButton');b.disabled=true;b.textContent='Creating…';scopeAiShowResult('scopeAiMusicResult','<p class="scope-mini">Composing your song…</p>');
- try{const result=await scopeAiRequest('/api/ai/music',{prompt,lyrics:$('scopeAiMusicLyrics').value.trim(),instrumental:$('scopeAiMusicInstrumental').checked});window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.audio={url:result.audio,prompt};await scopeAiRegisterCreatorAsset('audio',result.audio,prompt);scopeAiShowResult('scopeAiMusicResult','<audio src="'+esc(result.audio)+'" controls style="width:100%"></audio><div class="actions"><button class="btn" onclick="scopeAiPublish('+"'audio'"+')">Publish song</button><a class="btn secondary" href="'+esc(result.audio)+'" target="_blank" rel="noopener">Open audio</a></div>');notify('AI song created and saved to your SCOPE library.')}catch(e){scopeAiShowResult('scopeAiMusicResult','<p class="scope-mini">'+esc(e.message)+'</p>');notify(e.message,true)}finally{b.disabled=false;b.textContent='Create song'}
+ try{
+  const result=await scopeAiRequest('/api/ai/music',{prompt,lyrics:$('scopeAiMusicLyrics').value.trim(),instrumental:$('scopeAiMusicInstrumental').checked});
+  if(!result.audio)throw new Error(result.error||'The music model returned no audio.');
+  window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.audio={url:result.audio,prompt};
+  await scopeAiRegisterCreatorAsset('audio',result.audio,prompt);
+  scopeAiShowResult('scopeAiMusicResult','<audio src="'+esc(result.audio)+'" controls style="width:100%"></audio><div class="actions"><button class="btn" onclick="scopeAiPublish(\'audio\')">Publish song</button><button class="btn secondary" onclick="scopeAiSendToChat(\'audio\')">Send song to chat</button><a class="btn secondary" href="'+esc(result.audio)+'" target="_blank" rel="noopener">Open audio</a></div>');
+  notify(result.stored?'AI song created and saved to your SCOPE library.':'AI song preview created, but storage failed: '+(result.warning||'You can still listen to it here.'),!result.stored);
+ }catch(e){scopeAiShowResult('scopeAiMusicResult','<p class="scope-mini">'+esc(e.message)+'</p>');notify(e.message,true)}
+ finally{b.disabled=false;b.textContent='Create song'}
+}
+async function scopeAiSendToChat(kind){
+ const asset=window.scopeAiGenerated?.[kind];if(kind!=='audio'||!asset?.url)return notify('Create an AI song first.',true);
+ if(!activeChatUserId){notify('Open a one-to-one chat first, then return to AI Studio to send your song.',true);navigateScope('messages');return}
+ let uploadedPath=null;
+ try{
+  const response=await fetch(asset.url);if(!response.ok)throw new Error('The generated audio could not be downloaded.');
+  const blob=await response.blob(),ext=blob.type.includes('ogg')?'ogg':blob.type.includes('wav')?'wav':blob.type.includes('mp4')?'m4a':'mp3';
+  uploadedPath=currentUser.id+'/messages/'+crypto.randomUUID()+'.'+ext;
+  const {error:upErr}=await db.storage.from('scope-private-messages').upload(uploadedPath,blob,{contentType:blob.type||'audio/mpeg'});if(upErr)throw upErr;
+  const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:activeChatUserId,content:'🎵 AI-generated song',audio_url:uploadedPath});if(error)throw error;
+  await createNotification(activeChatUserId,'New AI song',memberDisplayName(currentProfile)+' sent you an AI-generated song.','message');
+  notify('Your song was sent privately.');await openChatWith(activeChatUserId);await loadMessages();
+ }catch(e){if(uploadedPath)try{await db.storage.from('scope-private-messages').remove([uploadedPath])}catch(_){}notify('Could not send the song: '+e.message,true)}
 }
 async function scopeAiPublish(kind){
  const asset=window.scopeAiGenerated?.[kind];if(!asset?.url)return notify('Create the media first.',true);
