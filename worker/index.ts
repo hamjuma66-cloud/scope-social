@@ -354,15 +354,26 @@ export default {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
       if (!env.AI) return json({ error: "AI video generation is not enabled." }, 503);
-      const body = await request.json().catch(() => ({})) as { prompt?: string; duration?: number; aspect?: string };
+      const body = await request.json().catch(() => ({})) as { prompt?: string; duration?: number; aspect?: string; imageUrl?: string };
       const prompt = String(body.prompt || "").trim().slice(0, 3500);
       const duration = [6, 8, 10].includes(Number(body.duration)) ? Number(body.duration) : 6;
       const resolution = body.aspect === "portrait" ? "720x1280" : "1280x720";
       if (!prompt) return json({ error: "Describe the video you want to create." }, 400);
       const safety = await checkAiPromptSafety(prompt);
       if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
+      let image_uri: string | undefined;
+      if (body.imageUrl) {
+        const imageUrl = new URL(String(body.imageUrl));
+        const expectedOrigin = new URL(env.SUPABASE_URL).origin;
+        const ownMediaPrefix = "/storage/v1/object/public/scope-media/" + auth.user.id + "/";
+        if (imageUrl.protocol !== "https:" || imageUrl.origin !== expectedOrigin || !imageUrl.pathname.startsWith(ownMediaPrefix)) {
+          return json({ error: "Reference images must be uploaded to your own SCOPE media library." }, 400);
+        }
+        image_uri = imageUrl.href;
+      }
       const generated = await env.AI.run("lightricks/ltx-2-5-fast", {
-        prompt, duration, resolution, fps: 24, generate_audio: true
+        prompt, duration, resolution, fps: 24, generate_audio: true,
+        ...(image_uri ? { image_uri } : {})
       });
       const remoteUrl = String(generated?.result?.video || generated?.video || "");
       if (!remoteUrl) return json({ error: "The video model did not return a video. Please try a shorter prompt." }, 502);
