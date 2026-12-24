@@ -12,8 +12,8 @@ android {
         applicationId = "com.scope.social"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         buildConfigField("String", "SUPABASE_URL", "\"https://djhatdgbqfxtzwposail.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl\"")
     }
