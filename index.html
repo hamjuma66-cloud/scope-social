@@ -2425,7 +2425,59 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <div class="split"><div><h2 class="section-title">✦ Creator Studio</h2><p class="sub">Optional tools for members who create consistently. You remain a regular member unless you choose to enable Creator Mode.</p></div><button class="btn secondary small" onclick="loadCreatorStudio()">↻ Refresh</button></div>
 <div class="metric-grid"><div class="metric"><span class="sub">Verified followers</span><strong id="creatorFollowerCount">—</strong></div><div class="metric"><span class="sub">Creator Mode</span><strong id="creatorModeState">Off</strong></div><div class="metric"><span class="sub">Monetization threshold</span><strong id="creatorMonetizationState">5,000</strong></div></div>
 <div class="card" style="margin-top:12px"><h3>Creator Mode</h3><p class="sub">Creator Mode is voluntary. It becomes available when your account has at least 500 followers with confirmed email addresses. It will never turn on automatically.</p><div id="creatorModeMessage" class="notice">Checking eligibility…</div><button class="btn" id="enableCreatorModeBtn" onclick="enableCreatorMode()" disabled>Enable Creator Mode</button></div>
-<div class="card" style="margin-top:12px"><h3>Creator tools</h3><p class="sub">Use your existing SCOPE publishing and insights tools to build your audience.</p><div class="actions"><button class="btn secondary" onclick="navigateScope('feed')">Create a post / Reel</button><button class="btn secondary" onclick="navigateScope('insights')">Open private insights</button><button class="btn secondary" onclick="openScopeProfile(currentUser.id,'professional')">View professional profile</button></div></div>
+<div class="card" style="margin-top:12px"><h3>Creator tools</h3><p class="sub">Explore every creator feature. Publishing and management actions unlock only after you reach 500 verified followers and voluntarily enable Creator Mode.</p><div class="actions"><button class="btn secondary" onclick="navigateScope('feed')">Create a post / Reel</button><button class="btn secondary" onclick="navigateScope('insights')">Open private insights</button><button class="btn secondary" onclick="openScopeProfile(currentUser.id,'professional')">View professional profile</button></div></div>
+<div class="card" id="creatorWorkspace" style="margin-top:12px">
+ <div class="split"><h3>Creator Workspace</h3><span class="badge" id="creatorWorkspaceBadge">Preview</span></div>
+ <p id="creatorWorkspaceGate" class="scope-mini">Creator tools are visible for exploration. Enable Creator Mode at 500 verified followers to use them.</p>
+ <div class="two-col">
+  <div class="card">
+   <h4>📝 Drafts</h4><input id="creatorDraftId" type="hidden">
+   <input id="creatorDraftTitle" placeholder="Draft title">
+   <select id="creatorDraftType"><option value="post">Written post</option><option value="article">Article</option><option value="reel">Reel / short video</option><option value="video">Video</option></select>
+   <textarea id="creatorDraftContent" rows="4" placeholder="Prepare your content…"></textarea>
+   <label>Optional media asset</label><select id="creatorDraftMedia"><option value="">No media</option></select>
+   <div class="actions"><button class="btn small" id="creatorSaveDraftBtn" onclick="scopeCreatorSaveDraft()">Save draft</button><button class="btn secondary small" onclick="scopeCreatorClearDraft()">Clear</button></div>
+   <div id="creatorDraftList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+   <h4>🗂️ Media Library</h4><input id="creatorMediaFile" type="file" accept="image/*,video/mp4,video/webm,audio/*">
+   <input id="creatorMediaDescription" placeholder="Description / tags (optional)">
+   <button class="btn small" id="creatorUploadMediaBtn" onclick="scopeCreatorUploadMedia()">Upload to library</button>
+   <div id="creatorMediaList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+   <h4>📚 Collections</h4><input id="creatorCollectionName" placeholder="Collection name">
+   <input id="creatorCollectionDescription" placeholder="Description (optional)">
+   <select id="creatorCollectionVisibility"><option value="private">Private</option><option value="public">Public</option></select>
+   <button class="btn small" onclick="scopeCreatorCreateCollection()">Create collection</button>
+   <div id="creatorCollectionList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+   <h4>📺 Series & episodes</h4><input id="creatorSeriesTitle" placeholder="Series title">
+   <input id="creatorSeriesDescription" placeholder="Description">
+   <div class="two-col"><select id="creatorSeriesCategory"><option value="education">Education</option><option value="art">Art</option><option value="writing">Writing</option><option value="research">Research</option><option value="entertainment">Entertainment</option><option value="music">Music</option><option value="documentary">Documentary</option><option value="general">General</option></select><select id="creatorSeriesVisibility"><option value="public">Public</option><option value="followers">Followers</option><option value="private">Private</option></select></div>
+   <button class="btn small" onclick="scopeCreatorCreateSeries()">Create series</button>
+   <div id="creatorSeriesList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+   <h4>🤝 Collaborations</h4><input id="creatorCollabUsername" placeholder="Invite SCOPE username">
+   <input id="creatorCollabTitle" placeholder="Collaboration title">
+   <div class="two-col"><select id="creatorCollabType"><option value="content">Content</option><option value="video">Video</option><option value="audio">Audio</option><option value="research">Research</option><option value="campaign">Campaign</option><option value="art">Art</option><option value="other">Other</option></select><select id="creatorCollabRole"><option value="collaborator">Collaborator</option><option value="co_creator">Co-creator</option><option value="editor">Editor</option><option value="contributor">Contributor</option></select></div>
+   <textarea id="creatorCollabDescription" rows="2" placeholder="What will you work on?"></textarea>
+   <button class="btn small" onclick="scopeCreatorInviteCollaboration()">Send invitation</button>
+   <div id="creatorCollabList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+   <h4>🏆 Active creator challenges</h4><div id="creatorChallengeList">Loading challenges…</div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h4>📈 Creator performance</h4><div class="metric-grid"><div class="metric"><span class="sub">Published posts</span><strong id="creatorPostCount">0</strong></div><div class="metric"><span class="sub">Reactions</span><strong id="creatorReactionCount">0</strong></div><div class="metric"><span class="sub">Comments</span><strong id="creatorCommentCount">0</strong></div><div class="metric"><span class="sub">Tracked views</span><strong id="creatorViewCount">0</strong></div></div><div id="creatorTopContent" class="scope-mini" style="margin-top:8px">Your content performance will appear here.</div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h4>💰 Earnings & payout requests</h4><div id="creatorEarningsSummary" class="scope-mini">No earnings recorded yet.</div><div id="creatorPayoutForm" class="hidden" style="margin-top:10px"><div class="two-col"><input id="creatorPayoutAmount" type="number" min="1" step="0.01" placeholder="Payout amount"><select id="creatorPayoutCurrency"><option value="KES">KES</option><option value="USD">USD</option></select><select id="creatorPayoutMethod"><option value="mpesa">M-Pesa</option><option value="bank">Bank</option><option value="paypal">PayPal</option><option value="other">Other</option></select><input id="creatorPayoutDetails" placeholder="M-Pesa number / account / PayPal email"></div><button class="btn small" onclick="scopeCreatorRequestPayout()">Request payout review</button></div><div id="creatorPayoutList" class="scope-mini" style="margin-top:8px"></div>
+ </div>
+</div>
 <div class="card" style="margin-top:12px;border-color:var(--gold)"><h3>Monetization eligibility</h3><p class="sub">At 5,000 verified followers, your account reaches the SCOPE monetization eligibility threshold. Eligibility is not a promise of earnings or automatic payout; identity, policy and payment checks may still apply.</p><div id="creatorMonetizationMessage" class="notice">Checking verified follower count…</div></div>
 </section>
 <div class="section scope-view" id="insights"> 
@@ -6368,6 +6420,7 @@ async function loadOwnerCentre() {
   box.textContent=enabled?'Creator Mode is enabled. You can continue using SCOPE as usual.':followers>=500?'You qualify. Creator Mode is optional; choose Enable only if you want to activate it.':(500-followers).toLocaleString()+' more verified followers needed to unlock optional Creator Mode.';
   btn.disabled=enabled||followers<500;btn.classList.toggle('hidden',enabled);
   mon.textContent=followers>=5000?'You have reached the 5,000 verified-follower threshold. Monetization review and payment setup are still required.':(5000-followers).toLocaleString()+' more verified followers needed to reach the monetization eligibility threshold.';
+  window.scopeCreatorModeEnabled=enabled;await scopeLoadCreatorTools();
  }catch(e){box.textContent='Creator eligibility is unavailable until the SCOPE Creator Studio SQL migration is installed: '+e.message;mon.textContent='Not verified';btn.disabled=true;}
 }
 async function enableCreatorMode(){
@@ -6376,6 +6429,136 @@ async function enableCreatorMode(){
  catch(e){notify('Creator Mode: '+e.message,true);b.disabled=false;}
 }
 
+window.scopeCreatorModeEnabled=false;
+function scopeCreatorRequireMode(){if(!window.scopeCreatorModeEnabled){notify('Creator Mode is optional and unlocks at 500 verified followers. Enable it first to use creator tools.',true);return false}return true}
+function scopeCreatorClearDraft(){$('creatorDraftId').value='';$('creatorDraftTitle').value='';$('creatorDraftContent').value='';$('creatorDraftType').value='post';$('creatorDraftMedia').value=''}
+async function scopeCreatorSaveDraft(){
+ if(!scopeCreatorRequireMode())return;
+ const id=$('creatorDraftId').value,title=$('creatorDraftTitle').value.trim(),content=$('creatorDraftContent').value.trim(),type=$('creatorDraftType').value,media=$('creatorDraftMedia').value;
+ if(!content)return notify('Write the draft content first.',true);
+ if(['reel','video'].includes(type)&&!media)return notify('Choose a video from your Media Library for this draft.',true);
+ const asset=media?(window.scopeCreatorAssets||[]).find(x=>x.id===media):null;
+ const payload={user_id:currentUser.id,title:title||null,content,content_type:type,media_paths:asset?[asset.storage_path]:[],draft_data:{media_asset_id:asset?.id||null}};
+ const query=id?db.from('scope_creator_drafts').update(payload).eq('id',id).eq('user_id',currentUser.id):db.from('scope_creator_drafts').insert(payload);
+ const {error}=await query;if(error)return notify(error.message,true);scopeCreatorClearDraft();await scopeLoadCreatorTools();notify('Draft saved.');
+}
+function scopeCreatorEditDraft(id){
+ const x=(window.scopeCreatorDrafts||[]).find(d=>d.id===id);if(!x)return;
+ $('creatorDraftId').value=x.id;$('creatorDraftTitle').value=x.title||'';$('creatorDraftContent').value=x.content||'';$('creatorDraftType').value=x.content_type||'post';$('creatorDraftMedia').value=x.draft_data?.media_asset_id||'';
+ $('creatorDraftTitle').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function scopeCreatorDeleteDraft(id){
+ if(!scopeCreatorRequireMode())return;
+ const {error}=await db.from('scope_creator_drafts').delete().eq('id',id).eq('user_id',currentUser.id);if(error)return notify(error.message,true);await scopeLoadCreatorTools();notify('Draft deleted.');
+}
+async function scopeCreatorPublishDraft(id){
+ if(!scopeCreatorRequireMode())return;
+ const draft=(window.scopeCreatorDrafts||[]).find(x=>x.id===id);if(!draft)return;
+ let image_url=null,video_url=null,post_type='post';
+ const asset=draft.draft_data?.media_asset_id?(window.scopeCreatorAssets||[]).find(x=>x.id===draft.draft_data.media_asset_id):null;
+ if(asset){if(asset.asset_type==='video'){video_url=asset.file_url;image_url=asset.file_url;post_type='reel'}else if(asset.asset_type==='image')image_url=asset.file_url}
+ if(['reel','video'].includes(draft.content_type)&&!video_url)return notify('Choose a video asset before publishing this Reel.',true);
+ const payload={user_id:currentUser.id,content:draft.content,image_url,video_url,post_type,category:'professional',content_origin:'human_created'};
+ const {data:post,error}=await db.from('posts').insert(payload).select('id').single();if(error)return notify(error.message,true);
+ let frames=[],forceReview=false;try{if(asset){const res=await fetch(asset.file_url),blob=await res.blob();if(asset.asset_type==='video'||asset.asset_type==='image')frames=await scopeBuildMediaFrames(new File([blob],asset.asset_name,{type:blob.type||asset.mime_type}));if(!frames.length)forceReview=true}}catch(_){forceReview=true}
+ const moderation=await scopeModerateContent('post',post.id,draft.content,frames,'',forceReview,'creator-draft');
+ if(moderation.decision==='allow'){await db.from('scope_creator_drafts').delete().eq('id',id);notify('Draft published successfully.')}else notify(moderation.decision==='block'?'The draft was blocked by SCOPE safety checks.':'Your draft is held for safety review.');
+ await scopeLoadCreatorTools();await loadFeed();
+}
+async function scopeCreatorUploadMedia(){
+ if(!scopeCreatorRequireMode())return;
+ const file=$('creatorMediaFile').files?.[0];if(!file)return notify('Choose a media file first.',true);
+ if(file.size>25*1024*1024)return notify('Media library uploads are limited to 25 MB.',true);
+ const kind=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'document';
+ const path=currentUser.id+'/creator-library/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'bin');
+ const b=$('creatorUploadMediaBtn');b.disabled=true;
+ try{const {error:uploadError}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(uploadError)throw uploadError;
+  const url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+  const {error}=await db.from('scope_creator_media_assets').insert({user_id:currentUser.id,asset_name:file.name,asset_type:kind,storage_path:path,file_url:url,file_size_bytes:file.size,mime_type:file.type,description:$('creatorMediaDescription').value.trim()});
+  if(error)throw error;$('creatorMediaFile').value='';$('creatorMediaDescription').value='';await scopeLoadCreatorTools();notify('Media saved to Creator Library.');
+ }catch(e){notify(e.message,true)}finally{b.disabled=false}
+}
+async function scopeCreatorCreateCollection(){
+ if(!scopeCreatorRequireMode())return;const name=$('creatorCollectionName').value.trim();if(!name)return notify('Enter a collection name.',true);
+ const {error}=await db.from('scope_creator_collections').insert({user_id:currentUser.id,collection_name:name,description:$('creatorCollectionDescription').value.trim(),visibility:$('creatorCollectionVisibility').value});
+ if(error)return notify(error.message,true);$('creatorCollectionName').value='';$('creatorCollectionDescription').value='';await scopeLoadCreatorTools();notify('Collection created.');
+}
+async function scopeCreatorAddAssetToCollection(collectionId){
+ if(!scopeCreatorRequireMode())return;const select=$('creatorCollectionAsset_'+collectionId),assetId=select?.value;if(!assetId)return notify('Choose a library asset first.',true);
+ const {error}=await db.from('scope_creator_collection_items').insert({collection_id:collectionId,asset_id:assetId,display_order:0});if(error)return notify(error.message,true);notify('Asset added to collection.');
+}
+async function scopeCreatorCreateSeries(){
+ if(!scopeCreatorRequireMode())return;const title=$('creatorSeriesTitle').value.trim();if(!title)return notify('Enter a series title.',true);
+ const {error}=await db.from('scope_creator_series').insert({creator_id:currentUser.id,title,description:$('creatorSeriesDescription').value.trim(),category:$('creatorSeriesCategory').value,visibility:$('creatorSeriesVisibility').value});
+ if(error)return notify(error.message,true);$('creatorSeriesTitle').value='';$('creatorSeriesDescription').value='';await scopeLoadCreatorTools();notify('Creator series created.');
+}
+async function scopeCreatorAddEpisode(seriesId){
+ if(!scopeCreatorRequireMode())return;
+ const {data:posts,error}=await db.from('posts').select('id,content,created_at').eq('user_id',currentUser.id).is('page_id',null).eq('moderation_status','visible').order('created_at',{ascending:false}).limit(20);
+ if(error)return notify(error.message,true);if(!posts?.length)return notify('Publish a post first, then add it as a series episode.',true);
+ const chosen=posts[0],{data:episodes}=await db.from('scope_creator_series_episodes').select('episode_number').eq('series_id',seriesId).order('episode_number',{ascending:false}).limit(1);
+ const number=(episodes?.[0]?.episode_number||0)+1,title=prompt('Episode title:',(chosen.content||'').slice(0,80)||'Episode '+number);if(!title)return;
+ const {error:insertError}=await db.from('scope_creator_series_episodes').insert({series_id:seriesId,post_id:chosen.id,episode_number:number,title,episode_status:'published',published_at:new Date().toISOString()});
+ if(insertError)return notify(insertError.message,true);await scopeLoadCreatorTools();notify('Episode '+number+' added to your series.');
+}
+async function scopeCreatorInviteCollaboration(){
+ if(!scopeCreatorRequireMode())return;const username=$('creatorCollabUsername').value.trim().replace(/^@/,'').toLowerCase(),title=$('creatorCollabTitle').value.trim();if(!username||!title)return notify('Enter a SCOPE username and collaboration title.',true);
+ const {data:person,error:findError}=await db.from('profiles').select('id').eq('username',username).maybeSingle();if(findError||!person)return notify('SCOPE member not found.',true);if(person.id===currentUser.id)return notify('Choose another creator.',true);
+ const {error}=await db.from('scope_creator_collaborations').insert({creator_id:currentUser.id,invited_creator_id:person.id,collaboration_title:title,description:$('creatorCollabDescription').value.trim(),collaboration_type:$('creatorCollabType').value,invited_role:$('creatorCollabRole').value});
+ if(error)return notify(error.message,true);$('creatorCollabUsername').value='';$('creatorCollabTitle').value='';$('creatorCollabDescription').value='';await scopeLoadCreatorTools();notify('Collaboration invitation sent.');
+}
+async function scopeCreatorRespondCollab(id,status){
+ if(!scopeCreatorRequireMode())return;if(!['accepted','declined','cancelled'].includes(status))return;
+ const {error}=await db.from('scope_creator_collaborations').update({collaboration_status:status,responded_at:new Date().toISOString()}).eq('id',id);if(error)return notify(error.message,true);await scopeLoadCreatorTools();notify('Collaboration updated.');
+}
+async function scopeCreatorJoinChallenge(id){
+ if(!scopeCreatorRequireMode())return;const title=prompt('Give your challenge entry a title:');if(!title)return;const description=prompt('Describe your entry (optional):')||'';
+ const {error}=await db.from('scope_creator_challenge_entries').insert({challenge_id:id,creator_id:currentUser.id,entry_title:title,entry_description:description});
+ if(error)return notify(error.message,true);await scopeLoadCreatorTools();notify('Challenge entry submitted.');
+}
+async function scopeCreatorRequestPayout(){
+ if(!scopeCreatorRequireMode())return;const amount=Number($('creatorPayoutAmount').value),details=$('creatorPayoutDetails').value.trim(),method=$('creatorPayoutMethod').value;
+ if(!Number.isFinite(amount)||amount<=0||!details)return notify('Enter a valid amount and payout details.',true);
+ const {error}=await db.from('scope_creator_payout_requests').insert({creator_id:currentUser.id,amount,currency:$('creatorPayoutCurrency').value,payout_method:method,payout_details:{destination:details},payout_status:'requested'});
+ if(error)return notify(error.message,true);$('creatorPayoutAmount').value='';$('creatorPayoutDetails').value='';await scopeLoadCreatorTools();notify('Payout request submitted for review.');
+}
+async function scopeLoadCreatorTools(){
+ if(!currentUser)return;const uid=currentUser.id,enabled=!!window.scopeCreatorModeEnabled;
+ const gate=$('creatorWorkspaceGate'),badge=$('creatorWorkspaceBadge');if(gate)gate.textContent=enabled?'Creator Mode is enabled. Your creator tools are active.':'Preview mode: you can explore these tools, but creating, editing and publishing unlock only after 500 verified followers and voluntary activation.';if(badge)badge.textContent=enabled?'Active':'Preview';
+ const actionIds=['creatorSaveDraftBtn','creatorUploadMediaBtn'];actionIds.forEach(id=>{const b=$(id);if(b)b.disabled=!enabled});
+ try{
+  const [drafts,assets,collections,series,collabs,challenges,posts,analytics,earnings,payouts]=await Promise.all([
+   db.from('scope_creator_drafts').select('*').eq('user_id',uid).order('updated_at',{ascending:false}),
+   db.from('scope_creator_media_assets').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
+   db.from('scope_creator_collections').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
+   db.from('scope_creator_series').select('*').eq('creator_id',uid).order('created_at',{ascending:false}),
+   db.from('scope_creator_collaborations').select('*').or('creator_id.eq.'+uid+',invited_creator_id.eq.'+uid).order('invited_at',{ascending:false}),
+   db.from('scope_creator_challenges').select('*').eq('challenge_status','active').order('starts_at',{ascending:true}),
+   db.from('posts').select('id,content,created_at,post_type').eq('user_id',uid).is('page_id',null).eq('moderation_status','visible').order('created_at',{ascending:false}).limit(100),
+   db.from('scope_creator_content_analytics').select('views,reactions,comments').eq('user_id',uid),
+   db.from('scope_creator_earning_sources').select('net_amount,currency,source_type,earned_at').eq('creator_id',uid).order('earned_at',{ascending:false}),
+   db.from('scope_creator_payout_requests').select('amount,currency,payout_status,requested_at').eq('creator_id',uid).order('requested_at',{ascending:false})
+  ]);
+  for(const x of [drafts,assets,collections,series,collabs,challenges,posts,analytics,earnings,payouts])if(x.error)throw x.error;
+  window.scopeCreatorDrafts=drafts.data||[];window.scopeCreatorAssets=assets.data||[];
+  $('creatorDraftList').innerHTML=window.scopeCreatorDrafts.map(x=>'<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.title||'Untitled draft')+'</b><small class="scope-mini">'+esc(x.content_type)+' · '+new Date(x.updated_at).toLocaleDateString()+'</small></span><div class="inline"><button class="btn secondary small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorEditDraft(\''+x.id+'\')">Edit</button><button class="btn small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorPublishDraft(\''+x.id+'\')">Publish</button><button class="btn secondary small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorDeleteDraft(\''+x.id+'\')">Delete</button></div></div>').join('')||'<div class="scope-mini">No drafts saved yet.</div>';
+  $('creatorMediaList').innerHTML=window.scopeCreatorAssets.map(x=>'<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.asset_name)+'</b><small class="scope-mini">'+esc(x.asset_type)+' · '+Math.ceil(Number(x.file_size_bytes||0)/1024)+' KB</small></span><a class="btn secondary small" href="'+esc(x.file_url)+'" target="_blank" rel="noopener">Open</a></div>').join('')||'<div class="scope-mini">Your uploaded media and AI creations will appear here.</div>';
+  $('creatorDraftMedia').innerHTML='<option value="">No media</option>'+window.scopeCreatorAssets.map(x=>'<option value="'+x.id+'">'+esc(x.asset_name)+' · '+esc(x.asset_type)+'</option>').join('');
+  $('creatorCollectionList').innerHTML=(collections.data||[]).map(x=>'<div class="card" style="margin:6px 0"><b>'+esc(x.collection_name)+'</b><div class="scope-mini">'+esc(x.visibility)+' collection</div><div class="inline"><select id="creatorCollectionAsset_'+x.id+'"><option value="">Choose library asset</option>'+window.scopeCreatorAssets.map(a=>'<option value="'+a.id+'">'+esc(a.asset_name)+'</option>').join('')+'</select><button class="btn secondary small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorAddAssetToCollection(\''+x.id+'\')">Add asset</button></div></div>').join('')||'<div class="scope-mini">No collections created yet.</div>';
+  $('creatorSeriesList').innerHTML=(series.data||[]).map(x=>'<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.title)+'</b><small class="scope-mini">'+esc(x.category)+' · '+esc(x.visibility)+'</small></span><button class="btn secondary small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorAddEpisode(\''+x.id+'\')">Add latest post as episode</button></div>').join('')||'<div class="scope-mini">No series created yet.</div>';
+  $('creatorCollabList').innerHTML=(collabs.data||[]).map(x=>'<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.collaboration_title)+'</b><small class="scope-mini">'+(x.creator_id===uid?'Sent':'Received')+' · '+esc(x.collaboration_status)+'</small></span>'+(x.invited_creator_id===uid&&x.collaboration_status==='pending'?'<div class="inline"><button class="btn small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorRespondCollab(\''+x.id+'\',\'accepted\')">Accept</button><button class="btn secondary small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorRespondCollab(\''+x.id+'\',\'declined\')">Decline</button></div>':'')+'</div>').join('')||'<div class="scope-mini">No collaboration invitations yet.</div>';
+  $('creatorChallengeList').innerHTML=(challenges.data||[]).map(x=>'<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.title)+'</b><small class="scope-mini">'+esc(x.description)+' · Ends '+new Date(x.ends_at).toLocaleDateString()+'</small></span><button class="btn secondary small" '+(!enabled?'disabled':'')+' onclick="scopeCreatorJoinChallenge(\''+x.id+'\')">Join</button></div>').join('')||'<div class="scope-mini">No active challenges at the moment.</div>';
+  const postRows=posts.data||[],postIds=postRows.map(x=>x.id);let reactions=0,comments=0;
+  if(postIds.length){const [re,co]=await Promise.all([db.from('post_reactions').select('id',{count:'exact',head:true}).in('post_id',postIds),db.from('post_comments').select('id',{count:'exact',head:true}).in('post_id',postIds)]);reactions=re.count||0;comments=co.count||0}
+  const views=(analytics.data||[]).reduce((n,x)=>n+Number(x.views||0),0);
+  $('creatorPostCount').textContent=postRows.length;$('creatorReactionCount').textContent=reactions;$('creatorCommentCount').textContent=comments;$('creatorViewCount').textContent=views;
+  $('creatorTopContent').textContent=postRows.length?'Latest published: '+(postRows[0].content||'Media post').slice(0,120):'Publish a post to begin tracking your creator performance.';
+  const earningRows=earnings.data||[],totals={};earningRows.forEach(x=>{const c=x.currency||'KES';totals[c]=(totals[c]||0)+Number(x.net_amount||0)});
+  $('creatorEarningsSummary').textContent=Object.keys(totals).length?Object.entries(totals).map(([c,n])=>c+' '+n.toFixed(2)).join(' · '):'No earnings recorded yet. Earnings are never guaranteed.';
+  $('creatorPayoutForm').classList.toggle('hidden',!enabled||Number($('creatorFollowerCount').textContent.replace(/,/g,''))<5000);
+  $('creatorPayoutList').textContent=(payouts.data||[]).map(x=>x.currency+' '+Number(x.amount).toFixed(2)+' · '+x.payout_status).join(' | ')||'No payout requests submitted.';
+ }catch(e){const node=$('creatorWorkspaceGate');if(node)node.textContent='Creator workspace could not load: '+e.message}
+}
 async function loadOwnerFinanceLedger(){
  if(!scopeOwnerAccess)return;
  const box=$('ownerFinanceEntries');if(box)box.textContent='Loading finance ledger…';
