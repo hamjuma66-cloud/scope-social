@@ -1934,6 +1934,11 @@ body.scope-app main>.scope-view.active,body.scope-app #dashboard>.scope-view.act
 .tick-sent{color:#a7b0bf!important;font-weight:800}.tick-delivered{color:#a7b0bf!important;opacity:1!important;font-weight:900}.tick-read{color:#1684ff!important;font-weight:900}
 body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-app .menu{display:none!important}#mobileDock>button:last-child{display:flex!important}}
 .bubble{display:table!important;width:fit-content!important;max-width:min(78%,560px)!important;min-width:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;padding:8px 11px!important;border-radius:17px!important;line-height:1.35!important;position:relative!important}.bubble.mine{margin-left:auto!important}.bubble.theirs{margin-right:auto!important}.bubble .btime{display:block;text-align:right;margin-top:3px;white-space:nowrap}
+
+/* Layered full-screen detail surfaces: child views must sit above their parent view. */
+#scopeProfileModal{z-index:480!important}#connectionsModal{z-index:540!important}#imageLightbox{z-index:560!important}#editPhotoModal{z-index:580!important}#statusViewModal{z-index:540!important}#statusModal{z-index:540!important}
+#connectionsModal .scope-modal-inner{width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;display:flex!important;flex-direction:column!important}#connectionsModalList{flex:1!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+.feed-card>.split:first-of-type{align-items:flex-start!important}.feed-card .more-menu-wrap{margin-left:auto!important;align-self:flex-start!important}
 </style>
  </head> <body class="auth-pending"> 
 <header> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
