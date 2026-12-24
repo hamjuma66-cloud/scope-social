@@ -33,6 +33,7 @@ class ScopeFirebaseMessagingService : FirebaseMessagingService() {
         val openApp = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("scope_notification", true)
+            putExtra("scope_recipient_id", message.data["sender_id"] ?: message.data["recipient_id"])
         }
         val pendingIntent = PendingIntent.getActivity(
             this, 1001, openApp,
