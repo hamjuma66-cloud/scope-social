@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -82,10 +83,19 @@ private fun ScopeApp() {
     var signedIn by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        signedIn = runCatching {
-            ScopeBackend.client.auth.currentSessionOrNull() != null
-        }.getOrDefault(false)
-        checkingSession = false
+        ScopeBackend.client.auth.sessionStatus.collect { status ->
+            when (status) {
+                is SessionStatus.Initializing -> checkingSession = true
+                is SessionStatus.Authenticated -> {
+                    signedIn = true
+                    checkingSession = false
+                }
+                else -> {
+                    signedIn = false
+                    checkingSession = false
+                }
+            }
+        }
     }
 
     MaterialTheme {
