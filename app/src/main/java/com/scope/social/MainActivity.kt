@@ -1827,6 +1827,24 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                         }
                                     }
                                 }
+                                else -> {
+                                    item {
+                                        Text(organizationWorkspaceSection, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        if (organizationGenericLoading) CircularProgressIndicator()
+                                        else if (organizationGenericRows.isEmpty()) Text("No records are available in this module yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    items(organizationGenericRows, key = { it["id"]?.toString() ?: it.hashCode().toString() }) { record ->
+                                        val primaryField = organizationGenericConfig?.third ?: "id"
+                                        val title = record[primaryField]?.toString()?.trim('"').orEmpty().ifBlank { "SCOPE record" }
+                                        val details = record.entries.filter { it.key !in setOf("id", "organization_id", primaryField) }.take(4).joinToString(" · ") { entry -> entry.key.replace('_', ' ') + ": " + entry.value.toString().trim('"') }
+                                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+                                            Column(Modifier.padding(12.dp)) {
+                                                Text(title, fontWeight = FontWeight.SemiBold)
+                                                if (details.isNotBlank()) Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         item {
