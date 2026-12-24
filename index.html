@@ -6252,7 +6252,7 @@ function renderOpportunitySources(){
 async function loadOpportunities(){
  const [internal,external,sources]=await Promise.all([
   db.from('opportunities').select('*').order('created_at',{ascending:false}).limit(100),
-  db.from('scope_external_opportunities').select('*').eq('listing_status','active').eq('matching_enabled',true).order('published_at',{ascending:false}).limit(100),
+  db.from('scope_external_opportunities').select('*').eq('listing_status','active').eq('verification_status','verified').eq('matching_enabled',true).order('published_at',{ascending:false}).limit(100),
   db.from('scope_opportunity_sources').select('*').eq('is_enabled',true).eq('verification_status','verified').order('display_order',{ascending:true})
  ]);
  if(internal.error)notify('Internal opportunities could not load: '+internal.error.message,true);
@@ -6280,21 +6280,27 @@ async function loadOpportunities(){
     opportunitiesforafricans:`https://www.opportunitiesforafricans.com/?s=${q}`,linkedin:`https://www.linkedin.com/jobs/search/?keywords=${q}`,google:`https://www.google.com/search?q=${q}`
   }; window.open(urls[site]||urls.google,'_blank','noopener');
 }
- async function saveOpportunity(id) {
-  const  {
-    error
-  }
-  =await db.from('saved_opportunities').insert( {
-    user_id:currentUser.id,opportunity_id:id
-  });if(error&&error.code!=='23505')notify(error.message,true);else notify('Saved!')
+ async function saveOpportunity(id){
+ const o=allOppsCache.find(x=>String(x.id)===String(id));
+ if(o&&o.source_type==='external'){
+  const {error}=await db.from('scope_opportunity_matches').upsert({user_id:currentUser.id,opportunity_source:'external',opportunity_id:id,match_status:'saved'},{onConflict:'user_id,opportunity_source,opportunity_id'});
+  if(error)notify(error.message,true);else notify('External opportunity saved.');
+  return;
+ }
+ const {error}=await db.from('saved_opportunities').insert({user_id:currentUser.id,opportunity_id:id});
+ if(error&&error.code!=='23505')notify(error.message,true);else notify('Saved!');
 }
- async function loadSaved() {
-  const  {
-    data
-  }
-  =await db.from('saved_opportunities').select('opportunities(*)').eq('user_id',currentUser.id);$('savedList').innerHTML=(data||[]).map(x=>x.opportunities).filter(Boolean).map(o=>`<article class="card" style="margin-top:10px"><h3>${esc(o.title)}</h3><p>${esc(o.organization)} · ${esc(o.country)}</p></article>`).join('')||'<div class="empty">No saved opportunities yet.</div>'
+async function loadSaved(){
+ const [internal,external]=await Promise.all([
+  db.from('saved_opportunities').select('opportunities(*)').eq('user_id',currentUser.id),
+  db.from('scope_opportunity_matches').select('opportunity_id').eq('user_id',currentUser.id).eq('opportunity_source','external').eq('match_status','saved')
+ ]);
+ const ids=(external.data||[]).map(x=>x.opportunity_id);
+ const ext=ids.length?await db.from('scope_external_opportunities').select('*').in('id',ids):{data:[]};
+ const rows=[...(internal.data||[]).map(x=>x.opportunities).filter(Boolean),...(ext.data||[]).map(o=>({...o,organization:o.organization_name||o.source_name||'',country:o.location||'Global',category:scopeNormalizeOpportunityCategory(o.opportunity_type)}))];
+ $('savedList').innerHTML=rows.map(o=>'<article class="card" style="margin-top:10px"><h3>'+esc(o.title)+'</h3><p>'+esc(o.organization||'')+' · '+esc(o.country||o.location||'')+'</p>'+(o.application_url?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(o.application_url))+'" target="_blank" rel="noopener">Apply ↗</a>':'')+'</article>').join('')||'<div class="empty">No saved opportunities yet.</div>';
 }
- /* ADS, PROJECTS, INVITATIONS */
+/* ADS, PROJECTS, INVITATIONS */
  function openAdProposalForm() {
   $('adProposalFormCard').classList.remove('hidden');$('adProposalFormCard').scrollIntoView( {
     behavior:'smooth'
