@@ -1983,6 +1983,11 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 .dm-voice-bubble .audio-player-box audio{width:130px;height:28px}
 .scope-comment .audio-player-box{width:150px;max-width:150px;padding:0;margin:4px 0;background:transparent;border:0}
 .scope-comment .audio-player-box audio{width:138px;height:28px}
+
+/* Detail surfaces open as full-page screens rather than floating cards. */
+#scopeProfileModal,#connectionsModal,#commInviteModal{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
+#scopeProfileModal .scope-modal-inner,#connectionsModal .scope-modal-inner,#commInviteModal .scope-modal-inner{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;overflow-y:auto!important;padding:14px 14px max(18px,env(safe-area-inset-bottom))!important}
+#connectionsModalList,#commInviteList{max-height:none!important;overflow-y:visible!important}
 </style>
  </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
