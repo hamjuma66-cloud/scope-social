@@ -221,6 +221,11 @@ data class NewScopeCreatorDraft(
 )
 
 @Serializable
+data class ScopeMarkNotificationRead(
+    @SerialName("notification_id") val notificationId: String
+)
+
+@Serializable
 data class ScopeActivityNotification(
     val id: String,
     val title: String,
@@ -485,6 +490,12 @@ object ScopeRepository {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: error("Please sign in again.")
         ScopeBackend.client.from("scope_creator_drafts").insert(
             NewScopeCreatorDraft(userId, title.trim().ifBlank { null }, content.trim())
+        )
+    }
+    suspend fun markNotificationRead(notificationId: String) {
+        ScopeBackend.client.postgrest.rpc(
+            "scope_mark_activity_notification_read",
+            ScopeMarkNotificationRead(notificationId)
         )
     }
     suspend fun loadNotifications(): List<ScopeActivityNotification> =
