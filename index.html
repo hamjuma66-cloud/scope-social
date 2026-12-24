@@ -2382,7 +2382,7 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
 </div> 
 </div> <!-- GO LIVE SECTION --> 
 <div id="liveSection" class="hidden">
-<div class="feed-pref-bar" style="margin-bottom:12px"><button class="feed-pref-pill active" id="scopeSoloLiveTab" onclick="scopeSetLiveBrowseMode('solo')">📹 Solo Live</button><button class="feed-pref-pill" id="scopeDuoLiveTab" onclick="scopeSetLiveBrowseMode('duo')">⚔️ Duo Live</button><button class="feed-pref-pill" id="scopePuzzleLiveTab" onclick="scopeSetLiveBrowseMode('puzzle')">🧩 Puzzle Arena</button></div>
+<div class="feed-pref-bar" style="margin-bottom:12px"><button class="feed-pref-pill active" id="scopeSoloLiveTab" onclick="scopeSetLiveBrowseMode('solo')">📹 Solo Live</button><button class="feed-pref-pill" id="scopeDuoLiveTab" onclick="scopeSetLiveBrowseMode('duo')">⚔️ Duo Live</button></div>
 <div class="card" id="scopeSoloLiveControls"> 
 <div class="split"> 
 <div>
@@ -2398,7 +2398,7 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
 </div> 
 </div> 
 <div class="card hidden" id="scopeDuelPanel" style="margin-top:14px;border-color:var(--gold)">
- <div class="split"><div><h3 style="margin:0">⚔️ SCOPE Live Duel</h3><p class="sub" style="margin:2px 0">Two people compete face-to-face, including cross-country challenges.</p></div><span class="badge live">DUEL</span></div>
+ <div class="split"><div><h3 style="margin:0">⚔️ SCOPE Live Duel</h3><p class="sub" style="margin:2px 0">Two people compete face-to-face, including cross-country challenges.</p></div><span class="badge live">DUEL</span></div>\n <div class="actions"><button type="button" class="btn secondary small" onclick="scopeToggleDuoPuzzleArena()">🧩 Open Puzzle Arena</button></div>
  <div class="two-col" style="margin-top:8px"><div><label>Your country</label><select id="duelHostCountry" onchange="$('duelHostCountryCustom').classList.toggle('hidden',this.value!=='OTHER')"><option value="KE" selected>🇰🇪 Kenya</option><option value="MW">🇲🇼 Malawi</option><option value="ZM">🇿🇲 Zambia</option><option value="ZW">🇿🇼 Zimbabwe</option><option value="ET">🇪🇹 Ethiopia</option><option value="SO">🇸🇴 Somalia</option><option value="TZ">🇹🇿 Tanzania</option><option value="UG">🇺🇬 Uganda</option><option value="RW">🇷🇼 Rwanda</option><option value="NG">🇳🇬 Nigeria</option><option value="GH">🇬🇭 Ghana</option><option value="ZA">🇿🇦 South Africa</option><option value="EG">🇪🇬 Egypt</option><option value="IN">🇮🇳 India</option><option value="GB">🇬🇧 United Kingdom</option><option value="US">🇺🇸 United States</option><option value="CA">🇨🇦 Canada</option><option value="AU">🇦🇺 Australia</option><option value="OTHER">Other</option></select><input id="duelHostCountryCustom" class="hidden" maxlength="60" placeholder="Type any country name or ISO code"></div><div><label>Match with</label><select id="duelGuestCountry" onchange="$('duelGuestCountryCustom').classList.toggle('hidden',this.value!=='OTHER')"><option value="ANY" selected>🌍 Any country</option><option value="KE">🇰🇪 Kenya</option><option value="MW">🇲🇼 Malawi</option><option value="ZM">🇿🇲 Zambia</option><option value="ZW">🇿🇼 Zimbabwe</option><option value="ET">🇪🇹 Ethiopia</option><option value="SO">🇸🇴 Somalia</option><option value="TZ">🇹🇿 Tanzania</option><option value="UG">🇺🇬 Uganda</option><option value="RW">🇷🇼 Rwanda</option><option value="NG">🇳🇬 Nigeria</option><option value="GH">🇬🇭 Ghana</option><option value="ZA">🇿🇦 South Africa</option><option value="EG">🇪🇬 Egypt</option><option value="IN">🇮🇳 India</option><option value="GB">🇬🇧 United Kingdom</option><option value="US">🇺🇸 United States</option><option value="CA">🇨🇦 Canada</option><option value="AU">🇦🇺 Australia</option><option value="OTHER">Other</option></select><input id="duelGuestCountryCustom" class="hidden" maxlength="60" placeholder="Type any country name or ISO code"></div></div>
  <div class="two-col" style="margin-top:8px"><div><label>Enter as / profession</label><select id="duelProfession" onchange="$('duelCustomProfession').classList.toggle('hidden',this.value!=='Other')"><option>Student</option><option>Health professional</option><option>Educator</option><option>Researcher</option><option>Technology</option><option>Business</option><option>Creative / Artist</option><option>Engineer</option><option>Law</option><option>Other</option></select><input id="duelCustomProfession" class="hidden" maxlength="80" placeholder="Write your profession"></div><div><label>Choose Duo activity</label><select id="duelActivityType"><option value="task">Small task / skill challenge</option><option value="question_answer">Question & answer</option><option value="debate">Debate</option><option value="challenge" selected>Open challenge</option><option value="poll">Viewer-voted challenge</option><option value="other">Other activity</option></select></div></div>
  <label>Opponent's SCOPE username</label><div class="inline"><input id="duelInviteUsername" placeholder="Enter their @username" style="margin:4px 0"><button class="btn" onclick="scopeInviteDuel()">Invite</button></div>
@@ -7088,16 +7088,22 @@ function scopeStopLiveModeration(){scopeLiveModerationStopping=true;if(scopeLive
 
 
 function scopeSetLiveBrowseMode(mode){
- const selected=['solo','duo','puzzle'].includes(mode)?mode:'solo';
- const solo=selected==='solo',duo=selected==='duo',puzzle=selected==='puzzle';
+ const selected=mode==='duo'?'duo':'solo';
+ const solo=selected==='solo',duo=selected==='duo';
  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',!solo));
  $('scopeDuelPanel')?.classList.toggle('hidden',!duo);
- $('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
+ $('scopePuzzleArenaPanel')?.classList.add('hidden');
  $('scopeSoloLiveTab')?.classList.toggle('active',solo);
  $('scopeDuoLiveTab')?.classList.toggle('active',duo);
- $('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
  if(solo)renderActiveLivesList();
  if(duo)scopeLoadDuels();
+}
+function scopeToggleDuoPuzzleArena(){
+ const panel=$('scopePuzzleArenaPanel');
+ if(!panel)return;
+ const opening=panel.classList.contains('hidden');
+ panel.classList.toggle('hidden',!opening);
+ if(opening)scopeLoadPuzzleArena?.();
 }
 
 
