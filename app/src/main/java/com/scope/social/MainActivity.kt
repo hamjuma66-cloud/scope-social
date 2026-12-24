@@ -11,7 +11,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -340,6 +343,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var draft by rememberSaveable { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
+    var uploadingMedia by remember { mutableStateOf(false) }
+    var uploadedPostImageUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -353,6 +358,19 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> notificationGranted = granted }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                uploadingMedia = true
+                runCatching { uploadedPostImageUrl = ScopeRepository.uploadPostImage(context, uri) }
+                    .onFailure { errorMessage = it.message }
+                uploadingMedia = false
+            }
+        }
+    }
 
     LaunchedEffect(selectedTab, moreSection) {
         loading = true
