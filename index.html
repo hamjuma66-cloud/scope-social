@@ -1977,6 +1977,12 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 .community-voice-bubble .audio-player-box audio{width:132px;height:28px}
 .discussion-reaction-target.bubble{max-width:100%;align-self:stretch;color:var(--text);background:#13243a;border:1px solid var(--line);border-radius:14px;padding:12px;margin:9px 0;white-space:normal}
 .discussion-reaction-target.bubble .post-text{color:inherit}
+
+.dm-voice-bubble{width:max-content;max-width:185px;min-width:112px;padding:5px 8px 14px}
+.dm-voice-bubble .audio-player-box{width:142px;max-width:142px;padding:0;margin:0;background:transparent;border:0}
+.dm-voice-bubble .audio-player-box audio{width:130px;height:28px}
+.scope-comment .audio-player-box{width:150px;max-width:150px;padding:0;margin:4px 0;background:transparent;border:0}
+.scope-comment .audio-player-box audio{width:138px;height:28px}
 </style>
  </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
@@ -4840,7 +4846,7 @@ function clearDmReply() {
   }); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
     const isAudio=/^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)/i.test(String(m.content||'').trim()); const rxEntry=dmUserReacts[m.id]|| {
       
-    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-text="${esc(String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
+    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-text="${esc(String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();
 }
  function closeChatThread() {
@@ -4933,15 +4939,17 @@ async function scopeDeleteHeldMessage(kind,id){
  }catch(e){notify('Could not delete message: '+e.message,true)}
 }
 document.addEventListener('pointerdown',e=> {
-  const b=e.target.closest('.bubble');if(!b||!b.closest('#chatMessages,#communityChatList,#communityDiscussionList'))return;scopeLongPressTarget=b;const px=e.clientX,py=e.clientY;scopeLongPressTimer=setTimeout(()=> {
+  const b=e.target.closest('.bubble');if(!b||!b.closest('#chatMessages,#communityChatList,#communityDiscussionList'))return;scopeLongPressTarget=b;b._scopeHoldX=e.clientX;b._scopeHoldY=e.clientY;const px=e.clientX,py=e.clientY;scopeLongPressTimer=setTimeout(()=> {
     const id=b.dataset.messageId||'';const kind=b.closest('#chatMessages')?'dm':b.closest('#communityDiscussionList')?'discussion':'community';if(id)showMessageReactionPicker(kind,id,px,py,b.dataset.ownerId||'');
   },550)
 });
-['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,()=> {
-  if(scopeLongPressTimer) {
-    clearTimeout(scopeLongPressTimer);scopeLongPressTimer=null
-  }
-}));
+document.addEventListener('pointermove',e=>{
+ if(!scopeLongPressTimer||!scopeLongPressTarget)return;
+ const dx=Math.abs(e.clientX-(scopeLongPressTarget._scopeHoldX||e.clientX)),dy=Math.abs(e.clientY-(scopeLongPressTarget._scopeHoldY||e.clientY));
+ if(dx>14||dy>14){clearTimeout(scopeLongPressTimer);scopeLongPressTimer=null;scopeLongPressTarget=null}
+});
+document.addEventListener('pointerup',()=>{if(scopeLongPressTimer)clearTimeout(scopeLongPressTimer);scopeLongPressTimer=null;scopeLongPressTarget=null});
+document.addEventListener('pointercancel',()=>{if(scopeLongPressTimer)clearTimeout(scopeLongPressTimer);scopeLongPressTimer=null;scopeLongPressTarget=null});
 
 /* WEBRTC CALLS */
  function startCallTimer() {
