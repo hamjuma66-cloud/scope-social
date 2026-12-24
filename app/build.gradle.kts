@@ -30,7 +30,6 @@ if (file("google-services.json").exists()) {
 }
 
 // Firebase configuration is activated automatically when google-services.json is added.
-}
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
