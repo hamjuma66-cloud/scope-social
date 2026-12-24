@@ -344,6 +344,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var replyingToMessage by remember { mutableStateOf<ScopeDirectMessage?>(null) }
     var conversationMuted by remember { mutableStateOf(false) }
     var messageToDelete by remember { mutableStateOf<ScopeDirectMessage?>(null) }
+    var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
     var reportingPostId by remember { mutableStateOf<String?>(null) }
     var reportReason by rememberSaveable { mutableStateOf("spam") }
     var reportDetails by rememberSaveable { mutableStateOf("") }
@@ -510,13 +511,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         Text("SCOPE", fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
                         Text("Discover. Connect. Create. Grow.", style = MaterialTheme.typography.labelMedium)
                     }
-                    TextButton(onClick = {
-                        scope.launch {
-                            runCatching { ScopeRepository.removePushTokensOnSignOut() }
-                            runCatching { ScopeBackend.client.auth.signOut() }
-                            onSignOut()
-                        }
-                    }) { Text("Sign out") }
+
                 }
             }
             if (!notificationGranted && Build.VERSION.SDK_INT >= 33) {
@@ -1058,6 +1053,33 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                         chatPreferences.edit().putString("received_bubble", theme).apply()
                                     }) { Text((if (receivedBubbleTheme == theme) "✓ " else "") + theme.replaceFirstChar { it.uppercase() }) }
                                 }
+                            }
+                        }
+                        item {
+                            TextButton(onClick = { showLogoutConfirm = true }) {
+                                Text("Log out", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        if (showLogoutConfirm) {
+                            item {
+                                AlertDialog(
+                                    onDismissRequest = { showLogoutConfirm = false },
+                                    title = { Text("Log out?") },
+                                    text = { Text("Are you sure you want to log out of SCOPE?") },
+                                    confirmButton = {
+                                        TextButton(onClick = {
+                                            showLogoutConfirm = false
+                                            scope.launch {
+                                                runCatching { ScopeRepository.removePushTokensOnSignOut() }
+                                                runCatching { ScopeBackend.client.auth.signOut() }
+                                                onSignOut()
+                                            }
+                                        }) { Text("Log out") }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { showLogoutConfirm = false }) { Text("Cancel") }
+                                    }
+                                )
                             }
                         }
                         val prefs = notificationPreferences
