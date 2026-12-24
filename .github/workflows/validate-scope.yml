@@ -18,9 +18,15 @@ jobs:
       - run: npm ci
       - name: Build static application
         run: npm run build
-      - name: Check Worker TypeScript
-        run: npx tsc --noEmit --target ES2022 --module ESNext --lib ES2022,DOM --skipLibCheck worker/index.ts
+      - name: Compile Worker TypeScript for release
+        run: npx tsc --target ES2022 --module ESNext --lib ES2022,DOM --skipLibCheck --outDir dist/worker worker/index.ts
       - name: Check inline application JavaScript syntax
         run: node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for(const script of scripts) new Function(script); console.log('Inline JavaScript syntax OK');"
+      - name: Upload deployable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scope-build-output
+          path: dist/
+          retention-days: 1
       - name: Check whitespace errors
         run: git diff --check
