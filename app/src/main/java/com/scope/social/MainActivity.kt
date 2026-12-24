@@ -720,6 +720,15 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     AsyncImage(model = imageUrl, contentDescription = "Selected post image", modifier = Modifier.width(76.dp).height(76.dp), contentScale = ContentScale.Crop)
                                 }
                             }
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                TextButton(onClick = { selectedTab = 6; moreSection = "Music" }) { Text("Add music") }
+                                selectedMusicTrackTitle?.let { title ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(title.take(26), style = MaterialTheme.typography.labelSmall)
+                                        TextButton(onClick = { selectedMusicTrackId = null; selectedMusicTrackTitle = null }) { Text("Remove") }
+                                    }
+                                }
+                            }
                             Button(
                                 enabled = (draft.isNotBlank() || uploadedPostImageUrl != null) && !publishing && !uploadingMedia,
                                 onClick = {
@@ -727,7 +736,10 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                         publishing = true
                                         errorMessage = null
                                         try {
-                                            ScopeRepository.publishPost(draft, uploadedPostImageUrl)
+                                            val newPostId = ScopeRepository.publishPost(draft, uploadedPostImageUrl)
+                                            selectedMusicTrackId?.let { ScopeRepository.attachMusicToPost(newPostId, it) }
+                                            selectedMusicTrackId = null
+                                            selectedMusicTrackTitle = null
                                             draft = ""
                                             uploadedPostImageUrl = null
                                             posts = ScopeRepository.loadFeed()
