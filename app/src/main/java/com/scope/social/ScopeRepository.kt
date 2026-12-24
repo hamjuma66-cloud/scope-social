@@ -222,6 +222,29 @@ data class ScopeLiveDuel(
 )
 
 @Serializable
+data class ScopeUserSettings(
+    @SerialName("user_id") val userId: String,
+    @SerialName("profile_visibility") val profileVisibility: String? = "public",
+    @SerialName("show_online_status") val showOnlineStatus: Boolean? = true,
+    @SerialName("allow_profile_search") val allowProfileSearch: Boolean? = true,
+    @SerialName("allow_message_requests") val allowMessageRequests: Boolean? = true,
+    @SerialName("allow_tagging") val allowTagging: Boolean? = true,
+    @SerialName("show_follower_list") val showFollowerList: Boolean? = true,
+    @SerialName("show_following_list") val showFollowingList: Boolean? = true,
+    @SerialName("allow_unknown_messages") val allowUnknownMessages: Boolean? = false,
+    @SerialName("allow_unknown_comments") val allowUnknownComments: Boolean? = true,
+    @SerialName("require_tag_approval") val requireTagApproval: Boolean? = true,
+    @SerialName("hide_activity_from_nonfollowers") val hideActivityFromNonfollowers: Boolean? = false,
+    @SerialName("filter_sensitive_content") val filterSensitiveContent: Boolean? = true,
+    @SerialName("hide_violent_content") val hideViolentContent: Boolean? = true,
+    @SerialName("hide_adult_content") val hideAdultContent: Boolean? = true,
+    @SerialName("hide_harassment_content") val hideHarassmentContent: Boolean? = true,
+    @SerialName("hide_spam_content") val hideSpamContent: Boolean? = true,
+    @SerialName("allow_educational_sensitive_content") val allowEducationalSensitiveContent: Boolean? = true,
+    @SerialName("preferred_ai_content") val preferredAiContent: String? = "all"
+)
+
+@Serializable
 data class ScopeNotificationPreferences(
     @SerialName("user_id") val userId: String,
     @SerialName("in_app_enabled") val inAppEnabled: Boolean = true,
@@ -568,6 +591,17 @@ object ScopeRepository {
             columns = Columns.list("id", "title", "status", "host_country", "guest_country", "winner_id")
         ) { eq("id", duelId); limit(count = 1) }.decodeList<ScopeLiveDuel>().firstOrNull()
 
+    suspend fun loadUserSettings(): ScopeUserSettings? {
+        val userId = currentUserId() ?: return null
+        return ScopeBackend.client.from("scope_user_settings").select(
+            columns = Columns.list("user_id", "profile_visibility", "show_online_status", "allow_profile_search", "allow_message_requests", "allow_tagging", "show_follower_list", "show_following_list", "allow_unknown_messages", "allow_unknown_comments", "require_tag_approval", "hide_activity_from_nonfollowers", "filter_sensitive_content", "hide_violent_content", "hide_adult_content", "hide_harassment_content", "hide_spam_content", "allow_educational_sensitive_content", "preferred_ai_content")
+        ) { eq("user_id", userId); limit(count = 1) }.decodeList<ScopeUserSettings>().firstOrNull()
+            ?: ScopeUserSettings(userId)
+    }
+
+    suspend fun saveUserSettings(settings: ScopeUserSettings) {
+        ScopeBackend.client.from("scope_user_settings").insert(settings, upsert = true, onConflict = "user_id")
+    }
     suspend fun loadNotificationPreferences(): ScopeNotificationPreferences {
         val userId = currentUserId() ?: return null
         return ScopeBackend.client.from("scope_notification_preferences").select(
