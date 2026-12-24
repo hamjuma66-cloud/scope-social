@@ -1365,6 +1365,12 @@ body[data-dm-theme="amber"] .bubble.theirs{background:#59401f;color:#fff4df}
 .call-overlay.open {
   display:flex
 }
+.call-overlay.call-inline{position:relative!important;inset:auto!important;background:transparent!important;z-index:auto!important;display:none;padding:8px 0!important;justify-content:stretch!important;min-height:0!important}
+.call-overlay.call-inline.open{display:block!important}
+.call-overlay.call-inline .call-card{max-width:none!important;width:100%!important;margin:0!important;border-radius:14px!important;box-shadow:none!important}
+.call-history-list{display:flex;flex-direction:column;gap:7px;margin:8px 0}
+.call-history-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:12px}
+.call-history-item .call-status{font-weight:700}
 .call-card {
   width:100%;
   max-width:440px;
@@ -2652,6 +2658,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </button> 
 </div> 
 </div> 
+<div id="callHistoryList" class="call-history-list"></div>
 <div id="chatMessages" class="chat-thread">
 </div> 
 <div id="dmReplyBar" class="notice hidden" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"> <span id="dmReplyText">Replying to…</span>
