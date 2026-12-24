@@ -315,6 +315,12 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var creatorDrafts by remember { mutableStateOf<List<ScopeCreatorDraft>>(emptyList()) }
     var raceLeaderboard by remember { mutableStateOf<List<ScopeRaceEntry>>(emptyList()) }
     var myReferrals by remember { mutableStateOf<List<ScopeReferral>>(emptyList()) }
+    var organizationProfile by remember { mutableStateOf<ScopeOrganizationProfile?>(null) }
+    var organizationName by rememberSaveable { mutableStateOf("") }
+    var organizationWebsite by rememberSaveable { mutableStateOf("") }
+    var organizationCountry by rememberSaveable { mutableStateOf("") }
+    var organizationEmail by rememberSaveable { mutableStateOf("") }
+    var organizationDescription by rememberSaveable { mutableStateOf("") }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
     var creatorDraftContent by rememberSaveable { mutableStateOf("") }
     var liveMode by rememberSaveable { mutableStateOf("Video") }
@@ -422,6 +428,15 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     userSettings = ScopeRepository.loadUserSettings()
                 } else if (moreSection == "Settings") {
                     notificationPreferences = ScopeRepository.loadNotificationPreferences()
+                } else if (moreSection == "Organizations") {
+                    organizationProfile = ScopeRepository.loadMyOrganization()
+                    organizationProfile?.let { profile ->
+                        organizationName = profile.organizationName
+                        organizationWebsite = profile.website.orEmpty()
+                        organizationCountry = profile.country.orEmpty()
+                        organizationEmail = profile.contactEmail.orEmpty()
+                        organizationDescription = profile.description.orEmpty()
+                    }
                 } else if (moreSection == "SCOPE RACE") {
                     raceLeaderboard = ScopeRepository.loadRaceLeaderboard()
                     myReferrals = ScopeRepository.loadMyReferrals()
@@ -989,6 +1004,26 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 }
                             }
                         } else { item { CircularProgressIndicator() } }
+                    } else if (moreSection == "Organizations") {
+                        item {
+                            Text("Organization profile", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Organizations are created and managed inside your individual SCOPE account. There is no separate organization login.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                            Text(if (organizationProfile == null) "Create your organization profile" else "Edit your organization profile", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
+                            OutlinedTextField(value = organizationName, onValueChange = { organizationName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Organization name") }, singleLine = true)
+                            OutlinedTextField(value = organizationWebsite, onValueChange = { organizationWebsite = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Website (optional)") }, singleLine = true)
+                            OutlinedTextField(value = organizationCountry, onValueChange = { organizationCountry = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country") }, singleLine = true)
+                            OutlinedTextField(value = organizationEmail, onValueChange = { organizationEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Contact email") }, singleLine = true)
+                            OutlinedTextField(value = organizationDescription, onValueChange = { organizationDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("About the organization") }, minLines = 3, maxLines = 6)
+                            Button(onClick = {
+                                scope.launch {
+                                    runCatching {
+                                        ScopeRepository.saveMyOrganization(organizationName, organizationWebsite, organizationCountry, organizationEmail, organizationDescription)
+                                        organizationProfile = ScopeRepository.loadMyOrganization()
+                                        errorMessage = "Organization profile saved."
+                                    }.onFailure { errorMessage = it.message }
+                                }
+                            }, enabled = organizationName.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Save organization") }
+                        }
                     } else if (moreSection == "SCOPE RACE") {
                         item {
                             Text("SCOPE RACE leaderboard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
