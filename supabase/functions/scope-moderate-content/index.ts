@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
     const text = typeof body.text === "string" ? body.text.trim().slice(0, 6000) : "";
     const imageFrames = Array.isArray(body.imageFrames) ? body.imageFrames.slice(0, 3) : [];
     if (!text && !imageFrames.length && !body.forceReview) return json({ error: "There is no text or media to scan." }, 400);
-    if (imageFrames.some(frame => typeof frame !== "string" || !/^data:image\\/(jpeg|jpg|png|webp);base64,/i.test(frame) || frame.length > 2_800_000)) return json({ error: "Media frames must be compressed JPEG, PNG or WebP images." }, 400);
+    if (imageFrames.some(frame => typeof frame !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(frame) || frame.length > 2_800_000)) return json({ error: "Media frames must be compressed JPEG, PNG or WebP images." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     let owned = false;
