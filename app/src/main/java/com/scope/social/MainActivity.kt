@@ -336,6 +336,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<ScopeActivityNotification>>(emptyList()) }
     var members by remember { mutableStateOf<List<ScopeMember>>(emptyList()) }
+    var followingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var directMessages by remember { mutableStateOf<List<ScopeDirectMessage>>(emptyList()) }
     var currentUserId by remember { mutableStateOf<String?>(null) }
     var replyingToMessage by remember { mutableStateOf<ScopeDirectMessage?>(null) }
@@ -391,6 +392,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 0 -> {
                     posts = ScopeRepository.loadFeed()
                     members = ScopeRepository.loadMembers()
+                    followingIds = ScopeRepository.loadFollowingIds()
                 }
                 1 -> {
                     opportunities = ScopeRepository.loadOpportunities()
@@ -758,6 +760,14 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 member.username?.let { Text("@$it", style = MaterialTheme.typography.labelSmall) }
                                 member.location?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    runCatching {
+                                        val isFollowing = ScopeRepository.toggleFollow(member.id)
+                                        followingIds = if (isFollowing) followingIds + member.id else followingIds - member.id
+                                    }.onFailure { errorMessage = it.message }
+                                }
+                            }) { Text(if (member.id in followingIds) "Following" else "Follow") }
                             TextButton(onClick = { selectedRecipientId = member.id; selectedTab = 3 }) { Text("Message") }
                         }
                     }
