@@ -594,6 +594,68 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         }
                     }
                 }
+            } else if (selectedTab == 6) {
+                if (moreSection == null) {
+                    val sections = listOf("Creator Studio", "Founder Centre", "SCOPE Live", "SCOPE RACE", "Organizations")
+                    items(sections) { section ->
+                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                            TextButton(onClick = { moreSection = section }, modifier = Modifier.fillMaxWidth()) {
+                                Text(section, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        TextButton(onClick = { moreSection = null }) { Text("← More") }
+                        Text(moreSection ?: "More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                    if (moreSection == "Creator Studio") {
+                        val verifiedFollowers = creatorEligibility?.followerCount ?: creatorMode?.followerCount ?: 0
+                        val activationThreshold = creatorMode?.activationThreshold ?: 500
+                        item {
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                                Column(Modifier.padding(15.dp)) {
+                                    Text("Creator mode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Creator Studio is available to explore. Creator mode activates at 500 genuine, verified followers.", modifier = Modifier.padding(top = 6.dp))
+                                    Text("Verified followers: $verifiedFollowers / $activationThreshold", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                                    Text(if (creatorMode?.enabled == true) "Creator mode: active" else "Creator mode: preview", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                                }
+                            }
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                                Column(Modifier.padding(15.dp)) {
+                                    Text("Monetization eligibility", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Advanced monetization requires 5,000 genuine followers and platform eligibility checks.", modifier = Modifier.padding(top = 6.dp))
+                                    Text("Progress: $verifiedFollowers / 5,000", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                                    Text(if (creatorEligibility?.monetizationEligible == true) "Eligible" else "Not yet eligible", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                                }
+                            }
+                            Text("Creator drafts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(value = creatorDraftTitle, onValueChange = { creatorDraftTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Draft title (optional)") }, singleLine = true)
+                            OutlinedTextField(value = creatorDraftContent, onValueChange = { creatorDraftContent = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Draft content") }, minLines = 4, maxLines = 8)
+                            Button(onClick = {
+                                scope.launch {
+                                    runCatching {
+                                        ScopeRepository.saveCreatorDraft(creatorDraftTitle, creatorDraftContent)
+                                        creatorDraftTitle = ""
+                                        creatorDraftContent = ""
+                                        creatorDrafts = ScopeRepository.loadCreatorDrafts()
+                                    }.onFailure { errorMessage = it.message }
+                                }
+                            }, enabled = creatorDraftContent.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Save draft") }
+                        }
+                        items(creatorDrafts, key = { it.id }) { draftItem ->
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(draftItem.title ?: "Untitled draft", fontWeight = FontWeight.SemiBold)
+                                    Text(draftItem.content, maxLines = 4)
+                                    Text(draftItem.createdAt ?: "", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    } else {
+                        item { Text("This SCOPE module is reserved in the native navigation and will be connected to its existing platform workflows before the release build.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
             } else if (selectedTab == 5) {
                 if (!loading && notifications.isEmpty()) {
                     item { Text("You're all caught up. New SCOPE activity will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
