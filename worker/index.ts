@@ -37,6 +37,19 @@ export default {
       return (await response.json()) === true;
     }
 
+    async function checkAiPromptSafety(prompt: string): Promise<{ safe: boolean; reason: string }> {
+      const guard = await env.AI!.run("@cf/meta/llama-guard-3-8b", {
+        messages: [{
+          role: "user",
+          content: "Classify this requested SCOPE AI generation prompt. Mark UNSAFE if it requests sexual content involving minors, exploitation, non-consensual intimate imagery, explicit sexual content, targeted hate, threats, graphic violence, self-harm promotion, doxxing, scams or illegal harm. Mark SAFE for ordinary creative, educational, artistic and professional requests. Return only SAFE or UNSAFE and a short category.\n<PROMPT>\n" + prompt + "\n</PROMPT>"
+        }],
+        max_tokens: 96,
+        temperature: 0
+      });
+      const verdict = String(guard?.response || guard?.result || "").trim();
+      return { safe: /^safe\b/i.test(verdict), reason: verdict.slice(0, 180) || "The safety classifier did not return a clear result." };
+    }
+
     async function saveGeneratedAsset(remoteUrl: string, auth: { user?: any; token?: string }, kind: "image" | "video" | "audio") {
       const parsed = new URL(remoteUrl);
       const host = parsed.hostname.toLowerCase();
@@ -313,6 +326,8 @@ export default {
       const prompt = String(body.prompt || "").trim().slice(0, 2500);
       const size = ["768x1024", "1024x768", "1024x1024"].includes(String(body.size)) ? String(body.size) : "1024x1024";
       if (!prompt) return json({ error: "Describe the image you want to create." }, 400);
+      const safety = await checkAiPromptSafety(prompt);
+      if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
       const generated = await env.AI.run("alibaba/wan-2.6-image", {
         prompt, size, negative_prompt: String(body.negativePrompt || "").slice(0, 800)
       });
@@ -331,6 +346,8 @@ export default {
       const duration = [6, 8, 10].includes(Number(body.duration)) ? Number(body.duration) : 6;
       const resolution = body.aspect === "portrait" ? "720x1280" : "1280x720";
       if (!prompt) return json({ error: "Describe the video you want to create." }, 400);
+      const safety = await checkAiPromptSafety(prompt);
+      if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
       const generated = await env.AI.run("lightricks/ltx-2-5-fast", {
         prompt, duration, resolution, fps: 24, generate_audio: true
       });
@@ -348,6 +365,8 @@ export default {
       const prompt = String(body.prompt || "").trim().slice(0, 2500);
       const lyrics = String(body.lyrics || "").trim().slice(0, 5000);
       if (!prompt) return json({ error: "Describe the music or song you want to create." }, 400);
+      const safety = await checkAiPromptSafety(prompt);
+      if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
       const generated = await env.AI.run("minimax/music-2.6", {
         prompt, is_instrumental: Boolean(body.instrumental),
         lyrics: lyrics || undefined, lyrics_optimizer: !lyrics
