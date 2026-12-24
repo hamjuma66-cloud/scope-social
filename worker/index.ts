@@ -405,22 +405,35 @@ export default {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
       if (!env.AI) return json({ error: "AI music generation is not enabled." }, 503);
-      const body = await request.json().catch(() => ({})) as { prompt?: string; lyrics?: string; instrumental?: boolean };
-      const prompt = String(body.prompt || "").trim().slice(0, 2500);
-      const lyrics = String(body.lyrics || "").trim().slice(0, 5000);
-      if (!prompt) return json({ error: "Describe the music or song you want to create." }, 400);
-      const instrumental = Boolean(body.instrumental);
-      const safety = await checkAiPromptSafety(prompt + (instrumental ? "" : "\nLyrics: " + lyrics));
-      if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
-      const generated = await env.AI.run("minimax/music-2.6", {
-        prompt, is_instrumental: instrumental,
-        lyrics: instrumental ? undefined : (lyrics || undefined),
-        lyrics_optimizer: !lyrics && !instrumental
-      });
-      const remoteUrl = String(generated?.result?.audio || generated?.audio || "");
-      if (!remoteUrl) return json({ error: "The music model did not return an audio track." }, 502);
-      const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "audio");
-      return json({ audio: savedUrl, model: "minimax/music-2.6", stored: true });
+      try {
+        const body = await request.json().catch(() => ({})) as { prompt?: string; lyrics?: string; instrumental?: boolean };
+        const prompt = String(body.prompt || "").trim().slice(0, 2500);
+        const lyrics = String(body.lyrics || "").trim().slice(0, 5000);
+        if (!prompt) return json({ error: "Describe the music or song you want to create." }, 400);
+        const instrumental = Boolean(body.instrumental);
+        const safety = await checkAiPromptSafety(prompt + (instrumental ? "" : "\nLyrics: " + lyrics));
+        if (!safety.safe) return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
+        const generated = await env.AI.run("minimax/music-2.6", {
+          prompt, is_instrumental: instrumental,
+          lyrics: instrumental ? undefined : (lyrics || undefined),
+          lyrics_optimizer: !lyrics && !instrumental
+        });
+        const remoteUrl = String(generated?.result?.audio || generated?.audio || "");
+        if (!remoteUrl) return json({ error: "The music model did not return an audio track." }, 502);
+        try {
+          const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "audio");
+          return json({ audio: savedUrl, model: "minimax/music-2.6", stored: true });
+        } catch (storageError) {
+          return json({
+            audio: remoteUrl,
+            model: "minimax/music-2.6",
+            stored: false,
+            warning: storageError instanceof Error ? storageError.message : "The song was generated but could not be saved to your SCOPE library."
+          });
+        }
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "Music generation failed. Please try again." }, 502);
+      }
     }
 
     if (url.pathname === "/api/owner/ai-draft" && request.method === "POST") {
