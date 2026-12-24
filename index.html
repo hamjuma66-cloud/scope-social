@@ -5936,25 +5936,33 @@ function setCommReply(text) {
  function clearCommReply() {
   commReplyTo=null;$('commReplyBar').classList.add('hidden')
 }
- async function toggleCommMsgReact(msgId,emoji) {
+ async function toggleCommMsgReact(msgId,emoji){
  try{
   const {data,error}=await db.from('community_message_reactions').select('id,emoji').eq('message_id',msgId).eq('user_id',currentUser.id).maybeSingle();if(error)throw error;
   if(data){if(data.emoji===emoji){const r=await db.from('community_message_reactions').delete().eq('id',data.id);if(r.error)throw r.error}else{const r=await db.from('community_message_reactions').update({emoji}).eq('id',data.id);if(r.error)throw r.error}}
   else{const r=await db.from('community_message_reactions').insert({message_id:msgId,user_id:currentUser.id,emoji});if(r.error)throw r.error}
+  if(!data||data.emoji!==emoji){const {data:msg}=await db.from('community_messages').select('sender_id').eq('id',msgId).maybeSingle();if(msg?.sender_id&&msg.sender_id!==currentUser.id)await createNotification(msg.sender_id,'Community chat reaction',memberDisplayName(currentProfile)+' reacted '+emoji+' to your message.','community_reaction')}
   await loadCommunityChat($('activeCommunityId').value);
  }catch(e){notify('Reaction failed: '+e.message,true)}
 }
- function showCommMsgReactors(msgId) {
+function showCommMsgReactors(msgId) {
   openUserMapReactorsModal(commUserReacts,msgId,'Chat Reactions')
 }
- async function loadCommunityChat(cid) {
-  const box=$('communityChatList'); const {data,error}=await db.from('community_messages').select('*').eq('community_id',cid).order('created_at',{ascending:true}).limit(100);if(error){box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return}
-  const ids=(data||[]).map(m=>m.id);if(ids.length){const rx=await db.from('community_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rx.error){box.innerHTML='<div class="empty">Reactions could not load: '+esc(rx.error.message)+'</div>';return}for(const id of ids)commUserReacts[id]={};for(const r of rx.data||[])commUserReacts[r.message_id][r.user_id]=r.emoji}
-   box.innerHTML=(data||[]).map(m=> {
-    const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
-  }).join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;
+ async function loadCommunityChat(cid){
+ const box=$('communityChatList');const {data,error}=await db.from('community_messages').select('*').eq('community_id',cid).order('created_at',{ascending:true}).limit(100);
+ if(error){box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return}
+ const rows=data||[],ids=rows.map(m=>m.id);
+ if(ids.length){const rx=await db.from('community_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rx.error){box.innerHTML='<div class="empty">Reactions could not load: '+esc(rx.error.message)+'</div>';return}for(const id of ids)commUserReacts[id]={};for(const r of rx.data||[])commUserReacts[r.message_id][r.user_id]=r.emoji}
+ const rendered=await Promise.all(rows.map(async m=>{
+  const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url;
+  const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?'<button class="message-reaction-summary" onclick="showCommMsgReactors(\''+m.id+'\')">'+[...new Set(rxVals)].join(' ')+' '+rxVals.length+'</button>':'';
+  let audioUrl='';if(isAudio){try{audioUrl=await scopeResolvePrivateMessageMedia(m.audio_url)}catch(e){console.warn('Community voice message could not open',e)}}
+  const audioHtml=isAudio?(audioUrl?renderAudioPlayer(audioUrl,'Voice Message','','comm-'+m.id):'<span class="scope-mini">Voice message unavailable</span>'):'<div>'+esc(msgText)+'</div>';
+  return '<div class="bubble '+(isMe?'mine':'theirs')+(isAudio?' community-voice-bubble':'')+'" data-message-id="'+m.id+'" data-owner-id="'+senderId+'" data-is-audio="'+(isAudio?'true':'false')+'" data-text="'+esc(isAudio?'Voice message':String(msgText).slice(0,120))+'" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply('+esc(JSON.stringify(isAudio?'Voice message':String(msgText).slice(0,80)))+')"><div class="comm-msg-meta"><span>'+esc(memberDisplayName(prof))+'</span></div>'+audioHtml+rxSummary+'<span class="btime">'+new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</span></div>';
+ }));
+ box.innerHTML=rendered.join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>';box.scrollTop=box.scrollHeight;bindMediaPlayback();
 }
- async function toggleCommunityAudioRecord(){
+async function toggleCommunityAudioRecord(){
  const btn=$('communityMicBtn'),preview=$('communityAudioPreview');
  if(communityAudioRecorder&&communityAudioRecorder.state==='recording'){communityAudioRecorder.stop();btn.textContent='🎙';return}
  try{
@@ -5965,18 +5973,19 @@ function setCommReply(text) {
   communityAudioRecorder.start();btn.textContent='⏹';notify('Recording community voice message…');
  }catch(e){notify('Microphone unavailable: '+e.message,true)}
 }
-async function sendCommunityChat() {
+async function sendCommunityChat(){
  const cid=$('activeCommunityId').value,inp=$('communityChatText');let content=inp.value.trim();if(!cid||(!content&&!communityAudioBlob))return;
  if(activeCommMuted&&!activeCommIsAdmin){notify('Only admins can send messages right now.',true);return}
- let audio_url=null;const b=$('sendCommChatBtn');b.disabled=true;
+ let audio_url=null,uploadedPath=null;const b=$('sendCommChatBtn');b.disabled=true;
  try{
-  if(communityAudioBlob){const path=`${currentUser.id}/community-audio/${crypto.randomUUID()}.webm`;const {error:upErr}=await db.storage.from('scope-media').upload(path,communityAudioBlob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
-  if(commReplyTo){content=`> ${commReplyTo}\\n${content}`;clearCommReply()}
+  if(communityAudioBlob){uploadedPath=currentUser.id+'/community/'+crypto.randomUUID()+'.webm';const {error:upErr}=await db.storage.from('scope-private-messages').upload(uploadedPath,communityAudioBlob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=uploadedPath}
+  if(commReplyTo){content='> '+commReplyTo+'\n'+content;clearCommReply()}
   const body=content||'🎤 Voice message';const {error}=await db.from('community_messages').insert({community_id:cid,sender_id:currentUser.id,message:body,content:body,audio_url});if(error)throw error;
   inp.value='';communityAudioBlob=null;$('communityAudioPreview').innerHTML='';$('communityAudioPreview').classList.add('hidden');await loadCommunityChat(cid);
- }catch(e){notify('Chat error: '+e.message,true)}finally{b.disabled=false}
+ }catch(e){if(uploadedPath)try{await db.storage.from('scope-private-messages').remove([uploadedPath])}catch(_){}notify('Chat error: '+e.message,true)}
+ finally{b.disabled=false}
 }
- /* COMMUNITY DISCUSSIONS */
+/* COMMUNITY DISCUSSIONS */
  async function createCommunityDiscussion() {
  const cid=$('activeCommunityId').value,topic=$('commDiscTopic').value.trim(),content=$('commDiscText').value.trim();
  if(!topic||!content){notify('Enter a topic and discussion prompt.',true);return}
@@ -5995,32 +6004,34 @@ async function toggleDiscussionAudioRecord(discId){
   discussionAudioRecorder.start();btn.textContent='⏹';notify('Recording discussion voice reply…');
  }catch(e){notify('Microphone unavailable: '+e.message,true)}
 }
-async function addDiscussionReply(cid,discId) {
+async function addDiscussionReply(cid,discId){
  const inp=$('disc-reply-'+discId),content=inp?.value.trim()||'',blob=discussionAudioBlobs[discId];if(!content&&!blob)return;
+ let audio_url=null,uploadedPath=null;
  try{
-  let audio_url=null;if(blob){const path=`${currentUser.id}/discussion-audio/${crypto.randomUUID()}.webm`;const {error:upErr}=await db.storage.from('scope-media').upload(path,blob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
-  const body=content||'🎤 Voice reply';const {error}=await db.from('community_discussion_replies').insert({discussion_id:discId,user_id:currentUser.id,content:body,audio_url});
-  if(error)throw error;inp.value='';delete discussionAudioBlobs[discId];$('disc-audio-preview-'+discId).innerHTML='';$('disc-audio-preview-'+discId).classList.add('hidden');await renderCommunityDiscussions(cid);
- }catch(e){notify('Could not send discussion reply: '+e.message,true)}
+  if(blob){uploadedPath=currentUser.id+'/discussion/'+crypto.randomUUID()+'.webm';const {error:upErr}=await db.storage.from('scope-private-messages').upload(uploadedPath,blob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=uploadedPath}
+  const body=content||'🎤 Voice reply';const {error}=await db.from('community_discussion_replies').insert({discussion_id:discId,user_id:currentUser.id,content:body,audio_url});if(error)throw error;
+  inp.value='';delete discussionAudioBlobs[discId];$('disc-audio-preview-'+discId).innerHTML='';$('disc-audio-preview-'+discId).classList.add('hidden');await renderCommunityDiscussions(cid);
+ }catch(e){if(uploadedPath)try{await db.storage.from('scope-private-messages').remove([uploadedPath])}catch(_){}notify('Could not send discussion reply: '+e.message,true)}
 }
 function renderDiscussionReactionSummary(id) {
  const vals=Object.values(commDiscussionReacts[id]||{});return vals.length?`<button class="message-reaction-summary" onclick="showDiscussionReactors('${id}')">${[...new Set(vals)].join(' ')} ${vals.length}</button>`:''
 }
-async function toggleDiscussionReact(id,emoji) {
- const cid=$('activeCommunityId').value;let discussionId=id,replyId=null;
+async function toggleDiscussionReact(id,emoji){
+ const cid=$('activeCommunityId').value;let discussionId=id,replyId=null,authorId=null;
  const root=(commDiscussionsMap[cid]||[]).find(x=>x.id===id);
- if(!root){for(const d of (commDiscussionsMap[cid]||[])){if((d.replies||[]).some(r=>r.id===id)){discussionId=d.id;replyId=id;break}}}
+ if(root)authorId=root.user_id;
+ if(!root){for(const d of (commDiscussionsMap[cid]||[])){const reply=(d.replies||[]).find(r=>r.id===id);if(reply){discussionId=d.id;replyId=id;authorId=reply.user_id;break}}}
  try{
-  let q=db.from('community_discussion_reactions').select('id,emoji').eq('user_id',currentUser.id).eq('discussion_id',discussionId);
-  q=replyId?q.eq('reply_id',replyId):q.is('reply_id',null);
+  let q=db.from('community_discussion_reactions').select('id,emoji').eq('user_id',currentUser.id).eq('discussion_id',discussionId);q=replyId?q.eq('reply_id',replyId):q.is('reply_id',null);
   const {data,error}=await q.maybeSingle();if(error)throw error;
   if(data){if(data.emoji===emoji){const r=await db.from('community_discussion_reactions').delete().eq('id',data.id);if(r.error)throw r.error}else{const r=await db.from('community_discussion_reactions').update({emoji}).eq('id',data.id);if(r.error)throw r.error}}
   else{const r=await db.from('community_discussion_reactions').insert({discussion_id:discussionId,reply_id:replyId,user_id:currentUser.id,emoji});if(r.error)throw r.error}
+  if(authorId&&authorId!==currentUser.id&&(!data||data.emoji!==emoji))await createNotification(authorId,'Discussion reaction',memberDisplayName(currentProfile)+' reacted '+emoji+' to your discussion.','discussion_reaction');
   await renderCommunityDiscussions(cid);
  }catch(e){notify('Reaction failed: '+e.message,true)}
 }
 function showDiscussionReactors(id){openUserMapReactorsModal(commDiscussionReacts,id,'Discussion Reactions')}
-async function renderCommunityDiscussions(cid) {
+async function renderCommunityDiscussions(cid){
  const box=$('communityDiscussionList');if(!box)return;box.innerHTML='<div class="empty">Loading community discussions…</div>';
  const {data:rows,error}=await db.from('community_discussions').select('*').eq('community_id',cid).order('created_at',{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="empty">Discussion error: '+esc(error.message)+'</div>';return}
@@ -6029,18 +6040,16 @@ async function renderCommunityDiscussions(cid) {
  commDiscussionsMap[cid]=(rows||[]).map(d=>({...d,text:d.content,replies:replies.filter(r=>r.discussion_id===d.id).map(r=>({...r,text:r.content}))}));
  for(const d of commDiscussionsMap[cid]){commDiscussionReacts[d.id]={};for(const r of d.replies)commDiscussionReacts[r.id]={}}
  for(const r of reactions){const key=r.reply_id||r.discussion_id;(commDiscussionReacts[key]||(commDiscussionReacts[key]={}))[r.user_id]=r.emoji}
- box.innerHTML=commDiscussionsMap[cid].map(d=>{
+ const rendered=await Promise.all(commDiscussionsMap[cid].map(async d=>{
   const prof=memberMap.get(d.user_id)||{display_name:'Member'};
-  return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)">
-   <div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div>
-   <div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}
-   <hr class="hr">
-   ${d.replies.map(r=>{const rp=memberMap.get(r.user_id)||{display_name:'Member'};return `<div class="bubble theirs comment discussion-reaction-target ${r.audio_url?'community-voice-bubble':''}" data-message-id="${r.id}" data-parent-id="${d.id}" data-owner-id="${r.user_id}" data-is-audio="${r.audio_url?'true':'false'}" data-text="${esc(String(r.text||'').slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><b>${esc(memberDisplayName(rp))}:</b> ${r.audio_url?renderAudioPlayer(r.audio_url,'Voice reply','','disc-'+r.id):formatPostText(r.text)}${renderDiscussionReactionSummary(r.id)}<span class="btime">${new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')}
-   <div id="disc-audio-preview-${d.id}" class="hidden" style="margin-top:6px"></div>
-   <div class="inline" style="margin-top:8px"><button class="btn secondary small" id="disc-mic-${d.id}" onclick="toggleDiscussionAudioRecord('${d.id}')">🎙</button><input id="disc-reply-${d.id}" placeholder="Reply to this discussion…" style="margin:0"><button class="btn small" onclick="addDiscussionReply('${cid}','${d.id}')">Reply</button></div>
-  </article>`;
- }).join('')||'<div class="empty">No community discussions yet. Start one above!</div>';
- bindMediaPlayback();
+  const repliesHtml=await Promise.all(d.replies.map(async r=>{
+   const rp=memberMap.get(r.user_id)||{display_name:'Member'};let audioUrl='';if(r.audio_url){try{audioUrl=await scopeResolvePrivateMessageMedia(r.audio_url)}catch(e){console.warn('Discussion voice reply could not open',e)}}
+   const body=r.audio_url?(audioUrl?renderAudioPlayer(audioUrl,'Voice reply','','disc-'+r.id):'<span class="scope-mini">Voice reply unavailable</span>'):formatPostText(r.text);
+   return '<div class="bubble theirs comment discussion-reaction-target '+(r.audio_url?'community-voice-bubble':'')+'" data-message-id="'+r.id+'" data-parent-id="'+d.id+'" data-owner-id="'+r.user_id+'" data-is-audio="'+(r.audio_url?'true':'false')+'" data-text="'+esc(r.audio_url?'Voice reply':String(r.text||'').slice(0,120))+'" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><b>'+esc(memberDisplayName(rp))+':</b> '+body+renderDiscussionReactionSummary(r.id)+'<span class="btime">'+new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</span></div>';
+  }));
+  return '<article class="card bubble theirs discussion-reaction-target" data-message-id="'+d.id+'" data-owner-id="'+d.user_id+'" data-text="'+esc(String(d.text||'').slice(0,120))+'" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="split"><b>🔒 '+esc(d.topic)+'</b><span class="scope-mini">'+new Date(d.created_at).toLocaleString()+'</span></div><div class="scope-mini">Started by '+esc(memberDisplayName(prof))+'</div><div class="post-text">'+formatPostText(d.text)+'</div>'+renderDiscussionReactionSummary(d.id)+'<hr class="hr">'+repliesHtml.join('')+'<div id="disc-audio-preview-'+d.id+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="disc-mic-'+d.id+'" onclick="toggleDiscussionAudioRecord(\''+d.id+'\')">🎙</button><input id="disc-reply-'+d.id+'" placeholder="Reply to this discussion…" style="margin:0"><button class="btn small" onclick="addDiscussionReply(\''+cid+'\',\''+d.id+'\')">Reply</button></div></article>';
+ }));
+ box.innerHTML=rendered.join('')||'<div class="empty">No community discussions yet. Start one above!</div>';bindMediaPlayback();
 }
 /* COMMUNITY POSTS */
  async function createCommunityFeedPost() {
