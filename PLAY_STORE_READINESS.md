@@ -2,11 +2,11 @@
 
 Last reviewed: 24 December 2026
 
-This is a release checklist, not a claim that SCOPE is already approved by Google Play. The actual Play Store content rating is assigned through the IARC questionnaire in Play Console; the in-app **Adults 18+** gate is SCOPE's own eligibility rule and is not the IARC rating.
+This is a release checklist, not a claim that SCOPE is already approved by Google Play. The actual Play Store content rating is assigned through the IARC questionnaire in Play Console; the in-app **14+** gate is SCOPE's own eligibility rule and is not the IARC rating.
 
 ## Implemented in this branch / backend
 
-- [x] Adult-only age screen: new signups must affirm 18+; existing members must confirm before entering the app. No date of birth is stored.
+- [x] 14+ age-eligibility screen: new signups must affirm they are at least 14; existing members without an eligibility record must confirm before entering the app. No date of birth is stored. No date of birth is stored.
 - [x] Current Terms acceptance: new accounts must accept Terms; existing accounts are prompted to accept the current terms version before entering the dashboard.
 - [x] Public Terms page: `/terms.html`.
 - [x] Public Privacy Policy page: `/privacy-policy.html`.
@@ -33,12 +33,19 @@ This is a release checklist, not a claim that SCOPE is already approved by Googl
 - [ ] Test on multiple Android versions, screen sizes, network conditions and low-memory devices.
 - [ ] Complete Play Console developer identity/account verification and app setup.
 - [ ] Add store listing: app name, short and full descriptions, icon, feature graphic, phone/tablet screenshots, category, support contact and website.
-- [ ] Complete the IARC content-rating questionnaire honestly. Declare social networking, public user-generated content, comments, direct messages, live audio/video, polls and moderation accurately. The questionnaire determines the regional rating; do not assume the in-app 18+ gate automatically creates an 18+ Play rating.
-- [ ] Set the target audience to adults 18+ and confirm the app is not designed for children. Revisit this if the intended audience changes.
+- [ ] Complete the IARC content-rating questionnaire honestly. Declare social networking, public user-generated content, comments, direct messages, live audio/video, polls and moderation accurately. The questionnaire determines the regional rating; do not assume the in-app 14+ gate automatically determines the Play content rating.
+- [ ] Declare the intended target audience accurately, including the 13–15 and 16–17 age groups because SCOPE admits members from age 14. Complete all applicable Google Play Families and child-safety requirements before submission; do not declare SCOPE adults-only.
 - [ ] Complete the Ads declaration accurately if any advertising is enabled.
 - [ ] Complete App access instructions and provide a dedicated reviewer test account. Do not provide the founder's private account or Owner Centre credentials.
 - [ ] If the Play developer account is a personal account created after 13 November 2023, run a closed test with at least 12 testers opted in continuously for 14 days, collect meaningful feedback, fix issues and apply for production access.
 - [ ] Complete the pre-launch report and resolve crashes, broken buttons, permission problems and policy warnings.
+
+### Younger-member protections (14–17)
+
+- [ ] Implement and test age-aware safeguards for members aged 14–17 before public release, including safe defaults for profile visibility, discoverability, direct messages, group/community access and live audio/video.
+- [ ] Prevent adults from using unsolicited contact, search, recommendations, groups or live features to target younger members; provide effective reporting, blocking and escalation paths.
+- [ ] Define which features are unavailable or limited for younger members and enforce those limits in both the interface and backend, not only by hiding buttons.
+- [ ] Confirm the age-assurance approach is appropriate, privacy-preserving and compliant with applicable child-data and parental-consent laws. The current self-declaration gate is not identity or age verification.
 
 ### User-generated content and safety
 
