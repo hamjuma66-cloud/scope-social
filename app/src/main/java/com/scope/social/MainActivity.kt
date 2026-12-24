@@ -523,7 +523,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
         activeReactionTarget = null
     }
 
-    LaunchedEffect(selectedTab, moreSection, selectedCommunityId) {
+    LaunchedEffect(selectedTab, moreSection, selectedCommunityId, selectedRecipientId) {
         loading = true
         errorMessage = null
         try {
