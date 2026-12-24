@@ -15,10 +15,12 @@ import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
-import io.github.jan.supabase.postgrest.query.filter.eq
 import io.github.jan.supabase.storage.storage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import io.github.jan.supabase.postgrest.result.decodeAs
 
 @Serializable
 data class ScopeAiConversation(
@@ -515,10 +517,9 @@ object ScopeRepository {
 
     suspend fun savePushToken(token: String, deviceName: String) {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return
-        val pushEnabled = loadNotificationPreferences().pushEnabled
-        ScopeBackend.client.from("scope_mobile_push_tokens").insert(
+        val pushEnabled = loadNotificationPreferences()?.pushEnabled ?: true
+        ScopeBackend.client.from("scope_mobile_push_tokens").upsert(
             ScopeMobilePushToken(userId, token, deviceName = deviceName, isActive = pushEnabled),
-            upsert = true,
             onConflict = "fcm_token"
         )
     }
@@ -806,8 +807,11 @@ object ScopeRepository {
     suspend fun joinLiveDuelQueue(country: String, opponentCountry: String): ScopeDuelQueueResult =
         ScopeBackend.client.postgrest.rpc(
             "scope_join_live_duel_queue",
-            ScopeDuelQueueRequest(country, opponentCountry)
-        ).decodeSingle<ScopeDuelQueueResult>()
+            buildJsonObject {
+                put("p_country", country)
+                put("p_opponent_country", opponentCountry)
+            }
+        ).decodeAs<ScopeDuelQueueResult>()
 
     suspend fun leaveLiveDuelQueue() {
         ScopeBackend.client.postgrest.rpc("scope_leave_live_duel_queue")
@@ -838,9 +842,9 @@ object ScopeRepository {
     }
 
     suspend fun saveUserSettings(settings: ScopeUserSettings) {
-        ScopeBackend.client.from("scope_user_settings").insert(settings, upsert = true, onConflict = "user_id")
+        ScopeBackend.client.from("scope_user_settings").upsert(settings, onConflict = "user_id")
     }
-    suspend fun loadNotificationPreferences(): ScopeNotificationPreferences {
+    suspend fun loadNotificationPreferences(): ScopeNotificationPreferences? {
         val userId = currentUserId() ?: return null
         return ScopeBackend.client.from("scope_notification_preferences").select(
             columns = Columns.list("user_id", "in_app_enabled", "push_enabled", "email_enabled", "message_notifications", "comment_notifications", "reply_notifications", "mention_notifications", "reaction_notifications", "opportunity_notifications", "announcement_notifications")
@@ -848,15 +852,15 @@ object ScopeRepository {
             ?: ScopeNotificationPreferences(userId)
     }
 
-    suspend fun removePushTokensOnSignOut {
+    suspend fun removePushTokensOnSignOut() {
         val userId = currentUserId() ?: return
         ScopeBackend.client.from("scope_mobile_push_tokens").delete {
             eq("user_id", userId)
         }
     }
     suspend fun saveNotificationPreferences(preferences: ScopeNotificationPreferences) {
-        ScopeBackend.client.from("scope_notification_preferences").insert(
-            preferences, upsert = true, onConflict = "user_id"
+        ScopeBackend.client.from("scope_notification_preferences").upsert(
+            preferences, onConflict = "user_id"
         )
         ScopeBackend.client.from("scope_mobile_push_tokens").update(
             ScopePushTokenActiveUpdate(preferences.pushEnabled)
@@ -872,9 +876,8 @@ object ScopeRepository {
 
     suspend fun saveMyOrganization(name: String, website: String, country: String, email: String, description: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
-        ScopeBackend.client.from("scope_organization_profiles").insert(
+        ScopeBackend.client.from("scope_organization_profiles").upsert(
             NewScopeOrganizationProfile(userId, name.trim(), website.trim().ifBlank { null }, country.trim().ifBlank { null }, email.trim().ifBlank { null }, description.trim().ifBlank { null }),
-            upsert = true,
             onConflict = "user_id"
         )
     }
@@ -922,7 +925,7 @@ object ScopeRepository {
     suspend fun markNotificationRead(notificationId: String) {
         ScopeBackend.client.postgrest.rpc(
             "scope_mark_activity_notification_read",
-            ScopeMarkNotificationRead(notificationId)
+            buildJsonObject { put("notification_id", notificationId) }
         )
     }
     suspend fun loadNotifications(): List<ScopeActivityNotification> =
