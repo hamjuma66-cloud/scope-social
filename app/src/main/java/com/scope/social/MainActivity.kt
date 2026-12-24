@@ -3,6 +3,7 @@ package com.scope.social
 import android.os.Bundle
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaPlayer
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -75,6 +76,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -389,6 +391,15 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var marketProductLocation by rememberSaveable { mutableStateOf("") }
     var marketContactMethod by rememberSaveable { mutableStateOf("in_app") }
     var marketContactDetails by rememberSaveable { mutableStateOf("") }
+    var musicSearchQuery by rememberSaveable { mutableStateOf("") }
+    var musicSearchResults by remember { mutableStateOf<List<ScopeMusicSearchResult>>(emptyList()) }
+    var savedMusicTracks by remember { mutableStateOf<List<ScopeMusicTrack>>(emptyList()) }
+    var musicLoading by remember { mutableStateOf(false) }
+    var selectedMusicTrackId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedMusicTrackTitle by rememberSaveable { mutableStateOf<String?>(null) }
+    var previewPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var previewTrackKey by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(previewPlayer) { onDispose { previewPlayer?.release() } }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
     var opportunitiesMode by rememberSaveable { mutableStateOf("Explore") }
     var opportunitySearch by rememberSaveable { mutableStateOf("") }
@@ -441,6 +452,26 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
         "green" -> Color(0xFF237A57)
         "purple" -> Color(0xFF6542A6)
         else -> Color(0xFFE7E9ED)
+    }
+    fun playMusicPreview(url: String?, key: String) {
+        if (url.isNullOrBlank()) { errorMessage = "This track has no preview available."; return }
+        runCatching {
+            previewPlayer?.release()
+            val player = MediaPlayer()
+            player.setDataSource(url)
+            player.setOnPreparedListener { it.start() }
+            player.setOnCompletionListener { previewTrackKey = null }
+            player.setOnErrorListener { _, _, _ -> errorMessage = "The music preview could not be played."; previewTrackKey = null; true }
+            previewPlayer = player
+            previewTrackKey = key
+            player.prepareAsync()
+        }.onFailure { errorMessage = it.message }
+    }
+
+    fun stopMusicPreview() {
+        runCatching { previewPlayer?.stop(); previewPlayer?.release() }
+        previewPlayer = null
+        previewTrackKey = null
     }
     fun makeOrganizationQr(payload: String): Bitmap {
         val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 640, 640,
