@@ -569,6 +569,44 @@ data class NewScopeMarketProduct(
 )
 
 @Serializable
+data class NewScopeMarketInteraction(
+    @SerialName("user_id") val userId: String,
+    @SerialName("product_id") val productId: String,
+    @SerialName("interaction_type") val interactionType: String
+)
+
+@Serializable
+data class NewScopeMarketPurchase(
+    @SerialName("buyer_id") val buyerId: String,
+    @SerialName("product_id") val productId: String,
+    @SerialName("seller_id") val sellerId: String,
+    @SerialName("order_reference") val orderReference: String,
+    val quantity: Int,
+    @SerialName("unit_price") val unitPrice: Double,
+    @SerialName("total_amount") val totalAmount: Double,
+    val currency: String,
+    @SerialName("purchase_status") val purchaseStatus: String = "pending",
+    @SerialName("payment_status") val paymentStatus: String = "unconfirmed",
+    @SerialName("purchase_verified") val purchaseVerified: Boolean = false
+)
+
+@Serializable
+data class ScopeMarketPurchase(
+    val id: String,
+    @SerialName("buyer_id") val buyerId: String,
+    @SerialName("product_id") val productId: String,
+    @SerialName("seller_id") val sellerId: String,
+    @SerialName("order_reference") val orderReference: String? = null,
+    val quantity: Int = 1,
+    @SerialName("unit_price") val unitPrice: Double = 0.0,
+    @SerialName("total_amount") val totalAmount: Double = 0.0,
+    val currency: String = "KES",
+    @SerialName("purchase_status") val purchaseStatus: String = "pending",
+    @SerialName("payment_status") val paymentStatus: String = "unconfirmed",
+    @SerialName("purchased_at") val purchasedAt: String? = null
+)
+
+@Serializable
 data class ScopeRaceEntry(
     @SerialName("user_id") val userId: String? = null,
     @SerialName("display_name") val displayName: String? = null,
@@ -1545,6 +1583,54 @@ object ScopeRepository {
         ScopeBackend.client.from("scope_post_music").insert(NewScopePostMusic(postId, userId, trackId))
     }
 
+    suspend fun loadSavedMarketProductIds(): Set<String> {
+        val userId = currentUserId() ?: return emptySet()
+        val rows = ScopeBackend.client.from("scope_market_product_interactions").select(
+            columns = Columns.list("product_id")
+        ) { filter { eq("user_id", userId); eq("interaction_type", "save") }; limit(count = 500) }.decodeList<JsonObject>()
+        return rows.mapNotNull { it["product_id"]?.toString()?.trim('"') }.toSet()
+    }
+
+    suspend fun toggleMarketProductSave(productId: String): Boolean {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val rows = ScopeBackend.client.from("scope_market_product_interactions").select(
+            columns = Columns.list("id")
+        ) { filter { eq("user_id", userId); eq("product_id", productId); eq("interaction_type", "save") }; limit(count = 20) }.decodeList<JsonObject>()
+        if (rows.isNotEmpty()) {
+            rows.forEach { row ->
+                val id = row["id"]?.toString()?.trim('"') ?: return@forEach
+                ScopeBackend.client.from("scope_market_product_interactions").delete { filter { eq("id", id); eq("user_id", userId) } }
+            }
+            return false
+        }
+        ScopeBackend.client.from("scope_market_product_interactions").insert(NewScopeMarketInteraction(userId, productId, "save"))
+        return true
+    }
+
+    suspend fun loadMarketPurchases(): List<ScopeMarketPurchase> {
+        val userId = currentUserId() ?: return emptyList()
+        val columns = Columns.list("id", "buyer_id", "product_id", "seller_id", "order_reference", "quantity", "unit_price", "total_amount", "currency", "purchase_status", "payment_status", "purchased_at")
+        val buyer = ScopeBackend.client.from("scope_market_purchases").select(columns = columns) {
+            filter { eq("buyer_id", userId) }; order(column = "created_at", order = Order.DESCENDING); limit(count = 100)
+        }.decodeList<ScopeMarketPurchase>()
+        val seller = ScopeBackend.client.from("scope_market_purchases").select(columns = columns) {
+            filter { eq("seller_id", userId) }; order(column = "created_at", order = Order.DESCENDING); limit(count = 100)
+        }.decodeList<ScopeMarketPurchase>()
+        return (buyer + seller).distinctBy { it.id }.sortedByDescending { it.purchasedAt.orEmpty() }
+    }
+
+    suspend fun requestMarketPurchase(product: ScopeMarketProduct, quantity: Int = 1): String {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        require(product.sellerId != userId) { "You cannot request to buy your own listing." }
+        val unitPrice = product.price ?: error("Contact the seller for the price of this listing.")
+        require(unitPrice >= 0.0 && quantity > 0) { "Enter a valid quantity and price." }
+        val reference = "SCOPE-" + UUID.randomUUID().toString().take(8).uppercase()
+        ScopeBackend.client.from("scope_market_purchases").insert(
+            NewScopeMarketPurchase(userId, product.id, product.sellerId, reference, quantity, unitPrice, unitPrice * quantity, product.currency ?: "KES")
+        )
+        ScopeBackend.client.from("scope_market_product_interactions").insert(NewScopeMarketInteraction(userId, product.id, "purchase"))
+        return reference
+    }
     suspend fun loadMarketProducts(): List<ScopeMarketProduct> =
         ScopeBackend.client.from("scope_market_products").select(
             columns = Columns.list("id", "seller_id", "product_name", "description", "category", "price", "currency", "product_condition", "location", "contact_method", "contact_details", "listing_status")
