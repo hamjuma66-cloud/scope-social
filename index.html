@@ -1988,6 +1988,10 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 #scopeProfileModal,#connectionsModal,#commInviteModal{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
 #scopeProfileModal .scope-modal-inner,#connectionsModal .scope-modal-inner,#commInviteModal .scope-modal-inner{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;overflow-y:auto!important;padding:14px 14px max(18px,env(safe-area-inset-bottom))!important}
 #connectionsModalList,#commInviteList{max-height:none!important;overflow-y:visible!important}
+
+/* All opened detail/dialog surfaces use a full-screen page surface. */
+.scope-modal{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
+.scope-modal .scope-modal-inner{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;overflow-y:auto!important;padding:14px 14px max(18px,env(safe-area-inset-bottom))!important}
 </style>
  </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
