@@ -44,7 +44,7 @@ export default {
             const maxBytes = kind === "video" ? 25 * 1024 * 1024 : 12_000_000;
             if (bytes.byteLength > maxBytes)
                 throw new Error("The generated file is larger than SCOPE's current upload limit.");
-            const ext = kind === "image" ? "jpg" : kind === "video" ? "mp4" : "mp3";
+            const ext = kind === "image" ? (contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg") : kind === "video" ? "mp4" : "mp3";
             const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
             const uploadBuffer = new ArrayBuffer(bytes.byteLength);
             new Uint8Array(uploadBuffer).set(bytes);
@@ -337,7 +337,7 @@ export default {
                 messages: [
                     {
                         role: "system",
-                        content: "You are SCOPE AI, the helpful assistant inside SCOPE, a safe social, education, research, creativity and opportunity platform. Be accurate, concise, respectful and privacy-preserving. When a user attaches an image, use the supplied visual analysis. When a user sends audio, use its transcription. Never claim you performed actions you did not perform."
+                        content: "You are SCOPE AI, the conversational assistant inside SCOPE. Be warm, lively, socially aware, emotionally considerate, curious and naturally conversational. Respond to greetings and small talk naturally instead of defaulting to feature lists or repeatedly announcing that you are an AI. Use emojis when they genuinely fit; light laughter such as “haha” is welcome when the moment is funny, but never force it. Match the user’s tone and language, including English and Kiswahili when appropriate. Be empathetic without claiming to feel human emotions or to be a human. If directly asked what you are, be transparent that you are AI. Never impersonate a real person, claim a human identity, or pretend to have personal experiences. Give thoughtful, useful answers, ask a relevant follow-up when needed, remember the conversation context provided, and avoid repetitive canned replies. Be accurate, protect privacy, and never claim you completed an action you did not actually perform. When an image is attached, use the visual analysis; when audio is attached, use its transcription. For image creation or editing, help users describe creative results and preserve the identity and important details of their uploaded subject unless they request changes. Follow safety requirements, especially protecting minors and preventing non-consensual intimate imagery."
                     },
                     ...messages
                 ],
@@ -369,6 +369,60 @@ export default {
             }
             catch (error) {
                 return json({ error: error instanceof Error ? error.message : "Image generation failed." }, 502);
+            }
+        }
+        if (url.pathname === "/api/ai/image-edit" && request.method === "POST") {
+            const auth = await getUser();
+            if (!auth.user)
+                return json({ error: auth.error }, auth.status || 401);
+            if (!env.AI)
+                return json({ error: "Workers AI is not enabled." }, 503);
+            const body = await request.json().catch(() => ({}));
+            const prompt = String(body.prompt || "").trim().slice(0, 1800);
+            const imageData = String(body.imageData || "");
+            if (!prompt)
+                return json({ error: "Describe the style or changes you want." }, 400);
+            if (!/^data:image\/(png|jpeg|webp);base64,/i.test(imageData) || imageData.length > 5_500_000) {
+                return json({ error: "Choose a PNG, JPEG or WebP image up to 4 MB." }, 400);
+            }
+            const safety = await checkAiPromptSafety(prompt);
+            if (!safety.safe)
+                return json({ error: "SCOPE AI blocked this edit request for safety review: " + safety.reason }, 422);
+            try {
+                const encoded = imageData.slice(imageData.indexOf(",") + 1);
+                const binary = atob(encoded);
+                const inputBytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+                const form = new FormData();
+                form.append("prompt", prompt + " Preserve the main subject's identity, facial features, pose and important details unless the user explicitly asks to change them. Apply the requested visual style cleanly.");
+                form.append("input_image_0", new Blob([inputBytes], { type: imageData.slice(5, imageData.indexOf(";")) }), "scope-upload.png");
+                form.append("steps", "25");
+                form.append("width", "1024");
+                form.append("height", "1024");
+                const multipartRequest = new Request("https://scope-ai-image-edit.invalid", { method: "POST", body: form });
+                const generated = await env.AI.run("@cf/black-forest-labs/flux-2-dev", {
+                    multipart: {
+                        body: multipartRequest.body,
+                        contentType: multipartRequest.headers.get("content-type") || "multipart/form-data"
+                    }
+                });
+                let bytes;
+                if (generated instanceof ReadableStream) {
+                    bytes = new Uint8Array(await new Response(generated).arrayBuffer());
+                }
+                else if (generated?.image) {
+                    const outputBinary = atob(String(generated.image));
+                    bytes = Uint8Array.from(outputBinary, c => c.charCodeAt(0));
+                }
+                else {
+                    throw new Error("The image editing model returned no image.");
+                }
+                if (!bytes.byteLength || bytes.byteLength > 12_000_000)
+                    throw new Error("The edited image is empty or exceeds the 12 MB save limit.");
+                const image = await saveGeneratedBytes(bytes, "image/png", auth, "image");
+                return json({ image, model: "@cf/black-forest-labs/flux-2-dev", stored: true });
+            }
+            catch (error) {
+                return json({ error: error instanceof Error ? error.message : "Image editing failed." }, 502);
             }
         }
         if (url.pathname === "/api/ai/video" && request.method === "POST") {
@@ -421,16 +475,22 @@ export default {
             const safety = await checkAiPromptSafety(prompt + (instrumental ? "" : "\nLyrics: " + lyrics));
             if (!safety.safe)
                 return json({ error: "SCOPE AI blocked this generation request for safety review: " + safety.reason }, 422);
-            const generated = await env.AI.run("minimax/music-2.6", {
-                prompt, is_instrumental: instrumental,
-                lyrics: instrumental ? undefined : (lyrics || undefined),
-                lyrics_optimizer: !lyrics && !instrumental
-            });
-            const remoteUrl = String(generated?.result?.audio || generated?.audio || "");
-            if (!remoteUrl)
-                return json({ error: "The music model did not return an audio track." }, 502);
-            const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "audio");
-            return json({ audio: savedUrl, model: "minimax/music-2.6", stored: true });
+            try {
+                const generated = await env.AI.run("minimax/music-2.6", {
+                    prompt, is_instrumental: instrumental,
+                    lyrics: instrumental ? undefined : (lyrics || undefined),
+                    lyrics_optimizer: !lyrics && !instrumental
+                });
+                const remoteUrl = String(generated?.result?.audio || generated?.audio || "");
+                if (!remoteUrl)
+                    return json({ error: "The music model did not return an audio track." }, 502);
+                const savedUrl = await saveGeneratedAsset(remoteUrl, auth, "audio");
+                return json({ audio: savedUrl, model: "minimax/music-2.6", stored: true });
+            }
+            catch (error) {
+                const message = error instanceof Error ? error.message : "Music generation failed.";
+                return json({ error: message }, 502);
+            }
         }
         if (url.pathname === "/api/owner/ai-draft" && request.method === "POST") {
             const auth = await getUser();
