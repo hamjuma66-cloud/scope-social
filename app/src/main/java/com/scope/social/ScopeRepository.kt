@@ -625,6 +625,17 @@ data class ScopeMarkNotificationRead(
 )
 
 @Serializable
+data class ScopeCallLog(
+    val id: String,
+    @SerialName("caller_id") val callerId: String,
+    @SerialName("recipient_id") val recipientId: String,
+    @SerialName("call_type") val callType: String,
+    val status: String,
+    @SerialName("started_at") val startedAt: String,
+    @SerialName("duration_seconds") val durationSeconds: Int = 0
+)
+
+@Serializable
 data class ScopeActivityNotification(
     val id: String,
     val title: String,
@@ -1229,6 +1240,21 @@ object ScopeRepository {
             "scope_mark_activity_notification_read",
             buildJsonObject { put("notification_id", notificationId) }
         )
+    }
+    suspend fun loadCallHistory(peerId: String): List<ScopeCallLog> {
+        val userId = currentUserId() ?: return emptyList()
+        val columns = Columns.list("id", "caller_id", "recipient_id", "call_type", "status", "started_at", "duration_seconds")
+        val outgoing = ScopeBackend.client.from("scope_call_logs").select(columns = columns) {
+            filter { eq("caller_id", userId); eq("recipient_id", peerId) }
+            order(column = "started_at", order = Order.DESCENDING)
+            limit(count = 10)
+        }.decodeList<ScopeCallLog>()
+        val incoming = ScopeBackend.client.from("scope_call_logs").select(columns = columns) {
+            filter { eq("caller_id", peerId); eq("recipient_id", userId) }
+            order(column = "started_at", order = Order.DESCENDING)
+            limit(count = 10)
+        }.decodeList<ScopeCallLog>()
+        return (outgoing + incoming).sortedByDescending { it.startedAt }.take(10)
     }
     suspend fun loadNotifications(): List<ScopeActivityNotification> =
         ScopeBackend.client.from("scope_activity_notifications").select(
