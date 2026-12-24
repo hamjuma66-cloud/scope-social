@@ -565,7 +565,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                 when (organizationWorkspaceSection) {
                     "Applications" -> { organizationGenericPrimaryField = "applicant_id"; ScopeRepository.loadOrganizationApplications(profileId) }
                     "Partnerships" -> { organizationGenericPrimaryField = "partnership_title"; ScopeRepository.loadOrganizationPartnerships(profileId) }
-                    else -> { organizationGenericPrimaryField = config!!.third; ScopeRepository.loadOrganizationModuleRecords(profileId, config.first, config.second) }
+                    else -> { organizationGenericPrimaryField = config!!.third; ScopeRepository.loadOrganizationModuleRecords(profileId, config!!.first, config!!.second) }
                 }
             }.onSuccess { organizationGenericRows = it }
                 .onFailure { errorMessage = it.message ?: "Unable to load this organization module."; organizationGenericRows = emptyList() }
