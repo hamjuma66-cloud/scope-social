@@ -8887,7 +8887,7 @@ body.scope-app .expandable-img{cursor:default!important}
     if(typeof scopeLoadDuels==='function')scopeLoadDuels();
    }else if(key==='community'&&typeof navigateScope==='function')navigateScope('communities');
    else if(key==='market'&&typeof navigateScope==='function')navigateScope('trade');
-   else if(key==='profile'&&typeof openScopeProfile==='function'&&window.currentUser)openScopeProfile(currentUser.id);
+   else if(key==='profile'&&typeof openScopeProfile==='function'&&typeof currentUser!=='undefined'&&currentUser)openScopeProfile(currentUser.id);
    else if((key==='home'||key==='feed')&&typeof navigateScope==='function'){navigateScope('feed');if(typeof switchFeedView==='function')switchFeedView('posts')}
    else if(typeof originalTopGo==='function')originalTopGo(key);
   };
