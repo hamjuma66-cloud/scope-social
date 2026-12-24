@@ -836,7 +836,7 @@ object ScopeRepository {
             val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (statusCode !in 200..299) throw IllegalStateException("Unable to join SCOPE Live: " + responseText.take(250))
             val response = JSONObject(responseText)
-            ScopeDuelQueueResult(response.optString("status"), response.optString("duel_id").ifBlank { null }, response.optString("queue_id").ifBlank { null })
+            ScopeDuelQueueResult(response.optString("status"), response.optString("duel_id").takeIf { it.isNotBlank() }, response.optString("queue_id").takeIf { it.isNotBlank() })
         } finally { connection.disconnect() }
     }
 
