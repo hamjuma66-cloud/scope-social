@@ -106,7 +106,7 @@ export default {
       const imageFrames = Array.isArray(body.imageFrames) ? body.imageFrames.slice(0, 3) : [];
       const audioData = typeof body.audioData === "string" ? body.audioData : "";
       if (!textContent && !imageFrames.length && !audioData) return json({ error: "Provide text, audio or images to scan." }, 400);
-      if (audioData && (!/^data:audio\\/(webm|ogg|mpeg|mp4|wav);base64,/i.test(audioData) || audioData.length > 2_800_000)) {
+      if (audioData && (!/^data:audio\/(webm|ogg|mpeg|mp4|wav);base64,/i.test(audioData) || audioData.length > 2_800_000)) {
         return json({ error: "Audio sample must be a short, compressed audio clip." }, 400);
       }
       if (imageFrames.some(frame => typeof frame !== "string" ||
@@ -120,7 +120,7 @@ export default {
           const base64Audio = audioData.slice(audioData.indexOf(",") + 1);
           const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: base64Audio });
           const transcript = String(transcription?.text || "").trim();
-          if (transcript) textContent = (textContent + "\\n" + transcript).trim().slice(0, 6000);
+          if (transcript) textContent = (textContent + "\n" + transcript).trim().slice(0, 6000);
         }
         if (textContent) {
           const guard = await env.AI.run("@cf/meta/llama-guard-3-8b", {
