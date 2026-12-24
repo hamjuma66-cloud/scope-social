@@ -3427,7 +3427,10 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
 <b>Privacy Policy</b><span class="gold">Read ↗</span>
 </div> 
 <p class="sub">Select a section below to manage your preferences safely.
-</p> 
+</p>
+<div class="settings-nav-card" id="scopeSettingsLogout" role="button" tabindex="0" onclick="logout()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();logout()}">
+<div><b>🚪 Log out of SCOPE</b><div class="scope-mini">End this session on this device. SCOPE will ask you to confirm before signing out.</div></div><span class="gold">Log out →</span>
+</div> 
 <div class="settings-nav-card" onclick="toggleSettingsSection('setSecPrivacy')"> 
 <div>
 <b>🔒 Privacy Controls & Preferences</b>
