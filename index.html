@@ -7818,11 +7818,7 @@ window.scopeOpenCreatorStudio=function(){
   document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key)});
  }
  const shortcutNav=document.querySelector('.scope-top-shortcuts');
- if(shortcutNav&&!document.querySelector('[data-scope-shortcut="home"]')){
-  const home=document.createElement('button');home.type='button';home.dataset.scopeShortcut='home';home.textContent='Feed';home.addEventListener('click',function(){window.scopeTopGo('home')});
-  shortcutNav.insertBefore(home,shortcutNav.firstChild);
- }
- if(shortcutNav)shortcutNav.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';
+ if(shortcutNav)shortcutNav.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
  const baseNavigate=window.navigateScope;
  if(typeof baseNavigate==='function')window.navigateScope=function(id,fromHistory){
   const result=baseNavigate.call(this,id,fromHistory);
