@@ -4742,7 +4742,9 @@ function renderPostCardHtml(p,prefix='feed'){ const prof=memberMap.get(p.user_id
       const {data:qrResult,error:qrError}=await db.rpc("scope_track_organization_qr_scan",{p_qr_token:qrToken});
       if(!qrError&&qrResult?.found&&qrResult.organization_id){
         history.replaceState(null,"",location.pathname);
-        await openOrganizationWorkspace(qrResult.organization_id);
+        const moduleMap={department:"Departments",event:"Events",project:"Projects",staff:"People",person:"People",opportunity:"Opportunities",document:"Documents",research:"Research",training:"Training"};
+        const initialModule=moduleMap[String(qrResult.entity_type||"").toLowerCase()]||"Overview";
+        await openOrganizationWorkspace(qrResult.organization_id,initialModule,qrResult.entity_id||null);
       }else if(qrError){notify("This SCOPE QR code could not be verified.",true)}
     }
   }
@@ -5686,7 +5688,7 @@ async function loadOrganizationProfiles() {
     }).join("")||'<div class="empty">No organizations registered yet. Register yours above!</div>';
   } catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-async function openOrganizationWorkspace(orgId){
+async function openOrganizationWorkspace(orgId,initialModule="Overview",targetId=null){
   navigateScope("organizations");openOrganizationExplore();
   const box=$("organizationDirectory");if(!box)return;
   box.innerHTML='<div class="empty">Opening organization…</div>';
@@ -5695,10 +5697,10 @@ async function openOrganizationWorkspace(orgId){
     if(error||!org)throw error||new Error("Organization profile unavailable.");
     const mine=org.user_id===currentUser.id;
     box.innerHTML='<div class="card"><button class="btn secondary small" onclick="loadOrganizationProfiles()">← Organizations</button><div class="profile-hero" style="margin-top:12px">'+avatarHtml(org.logo_url,org.organization_name,"scope-avatar",null,true)+'<div><h2 style="margin:0">'+esc(org.organization_name)+'</h2><div class="scope-mini">'+esc(org.category||"Organization")+' · '+esc(org.country||"Global")+'</div></div></div><p>'+esc(org.description||"")+'</p><div class="actions">'+(org.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(org.website))+'" target="_blank">Website ↗</a>':'')+(org.contact_email?'<a class="btn secondary small" href="mailto:'+esc(org.contact_email)+'">Email ↗</a>':'')+(org.phone?'<a class="btn secondary small" href="https://wa.me/'+esc(org.phone.replace(/[^\d]/g,""))+'" target="_blank">WhatsApp</a>':'')+'</div><div class="scope-mini">'+(mine?"You manage this organization from your individual SCOPE account.":"Public organization profile.")+'</div></div><div class="actions" style="margin-top:10px">'+["Overview","Departments","Events","Projects","People","Opportunities","Documents","Research","Training","QR Centre","Analytics"].map(tab=>'<button class="btn secondary small" onclick="loadOrganizationWorkspaceModule(\''+org.id+'\',\''+tab+'\')">'+tab+'</button>').join("")+'</div><div id="orgWorkspaceModule" class="card"><h3>Organization overview</h3></div>';
-    await loadOrganizationWorkspaceModule(orgId,"Overview");
+    await loadOrganizationWorkspaceModule(orgId,initialModule,targetId);
   }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-async function loadOrganizationWorkspaceModule(orgId,module){
+async function loadOrganizationWorkspaceModule(orgId,module,targetId=null){
   const box=$("orgWorkspaceModule");if(!box)return;
   box.innerHTML='<div class="empty">Loading…</div>';
   const config={
@@ -5727,7 +5729,9 @@ async function loadOrganizationWorkspaceModule(orgId,module){
     return;
   }
   const spec=config[module];if(!spec){box.innerHTML='<h3>'+esc(module)+'</h3><p>Workspace module selected.</p>';return;}
-  const {data,error}=await db.from(spec.table).select(spec.columns).eq("organization_id",orgId).limit(100);
+  let query=db.from(spec.table).select(spec.columns).eq("organization_id",orgId);
+  if(targetId)query=query.eq("id",targetId);
+  const {data,error}=await query.limit(100);
   if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
   const rows=data||[];
   box.innerHTML='<h3>'+esc(module)+'</h3>'+(rows.length?rows.map(row=>'<article class="feed-card"><b>'+esc(row[spec.name]||"Record")+'</b><p>'+esc(row.description||row.status||row.event_type||"")+'</p><div class="scope-mini">'+esc(row.status||row.employment_status||"")+'</div></article>').join(""):'<div class="empty">No records yet in this module.</div>');
