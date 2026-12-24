@@ -2,67 +2,136 @@ interface Env {
   ASSETS: Fetcher;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
+  AI?: { run(model: string, input: unknown): Promise<any> };
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const json = (body: unknown, status = 200) =>
+      Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+    async function getUser(): Promise<{ user?: any; token?: string; error?: string; status?: number }> {
+      const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+      if (!token) return { error: "Authentication required.", status: 401 };
+      const response = await fetch(env.SUPABASE_URL + "/auth/v1/user", {
+        headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: "Bearer " + token }
+      });
+      if (!response.ok) return { error: "Invalid or expired session.", status: 401 };
+      return { user: await response.json(), token };
+    }
+
+    async function isOwner(token: string): Promise<boolean> {
+      const response = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/scope_is_owner", {
+        method: "POST",
+        headers: {
+          apikey: env.SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: "{}"
+      });
+      if (!response.ok) return false;
+      return (await response.json()) === true;
+    }
+
+    if (request.method === "OPTIONS") return new Response(null, { status: 204 });
 
     if (url.pathname === "/api/health") {
-      return Response.json({
+      return json({
         status: "ok",
         application: "SCOPE Social",
-        backend: "Cloudflare Workers"
+        backend: "Cloudflare Workers",
+        ai: !!env.AI,
+        turnConfigured: !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)
       });
     }
 
     if (url.pathname === "/api/me") {
-      const token = request.headers
-        .get("Authorization")
-        ?.replace(/^Bearer\s+/i, "");
-
-      if (!token) {
-        return Response.json(
-          { error: "Authentication required." },
-          { status: 401 }
-        );
-      }
-
-      const response = await fetch(
-        `${env.SUPABASE_URL}/auth/v1/user`,
-        {
-          headers: {
-            apikey: env.SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
-
-      if (!response.ok) {
-        return Response.json(
-          { error: "Invalid or expired session." },
-          { status: 401 }
-        );
-      }
-
-      const user = await response.json();
-
-      return Response.json({
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      return json({
         authenticated: true,
-        user: {
-          id: user.id,
-          email: user.email
-        }
+        user: { id: auth.user.id, email: auth.user.email }
       });
     }
 
-    if (url.pathname.startsWith("/api/")) {
-      return Response.json(
-        { error: "API endpoint not found." },
-        { status: 404 }
+    if (url.pathname === "/api/turn-credentials" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) {
+        return json({ error: "TURN credentials are not configured on this Worker yet." }, 503);
+      }
+      const turn = await fetch(
+        "https://rtc.live.cloudflare.com/v1/turn/keys/" + env.TURN_KEY_ID + "/credentials/generate-ice-servers",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + env.TURN_KEY_API_TOKEN,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ttl: 3600 })
+        }
       );
+      if (!turn.ok) return json({ error: "Could not create secure TURN credentials." }, 502);
+      return json(await turn.json());
     }
 
+    if (url.pathname === "/api/ai/assistant" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "Workers AI is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as { messages?: Array<{ role: string; content: string }> };
+      const messages = Array.isArray(body.messages)
+        ? body.messages.slice(-16)
+            .filter(m => ["user", "assistant"].includes(m.role) && typeof m.content === "string")
+            .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
+        : [];
+      if (!messages.length) return json({ error: "Add a message first." }, 400);
+      const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+        messages: [
+          {
+            role: "system",
+            content: "You are SCOPE AI, the helpful assistant inside SCOPE, a safe social, education, research, creativity and opportunity platform. Be accurate, concise, respectful and privacy-preserving. Never claim you performed actions you did not perform."
+          },
+          ...messages
+        ],
+        max_tokens: 900
+      });
+      return json({ reply: result.response || result.result || result.output_text || "I could not generate a reply right now." });
+    }
+
+    if (url.pathname === "/api/owner/ai-draft" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!(await isOwner(auth.token!))) return json({ error: "Owner access only." }, 403);
+      if (!env.AI) return json({ error: "Workers AI is not enabled." }, 503);
+      const body = await request.json().catch(() => ({})) as {
+        instruction?: string; audience?: string; tone?: string;
+      };
+      const instruction = String(body.instruction || "").trim().slice(0, 3000);
+      const audience = String(body.audience || "all SCOPE members").slice(0, 200);
+      const tone = String(body.tone || "warm and clear").slice(0, 100);
+      if (!instruction) return json({ error: "Describe the announcement you want drafted." }, 400);
+      const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+        messages: [
+          {
+            role: "system",
+            content: "You write clear, responsible announcements for SCOPE. Produce only the message body. Do not invent dates, prices, policies, partnerships, eligibility rules or commitments. If the instruction lacks essential details, use neutral wording rather than fabricating them. This is a draft only; do not send it."
+          },
+          {
+            role: "user",
+            content: "Audience: " + audience + "\nTone: " + tone + "\nOwner's instruction: " + instruction + "\nWrite a ready-to-review announcement."
+          }
+        ],
+        max_tokens: 700
+      });
+      return json({ draft: result.response || result.result || result.output_text || "" });
+    }
+
+    if (url.pathname.startsWith("/api/")) return json({ error: "API endpoint not found." }, 404);
     return env.ASSETS.fetch(request);
   }
 };
