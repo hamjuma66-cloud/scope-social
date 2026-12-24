@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jan.supabase.gotrue.providers.builtin.Email
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 private data class ScopeDestination(
     val label: String,
@@ -186,6 +188,7 @@ private fun ScopeAuthScreen(onAuthenticated: () -> Unit) {
                             ScopeBackend.client.gotrue.signUpWith(Email) {
                                 this.email = email.trim()
                                 this.password = password
+                                data = buildJsonObject { put("display_name", displayName.trim()) }
                             }
                             message = "Account request submitted. Check your email if confirmation is required, then sign in."
                             registering = false
