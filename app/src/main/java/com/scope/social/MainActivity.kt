@@ -297,6 +297,11 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var creatorDrafts by remember { mutableStateOf<List<ScopeCreatorDraft>>(emptyList()) }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
     var creatorDraftContent by rememberSaveable { mutableStateOf("") }
+    var liveMode by rememberSaveable { mutableStateOf("Video") }
+    var liveCountry by rememberSaveable { mutableStateOf("KE") }
+    var opponentCountry by rememberSaveable { mutableStateOf("ANY") }
+    var liveQueue by remember { mutableStateOf<ScopeLiveDuelQueue?>(null) }
+    var liveDuel by remember { mutableStateOf<ScopeLiveDuel?>(null) }
     var posts by remember { mutableStateOf<List<ScopePost>>(emptyList()) }
     var communities by remember { mutableStateOf<List<ScopeCommunity>>(emptyList()) }
     var opportunities by remember { mutableStateOf<List<ScopeOpportunity>>(emptyList()) }
@@ -350,6 +355,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     creatorMode = ScopeRepository.loadCreatorMode()
                     creatorEligibility = ScopeRepository.loadCreatorEligibility()
                     creatorDrafts = ScopeRepository.loadCreatorDrafts()
+                } else if (moreSection == "SCOPE Live") {
+                    liveQueue = ScopeRepository.loadMyLiveDuelQueue()
+                    liveQueue?.matchedDuelId?.let { liveDuel = ScopeRepository.loadLiveDuel(it) }
                 }
             }
         } catch (error: Exception) {
