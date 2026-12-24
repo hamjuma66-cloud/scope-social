@@ -1299,6 +1299,62 @@ object ScopeRepository {
         return bucket.publicUrl(path)
     }
 
+    suspend fun generateScopeAiVideo(prompt: String): String = withContext(Dispatchers.IO) {
+        val accessToken = ScopeBackend.client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("https://scope-social.hamjuma66.workers.dev/api/ai/video").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 240000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            val body = JSONObject().put("prompt", prompt.trim().take(10000)).put("generate_audio", true).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(responseText) }.getOrElse {
+                throw IllegalStateException("SCOPE AI returned an unreadable video response.")
+            }
+            if (status !in 200..299) throw IllegalStateException(response.optString("error").ifBlank { "Video generation is unavailable ($status)." })
+            response.optString("videoUrl").ifBlank { throw IllegalStateException("SCOPE AI did not return a video.") }
+        } finally { connection.disconnect() }
+    }
+
+    suspend fun uploadAiVideoFromUrl(videoUrl: String): String = withContext(Dispatchers.IO) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        val uri = java.net.URI(videoUrl)
+        require(uri.scheme == "https" && !uri.host.isNullOrBlank()) { "The generated video URL is not secure." }
+        val connection = (URL(videoUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20000
+            readTimeout = 180000
+            instanceFollowRedirects = true
+        }
+        try {
+            if (connection.responseCode !in 200..299) error("Could not download the generated video.")
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            connection.inputStream.use { input ->
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 100 * 1024 * 1024) { "The generated video is larger than the 100 MB SCOPE upload limit." }
+                    output.write(buffer, 0, count)
+                }
+            }
+            val bytes = output.toByteArray()
+            require(bytes.isNotEmpty()) { "The generated video was empty." }
+            val path = "$userId/ai/${UUID.randomUUID()}.mp4"
+            val bucket = ScopeBackend.client.storage.from("scope-media")
+            bucket.upload(path, bytes) { contentType = ContentType.parse("video/mp4") }
+            bucket.publicUrl(path)
+        } finally { connection.disconnect() }
+    }
     suspend fun askScopeAi(history: List<Pair<String, String>>): String = withContext(Dispatchers.IO) {
         val accessToken = ScopeBackend.client.auth.currentSessionOrNull()?.accessToken
             ?: error("Your session has expired. Please sign in again.")
