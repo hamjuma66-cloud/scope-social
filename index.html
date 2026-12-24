@@ -5834,6 +5834,13 @@ async function toggleActiveFeedAd(id,makeActive) {
   }
    localStorage.setItem(localKey,JSON.stringify(localArr)); await loadMembers();scopeLoadCreators();
 } 
+function scopeMuteKey(){return "scope_muted_chats_"+currentUser.id}
+function scopeMutedChats(){try{return JSON.parse(localStorage.getItem(scopeMuteKey())||"[]")}catch(_){return []}}
+function scopeIsMuted(id){return scopeMutedChats().includes(id)}
+function toggleMessageSettings(){const p=$("messageSettingsPanel");p.classList.toggle("hidden");$("dmBubbleTheme").value=localStorage.getItem("scope_dm_theme")||"default";$("dmPreviewMode").value=localStorage.getItem("scope_dm_preview")||"show"}
+function saveDmTheme(){localStorage.setItem("scope_dm_theme",$("dmBubbleTheme").value);localStorage.setItem("scope_dm_preview",$("dmPreviewMode").value);notify("Message appearance saved on this device.")}
+function scopeChatHoldAction(id){const muted=scopeIsMuted(id);const choice=prompt("Conversation options: 1 Mute/unmute, 2 Mark as read, 3 Delete chat");if(choice==="1"){let a=scopeMutedChats();a=muted?a.filter(x=>x!==id):a.concat(id);localStorage.setItem(scopeMuteKey(),JSON.stringify(a));renderConversationList();notify(muted?"Unmuted.":"Muted.")}else if(choice==="2"){db.from("direct_messages").update({read_at:new Date().toISOString()}).eq("sender_id",id).eq("recipient_id",currentUser.id).is("read_at",null).then(({error})=>{if(error)notify(error.message,true);else loadMessages()})}else if(choice==="3")scopeDeleteChat(id)}
+async function scopeDeleteChat(id){if(!confirm("Delete this conversation from your account? This cannot be undone."))return;try{const result=await db.from("direct_messages").delete().or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+id+"),and(sender_id.eq."+id+",recipient_id.eq."+currentUser.id+")");if(result.error)throw result.error;if(activeChatUserId===id)closeChatThread();await loadMessages();notify("Conversation deleted.")}catch(e){notify("Could not delete chat: "+e.message,true)}}
 /* SCOPE PUSH NOTIFICATIONS + SAFETY MODERATION */
 
 window.SCOPE_VAPID_PUBLIC_KEY = window.SCOPE_VAPID_PUBLIC_KEY || '';
