@@ -4465,12 +4465,13 @@ async function scopeJoinDuel(id,isHost){
   const otherId=isHost?duel.guest_id:duel.host_id;$('scopeDuelOpponentName').textContent=memberDisplayName(memberMap.get(otherId)||{});
   scopeDuelLocalStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('scopeDuelLocalVideo').srcObject=scopeDuelLocalStream;
   scopeDuelPeer=new RTCPeerConnection(await scopeBuildRtcConfig());scopeDuelLocalStream.getTracks().forEach(t=>scopeDuelPeer.addTrack(t,scopeDuelLocalStream));
-  scopeDuelPeer.ontrack=e=>{if(e.streams&&e.streams[0]){$('scopeDuelRemoteVideo').srcObject=e.streams[0];$('scopeDuelStatus').textContent='Connected · Live Duel'}};
+  scopeDuelPeer.ontrack=e=>{if(e.streams&&e.streams[0]){$('scopeDuelRemoteVideo').srcObject=e.streams[0];$('scopeDuelStatus').textContent='Connected · AI safety check in progress…'}};
   scopeDuelPeer.onicecandidate=e=>{if(e.candidate)scopeSendDuelSignal(otherId,'ice',e.candidate.toJSON())};
   scopeDuelPeer.onconnectionstatechange=()=>{$('scopeDuelStatus').textContent='Connection: '+scopeDuelPeer.connectionState};
   if(isHost){const offer=await scopeDuelPeer.createOffer();await scopeDuelPeer.setLocalDescription(offer);await scopeSendDuelSignal(otherId,'offer',offer)}
   const u=await db.from('scope_live_duels').update({status:'accepted',updated_at:new Date().toISOString()}).eq('id',id);if(u.error)throw u.error;
   await scopeStartDuoModeration(id,duel.title);
+  $('scopeDuelStatus').textContent='Connected · AI safety check in progress…';
   await scopeLoadDuelEvents(id);
   await scopeFetchPendingDuelSignals();
   scopeDuelJoiningId=null;
