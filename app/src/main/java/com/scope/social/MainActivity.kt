@@ -1132,7 +1132,51 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         TextButton(onClick = { moreSection = null }) { Text("← More") }
                         Text(moreSection ?: "More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
-                    if (moreSection == "Market") {
+                    if (moreSection == "Music") {
+                        item {
+                            Text("SCOPE Music", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Search online songs, preview them, save favourites and attach a track to your next post.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedTextField(value = musicSearchQuery, onValueChange = { musicSearchQuery = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Search songs or artists") }, singleLine = true)
+                            Button(enabled = musicSearchQuery.isNotBlank() && !musicLoading, onClick = {
+                                scope.launch { musicLoading = true; runCatching { musicSearchResults = ScopeRepository.searchOnlineMusic(musicSearchQuery) }.onFailure { errorMessage = it.message }; musicLoading = false }
+                            }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(if (musicLoading) "Searching…" else "Search online music") }
+                        }
+                        item { Text("Saved music", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                        if (savedMusicTracks.isEmpty()) item { Text("Your saved music will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        items(savedMusicTracks, key = { "saved-" + it.id }) { track ->
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+                                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    AsyncImage(model = track.artworkUrl, contentDescription = track.title, modifier = Modifier.size(54.dp), contentScale = ContentScale.Crop)
+                                    Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(track.title, fontWeight = FontWeight.SemiBold); Text(track.artist.orEmpty(), style = MaterialTheme.typography.labelSmall) }
+                                    TextButton(onClick = { if (previewTrackKey == "saved-" + track.id) stopMusicPreview() else playMusicPreview(track.previewUrl, "saved-" + track.id) }) { Text(if (previewTrackKey == "saved-" + track.id) "Stop" else "Preview") }
+                                    TextButton(onClick = { selectedMusicTrackId = track.id; selectedMusicTrackTitle = track.title + (track.artist?.let { " — " + it } ?: ""); selectedTab = 0; moreSection = ""; stopMusicPreview() }) { Text("Use") }
+                                }
+                            }
+                        }
+                        item { Text("Online search results", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
+                        if (musicSearchResults.isEmpty() && musicSearchQuery.isNotBlank() && !musicLoading) item { Text("No tracks found. Try another artist or title.") }
+                        items(musicSearchResults, key = { "search-" + it.providerTrackId }) { track ->
+                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+                                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    AsyncImage(model = track.artworkUrl, contentDescription = track.title, modifier = Modifier.size(54.dp), contentScale = ContentScale.Crop)
+                                    Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(track.title, fontWeight = FontWeight.SemiBold); Text(track.artist.orEmpty(), style = MaterialTheme.typography.labelSmall); Text(track.album.orEmpty(), style = MaterialTheme.typography.labelSmall) }
+                                    TextButton(enabled = !track.previewUrl.isNullOrBlank(), onClick = { if (previewTrackKey == "search-" + track.providerTrackId) stopMusicPreview() else playMusicPreview(track.previewUrl, "search-" + track.providerTrackId) }) { Text(if (previewTrackKey == "search-" + track.providerTrackId) "Stop" else "Preview") }
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            runCatching {
+                                                val trackId = ScopeRepository.registerAppleMusicTrack(track)
+                                                ScopeRepository.saveMusicTrack(trackId)
+                                                selectedMusicTrackId = trackId
+                                                selectedMusicTrackTitle = track.title + (track.artist?.let { " — " + it } ?: "")
+                                                savedMusicTracks = ScopeRepository.loadSavedMusicTracks()
+                                                stopMusicPreview(); selectedTab = 0; moreSection = ""
+                                            }.onFailure { errorMessage = it.message }
+                                        }
+                                    }) { Text("Use in post") }
+                                }
+                            }
+                        }
+                    } else if (moreSection == "Market") {
                         item {
                             Text("SCOPE Market", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Explore products and services, or manage your own listings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
