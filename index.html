@@ -5391,8 +5391,8 @@ async function scopeAddComment(postId,domId) {
   if(!currentUser)return;
   /* A message becomes delivered only after the recipient's SCOPE session retrieves it. */
   try{await db.from('direct_messages').update({delivered_at:new Date().toISOString()}).eq('recipient_id',currentUser.id).is('delivered_at',null).is('read_at',null)}catch(_){}
-  let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at,edited_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
-  if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,edited_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
+  let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,audio_url,created_at,read_at,delivered_at,edited_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
+  if(res.error)res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,audio_url,created_at,read_at,edited_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at', {ascending:false}).limit(200);
   allMessagesCache=res.data||[];renderConversationList();
 }
  function renderConversationList() {
@@ -5407,7 +5407,7 @@ async function scopeAddComment(postId,domId) {
    list.innerHTML=[...groups.values()].map(g=> {
     const prof=memberMap.get(g.userId)|| {
       display_name:'SCOPE Member'
-    },name=memberDisplayName(prof),isTyping=typingUsers.has(g.userId); const tick=g.latest.sender_id===currentUser.id?messageTickHtml(g.latest)+' ':''; return `<div class="convo-item" onclick="openChatWith('${g.userId}')">${avatarHtml(memberImage(prof),name,'scope-avatar',g.userId)}<div class="convo-meta"><div class="convo-name"><span>${esc(name)}</span><span class="scope-mini">${new Date(g.latest.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div><div class="convo-preview ${isTyping?'typing':''}">${isTyping?'typing…':tick+(g.latest.sender_id===currentUser.id?'You: ':'')+esc(g.latest.content)}</div></div>${g.unread>0?`<span class="unread-dot">${
+    },name=memberDisplayName(prof),isTyping=typingUsers.has(g.userId); const tick=g.latest.sender_id===currentUser.id?messageTickHtml(g.latest)+' ':''; return `<div class="convo-item" onclick="openChatWith('${g.userId}')">${avatarHtml(memberImage(prof),name,'scope-avatar',g.userId)}<div class="convo-meta"><div class="convo-name"><span>${esc(name)}</span><span class="scope-mini">${new Date(g.latest.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div><div class="convo-preview ${isTyping?'typing':''}">${isTyping?'typing…':tick+(g.latest.sender_id===currentUser.id?'You: ':'')+esc(g.latest.audio_url||scopeLegacyAudioUrl(g.latest.content)?'🎙 Voice message':g.latest.content)}</div></div>${g.unread>0?`<span class="unread-dot">${
       g.unread
     }
     </span>`:''}</div>`;
@@ -5422,35 +5422,43 @@ async function scopeAddComment(postId,domId) {
 function clearDmReply() {
   dmReplyTo=null;$('dmReplyBar').classList.add('hidden')
 }
- function toggleDmReact(msgId,emoji) {
-  toggleSingleUserReact(dmUserReacts,'scope_dm_user_reacts',msgId,emoji);if(activeChatUserId)openChatWith(activeChatUserId)
+ function scopeLegacyAudioUrl(content){const s=String(content||'').trim();return /^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)(\?|$)/i.test(s)?s:''}
+async function scopeResolvePrivateMessageMedia(value){const raw=String(value||'');if(!raw)return '';if(/^https?:\/\//i.test(raw))return scopeSafeUrl(raw);const {data,error}=await db.storage.from('scope-private-messages').createSignedUrl(raw,3600);if(error)throw error;return scopeSafeUrl(data?.signedUrl||'')}
+async function toggleDmReact(msgId,emoji){
+ try{
+  const {data,error}=await db.from('scope_message_reactions').select('id,emoji').eq('message_type','direct').eq('message_id',msgId).eq('user_id',currentUser.id).maybeSingle();if(error)throw error;
+  if(data&&data.emoji===emoji){const r=await db.from('scope_message_reactions').delete().eq('id',data.id);if(r.error)throw r.error}
+  else if(data){const r=await db.from('scope_message_reactions').update({emoji}).eq('id',data.id);if(r.error)throw r.error}
+  else{const r=await db.from('scope_message_reactions').insert({message_type:'direct',message_id:msgId,user_id:currentUser.id,emoji});if(r.error)throw r.error}
+  const msg=allMessagesCache.find(m=>m.id===msgId),peer=msg?(msg.sender_id===currentUser.id?msg.recipient_id:msg.sender_id):null;
+  if(peer&&peer!==currentUser.id&&(!data||data.emoji!==emoji))await createNotification(peer,'Message reaction',memberDisplayName(currentProfile)+' reacted '+emoji+' to your message.','message_reaction');
+  if(activeChatUserId)await openChatWith(activeChatUserId);
+ }catch(e){notify('Message reaction failed: '+e.message,true)}
 }
- function showDmReactors(msgId) {
+function showDmReactors(msgId) {
   openUserMapReactorsModal(dmUserReacts,msgId,'Message Reactions')
 }
- async function openChatWith(userId) {
-  activeChatUserId=userId;viewedChatPeers.add(userId);localStorage.setItem('scope_viewed_peers',JSON.stringify([...viewedChatPeers])); const nowIso=new Date().toISOString(); allMessagesCache=allMessagesCache.map(m=>m.sender_id===userId&&m.recipient_id===currentUser.id? {
-    ...m,read_at:nowIso
-  }
-  :m); renderConversationList(); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages')); $('inboxView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('chatThreadView').classList.remove('hidden'); const prof=memberMap.get(userId)|| {
-    display_name:'SCOPE Member'
-  };$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId,true);updateChatHeaderStatus(); try {
-    await db.from('direct_messages').update( {
-      read_at:nowIso
-    }).eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null)
-  }
-  catch(_) {
-    
-  }
-   let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUser.id})`).order('created_at', {
-    ascending:true
-  }); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
-    const isAudio=/^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)/i.test(String(m.content||'').trim()); const rxEntry=dmUserReacts[m.id]|| {
-      
-    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
-  }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();
+ async function openChatWith(userId){
+ activeChatUserId=userId;viewedChatPeers.add(userId);localStorage.setItem('scope_viewed_peers',JSON.stringify([...viewedChatPeers]));
+ const nowIso=new Date().toISOString();allMessagesCache=allMessagesCache.map(m=>m.sender_id===userId&&m.recipient_id===currentUser.id?{...m,read_at:nowIso}:m);renderConversationList();
+ document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages'));
+ $('inboxView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('chatThreadView').classList.remove('hidden');
+ const prof=memberMap.get(userId)||{display_name:'SCOPE Member'};$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId,true);updateChatHeaderStatus();
+ try{await db.from('direct_messages').update({read_at:nowIso}).eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null)}catch(_){}
+ const res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,audio_url,created_at,read_at,delivered_at').or('and(sender_id.eq.'+currentUser.id+',recipient_id.eq.'+userId+'),and(sender_id.eq.'+userId+',recipient_id.eq.'+currentUser.id+')').order('created_at',{ascending:true});
+ const messages=res.data||[],ids=messages.map(m=>m.id);dmUserReacts={};
+ if(res.error){$('chatMessages').innerHTML='<div class="empty">Messages could not load: '+esc(res.error.message)+'</div>';return}
+ if(ids.length){const rx=await db.from('scope_message_reactions').select('message_id,user_id,emoji').eq('message_type','direct').in('message_id',ids);if(rx.error)console.warn('Message reactions unavailable',rx.error);for(const r of rx.data||[]){(dmUserReacts[r.message_id]||(dmUserReacts[r.message_id]={}))[r.user_id]=r.emoji}}
+ const rendered=await Promise.all(messages.map(async m=>{
+  const legacy=scopeLegacyAudioUrl(m.content),audioValue=m.audio_url||legacy,isAudio=!!audioValue;
+  let audioUrl='';if(isAudio){try{audioUrl=await scopeResolvePrivateMessageMedia(audioValue)}catch(e){console.warn('Voice message could not be opened',e)}}
+  const displayText=isAudio?'🎙 Voice message':String(m.content||''),rxEntry=dmUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?'<button class="message-reaction-summary" onclick="showDmReactors(\''+m.id+'\')">'+[...new Set(rxVals)].join(' ')+' '+rxVals.length+'</button>':'';
+  const mediaHtml=isAudio?(audioUrl?renderAudioPlayer(audioUrl,'Voice Message','','dm-'+m.id):'<span class="scope-mini">Voice message unavailable</span>'):esc(displayText);
+  return '<div class="bubble '+(m.sender_id===currentUser.id?'mine':'theirs')+(isAudio?' dm-voice-bubble':'')+'" data-message-id="'+m.id+'" data-owner-id="'+m.sender_id+'" data-is-audio="'+(isAudio?'true':'false')+'" data-text="'+esc(displayText.slice(0,120))+'" ondblclick="setDmReply('+esc(JSON.stringify(displayText.slice(0,80)))+')">'+mediaHtml+rxSummary+'<span class="btime">'+new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' '+(m.sender_id===currentUser.id?messageTickHtml(m):'')+'</span></div>';
+ }));
+ const box=$('chatMessages');box.innerHTML=rendered.join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>';box.scrollTop=box.scrollHeight;bindMediaPlayback();
 }
- function closeChatThread() {
+function closeChatThread() {
   activeChatUserId=null;$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('inboxView').classList.remove('hidden');loadMessages()
 }
  async function toggleDmAudioRecord() {
@@ -5472,33 +5480,19 @@ function clearDmReply() {
     notify('Mic unavailable: '+e.message,true)
   }
 }
- async function sendActiveChatMessage() {
-  const input=$('chatInput'),btn=$('sendDmBtn');let content=input.value.trim();if(!activeChatUserId||(!content&&!dmAudioBlob))return;btn.disabled=true; try {
-    if(dmAudioBlob) {
-      const path=`${currentUser.id}/dm/${crypto.randomUUID()}.webm`;const  {
-        error:upErr
-      }
-      =await db.storage.from('scope-media').upload(path,dmAudioBlob, {
-        contentType:'audio/webm'
-      });if(!upErr)content=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;dmAudioBlob=null;$('dmAudioPreview').classList.add('hidden')
-    }
-     if(dmReplyTo) {
-      content=`> ${dmReplyTo}\n${content}`;clearDmReply()
-    }
-     input.value='';const  {
-      error
-    }
-    =await db.from('direct_messages').insert( {
-      sender_id:currentUser.id,recipient_id:activeChatUserId,content
-    });if(error)throw error;createNotification(activeChatUserId,'New message',`${memberDisplayName(currentProfile)} sent you a message.`,'message');await openChatWith(activeChatUserId);
-  }
-  catch(e) {
-    notify(e.message,true)
-  }
-  finally {
-    btn.disabled=false
-  }
-} 
+ async function sendActiveChatMessage(){
+ const input=$('chatInput'),btn=$('sendDmBtn');let content=input.value.trim(),audio_url=null,uploadedPath=null;
+ if(!activeChatUserId||(!content&&!dmAudioBlob))return;btn.disabled=true;
+ try{
+  if(dmAudioBlob){uploadedPath=currentUser.id+'/messages/'+crypto.randomUUID()+'.webm';const {error:upErr}=await db.storage.from('scope-private-messages').upload(uploadedPath,dmAudioBlob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=uploadedPath;if(!content)content='🎤 Voice message'}
+  if(dmReplyTo){content='> '+dmReplyTo+'\n'+content;clearDmReply()}
+  const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:activeChatUserId,content,audio_url});
+  if(error)throw error;
+  dmAudioBlob=null;$('dmAudioPreview').classList.add('hidden');$('dmAudioPreview').innerHTML='';input.value='';
+  await createNotification(activeChatUserId,'New message',memberDisplayName(currentProfile)+' sent you a message.','message');await openChatWith(activeChatUserId);await loadMessages();
+ }catch(e){if(uploadedPath)try{await db.storage.from('scope-private-messages').remove([uploadedPath])}catch(_){}notify(e.message,true)}
+ finally{btn.disabled=false}
+}
 /* Long-press message reactions (WhatsApp-style) */
 
 let scopeLongPressTimer=null,scopeLongPressTarget=null;
