@@ -160,9 +160,10 @@ export default {
             max_tokens: 220,
             temperature: 0
           });
-          const raw = String(vision?.response || vision?.result || "").trim();
-          let parsed: any = null;
-          try { parsed = JSON.parse(raw); } catch { /* uncertain output is held for review */ }
+          const responseValue = vision?.response ?? vision?.result ?? vision?.choices?.[0]?.message?.content ?? "";
+          const raw = typeof responseValue === "string" ? responseValue.trim() : JSON.stringify(responseValue);
+          let parsed: any = typeof responseValue === "object" && responseValue !== null ? responseValue : null;
+          if (!parsed) { try { parsed = JSON.parse(raw); } catch { /* uncertain output is held for review */ } }
           const requested = String(parsed?.decision || "").toLowerCase();
           const decision = requested === "block" ? "block" : requested === "allow" ? "allow" : "review";
           results.push({
