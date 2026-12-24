@@ -4391,6 +4391,7 @@ presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'communit
 presenceChannel.subscribe(async(s)=>{if(s==='SUBSCRIBED'){await presenceChannel.track({online_at:new Date().toISOString()});touchLastSeen()}}); if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=setInterval(touchLastSeen,60000); if(!notifChannel){ notifChannel=db.channel('scope-notifs-'+currentUser.id) .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:`recipient_id=eq.${currentUser.id}`},()=>{loadNotifications()}) .subscribe(); } } async function touchLastSeen(){if(!currentUser)return;const now=new Date().toISOString();try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}} function emitTyping(){if(!activeChatUserId||!presenceChannel||!currentUser)return;presenceChannel.send({type:'broadcast',event:'typing',payload:{from:currentUser.id,to:activeChatUserId}})} async function createNotification(recipientId,title,message,type='activity'){ if(!recipientId||recipientId===currentUser?.id)return; try{ const {error}=await db.from('notifications').insert({recipient_id:recipientId,title,message,type}); if(error)await db.from('notifications').insert({recipient_id:recipientId,title,message}); presenceChannel?.send({type:'broadcast',event:'notif_ping',payload:{to:recipientId}}); }catch(_){} } /* GO LIVE */ function appendLiveComment(sender,text){const box=$('liveCommentsBox');if(!box)return;const div=document.createElement('div');div.style.marginTop='4px';div.innerHTML=`<b class="gold">${esc(sender)}:</b> ${esc(text)}`;box.appendChild(div);box.scrollTop=box.scrollHeight} 
 let activeScopeDuelId=null,scopeDuelPeer=null,scopeDuelLocalStream=null,scopeDuelRole=null,scopeDuelPendingIce=[],scopeDuelJoiningId=null,scopeDuelHandledSignalIds=new Set();
 let scopeDuelQueuePollTimer=null;
+let scopeDuelQueueMatchedSeen=null;
 let scopeDuelEventCache=[];
 async function scopeBuildRtcConfig(){
  try{
@@ -4411,16 +4412,23 @@ async function scopeJoinDuelQueue(){
  try{
   const {data,error}=await db.rpc('scope_join_live_duel_queue',{p_country:$('duelHostCountry').value,p_opponent_country:$('duelGuestCountry').value});
   if(error)throw error;
-  if(data?.status==='matched'){status.textContent='Opponent found. Open your Duel invitations to accept or prepare.';$('scopeDuelQueueCancel').classList.add('hidden');notify('⚔️ Opponent found! Your challenge is ready.');await scopeLoadDuels();return}
+  if(data?.status==='matched'){scopeDuelQueueMatchedSeen=data.duel_id;status.textContent='Opponent found. Open your Duel invitations to accept or prepare.';$('scopeDuelQueueCancel').classList.add('hidden');notify('⚔️ Opponent found! Your challenge is ready.');await scopeLoadDuels();return}
   status.textContent='You are in the matchmaking queue. Keep SCOPE open; we will alert you when a match is found.';$('scopeDuelQueueCancel').classList.remove('hidden');
   clearInterval(scopeDuelQueuePollTimer);scopeDuelQueuePollTimer=setInterval(scopePollDuelQueue,5000);notify('You joined the Live Duel queue.');
  }catch(e){status.textContent='Could not join queue: '+e.message;notify('Duel queue error: '+e.message,true)}
 }
-async function scopePollDuelQueue(){
+async function scopePollDuelQueue(silent=false){
  try{
   const {data,error}=await db.rpc('scope_get_live_duel_queue_status');if(error)throw error;
-  if(data?.status==='matched'){clearInterval(scopeDuelQueuePollTimer);scopeDuelQueuePollTimer=null;$('scopeDuelQueueCancel').classList.add('hidden');$('scopeDuelQueueStatus').textContent='Opponent found! Your invitation is ready below.';notify('⚔️ A SCOPE Live Duel opponent has been found!');await scopeLoadDuels()}
-  else if(data?.status==='cancelled'||data?.status==='none'){clearInterval(scopeDuelQueuePollTimer);scopeDuelQueuePollTimer=null;$('scopeDuelQueueCancel').classList.add('hidden');$('scopeDuelQueueStatus').textContent='You are not currently in the queue.'}
+  if(data?.status==='waiting'){
+   $('scopeDuelQueueStatus').textContent='You are in the matchmaking queue. Keep SCOPE open; we will alert you when a match is found.';$('scopeDuelQueueCancel').classList.remove('hidden');
+   if(!scopeDuelQueuePollTimer)scopeDuelQueuePollTimer=setInterval(()=>scopePollDuelQueue(false),5000);
+  }else if(data?.status==='matched'){
+   clearInterval(scopeDuelQueuePollTimer);scopeDuelQueuePollTimer=null;$('scopeDuelQueueCancel').classList.add('hidden');$('scopeDuelQueueStatus').textContent='Opponent found! Your invitation is ready below.';
+   if(scopeDuelQueueMatchedSeen!==data.duel_id){scopeDuelQueueMatchedSeen=data.duel_id;if(!silent)notify('⚔️ A SCOPE Live Duel opponent has been found!');await scopeLoadDuels()}
+  }else if(data?.status==='cancelled'||data?.status==='none'){
+   clearInterval(scopeDuelQueuePollTimer);scopeDuelQueuePollTimer=null;$('scopeDuelQueueCancel').classList.add('hidden');$('scopeDuelQueueStatus').textContent='You are not currently in the queue.';
+  }
  }catch(e){console.warn('Duel queue status check failed',e)}
 }
 async function scopeLeaveDuelQueue(){
@@ -4441,6 +4449,7 @@ async function scopeLoadDuels(){
  const rows=r.data||[],incoming=rows.filter(d=>d.guest_id===currentUser.id&&d.status==='invited'),own=rows.filter(d=>d.host_id===currentUser.id&&['invited','accepted','live'].includes(d.status)),live=rows.filter(d=>d.status==='live');
  $('scopeDuelInvites').innerHTML=incoming.length?'<b>Incoming challenges</b>'+incoming.map(d=>'<div class="card"><b>'+esc(d.title)+'</b><div class="scope-mini">'+esc(d.host_country)+' → '+esc(d.guest_country)+'</div><button class="btn green small" onclick="scopeAcceptDuel(\''+d.id+'\')">Accept & join</button> <button class="btn danger small" onclick="scopeDeclineDuel(\''+d.id+'\')">Decline</button></div>').join(''):'<div class="empty">No incoming duel invitations.</div>';
  $('scopeDuelLiveList').innerHTML=(own.length?'<b>Your duels</b>'+own.map(d=>'<div class="card"><b>'+esc(d.title)+'</b><div class="scope-mini">'+esc(d.status.toUpperCase())+'</div>'+(d.status==='invited'?'Waiting for opponent to accept.':'<button class="btn small" onclick="scopeOpenDuelComments(\''+d.id+'\')">Open duel comments</button>')+'</div>').join(''):'')+(live.length?'<b>Live duels</b>'+live.map(d=>'<div class="card"><b>'+esc(d.title)+'</b><div class="scope-mini">'+esc(d.host_country)+' vs '+esc(d.guest_country)+'</div><button class="btn secondary small" onclick="scopeOpenDuelComments(\''+d.id+'\')">View comments</button></div>').join(''):'');
+ await scopePollDuelQueue(true);
 }
 async function scopeAcceptDuel(id){const r=await db.from('scope_live_duels').update({status:'accepted',guest_ready:true,updated_at:new Date().toISOString()}).eq('id',id).eq('guest_id',currentUser.id);if(r.error){notify(r.error.message,true);return}await scopeJoinDuel(id,false);await scopeLoadDuels()}
 async function scopeDeclineDuel(id){const r=await db.from('scope_live_duels').update({status:'declined',updated_at:new Date().toISOString()}).eq('id',id).eq('guest_id',currentUser.id);if(r.error)notify(r.error.message,true);else{scopeLoadDuels();notify('Duel declined.')}}
