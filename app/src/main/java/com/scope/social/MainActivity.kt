@@ -307,6 +307,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var moreSection by rememberSaveable { mutableStateOf<String?>(null) }
     var creatorMode by remember { mutableStateOf<ScopeCreatorMode?>(null) }
     var notificationPreferences by remember { mutableStateOf<ScopeNotificationPreferences?>(null) }
+    var userSettings by remember { mutableStateOf<ScopeUserSettings?>(null) }
     var creatorEligibility by remember { mutableStateOf<ScopeCreatorEligibility?>(null) }
     var creatorDrafts by remember { mutableStateOf<List<ScopeCreatorDraft>>(emptyList()) }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
@@ -382,6 +383,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     creatorMode = ScopeRepository.loadCreatorMode()
                     creatorEligibility = ScopeRepository.loadCreatorEligibility()
                     creatorDrafts = ScopeRepository.loadCreatorDrafts()
+                } else if (moreSection == "Privacy & Feed") {
+                    userSettings = ScopeRepository.loadUserSettings()
                 } else if (moreSection == "Settings") {
                     notificationPreferences = ScopeRepository.loadNotificationPreferences()
                 } else if (moreSection == "SCOPE Live") {
@@ -684,7 +687,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                 }
             } else if (selectedTab == 6) {
                 if (moreSection == null) {
-                    val sections = listOf("Creator Studio", "Founder Centre", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings")
+                    val sections = listOf("Creator Studio", "Founder Centre", "SCOPE Live", "SCOPE RACE", "Organizations", "Settings", "Privacy & Feed")
                     items(sections) { section ->
                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             TextButton(onClick = { moreSection = section }, modifier = Modifier.fillMaxWidth()) {
@@ -740,6 +743,72 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 }
                             }
                         }
+                    } else if (moreSection == "Privacy & Feed") {
+                        val prefs = userSettings
+                        if (prefs != null) {
+                            item {
+                                Text("Privacy and discovery", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                TextButton(onClick = {
+                                    val next = when (prefs.profileVisibility) { "public" -> "members_only"; "members_only" -> "private"; else -> "public" }
+                                    val updated = prefs.copy(profileVisibility = next)
+                                    userSettings = updated
+                                    scope.launch { runCatching { ScopeRepository.saveUserSettings(updated) }.onFailure { errorMessage = it.message } }
+                                }) { Text("Profile visibility: ${prefs.profileVisibility ?: "public"} (change)") }
+                            }
+                            val privacyOptions = listOf(
+                                "Show online status" to (prefs.showOnlineStatus ?: true),
+                                "Allow profile search" to (prefs.allowProfileSearch ?: true),
+                                "Allow message requests" to (prefs.allowMessageRequests ?: true),
+                                "Allow tagging" to (prefs.allowTagging ?: true),
+                                "Show follower list" to (prefs.showFollowerList ?: true),
+                                "Show following list" to (prefs.showFollowingList ?: true),
+                                "Allow messages from unknown members" to (prefs.allowUnknownMessages ?: false),
+                                "Allow comments from unknown members" to (prefs.allowUnknownComments ?: true),
+                                "Require approval for tags" to (prefs.requireTagApproval ?: true),
+                                "Hide activity from non-followers" to (prefs.hideActivityFromNonfollowers ?: false),
+                                "Filter sensitive content" to (prefs.filterSensitiveContent ?: true),
+                                "Hide violent content" to (prefs.hideViolentContent ?: true),
+                                "Hide adult content" to (prefs.hideAdultContent ?: true),
+                                "Hide harassment" to (prefs.hideHarassmentContent ?: true),
+                                "Hide spam" to (prefs.hideSpamContent ?: true),
+                                "Allow educational sensitive content" to (prefs.allowEducationalSensitiveContent ?: true)
+                            )
+                            items(privacyOptions) { option ->
+                                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(option.first, modifier = Modifier.weight(1f))
+                                    Switch(checked = option.second, onCheckedChange = { enabled ->
+                                        val updated = when (option.first) {
+                                            "Show online status" -> prefs.copy(showOnlineStatus = enabled)
+                                            "Allow profile search" -> prefs.copy(allowProfileSearch = enabled)
+                                            "Allow message requests" -> prefs.copy(allowMessageRequests = enabled)
+                                            "Allow tagging" -> prefs.copy(allowTagging = enabled)
+                                            "Show follower list" -> prefs.copy(showFollowerList = enabled)
+                                            "Show following list" -> prefs.copy(showFollowingList = enabled)
+                                            "Allow messages from unknown members" -> prefs.copy(allowUnknownMessages = enabled)
+                                            "Allow comments from unknown members" -> prefs.copy(allowUnknownComments = enabled)
+                                            "Require approval for tags" -> prefs.copy(requireTagApproval = enabled)
+                                            "Hide activity from non-followers" -> prefs.copy(hideActivityFromNonfollowers = enabled)
+                                            "Filter sensitive content" -> prefs.copy(filterSensitiveContent = enabled)
+                                            "Hide violent content" -> prefs.copy(hideViolentContent = enabled)
+                                            "Hide adult content" -> prefs.copy(hideAdultContent = enabled)
+                                            "Hide harassment" -> prefs.copy(hideHarassmentContent = enabled)
+                                            "Hide spam" -> prefs.copy(hideSpamContent = enabled)
+                                            else -> prefs.copy(allowEducationalSensitiveContent = enabled)
+                                        }
+                                        userSettings = updated
+                                        scope.launch { runCatching { ScopeRepository.saveUserSettings(updated) }.onFailure { errorMessage = it.message } }
+                                    })
+                                }
+                            }
+                            item {
+                                TextButton(onClick = {
+                                    val next = when (prefs.preferredAiContent) { "all" -> "ai_only"; "ai_only" -> "non_ai_only"; else -> "all" }
+                                    val updated = prefs.copy(preferredAiContent = next)
+                                    userSettings = updated
+                                    scope.launch { runCatching { ScopeRepository.saveUserSettings(updated) }.onFailure { errorMessage = it.message } }
+                                }) { Text("AI content filter: ${prefs.preferredAiContent ?: "all"} (change)") }
+                            }
+                        } else { item { CircularProgressIndicator() } }
                     } else if (moreSection == "Settings") {
                         val prefs = notificationPreferences
                         if (prefs != null) {
