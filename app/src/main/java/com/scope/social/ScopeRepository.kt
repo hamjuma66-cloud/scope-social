@@ -2,6 +2,7 @@ package com.scope.social
 
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.query.filter.eq
@@ -122,6 +123,39 @@ data class ScopeProfileUpdate(
 data class ScopeCommunityMembership(
     @SerialName("community_id") val communityId: String,
     @SerialName("user_id") val userId: String
+)
+
+@Serializable
+data class ScopeDuelQueueRequest(
+    @SerialName("p_country") val country: String,
+    @SerialName("p_opponent_country") val opponentCountry: String = "ANY"
+)
+
+@Serializable
+data class ScopeDuelQueueResult(
+    val status: String,
+    @SerialName("duel_id") val duelId: String? = null,
+    @SerialName("queue_id") val queueId: String? = null
+)
+
+@Serializable
+data class ScopeLiveDuelQueue(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    val country: String,
+    @SerialName("preferred_country") val preferredCountry: String,
+    val status: String,
+    @SerialName("matched_duel_id") val matchedDuelId: String? = null
+)
+
+@Serializable
+data class ScopeLiveDuel(
+    val id: String,
+    val title: String,
+    val status: String,
+    @SerialName("host_country") val hostCountry: String,
+    @SerialName("guest_country") val guestCountry: String? = null,
+    @SerialName("winner_id") val winnerId: String? = null
 )
 
 @Serializable
@@ -328,6 +362,32 @@ object ScopeRepository {
             onConflict = "community_id,user_id"
         )
     }
+
+    suspend fun joinLiveDuelQueue(country: String, opponentCountry: String): ScopeDuelQueueResult =
+        ScopeBackend.client.postgrest.rpc(
+            "scope_join_live_duel_queue",
+            ScopeDuelQueueRequest(country, opponentCountry)
+        ).decodeSingle()
+
+    suspend fun leaveLiveDuelQueue() {
+        ScopeBackend.client.postgrest.rpc("scope_leave_live_duel_queue")
+    }
+
+    suspend fun loadMyLiveDuelQueue(): ScopeLiveDuelQueue? {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return null
+        return ScopeBackend.client.from("scope_live_duel_queue").select(
+            columns = Columns.list("id", "user_id", "country", "preferred_country", "status", "matched_duel_id")
+        ) {
+            eq("user_id", userId)
+            order(column = "created_at", order = Order.DESCENDING)
+            limit(count = 1)
+        }.decodeList<ScopeLiveDuelQueue>().firstOrNull()
+    }
+
+    suspend fun loadLiveDuel(duelId: String): ScopeLiveDuel? =
+        ScopeBackend.client.from("scope_live_duels").select(
+            columns = Columns.list("id", "title", "status", "host_country", "guest_country", "winner_id")
+        ) { eq("id", duelId); limit(count = 1) }.decodeList<ScopeLiveDuel>().firstOrNull()
 
     suspend fun loadCreatorMode(): ScopeCreatorMode? {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return null
