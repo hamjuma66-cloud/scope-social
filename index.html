@@ -1947,6 +1947,9 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 
 /* SCOPE header brand image sizing: preserve full transparent logo bounds. */
 .scope-header #headerLogoImg,.scope-header .brand-wrap img{max-width:40px;max-height:40px;width:40px;height:40px;object-fit:contain;object-position:center;flex:0 0 40px}
+
+/* Final mobile navigation fit: six equal, non-scrolling shortcuts. */
+.scope-header .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;min-width:0;overflow:visible;flex-wrap:unset;padding:4px 5px;box-sizing:border-box}.scope-header .scope-top-shortcuts button{display:block;min-width:0;width:100%;max-width:100%;flex:none;padding:7px 1px;font-size:clamp(8px,2.4vw,11px);line-height:1.1;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center;box-sizing:border-box}.scope-header .brand-wrap{min-width:0;max-width:100%}
 </style>
  </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
