@@ -7493,4 +7493,64 @@ const oldClose=window.scopeEndDuel;
 window.scopeEndDuel=async function(){window.scopeDuoCurrentActivity=null;$('scopeDuoAutoPrompt')?.remove();await oldClose()};
 })();
 </script>
+
+<script id="scope-settings-ai-access-fixes">
+(function(){
+'use strict';
+/* Public policy documents open as proper pages, not floating in-app overlays. */
+window.openLegal=function(which){
+ const path=which==='terms'?'/terms.html':'/privacy-policy.html';
+ const opened=window.open(path,'_blank','noopener,noreferrer');
+ if(!opened)location.assign(path);
+};
+/* Show the active age rule in Settings; do not imply that under-18 access is enabled. */
+const settings=$('privacyPanel');
+if(settings&&!$('scopeAgeEligibilitySetting')){
+ const card=document.createElement('div');card.id='scopeAgeEligibilitySetting';card.className='settings-nav-card';
+ card.innerHTML='<div><b>Age eligibility</b><div class="scope-mini">Current SCOPE access rule: 18 years and above.</div></div><span class="gold">18+</span>';
+ const title=settings.querySelector('.section-title');if(title)title.insertAdjacentElement('afterend',card);else settings.prepend(card);
+}
+/* Make the reel composer say exactly what it does, without asking members to self-label AI content. */
+const reelComposer=$('#reelsSection .composer-card');
+if(reelComposer){
+ const h=reelComposer.querySelector('h3');if(h)h.textContent='Publish a Reel';
+ const h4=reelComposer.querySelector('h4');if(h4)h4.textContent='Choose a video from your gallery';
+ const b=$('publishReelBtn');if(b)b.textContent='Publish Reel';
+ const note=reelComposer.querySelector('.scope-mini');if(note)note.textContent='Choose a video from your gallery, add a caption, and publish.';
+ const input=$('reelVideoFile');if(input){input.setAttribute('accept','video/*');input.setAttribute('title','Choose a video from your gallery or files')}
+}
+/* One-tap speech input: speak, send the transcription, then use Read Aloud on the reply. */
+window.scopeStartAiSpeechInput=function(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){notify('Speech input is not supported by this browser. Use the audio attachment button instead.',true);return}
+ const button=$('scopeAiSpeakButton');const rec=new Speech();rec.lang='en-KE';rec.interimResults=false;rec.maxAlternatives=1;
+ if(button){button.disabled=true;button.textContent='Listening…'}
+ rec.onresult=function(event){const transcript=event.results?.[0]?.[0]?.transcript||'';if(transcript){$('aiChatInput').value=transcript;sendAiChatMessage()}};
+ rec.onerror=function(event){notify('Speech input failed: '+(event.error||'microphone unavailable'),true)};
+ rec.onend=function(){if(button){button.disabled=false;button.textContent='🎙'}};
+ try{rec.start()}catch(e){if(button){button.disabled=false;button.textContent='🎙'}notify('Could not start speech input: '+e.message,true)}
+};
+const aiComposer=$('#aiChatThreadView .inline[style*="margin-top:8px"]');
+if(aiComposer&&!$('scopeAiSpeakButton')){
+ const button=document.createElement('button');button.type='button';button.id='scopeAiSpeakButton';button.className='btn secondary small';button.textContent='🎙';button.title='Speak to SCOPE AI';button.setAttribute('aria-label','Speak to SCOPE AI');button.onclick=window.scopeStartAiSpeechInput;
+ const send=aiComposer.querySelector('button.btn.green');if(send)send.insertAdjacentElement('beforebegin',button);else aiComposer.appendChild(button);
+}
+/* Keep the AI image/audio pickers accessible through the Android gallery/file chooser. */
+const imageInput=$('scopeAiImageInput'),audioInput=$('scopeAiAudioInput');
+if(imageInput){imageInput.setAttribute('accept','image/*');imageInput.removeAttribute('capture')}
+if(audioInput){audioInput.setAttribute('accept','audio/*');audioInput.removeAttribute('capture')}
+const status=$('scopeAiAttachmentStatus');if(status)status.textContent='Attach an image or audio file, or tap 🎙 to speak. AI replies can be played aloud with the 🔊 button.';
+/* Restore the monetization requirement as a clear, explicit genuine-follower threshold. */
+const oldCreatorLoad=window.loadCreatorStudio;
+window.loadCreatorStudio=async function(){
+ await oldCreatorLoad();
+ const metric=$('creatorMonetizationState');
+ if(metric)metric.textContent=Number($('creatorFollowerCount')?.textContent?.replace(/,/g,'')||0)>=5000?'Eligible':'5,000 genuine followers';
+ const label=$('creatorMonetizationState')?.parentElement?.querySelector('.sub');
+ if(label)label.textContent='Monetization eligibility';
+ const mode=$('creatorModeMessage');if(mode&&mode.textContent)mode.textContent=mode.textContent.replace(/verified followers/g,'genuine followers');
+ const mon=$('creatorMonetizationMessage');if(mon&&mon.textContent)mon.textContent=mon.textContent.replace(/verified-follower/g,'genuine-follower').replace(/verified followers/g,'genuine followers');
+};
+})();
+</script>
 </body> </html>
