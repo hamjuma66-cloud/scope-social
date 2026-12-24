@@ -2002,6 +2002,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <button type="button" data-scope-shortcut="reels" onclick="scopeTopGo('reels')">Reels</button>
 <button type="button" data-scope-shortcut="live" onclick="scopeTopGo('live')">Live</button>
 <button type="button" data-scope-shortcut="community" onclick="scopeTopGo('community')">Community</button>
+<button type="button" data-scope-shortcut="opportunities" onclick="scopeTopGo('opportunities')">Opportunities</button>
 <button type="button" data-scope-shortcut="market" onclick="scopeTopGo('market')">Market</button>
 <button type="button" data-scope-shortcut="profile" onclick="scopeTopGo('profile')">Profile</button>
 </nav>
@@ -3187,8 +3188,10 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 <p>Share a verified opportunity
 </p>
 </button>
-</div> 
+</div>
+<div id="oppOfficialSources" class="scope-opportunity-sources" style="margin-top:14px"></div>
 <div id="oppExplorePanel" class="hidden">
+<div id="oppOfficialSourcesExplore" class="scope-opportunity-sources hidden" style="margin:10px 0"></div>
 <div class="split" style="margin-top:14px">
 <div>
 <button class="btn secondary small" onclick="backToOpportunityCategories()">← Categories
@@ -4803,6 +4806,7 @@ if(restoreView==='feed')switchFeedView(restoreTab,true); if(organizationQrFromUr
  let key='';
  if(view==='feed')key=tab==='reels'?'reels':tab==='live'?'live':'home';
  else if(view==='communities')key='community';
+ else if(view==='opportunities')key='opportunities';
  else if(view==='trade')key='market';
  else if(view==='profile')key='profile';
  document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key));
@@ -4879,6 +4883,7 @@ function scopeTopGo(key){
  else if(key==='reels'){navigateScope('feed');switchFeedView('reels')}
  else if(key==='live'){navigateScope('feed');switchFeedView('live')}
  else if(key==='community')navigateScope('communities');
+ else if(key==='opportunities')navigateScope('opportunities');
  else if(key==='market')navigateScope('trade');
  else if(key==='profile')openScopeProfile(currentUser.id);
 }function setFeedPreference(mode){activeFeedPref=mode;document.querySelectorAll('.feed-pref-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));renderFeed()} function refreshSmartFeed(){feedShuffleSeed=Math.random();loadActiveAdsForFeed();loadFeed();notify('Feed refreshed!')} /* ACTIVE ADS FOR FEED */ async function loadActiveAdsForFeed(){ try{ const {data}=await db.from('scope_advertising_proposals').select('*').eq('status','approved').order('created_at',{ascending:false}); activeFeedAdsCache=(data||[]).filter(a=>a.is_active_ad!==false); }catch(_){activeFeedAdsCache=[]} } function renderSponsoredAdCardHtml(ad){ return `<article class="feed-card sponsored-card"> <div class="split"><b>${esc(ad.organization)}</b><span class="badge sponsored">📢 Sponsored</span></div> <div class="scope-mini">${esc(ad.proposal_type||'Advertisement')} · Contact: ${esc(ad.contact_name||'')}</div> <div class="post-text">${esc(ad.details||'')}</div> ${ad.contact_email?`<div class="actions"><a class="btn green small" href="mailto:${
@@ -6239,7 +6244,7 @@ async function orgQuickPost(orgName) {
       error
     }
     =await db.from('opportunities').insert( {
-      user_id:currentUser.id,title,organization,category:$('oppCategory').value,country,application_url:$('oppUrl').value.trim()||null,deadline:$('oppDeadline').value||null,description
+      created_by:currentUser.id,title,organization,category:$('oppCategory').value,country,application_url:$('oppUrl').value.trim()||null,deadline:$('oppDeadline').value||null,description
     });if(error)throw error;$('oppTitle').value='';$('oppOrg').value='';$('oppCountry').value='';$('oppDescription').value='';notify('Opportunity posted!');loadOpportunities()
   }
   catch(e) {
@@ -6250,12 +6255,12 @@ async function orgQuickPost(orgName) {
   }
 }
  function openOpportunityCategory(category) {
-  $('oppCategoryLanding').classList.add('hidden');$('oppExplorePanel').classList.remove('hidden');$('oppCreatePanel').classList.add('hidden');$('opportunityList').classList.remove('hidden');$('oppCategoryHeading').textContent=`Explore ${category==='Job'?'Jobs':category==='Grant'?'Grants & Funding':category==='Government'?'Government Opportunities':category+'s'}`;$('oppFilterCat').value=category;$('oppSearch').value='';renderOpportunities();window.scrollTo( {
+  $('oppCategoryLanding').classList.add('hidden');$('oppExplorePanel').classList.remove('hidden');$('oppCreatePanel').classList.add('hidden');$('opportunityList').classList.remove('hidden');$('oppCategoryHeading').textContent=`Explore ${category==='Job'?'Jobs':category==='Grant'?'Grants & Funding':category==='Government'?'Government Opportunities':category+'s'}`;$('oppFilterCat').value=category;$('oppSearch').value='';$('oppOfficialSources')?.classList.add('hidden');$('oppOfficialSourcesExplore')?.classList.toggle('hidden',category!=='Government');renderOpportunities();window.scrollTo( {
     top:0,behavior:'smooth'
   });
 }
 function backToOpportunityCategories() {
-  $('oppExplorePanel').classList.add('hidden');$('oppCreatePanel').classList.add('hidden');$('oppCategoryLanding').classList.remove('hidden');$('opportunityList').classList.add('hidden');
+  $('oppExplorePanel').classList.add('hidden');$('oppCreatePanel').classList.add('hidden');$('oppCategoryLanding').classList.remove('hidden');$('oppOfficialSources')?.classList.remove('hidden');$('oppOfficialSourcesExplore')?.classList.add('hidden');$('opportunityList').classList.add('hidden');
 }
 function openOpportunityCreate() {
   $('oppCategoryLanding').classList.add('hidden');$('oppExplorePanel').classList.add('hidden');$('oppCreatePanel').classList.remove('hidden');$('oppCreatePanel').scrollIntoView( {
@@ -6266,20 +6271,46 @@ function closeOpportunityCreate() {
   $('oppCreatePanel').classList.add('hidden');if($('oppCategoryLanding').classList.contains('hidden'))$('oppExplorePanel').classList.remove('hidden');else $('oppCategoryLanding').classList.remove('hidden');
 }
 
-async function loadOpportunities() {
-  const  {
-    data,error
-  }
-  =await db.from('opportunities').select('*').order('created_at', {
-    ascending:false
-  }).limit(100);if(error) {
-    notify(error.message,true);return
-  }
-  allOppsCache=data||[];renderOpportunities()
+function scopeNormalizeOpportunityCategory(value){
+ const v=String(value||'other').toLowerCase();
+ if(v.includes('government')||v.includes('public service'))return 'Government';
+ if(v.includes('scholar'))return 'Scholarship';
+ if(v.includes('intern'))return 'Internship';
+ if(v.includes('fellow'))return 'Fellowship';
+ if(v.includes('grant')||v.includes('fund'))return 'Grant';
+ if(v.includes('training')||v.includes('course'))return 'Training';
+ if(v.includes('volunteer'))return 'Volunteering';
+ if(v.includes('competition'))return 'Competition';
+ if(v.includes('job')||v.includes('employment'))return 'Job';
+ return 'Other';
+}
+let scopeOpportunitySourcesCache=[];
+function renderOpportunitySources(){
+ const official=scopeOpportunitySourcesCache.filter(s=>s.is_official&&s.country_code==='KE');
+ const other=scopeOpportunitySourcesCache.filter(s=>!official.includes(s));
+ const card=s=>`<article class="card scope-opportunity-source"><div class="split"><span class="badge">${s.is_official?'Official source':'Verified source'}</span><span class="scope-mini">${esc(s.country_code||'Global')}</span></div><h3>${esc(s.source_label||s.source_name||'Opportunity portal')}</h3><p>${esc(s.description||'Browse current opportunities from this verified source.')}</p><div class="actions">${s.source_url?`<a class="btn small" href="${esc(scopeSafeUrl(s.source_url))}" target="_blank" rel="noopener noreferrer">Browse portal ↗</a>`:''}${s.application_url&&s.application_url!==s.source_url?`<a class="btn secondary small" href="${esc(scopeSafeUrl(s.application_url))}" target="_blank" rel="noopener noreferrer">Apply ↗</a>`:''}</div></article>`;
+ const content=`<div class="scope-opportunity-source-head"><span class="badge">Kenya · Official portals</span><h3>Government & public-service opportunities</h3><p>Direct links to verified public-sector jobs, youth programmes and employment services.</p></div><div class="grid">${official.map(card).join('')||'<div class="empty">Official Kenya portals are being updated.</div>'}</div>${other.length?`<details class="scope-verified-source-list"><summary>Other verified opportunity sources</summary><div class="grid">${other.map(card).join('')}</div></details>`:''}`;
+ ['oppOfficialSources','oppOfficialSourcesExplore'].forEach(id=>{const el=$(id);if(el)el.innerHTML=content});
+}
+async function loadOpportunities(){
+ const [internal,external,sources]=await Promise.all([
+  db.from('opportunities').select('*').order('created_at',{ascending:false}).limit(100),
+  db.from('scope_external_opportunities').select('*').eq('listing_status','active').eq('matching_enabled',true).order('published_at',{ascending:false}).limit(100),
+  db.from('scope_opportunity_sources').select('*').eq('is_enabled',true).eq('verification_status','verified').order('display_order',{ascending:true})
+ ]);
+ if(internal.error)notify('Internal opportunities could not load: '+internal.error.message,true);
+ if(external.error)notify('External opportunities could not load: '+external.error.message,true);
+ if(sources.error)notify('Verified opportunity sources could not load: '+sources.error.message,true);
+ allOppsCache=[
+  ...(internal.data||[]).map(o=>({...o,source_type:'internal',category:scopeNormalizeOpportunityCategory(o.category||o.opportunity_type),organization:o.organization||'',country:o.country||'Kenya'})),
+  ...(external.data||[]).map(o=>({...o,source_type:'external',organization:o.organization_name||o.source_name||'',country:o.location||'Global',category:scopeNormalizeOpportunityCategory(o.opportunity_type),deadline:o.deadline,created_at:o.published_at||o.created_at,source_name:o.source_name,source_url:o.source_url}))
+ ];
+ scopeOpportunitySourcesCache=sources.data||[];
+ renderOpportunitySources();renderOpportunities();
 }
  function renderOpportunities() {
  const q=($('oppSearch')?.value||'').trim().toLowerCase(),cat=$('oppFilterCat')?.value||'',sort=$('oppSort')?.value||'newest',quick=$('oppQuickFilter')?.value||'';
- let rows=allOppsCache.filter(o=>{const blob=[o.title,o.organization,o.country,o.description,o.category].map(v=>String(v||'')).join(' ').toLowerCase(),deadline=o.deadline||o.application_deadline||'';return (!cat||o.category===cat)&&(!q||blob.includes(q))&&(!quick||(quick==='paid'?/paid|stipend|salary|funded|grant|allowance|scholarship/i.test(blob):quick==='remote'?/remote|online|virtual|work from home/i.test(blob):!!deadline));});
+ let rows=allOppsCache.filter(o=>{const blob=[o.title,o.organization,o.country,o.description,o.category,o.source_name].map(v=>String(v||'')).join(' ').toLowerCase(),deadline=o.deadline||o.application_deadline||'';return (!cat||o.category===cat)&&(!q||blob.includes(q))&&(!quick||(quick==='paid'?(o.is_paid===true||/paid|stipend|salary|funded|grant|allowance|scholarship/i.test(blob)):quick==='remote'?(o.is_remote===true||/remote|online|virtual|work from home/i.test(blob)):!!deadline));});
  rows.sort((a,b)=>sort==='alphabetical'?String(a.title||'').localeCompare(String(b.title||'')):sort==='deadline'?String(a.deadline||a.application_deadline||'9999').localeCompare(String(b.deadline||b.application_deadline||'9999')):String(b.created_at||'').localeCompare(String(a.created_at||'')));
  $('opportunityList').innerHTML=rows.map(o=>{const deadline=o.deadline||o.application_deadline||'',posted=o.created_at?new Date(o.created_at).toLocaleDateString():'';return `<article class="card" style="margin-top:10px"><div class="split"><span class="badge">${esc(o.category||'Opportunity')}</span><span class="scope-mini">${esc(o.country||'')}</span></div><h3>${esc(o.title)}</h3><div class="scope-mini">${esc(o.organization||'')}${posted?' · Posted '+posted:''}</div><p>${esc(String(o.description||'').slice(0,260))}${String(o.description||'').length>260?'…':''}</p><div class="actions"><button class="btn small" onclick="openOpportunityDetails('${o.id}')">View details</button>${o.application_url?`<a class="btn secondary small" href="${esc(scopeSafeUrl(o.application_url))}" target="_blank" rel="noopener">Apply ↗</a>`:''}<button class="btn secondary small" onclick="saveOpportunity('${o.id}')">☆ Save</button><button class="btn secondary small" onclick="shareOpportunity('${o.id}')">Share</button></div>${deadline?`<div class="scope-mini" style="margin-top:8px">⏳ Deadline: ${esc(deadline)}</div>`:''}</article>`}).join('')||'<div class="empty">No matching opportunities found. Try another category or search term.</div>';
  }
