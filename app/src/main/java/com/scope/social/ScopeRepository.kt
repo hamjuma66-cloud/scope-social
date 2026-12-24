@@ -38,6 +38,15 @@ data class ScopeCommunity(
 )
 
 @Serializable
+data class ScopeMobilePushToken(
+    @SerialName("user_id") val userId: String,
+    @SerialName("fcm_token") val fcmToken: String,
+    val platform: String = "android",
+    @SerialName("device_name") val deviceName: String,
+    @SerialName("is_active") val isActive: Boolean = true
+)
+
+@Serializable
 data class ScopeComment(
     val id: String,
     @SerialName("post_id") val postId: String,
@@ -133,6 +142,15 @@ object ScopeRepository {
             order(column = "created_at", order = Order.DESCENDING)
             limit(count = 60)
         }.decodeList()
+
+    suspend fun savePushToken(token: String, deviceName: String) {
+        val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id ?: return
+        ScopeBackend.client.from("scope_mobile_push_tokens").insert(
+            ScopeMobilePushToken(userId, token, deviceName = deviceName),
+            upsert = true,
+            onConflict = "fcm_token"
+        )
+    }
 
     suspend fun loadComments(postId: String): List<ScopeComment> =
         ScopeBackend.client.from("post_comments").select(
