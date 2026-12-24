@@ -73,7 +73,7 @@ export default {
         contentType = kind === "image" ? "image/png" : kind === "video" ? "video/mp4" : "audio/mpeg";
       }
       if (!contentType.toLowerCase().startsWith(expected)) throw new Error("The AI provider returned an unexpected media format.");
-      const maxBytes = kind === "video" ? 45_000_000 : 12_000_000;
+      const maxBytes = kind === "video" ? 25 * 1024 * 1024 : 12_000_000;
       const reader = remote.body.getReader();
       const chunks: Uint8Array[] = [];
       let total = 0;
