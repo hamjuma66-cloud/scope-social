@@ -7149,7 +7149,7 @@ window.logout=async function(){
   const overlay=document.createElement('div');overlay.className='modal-overlay';overlay.style.cssText='display:flex;z-index:12000;position:fixed;inset:0;align-items:center;justify-content:center;background:#0009;padding:18px';
   overlay.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:360px"><h3>Log out?</h3><p>Are you sure you want to log out?</p><div class="actions"><button type="button" class="btn secondary" data-cancel>Cancel</button><button type="button" class="btn" data-confirm>Log out</button></div></div>';
   document.body.appendChild(overlay);
-  const confirmed=await new Promise(resolve=>{overlay.querySelector('[data-cancel]').onclick=()=>resolve(false);overlay.querySelector('[data-confirm]').onclick=()=>resolve(true);overlay.addEventListener('click',e=>{if(e.target===overlay)resolve(false)});
+  const confirmed=await new Promise(resolve=>{overlay.querySelector('[data-cancel]').onclick=()=>resolve(false);overlay.querySelector('[data-confirm]').onclick=()=>resolve(true);overlay.addEventListener('click',e=>{if(e.target===overlay)resolve(false)});});
   overlay.remove();if(!confirmed)return;
   try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){}
   await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu();
