@@ -1,0 +1,1 @@
+This branch requests publication of the SCOPE Android v0.1.0-alpha GitHub Release. The release workflow builds from production main and attaches the installable APK.
