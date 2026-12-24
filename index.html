@@ -4735,6 +4735,14 @@ function renderPostCardHtml(p,prefix='feed'){ const prof=memberMap.get(p.user_id
 }
  async function loadFeed() {
   if(!currentUser)return;
+  if(!window.scopeProfileQrProcessed){
+    const profileId=new URLSearchParams(location.search).get("scope_profile");
+    if(profileId){
+      window.scopeProfileQrProcessed=true;
+      history.replaceState(null,"",location.pathname);
+      await openScopeProfile(profileId,"professional");
+    }
+  }
   if(!window.scopeQrLinkProcessed){
     const qrToken=new URLSearchParams(location.search).get("scope_qr");
     if(qrToken){
