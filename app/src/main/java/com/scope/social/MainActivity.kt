@@ -737,24 +737,56 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                     }
                 }
             } else if (selectedTab == 2) {
-                if (!loading && communities.isEmpty()) {
-                    item { Text("No communities are available to display yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-                items(communities, key = { it.id }) { community ->
-                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                        Column(Modifier.padding(15.dp)) {
-                            Text(community.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(community.description ?: "A SCOPE community.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                            Button(
-                                onClick = {
+                if (selectedCommunityId == null) {
+                    if (!loading && communities.isEmpty()) {
+                        item { Text("No communities are available to display yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    items(communities, key = { it.id }) { community ->
+                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                            Column(Modifier.padding(15.dp)) {
+                                Text(community.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(community.description ?: "A SCOPE community.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                                Button(onClick = {
                                     scope.launch {
-                                        runCatching { ScopeRepository.joinCommunity(community.id) }
-                                            .onFailure { errorMessage = it.message }
+                                        runCatching {
+                                            ScopeRepository.joinCommunity(community.id)
+                                            selectedCommunityId = community.id
+                                        }.onFailure { errorMessage = it.message }
                                     }
-                                },
-                                modifier = Modifier.padding(top = 10.dp)
-                            ) { Text("Join community") }
+                                }, modifier = Modifier.padding(top = 10.dp)) { Text("Join and open") }
+                            }
                         }
+                    }
+                } else {
+                    val activeCommunity = communities.firstOrNull { it.id == selectedCommunityId }
+                    item {
+                        TextButton(onClick = { selectedCommunityId = null; communityMessages = emptyList() }) { Text("← Communities") }
+                        Text(activeCommunity?.name ?: "Community conversation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                    items(communityMessages, key = { it.id }) { message ->
+                        val isMine = message.senderId == currentUserId
+                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
+                            Card(modifier = Modifier.widthIn(max = 320.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(members.firstOrNull { it.id == message.senderId }?.displayName ?: "SCOPE member", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    Text(message.message, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        OutlinedTextField(value = communityMessageDraft, onValueChange = { communityMessageDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Write to the community") }, maxLines = 4)
+                        Button(onClick = {
+                            val body = communityMessageDraft.trim()
+                            val communityId = selectedCommunityId
+                            if (body.isNotEmpty() && communityId != null) scope.launch {
+                                runCatching {
+                                    ScopeRepository.sendCommunityMessage(communityId, body)
+                                    communityMessageDraft = ""
+                                    communityMessages = ScopeRepository.loadCommunityMessages(communityId)
+                                }.onFailure { errorMessage = it.message }
+                            }
+                        }, enabled = communityMessageDraft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Send to community") }
                     }
                 }
             } else if (selectedTab == 6) {
