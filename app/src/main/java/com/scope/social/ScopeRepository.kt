@@ -507,6 +507,37 @@ data class NewScopeOrganizationQrCode(
 )
 
 @Serializable
+data class ScopeMarketProduct(
+    val id: String,
+    @SerialName("seller_id") val sellerId: String,
+    @SerialName("product_name") val productName: String,
+    val description: String? = null,
+    val category: String? = null,
+    val price: Double? = null,
+    val currency: String? = "KES",
+    @SerialName("product_condition") val productCondition: String? = null,
+    val location: String? = null,
+    @SerialName("contact_method") val contactMethod: String? = null,
+    @SerialName("contact_details") val contactDetails: String? = null,
+    @SerialName("listing_status") val listingStatus: String? = null
+)
+
+@Serializable
+data class NewScopeMarketProduct(
+    @SerialName("seller_id") val sellerId: String,
+    @SerialName("product_name") val productName: String,
+    val description: String?,
+    val category: String?,
+    val price: Double?,
+    val currency: String,
+    @SerialName("product_condition") val productCondition: String,
+    val location: String?,
+    @SerialName("contact_method") val contactMethod: String,
+    @SerialName("contact_details") val contactDetails: String?,
+    @SerialName("listing_status") val listingStatus: String = "active"
+)
+
+@Serializable
 data class ScopeRaceEntry(
     @SerialName("user_id") val userId: String? = null,
     @SerialName("display_name") val displayName: String? = null,
@@ -1292,6 +1323,29 @@ object ScopeRepository {
         }
     }
 
+    suspend fun loadMarketProducts(): List<ScopeMarketProduct> =
+        ScopeBackend.client.from("scope_market_products").select(
+            columns = Columns.list("id", "seller_id", "product_name", "description", "category", "price", "currency", "product_condition", "location", "contact_method", "contact_details", "listing_status")
+        ) { filter { eq("listing_status", "active") }; order(column = "submitted_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
+
+    suspend fun loadMyMarketProducts(): List<ScopeMarketProduct> {
+        val userId = currentUserId() ?: return emptyList()
+        return ScopeBackend.client.from("scope_market_products").select(
+            columns = Columns.list("id", "seller_id", "product_name", "description", "category", "price", "currency", "product_condition", "location", "contact_method", "contact_details", "listing_status")
+        ) { filter { eq("seller_id", userId) }; order(column = "submitted_at", order = Order.DESCENDING); limit(count = 100) }.decodeList()
+    }
+
+    suspend fun publishMarketProduct(name: String, description: String, category: String, price: Double?, currency: String, condition: String, location: String, contactMethod: String, contactDetails: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_market_products").insert(
+            NewScopeMarketProduct(userId, name.trim(), description.trim().ifBlank { null }, category.trim().ifBlank { null }, price, currency, condition, location.trim().ifBlank { null }, contactMethod, contactDetails.trim().ifBlank { null })
+        )
+    }
+
+    suspend fun updateMarketListingStatus(productId: String, status: String) {
+        val userId = currentUserId() ?: error("Please sign in again.")
+        ScopeBackend.client.from("scope_market_products").update(mapOf("listing_status" to status)) { filter { eq("id", productId) }; filter { eq("seller_id", userId) } }
+    }
     suspend fun loadOpportunities(): List<ScopeOpportunity> =
         ScopeBackend.client.from("opportunities").select(
             columns = Columns.list(
