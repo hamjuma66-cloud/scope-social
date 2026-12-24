@@ -5907,7 +5907,7 @@ async function loadOpportunities() {
   }).eq('id',currentUser.id);notify('Account deactivated.');logout()
 }
  async function deleteAccount(){if(!currentUser)return;const confirmed=confirm('Permanently delete your SCOPE account, profile, posts, comments, messages and uploaded media? This cannot be undone.');if(!confirmed)return;const phrase=prompt('Type DELETE to confirm permanent account deletion.');if(phrase!=='DELETE'){notify('Account deletion cancelled.',true);return}try{const {data,error}=await db.functions.invoke('scope-delete-account',{body:{confirmation:'DELETE'}});if(error)throw error;if(data?.error)throw new Error(data.error);await db.auth.signOut();localStorage.removeItem('scope_blocked_ids');currentUser=null;document.body.classList.remove('scope-app');document.body.classList.add('auth-pending');notify('Your SCOPE account and associated data have been deleted.')}catch(e){notify(e.message||'Account deletion could not be completed.',true)}}
-function checkScopeOwner() {
+async function checkScopeOwner() {
   try {
     let result=await db.rpc('is_scope_owner');
     if(result.error)result=await db.rpc('scope_is_owner');
