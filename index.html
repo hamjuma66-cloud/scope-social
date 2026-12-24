@@ -1995,7 +1995,26 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 .post-template{white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 16px;border-radius:14px;min-height:84px;font-size:1.08rem;line-height:1.55;font-weight:600;text-align:center;display:flex;align-items:center;justify-content:center}.post-template-plain{background:transparent;padding:0;min-height:0;font-size:inherit;font-weight:400;text-align:left;display:block}.post-template-sunset{background:linear-gradient(135deg,#f97316,#be185d);color:#fff}.post-template-ocean{background:linear-gradient(135deg,#0369a1,#0e7490);color:#fff}.post-template-lavender{background:linear-gradient(135deg,#7c3aed,#c084fc);color:#fff}.post-template-forest{background:linear-gradient(135deg,#166534,#4d7c0f);color:#fff}.post-template-midnight{background:linear-gradient(135deg,#111827,#334155);color:#fff}
 .scope-ai-generation-result{margin-top:10px}.scope-ai-generation-result img,.scope-ai-generation-result video{display:block;max-width:100%;height:auto}.scope-ai-generation-result .actions{margin-top:8px}
 </style>
- </head> <body class="auth-pending"> 
+ <style id="scope-final-ui-repairs">
+.feed-card>.split:first-of-type{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:8px!important}
+.feed-card .more-menu-wrap{margin-left:auto!important;align-self:flex-start!important;position:relative!important;right:0!important;top:0!important;flex:0 0 auto!important}
+.feed-card .more-menu-wrap>.dropdown-menu{right:0!important;left:auto!important;top:calc(100% + 5px)!important}
+.scope-discussion-thread{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.scope-discussion-thread>.bubble{display:block;width:fit-content;max-width:min(86%,620px);margin:0!important;padding:10px 12px!important;border-radius:16px!important;white-space:normal!important}
+.scope-discussion-thread>.bubble.mine{align-self:flex-end}
+.scope-discussion-thread>.bubble.theirs{align-self:flex-start}
+.scope-discussion-thread .comm-msg-meta{display:flex;justify-content:space-between;gap:12px;font-size:11px;margin-bottom:5px}
+.scope-discussion-thread .discussion-reply-row{align-self:stretch}
+.scope-comment .comment-reaction-attachment{position:relative;display:inline-flex;align-items:center;gap:3px;margin-top:-7px;margin-left:8px;padding:2px 7px;border-radius:999px;background:var(--panel);border:1px solid var(--line);z-index:2}
+.scope-message-picker,.scope-post-reaction-picker,.scope-comment-reaction-picker{position:fixed!important;z-index:20000!important;max-width:calc(100vw - 16px)!important}
+#statusViewerActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#statusReactionButton.active{border-color:var(--gold);color:var(--gold)}
+
+.scope-comment{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 11px;margin:8px 0;max-width:92%}
+.scope-comment .post-text{padding:3px 0 2px}
+.scope-comment .comment-actions button{border:0;background:transparent;color:var(--gold);font-weight:700;padding:4px 8px}
+.scope-comment .comment-reaction-attachment{margin-top:-8px;margin-left:8px;position:relative;z-index:3}
+</style></head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
 <nav class="scope-top-shortcuts" aria-label="Main sections">
 <button type="button" data-scope-shortcut="home" class="active" onclick="scopeTopGo('home')">Home</button>
@@ -3721,7 +3740,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div> 
 </div> 
 <h3>Community Builder Rankings</h3>
-<div class="scope-race-note">SCOPE RACE recognises verified community-building referrals. The Founder is outside the competition and is not ranked against members. Your verified invitations and progress remain visible here.</div>
+<div class="scope-race-note">SCOPE RACE recognises verified community-building referrals. Your verified invitations and progress remain visible here.</div>
 <div id="scopeRaceLeaderboard" class="empty">Loading rankings…
 </div>
 <div class="scope-puzzle-card" id="scopePuzzleStudio"><div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h3 style="margin:6px 0">Daily Puzzle Studio</h3><p class="sub">A fresh brain teaser for members. Generate another puzzle whenever you want.</p></div><button class="btn secondary small" type="button" onclick="generateScopePuzzle()">New puzzle</button></div><div id="scopePuzzleQuestion" style="font-weight:700;margin-top:10px">Tap “New puzzle” to generate a challenge.</div><div class="puzzle-answer"><input id="scopePuzzleAnswer" autocomplete="off" placeholder="Your answer"><button class="btn" type="button" onclick="checkScopePuzzleAnswer()">Check</button></div><div id="scopePuzzleFeedback" class="scope-mini" aria-live="polite"></div></div> 
@@ -4335,7 +4354,7 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </div>
 <div id="statusViewerReply" class="inline hidden" style="margin-top:10px">
 <input id="statusReplyInput" placeholder="Reply privately to this status…" style="margin:0">
-<button class="btn small" onclick="replyToStatus()">Reply
+<button class="btn small" title="Send private reply" aria-label="Send private reply" onclick="replyToStatus()">↶
 </button>
 </div>
 </div>
@@ -4634,7 +4653,7 @@ async function sendAiChatMessage(){
 " src="${
   esc(safe)
 }
-" preload="metadata" style="width:100%;margin-top:4px" controls></audio> <div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.muted=!a.muted">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" oninput="$('aud-${id}').volume=this.value"></div></div>`; } function renderPostMedia(rawUrl){if(!rawUrl)return "";const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return "";const low=safe.toLowerCase().split("?")[0];if(/\.(mp4|webm|mov|m4v)$/.test(low))return '<div class="scope-download-wrap"><video class="post-video" src="'+esc(safe)+'" controls playsinline preload="metadata"></video><a class="btn secondary small" href="'+esc(safe)+'" download>⬇ Download video</a></div>';if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,"Audio","SCOPE",Math.random().toString(36).slice(2,8));return '<div class="scope-download-wrap"><img class="post-image expandable-img" src="'+esc(safe)+'" alt="Post media" loading="lazy" onclick="openImageLightbox('+esc(JSON.stringify(safe))+')" onerror="this.onerror=null;this.style.display=\'none\';"><a class="btn secondary small" href="'+esc(safe)+'" download>⬇ Download image</a></div>'}
+" preload="metadata" style="width:100%;margin-top:4px" controls></audio> <div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.muted=!a.muted">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" oninput="$('aud-${id}').volume=this.value"></div></div>`; } function renderPostMedia(rawUrl){if(!rawUrl)return "";const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return "";const low=safe.toLowerCase().split("?")[0];if(/\.(mp4|webm|mov|m4v)$/.test(low))return '<div class="scope-download-wrap"><video class="post-video" src="'+esc(safe)+'" controls playsinline preload="metadata"></video><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>';if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,"Audio","SCOPE",Math.random().toString(36).slice(2,8));return '<div class="scope-download-wrap"><img class="post-image expandable-img" src="'+esc(safe)+'" alt="Post media" loading="lazy" onclick="openImageLightbox('+esc(JSON.stringify(safe))+')" onerror="this.onerror=null;this.style.display=\'none\';"><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>'}
 /* BADGES HELPER */ function getScopeRaceBadgesForUser(userId,displayName){ const row=raceLeaderboardCache.find(r=>r.user_id===userId||(displayName&&String(r.display_name||'').toLowerCase()===String(displayName).toLowerCase())); if(!row)return []; const out=[]; if(Number(row.race_rank)===1)out.push({badge_key:'race_champ',badge_label:'👑 SCOPE Race Champion',cls:'race'}); else if(Number(row.race_rank)<=3)out.push({badge_key:'race_top3',badge_label:'🏆 Top Connector',cls:'race'}); if(Number(row.verified_referrals)>=1)out.push({badge_key:'race_builder',badge_label:`🚀 Race Builder (${row.verified_referrals})`,cls:'race'}); return out; } function getAllBadgesForUser(userId){ const prof=memberMap.get(userId),manual=[...(userBadgesMap.get(userId)||[])]; const localExtra=JSON.parse(localStorage.getItem('scope_local_badges_'+userId)||'[]'); localExtra.forEach(lb=>{if(!manual.some(m=>m.badge_key===lb.badge_key))manual.push(lb)}); if(scopeOwnerAccess&&userId===currentUser?.id&&!manual.some(b=>b.badge_key==='founder'))manual.unshift({badge_key:'founder',badge_label:'👑 Founder'}); if(prof?.creator_badge&&!manual.some(b=>b.badge_key==='creator'))manual.push({badge_key:'creator',badge_label:'SCOPE Creator'}); return [...manual,...getScopeRaceBadgesForUser(userId,prof?memberDisplayName(prof):'')]; } function renderBadgeChipsHtml(userId,limit=4){ return getAllBadgesForUser(userId).slice(0,limit).map(b=>{ const isOrg=['verified_org','verified_employer','top_partner'].includes(b.badge_key); return `<span class="recognition ${
   b.cls||(isOrg?'org':'')
 }
@@ -4880,7 +4899,7 @@ function renderCommentsBoxHtml(postId,domId){
   depth=depth||0;const page=c.page_id?scopePagesById.get(c.page_id):null,cp=memberMap.get(c.user_id)||{},cname=page?.name||memberDisplayName(cp),handle=(page?.username||cp.username||cname.replace(/\s+/g,'').toLowerCase());
   const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');
   const replies=children.filter(r=>r.parent_id===c.id).map(r=>renderOne(r,depth+1)).join('');
-  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
+  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(handle)+'\',\''+c.id+'\')">↶</button></div>'+replies+'</div>';
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
@@ -5065,7 +5084,7 @@ async function loadFeed() {
  const originLabel={human_created:'Human-created',ai_generated:'AI-generated',ai_assisted:'AI-assisted',undisclosed:'Origin undisclosed'},formatLabel={short:'Short video',long:'Long-form video',film:'Film',series:'Series',documentary:'Documentary',other:'Video'};
  box.innerHTML=reels.map(p=>{
   const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},domId='reel-'+p.id,comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'),canDelete=p.user_id===currentUser.id||scopeOwnerAccess,authorAction=page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+p.user_id+'\')',meta=[originLabel[p.content_origin||'undisclosed'],formatLabel[p.video_format||'other'],p.video_genre,p.video_country,p.video_language].filter(Boolean).map(x=>'<span class="badge">'+esc(x)+'</span>').join(' ');
-  return '<article class="reel-card"><div class="reel-video-wrap"><video class="reel-autoplay-video" src="'+esc(scopeSafeUrl(publicProfileImage(p.video_url||p.image_url)))+'" controls playsinline preload="metadata" loop></video></div><div class="reel-body"><div class="byline" onclick="'+authorAction+'">'+avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)+'<div><b>'+esc(memberDisplayName(prof))+'</b><div class="scope-mini">@'+esc(prof.username||'member')+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div><div class="inline" style="flex-wrap:wrap;gap:5px;margin:8px 0">'+meta+'</div><div class="post-text">'+formatPostText(p.content||'')+'</div>'+renderReactionRow(p.id,domId)+'<div class="post-actions"><button class="btn secondary small" onclick="scopeToggleComments(\''+domId+'\')">💬 '+(comments.length?'View comments ('+comments.length+')':'Comment')+'</button><button class="btn secondary small" onclick="repostPost(\''+p.id+'\')">🔁 Repost</button><button class="btn secondary small" title="Report video" aria-label="Report video" onclick="openReportModal(\''+p.id+'\')">⚑ Report</button>'+(canDelete?'<button class="btn danger small" onclick="deletePost(\''+p.id+'\')">🗑 Delete</button>':'')+'</div>'+renderCommentsBoxHtml(p.id,domId)+'</div></article>';
+  return '<article class="reel-card"><div class="reel-video-wrap"><video class="reel-autoplay-video" muted autoplay src="'+esc(scopeSafeUrl(publicProfileImage(p.video_url||p.image_url)))+'" controls playsinline preload="metadata" loop></video></div><div class="reel-body"><div class="byline" onclick="'+authorAction+'">'+avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)+'<div><b>'+esc(memberDisplayName(prof))+'</b><div class="scope-mini">@'+esc(prof.username||'member')+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div><div class="inline" style="flex-wrap:wrap;gap:5px;margin:8px 0">'+meta+'</div><div class="post-text">'+formatPostText(p.content||'')+'</div>'+renderReactionRow(p.id,domId)+'<div class="post-actions"><button class="btn secondary small" onclick="scopeToggleComments(\''+domId+'\')">💬 '+(comments.length?'View comments ('+comments.length+')':'Comment')+'</button><button class="btn secondary small" onclick="repostPost(\''+p.id+'\')">🔁 Repost</button><button class="btn secondary small" title="Report video" aria-label="Report video" onclick="openReportModal(\''+p.id+'\')">⚑ Report</button>'+(canDelete?'<button class="btn danger small" onclick="deletePost(\''+p.id+'\')">🗑 Delete</button>':'')+'</div>'+renderCommentsBoxHtml(p.id,domId)+'</div></article>';
  }).join('');bindMediaPlayback();bindReelsAutoplay();
 }
 async function scopeAddComment(postId,domId) {
@@ -6395,7 +6414,7 @@ async function sendFounderBroadcast() {
     }catch(feedError){feedStatus='The notification was delivered, but its feed post could not be published: '+feedError.message}
     $('founderBroadcastText').value='';if($('founderBroadcastTitle'))$('founderBroadcastTitle').value='';
     notify('SCOPE announcement delivered to '+delivered+' member accounts. '+feedStatus,feedStatus.includes('could not'));
-    await scopeLoadFounderAnnouncements();
+    await Promise.all([scopeLoadFounderAnnouncements(),loadNotifications()]);
   }catch(e){notify('Announcement could not be sent: '+e.message,true)}
   finally{b.disabled=false}
 }
@@ -7044,4 +7063,102 @@ async function scopeDraftDuelPollWithAI(){if(!activeScopeDuelId||!scopeDuelRole)
  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" referrerpolicy="no-referrer"></script>
-</body> </html>
+<script>
+/* SCOPE interaction repair layer — 24 Dec 2026 */
+let scopeActiveStatusId=null;
+window.scopeTopGo=async function(key){
+  document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));
+  if(!currentUser)return;
+  if(key==='home'){navigateScope('feed');await loadFeed();switchFeedView('posts');return}
+  if(key==='reels'){navigateScope('feed');await loadFeed();switchFeedView('reels');return}
+  if(key==='live'){navigateScope('feed');await loadFeed();switchFeedView('live');return}
+  if(key==='community'){navigateScope('communities');return}
+  if(key==='market'){navigateScope('trade');return}
+  if(key==='profile'){openScopeProfile(currentUser.id);return}
+};
+window.loadStatuses=async function(){
+  const strip=$('statusStrip');if(!strip||!currentUser)return;
+  const cutoff=new Date(Date.now()-86400000).toISOString();
+  const {data,error}=await db.from('scope_status_updates').select('*').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(30);
+  if(error){strip.innerHTML='<div class="empty">Statuses could not load: '+esc(error.message)+'</div>';return}
+  const rows=(data||[]).filter(s=>s.user_id===currentUser.id||String(s.audience||'PUBLIC').toUpperCase()==='PUBLIC'||(String(s.audience||'').toUpperCase()==='FOLLOWERS'&&followingIds.has(s.user_id)));
+  const add=document.createElement('div');add.className='status-card add';add.innerHTML='<span class="avatar" style="margin:auto;background:#3a3020">＋</span><span class="sname">Add Status</span>';add.addEventListener('click',openStatusModal);strip.replaceChildren(add);
+  rows.forEach(s=>{const prof=memberMap.get(s.user_id)||{display_name:'Member'},media=publicProfileImage(s.media_url||''),card=document.createElement('div');card.className='status-card status-preview-card';
+    card.innerHTML=(media?'<img class="status-preview-media" src="'+esc(media)+'" alt="Status" onerror="this.style.display=\'none\'">':'<div class="status-preview-text">'+esc((s.content||'Status update').slice(0,54))+'</div>')+'<span class="status-owner-avatar">'+avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',s.user_id)+'</span><span class="sname">'+esc(memberDisplayName(prof))+'</span><span class="saud">'+(String(s.audience||'PUBLIC').toUpperCase()==='PRIVATE'?'🔒 Private':String(s.audience||'PUBLIC').toUpperCase()==='FOLLOWERS'?'👥 Followers':'🌍 Public')+'</span>';
+    card.addEventListener('click',()=>viewStatus(memberDisplayName(prof),s.content||'',media,s.user_id,s.id));strip.appendChild(card);
+  });
+};
+window.viewStatus=function(name,textValue,media,ownerId,statusId){
+  scopeActiveStatusId=statusId||null;activeStatusOwnerId=ownerId||null;
+  $('statusViewerOwner').innerHTML='<b>'+esc(name)+'</b><span class="scope-mini">SCOPE Status</span>';
+  const box=$('statusViewerContent'),url=scopeSafeUrl(media||''),isVideo=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
+  box.innerHTML=(url?(isVideo?'<video src="'+esc(url)+'" controls autoplay playsinline class="status-viewer-media"></video>':'<img src="'+esc(url)+'" class="status-viewer-media" alt="Status">'):'')+(textValue?'<div class="status-viewer-text">'+esc(textValue)+'</div>':'');
+  let actions=$('statusViewerActions');if(!actions){actions=document.createElement('div');actions.id='statusViewerActions';actions.className='inline';actions.style.marginTop='10px';box.insertAdjacentElement('afterend',actions)}
+  actions.innerHTML=statusId&&ownerId!==currentUser.id?'<button class="btn secondary small" id="statusReactionButton" type="button" onclick="scopeToggleStatusReaction()">👍 React</button><span class="scope-mini" id="statusReactionCount"></span>':'';
+  $('statusViewerReply').classList.toggle('hidden',!ownerId||ownerId===currentUser.id);$('statusViewModal').classList.add('open');if(statusId)scopeRenderStatusReaction();
+};
+window.scopeRenderStatusReaction=async function(){
+  const id=scopeActiveStatusId;if(!id)return;
+  const {data,error}=await db.from('scope_status_update_reactions').select('user_id,reaction_type').eq('status_id',id);
+  if(error){notify('Status reactions could not load: '+error.message,true);return}
+  const rows=data||[],mine=rows.find(r=>r.user_id===currentUser.id),button=$('statusReactionButton'),count=$('statusReactionCount');
+  if(button){button.textContent=mine?({like:'👍',love:'❤️',laugh:'😂',wow:'😮',care:'🥰',pray:'🙏'}[mine.reaction_type]||'👍')+' Reacted':'👍 React';button.classList.toggle('active',!!mine)}
+  if(count)count.textContent=rows.length?rows.length+' reaction'+(rows.length===1?'':'s'):'';
+};
+window.scopeToggleStatusReaction=async function(){
+  if(!scopeActiveStatusId||!currentUser)return;
+  try{
+    const q=await db.from('scope_status_update_reactions').select('id,reaction_type').eq('status_id',scopeActiveStatusId).eq('user_id',currentUser.id).maybeSingle();if(q.error)throw q.error;
+    if(q.data){const d=await db.from('scope_status_update_reactions').delete().eq('id',q.data.id);if(d.error)throw d.error}
+    else{const i=await db.from('scope_status_update_reactions').insert({status_id:scopeActiveStatusId,user_id:currentUser.id,reaction_type:'like'});if(i.error)throw i.error}
+    await scopeRenderStatusReaction();
+  }catch(e){notify('Status reaction failed: '+e.message,true)}
+};
+const scopeOriginalCloseStatusView=window.closeStatusView;
+window.closeStatusView=function(){scopeActiveStatusId=null;const a=$('statusViewerActions');if(a)a.innerHTML='';if(scopeOriginalCloseStatusView)scopeOriginalCloseStatusView()};
+window.renderCommunityDiscussions=async function(cid){
+  const box=$('communityDiscussionList');if(!box)return;box.innerHTML='<div class="empty">Loading community discussions…</div>';
+  const {data:rows,error}=await db.from('community_discussions').select('*').eq('community_id',cid).order('created_at',{ascending:false}).limit(100);
+  if(error){box.innerHTML='<div class="empty">Discussion error: '+esc(error.message)+'</div>';return}
+  const ids=(rows||[]).map(d=>d.id);let replies=[],reactions=[];
+  if(ids.length){const [rr,rx]=await Promise.all([db.from('community_discussion_replies').select('*').in('discussion_id',ids).order('created_at',{ascending:true}),db.from('community_discussion_reactions').select('discussion_id,reply_id,user_id,emoji').in('discussion_id',ids)]);if(rr.error||rx.error){box.innerHTML='<div class="empty">Discussion messages or reactions could not load.</div>';return}replies=rr.data||[];reactions=rx.data||[]}
+  commDiscussionsMap[cid]=(rows||[]).map(d=>({...d,text:d.content,replies:replies.filter(r=>r.discussion_id===d.id).map(r=>({...r,text:r.content}))}));
+  commDiscussionReacts={};
+  for(const d of commDiscussionsMap[cid]){commDiscussionReacts[d.id]={};for(const r of d.replies)commDiscussionReacts[r.id]={}}
+  for(const r of reactions){const k=r.reply_id||r.discussion_id;(commDiscussionReacts[k]||(commDiscussionReacts[k]={}))[r.user_id]=r.emoji}
+  box.innerHTML=commDiscussionsMap[cid].map(d=>{
+    const p=memberMap.get(d.user_id)||{display_name:'Member'};
+    const root='<div class="bubble '+(d.user_id===currentUser.id?'mine':'theirs')+' discussion-reaction-target" data-message-id="'+d.id+'" data-owner-id="'+d.user_id+'" data-text="'+esc(String(d.text||'').slice(0,120))+'" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="comm-msg-meta"><b>'+esc(memberDisplayName(p))+'</b><span class="scope-mini">'+new Date(d.created_at).toLocaleString()+'</span></div><b>'+esc(d.topic||'Discussion')+'</b><div>'+formatPostText(d.text||'')+'</div>'+renderDiscussionReactionSummary(d.id)+'</div>';
+    const children=d.replies.map(r=>{const rp=memberMap.get(r.user_id)||{display_name:'Member'};return '<div class="bubble '+(r.user_id===currentUser.id?'mine':'theirs')+' comment discussion-reaction-target" data-message-id="'+r.id+'" data-parent-id="'+d.id+'" data-owner-id="'+r.user_id+'" data-text="'+esc(String(r.text||'').slice(0,120))+'" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="comm-msg-meta"><b>'+esc(memberDisplayName(rp))+'</b><span class="scope-mini">'+new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</span></div>'+formatPostText(r.text||'')+(r.audio_url?renderAudioPlayer(r.audio_url,'Voice reply','','disc-'+r.id):'')+renderDiscussionReactionSummary(r.id)+'</div>'}).join('');
+    return '<section class="scope-discussion-thread">'+root+children+'<div class="inline discussion-reply-row" style="margin:8px 0 16px 0"><button class="btn secondary small" type="button" title="Record voice reply" onclick="toggleDiscussionAudioRecord(\''+d.id+'\')">🎙</button><input id="disc-reply-'+d.id+'" placeholder="Write a reply…" style="margin:0"><button class="btn small discussion-reply-send" title="Send reply" aria-label="Send reply" onclick="addDiscussionReply(\''+cid+'\',\''+d.id+'\')">↶</button></div></section>';
+  }).join('')||'<div class="empty">No community discussions yet. Start one above!</div>';
+  bindMediaPlayback();
+};
+window.scopeTogglePostMenu=function(id){
+  document.querySelectorAll('.feed-card .dropdown-menu').forEach(el=>{if(el.id!==id)el.classList.add('hidden')});
+  const menu=document.getElementById(id);if(!menu){notify('Post menu could not be found.',true);return}
+  menu.classList.toggle('hidden');
+};
+function scopeDismissReactionPickers(){
+  document.querySelectorAll('.scope-message-picker,.scope-post-reaction-picker,.scope-comment-reaction-picker').forEach(n=>n.remove());
+  document.querySelectorAll('.scope-comment.scope-tools-open').forEach(n=>n.classList.remove('scope-tools-open'));
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.scope-message-picker,.scope-post-reaction-picker,.scope-comment-reaction-picker,.scope-star-react,.scope-comment'))scopeDismissReactionPickers()},true);
+document.addEventListener('scroll',scopeDismissReactionPickers,true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')scopeDismissReactionPickers()});
+window.logout=async function(){
+  const overlay=document.createElement('div');overlay.className='modal-overlay';overlay.style.cssText='display:flex;z-index:12000;position:fixed;inset:0;align-items:center;justify-content:center;background:#0009;padding:18px';
+  overlay.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:360px"><h3>Log out?</h3><p>Are you sure you want to log out?</p><div class="actions"><button type="button" class="btn secondary" data-cancel>Cancel</button><button type="button" class="btn" data-confirm>Log out</button></div></div>';
+  document.body.appendChild(overlay);
+  const confirmed=await new Promise(resolve=>{overlay.querySelector('[data-cancel]').onclick=()=>resolve(false);overlay.querySelector('[data-confirm]').onclick=()=>resolve(true);overlay.addEventListener('click',e=>{if(e.target===overlay)resolve(false)});});
+  overlay.remove();if(!confirmed)return;
+  try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){}
+  await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu();
+  if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null}
+  if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null}
+  if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null}
+  await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear();
+  document.body.classList.remove('scope-app','auth-pending');document.body.classList.add('auth-pending');
+  $('topLogout').style.display='none';$('topProfileBtn').style.display='none';$('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'});
+};
+</script></body> </html>
