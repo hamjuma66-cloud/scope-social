@@ -354,6 +354,15 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var organizationQrTarget by rememberSaveable { mutableStateOf("") }
     var organizationQrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var organizationQrCodes by remember { mutableStateOf<List<ScopeOrganizationQrCode>>(emptyList()) }
+    var newDepartmentName by rememberSaveable { mutableStateOf("") }
+    var newDepartmentDescription by rememberSaveable { mutableStateOf("") }
+    var newProjectName by rememberSaveable { mutableStateOf("") }
+    var newProjectDescription by rememberSaveable { mutableStateOf("") }
+    var newProjectType by rememberSaveable { mutableStateOf("Community") }
+    var newEventTitle by rememberSaveable { mutableStateOf("") }
+    var newEventDescription by rememberSaveable { mutableStateOf("") }
+    var newEventStart by rememberSaveable { mutableStateOf("") }
+    var newEventLocation by rememberSaveable { mutableStateOf("") }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
     var creatorDraftContent by rememberSaveable { mutableStateOf("") }
     var liveMode by rememberSaveable { mutableStateOf("Video") }
@@ -1455,18 +1464,45 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                     }
                                 }
                                 "Departments" -> {
+                                    item {
+                                        OutlinedTextField(value = newDepartmentName, onValueChange = { newDepartmentName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Department name") }, singleLine = true)
+                                        OutlinedTextField(value = newDepartmentDescription, onValueChange = { newDepartmentDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Description") }, minLines = 2)
+                                        Button(enabled = newDepartmentName.isNotBlank(), onClick = {
+                                            val orgId = organizationProfile?.id ?: return@Button
+                                            scope.launch { runCatching { ScopeRepository.createOrganizationDepartment(orgId, newDepartmentName, newDepartmentDescription); organizationDepartments = ScopeRepository.loadOrganizationDepartments(orgId); newDepartmentName = ""; newDepartmentDescription = "" }.onFailure { errorMessage = it.message } }
+                                        }, modifier = Modifier.fillMaxWidth()) { Text("Add department") }
+                                    }
                                     if (organizationDepartments.isEmpty()) item { Text("No departments have been added yet.") }
                                     items(organizationDepartments, key = { it.id }) { department ->
                                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(department.departmentName, fontWeight = FontWeight.SemiBold); Text(department.description.orEmpty()); Text(if (department.isActive) "Active" else "Inactive", style = MaterialTheme.typography.labelSmall) } }
                                     }
                                 }
                                 "Events" -> {
+                                    item {
+                                        OutlinedTextField(value = newEventTitle, onValueChange = { newEventTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Event title") }, singleLine = true)
+                                        OutlinedTextField(value = newEventDescription, onValueChange = { newEventDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Event description") }, minLines = 2)
+                                        OutlinedTextField(value = newEventStart, onValueChange = { newEventStart = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Start time (ISO, e.g. 2027-01-15T09:00:00Z)") }, singleLine = true)
+                                        OutlinedTextField(value = newEventLocation, onValueChange = { newEventLocation = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Location / online link") }, singleLine = true)
+                                        Button(enabled = newEventTitle.isNotBlank() && newEventStart.isNotBlank(), onClick = {
+                                            val orgId = organizationProfile?.id ?: return@Button
+                                            scope.launch { runCatching { ScopeRepository.createOrganizationEvent(orgId, newEventTitle, newEventDescription, newEventStart, newEventLocation); organizationEvents = ScopeRepository.loadOrganizationEvents(orgId); newEventTitle = ""; newEventDescription = ""; newEventStart = ""; newEventLocation = "" }.onFailure { errorMessage = it.message } }
+                                        }, modifier = Modifier.fillMaxWidth()) { Text("Create event") }
+                                    }
                                     if (organizationEvents.isEmpty()) item { Text("No organization events have been created yet.") }
                                     items(organizationEvents, key = { it.id }) { event ->
                                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(event.title, fontWeight = FontWeight.SemiBold); Text(event.description.orEmpty()); Text(event.eventType + " · " + (event.location ?: "Online"), style = MaterialTheme.typography.labelSmall) } }
                                     }
                                 }
                                 "Projects" -> {
+                                    item {
+                                        OutlinedTextField(value = newProjectName, onValueChange = { newProjectName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Project name") }, singleLine = true)
+                                        OutlinedTextField(value = newProjectType, onValueChange = { newProjectType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Project type / area") }, singleLine = true)
+                                        OutlinedTextField(value = newProjectDescription, onValueChange = { newProjectDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Project description") }, minLines = 3)
+                                        Button(enabled = newProjectName.isNotBlank(), onClick = {
+                                            val orgId = organizationProfile?.id ?: return@Button
+                                            scope.launch { runCatching { ScopeRepository.createOrganizationProject(orgId, newProjectName, newProjectDescription, newProjectType); organizationProjects = ScopeRepository.loadOrganizationProjects(orgId); newProjectName = ""; newProjectDescription = "" }.onFailure { errorMessage = it.message } }
+                                        }, modifier = Modifier.fillMaxWidth()) { Text("Create project") }
+                                    }
                                     if (organizationProjects.isEmpty()) item { Text("No projects have been added yet.") }
                                     items(organizationProjects, key = { it.id }) { project ->
                                         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) { Column(Modifier.padding(12.dp)) { Text(project.projectName, fontWeight = FontWeight.SemiBold); Text(project.description.orEmpty()); Text(project.projectType + " · " + project.status + " · " + project.progressPercentage + "%", style = MaterialTheme.typography.labelSmall) } }
