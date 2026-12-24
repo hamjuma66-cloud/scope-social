@@ -362,6 +362,18 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val chatPreferences = remember(context) { context.getSharedPreferences("scope_chat_appearance", Context.MODE_PRIVATE) }
+    var sentBubbleTheme by rememberSaveable { mutableStateOf(chatPreferences.getString("sent_bubble", "blue") ?: "blue") }
+    var receivedBubbleTheme by rememberSaveable { mutableStateOf(chatPreferences.getString("received_bubble", "grey") ?: "grey") }
+    fun bubbleColor(theme: String): Color = when (theme) {
+        "blue" -> Color(0xFF1769D2)
+        "grey" -> Color(0xFFE7E9ED)
+        "green" -> Color(0xFF237A57)
+        "purple" -> Color(0xFF6542A6)
+        else -> Color(0xFFE7E9ED)
+    }
+    fun bubbleTextColor(theme: String): Color =
+        if (theme == "blue" || theme == "green" || theme == "purple") Color.White else Color(0xFF20242A)
     var notificationGranted by remember {
         mutableStateOf(
             Build.VERSION.SDK_INT < 33 ||
@@ -1026,6 +1038,28 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                             }
                         } else { item { CircularProgressIndicator() } }
                     } else if (moreSection == "Settings") {
+                        item {
+                            Text("Chat appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Choose how your sent and received messages look.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Sent messages", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("blue", "grey", "green", "purple").forEach { theme ->
+                                    TextButton(onClick = {
+                                        sentBubbleTheme = theme
+                                        chatPreferences.edit().putString("sent_bubble", theme).apply()
+                                    }) { Text((if (sentBubbleTheme == theme) "✓ " else "") + theme.replaceFirstChar { it.uppercase() }) }
+                                }
+                            }
+                            Text("Received messages", style = MaterialTheme.typography.labelLarge)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("grey", "blue", "green", "purple").forEach { theme ->
+                                    TextButton(onClick = {
+                                        receivedBubbleTheme = theme
+                                        chatPreferences.edit().putString("received_bubble", theme).apply()
+                                    }) { Text((if (receivedBubbleTheme == theme) "✓ " else "") + theme.replaceFirstChar { it.uppercase() }) }
+                                }
+                            }
+                        }
                         val prefs = notificationPreferences
                         if (prefs != null) {
                             item {
@@ -1222,7 +1256,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 Box {
                                     Card(
                                         colors = CardDefaults.cardColors(
-                                            containerColor = if (isMine) Color(0xFF1769D2) else Color(0xFFE7E9ED)
+                                            containerColor = bubbleColor(if (isMine) sentBubbleTheme else receivedBubbleTheme)
                                         ),
                                         modifier = Modifier.combinedClickable(
                                             onClick = { },
@@ -1235,7 +1269,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                                     color = if (isMine) Color(0xFFDCEBFF) else Color(0xFF5E6570))
                                             }
                                             Text(message.content, style = MaterialTheme.typography.bodyMedium,
-                                                color = if (isMine) Color.White else Color(0xFF20242A))
+                                                color = bubbleTextColor(if (isMine) sentBubbleTheme else receivedBubbleTheme))
                                             if (isMine) {
                                                 val receipt = when {
                                                     message.readAt != null -> "✓✓"
@@ -1248,7 +1282,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                                     modifier = Modifier.align(Alignment.End))
                                             }
                                             TextButton(onClick = { replyingToMessage = message }) {
-                                                Text("Reply", color = if (isMine) Color.White else Color(0xFF1769D2))
+                                                Text("Reply", color = if (isMine) bubbleTextColor(sentBubbleTheme) else Color(0xFF1769D2))
                                             }
                                             if (messageToDelete?.id == message.id) {
                                                 AlertDialog(
