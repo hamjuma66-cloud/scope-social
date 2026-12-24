@@ -5649,27 +5649,85 @@ function backToOrganizationChoices() {
 }
 
 async function loadOrganizationProfiles() {
-  let dbOrgs=[];try {
-    const  {
-      data
+  const box=$("organizationDirectory");if(!box)return;
+  box.innerHTML='<div class="empty">Loading organizations…</div>';
+  try {
+    let {data:dbOrgs,error}=await db.from("scope_organization_profiles").select("*").order("created_at",{ascending:false}).limit(100);
+    if(error)throw error;
+    dbOrgs=dbOrgs||[];
+    const localMine=localOrgsMap.find(o=>o.owner_id===currentUser.id);
+    if(localMine&&!dbOrgs.some(o=>o.user_id===currentUser.id)){
+      const payload={user_id:currentUser.id,organization_name:localMine.organization_name,category:localMine.category||"Other",country:localMine.country||"",website:localMine.website||"",contact_email:localMine.contact_email||"",phone:localMine.phone||"",description:localMine.about||"",logo_url:localMine.logo_url||null};
+      const {data:created,error:insertError}=await db.from("scope_organization_profiles").insert(payload).select("*").single();
+      if(!insertError&&created){
+        await db.rpc("scope_ensure_organization_workspace_owner",{p_organization_id:created.id});
+        dbOrgs.unshift(created);localMine.id=created.id;
+        localStorage.setItem("scope_local_orgs",JSON.stringify(localOrgsMap));
+      }
     }
-    =await db.from('profiles').select('*').eq('account_type','organization').limit(60);dbOrgs=data||[]
-  }
-  catch(_) {
-    
-  }
-   const combined=[...localOrgsMap,...dbOrgs.map(p=>( {
-    id:p.id,owner_id:p.id,organization_name:p.organization_name||p.display_name,country:p.location||'',website:p.website||'',about:p.bio||'',logo_url:memberImage(p),category:p.organization_category||p.industry||''
-  }))]; const oq=($('orgSearchInput')?.value||'').trim().toLowerCase(),ot=$('orgTypeFilter')?.value||''; const visibleOrgs=combined.filter(o=>(!oq||[o.organization_name,o.country,o.about].some(v=>String(v||'').toLowerCase().includes(oq)))&&(!ot||String(o.category||'').toLowerCase()===ot.toLowerCase())); $('organizationDirectory').innerHTML=visibleOrgs.map(o=> {
-    const mems=orgMembersMap[o.id]||[o.owner_id]; return `<article class="card"><div class="inline" style="gap:10px">${avatarHtml(o.logo_url,o.organization_name,'scope-avatar',null,true)}<div><h3 style="margin:0">${esc(o.organization_name)}</h3>${renderBadgeChipsHtml(o.owner_id,2)}<div class="scope-mini">${esc(o.country||'Global')} · ${mems.length} member(s)</div></div></div><p style="margin-top:8px">${esc(o.about||'')}</p><div class="actions">${o.website?`<a class="btn secondary small" href="${esc(scopeSafeUrl(o.website))}" target="_blank">Website ↗</a>`:''}${o.phone?`<a class="btn green small" href="https://wa.me/${esc(o.phone.replace(/[^\d]/g,''))}" target="_blank">WhatsApp</a>`:''}<button class="btn small" onclick="orgQuickPost(${esc(JSON.stringify(o.organization_name))})">Post to Feed</button></div></article>`;
-  }).join('')||'<div class="empty">No organizations registered yet. Register yours above!</div>';
+    const combined=dbOrgs.map(p=>({id:p.id,owner_id:p.user_id,organization_name:p.organization_name,country:p.country||"",website:p.website||"",about:p.description||"",logo_url:p.logo_url||"",category:p.category||"",phone:p.phone||""}));
+    const oq=($("orgSearchInput")?.value||"").trim().toLowerCase(),ot=$("orgTypeFilter")?.value||"";
+    const visible=combined.filter(o=>(!oq||[o.organization_name,o.country,o.about].some(v=>String(v||"").toLowerCase().includes(oq)))&&(!ot||String(o.category||"").toLowerCase()===ot.toLowerCase()));
+    box.innerHTML=visible.map(o=>{
+      const mine=o.owner_id===currentUser.id;
+      return '<article class="card org-directory-card" onclick="openOrganizationWorkspace(\''+o.id+'\')"><div class="inline" style="gap:10px">'+avatarHtml(o.logo_url,o.organization_name,"scope-avatar",null,true)+'<div><h3 style="margin:0">'+esc(o.organization_name)+'</h3><div class="scope-mini">'+esc(o.category||"Organization")+' · '+esc(o.country||"Global")+'</div></div></div><p style="margin-top:8px">'+esc(o.about||"")+'</p><div class="actions">'+(o.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(o.website))+'" target="_blank" onclick="event.stopPropagation()">Website ↗</a>':'')+'<button class="btn small" onclick="event.stopPropagation();openOrganizationWorkspace(\''+o.id+'\')">'+(mine?"Open workspace":"View profile")+'</button></div></article>';
+    }).join("")||'<div class="empty">No organizations registered yet. Register yours above!</div>';
+  } catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
- async function orgQuickPost(orgName) {
-  const text=prompt(`Post an update as ${orgName}:`);if(!text||!text.trim())return; await db.from('posts').insert( {
-    user_id:currentUser.id,content:`🏢 [${orgName}]\n\n${text.trim()}`,category:'professional'
-  }); notify('Organization post published to Home Feed!');loadFeed();
+async function openOrganizationWorkspace(orgId){
+  const box=$("organizationDirectory");if(!box)return;
+  box.innerHTML='<div class="empty">Opening organization…</div>';
+  try{
+    const {data:org,error}=await db.from("scope_organization_profiles").select("*").eq("id",orgId).single();
+    if(error||!org)throw error||new Error("Organization profile unavailable.");
+    const mine=org.user_id===currentUser.id;
+    box.innerHTML='<div class="card"><button class="btn secondary small" onclick="loadOrganizationProfiles()">← Organizations</button><div class="profile-hero" style="margin-top:12px">'+avatarHtml(org.logo_url,org.organization_name,"scope-avatar",null,true)+'<div><h2 style="margin:0">'+esc(org.organization_name)+'</h2><div class="scope-mini">'+esc(org.category||"Organization")+' · '+esc(org.country||"Global")+'</div></div></div><p>'+esc(org.description||"")+'</p><div class="actions">'+(org.website?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(org.website))+'" target="_blank">Website ↗</a>':'')+(org.contact_email?'<a class="btn secondary small" href="mailto:'+esc(org.contact_email)+'">Email ↗</a>':'')+(org.phone?'<a class="btn secondary small" href="https://wa.me/'+esc(org.phone.replace(/[^\d]/g,""))+'" target="_blank">WhatsApp</a>':'')+'</div><div class="scope-mini">'+(mine?"You manage this organization from your individual SCOPE account.":"Public organization profile.")+'</div></div><div class="actions" style="margin-top:10px">'+["Overview","Departments","Events","Projects","People","Opportunities","Documents","Research","Training","QR Centre","Analytics"].map(tab=>'<button class="btn secondary small" onclick="loadOrganizationWorkspaceModule(\''+org.id+'\',\''+tab+'\')">'+tab+'</button>').join("")+'</div><div id="orgWorkspaceModule" class="card"><h3>Organization overview</h3></div>';
+    await loadOrganizationWorkspaceModule(orgId,"Overview");
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
- /* TRADE */
+async function loadOrganizationWorkspaceModule(orgId,module){
+  const box=$("orgWorkspaceModule");if(!box)return;
+  box.innerHTML='<div class="empty">Loading…</div>';
+  const config={
+    Departments:{table:"scope_organization_departments",columns:"id,department_name,description,is_active",name:"department_name"},
+    Events:{table:"scope_organization_events",columns:"id,title,description,event_type,location,starts_at,status",name:"title"},
+    Projects:{table:"scope_organization_projects",columns:"id,project_name,description,project_type,status,progress_percentage",name:"project_name"},
+    People:{table:"scope_organization_staff",columns:"id,user_id,job_title,staff_role,employment_status,department_id",name:"job_title"},
+    Opportunities:{table:"scope_organization_opportunities",columns:"id,title,description,category,status",name:"title"},
+    Documents:{table:"scope_organization_documents",columns:"id,title,document_type,created_at",name:"title"},
+    Research:{table:"scope_organization_research",columns:"id,title,description",name:"title"},
+    Training:{table:"scope_organization_training_programs",columns:"id,program_name,description,status",name:"program_name"}
+  };
+  if(module==="Overview"){
+    const results=await Promise.all([
+      db.from("scope_organization_departments").select("id",{count:"exact",head:true}).eq("organization_id",orgId),
+      db.from("scope_organization_events").select("id",{count:"exact",head:true}).eq("organization_id",orgId),
+      db.from("scope_organization_projects").select("id",{count:"exact",head:true}).eq("organization_id",orgId),
+      db.from("scope_organization_staff").select("id",{count:"exact",head:true}).eq("organization_id",orgId)
+    ]);
+    const labels=["Departments","Events","Projects","Team members"];
+    box.innerHTML='<h3>Organization overview</h3><div class="metric-grid">'+results.map((r,i)=>'<div class="metric"><b>'+(r.count||0)+'</b><span>'+labels[i]+'</span></div>').join("")+'</div>';
+    return;
+  }
+  if(module==="QR Centre"){
+    box.innerHTML='<h3>QR Centre</h3><p>Create trackable codes for the organization, departments, events, projects, records and attendance.</p><label>QR target type</label><select id="orgQrType">'+["Organization","Department","Event","Project","Record","Staff","Attendance","Inventory"].map(x=>'<option>'+x+'</option>').join("")+'</select><label>Target identifier</label><input id="orgQrTarget" placeholder="Enter a record ID or tracking code"><button class="btn" onclick="createOrganizationQr(\''+orgId+'\')">Generate QR code</button><div id="orgQrPreview"></div>';
+    return;
+  }
+  const spec=config[module];if(!spec){box.innerHTML='<h3>'+esc(module)+'</h3><p>Workspace module selected.</p>';return;}
+  const {data,error}=await db.from(spec.table).select(spec.columns).eq("organization_id",orgId).limit(100);
+  if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+  const rows=data||[];
+  box.innerHTML='<h3>'+esc(module)+'</h3>'+(rows.length?rows.map(row=>'<article class="feed-card"><b>'+esc(row[spec.name]||"Record")+'</b><p>'+esc(row.description||row.status||row.event_type||"")+'</p><div class="scope-mini">'+esc(row.status||row.employment_status||"")+'</div></article>').join(""):'<div class="empty">No records yet in this module.</div>');
+}
+function createOrganizationQr(orgId){
+  const type=$("orgQrType")?.value||"Organization",target=$("orgQrTarget")?.value.trim()||orgId;
+  const payload="SCOPE|ORG|"+orgId+"|"+type.toUpperCase()+"|"+target;
+  const preview=$("orgQrPreview");if(!preview)return;
+  const src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data="+encodeURIComponent(payload);
+  preview.innerHTML='<div class="card" style="margin-top:10px;text-align:center"><img src="'+src+'" alt="SCOPE organization QR code" width="260" height="260"><p class="scope-mini">'+esc(type)+' · '+esc(target)+'</p><button class="btn secondary small" onclick="navigator.clipboard.writeText('+esc(JSON.stringify(payload))+')">Copy QR payload</button></div>';
+}
+
+/* TRADE */
  function scanTradeSample() {
   const f=$('tradeSampleFile').files[0];if(!f) {
     notify('Choose or capture a product sample photo first.',true);return
