@@ -8,6 +8,11 @@ on:
       - "index.html"
       - "src/**"
       - "styles.css"
+      - "worker/**"
+      - "deploy/**"
+      - "manifest.json"
+      - "service-worker.js"
+      - "sw.js"
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.json"
@@ -50,6 +55,11 @@ jobs:
 
       - name: Install Capacitor Android tooling
         run: npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+
+      - name: Validate application JavaScript and compile Worker
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for(const script of scripts) new Function(script); console.log('Inline JavaScript syntax OK');"
+          npx tsc --target ES2022 --module ESNext --lib ES2022,DOM --skipLibCheck --noEmit worker/index.ts
 
       - name: Build SCOPE web application
         run: npm run build
