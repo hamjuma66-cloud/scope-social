@@ -337,6 +337,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
     var aiDraft by rememberSaveable { mutableStateOf("") }
     var aiThinking by remember { mutableStateOf(false) }
     var aiImageGenerating by remember { mutableStateOf(false) }
+    var aiVideoGenerating by remember { mutableStateOf(false) }
     var aiGeneratedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var raceLeaderboard by remember { mutableStateOf<List<ScopeRaceEntry>>(emptyList()) }
     var myReferrals by remember { mutableStateOf<List<ScopeReferral>>(emptyList()) }
@@ -1318,8 +1319,22 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                     Column(Modifier.padding(13.dp)) {
                                         Text(aiMessage.content, style = MaterialTheme.typography.bodyMedium)
                                         aiMessage.mediaUrl?.let { mediaUrl ->
-                                            AsyncImage(model = mediaUrl, contentDescription = "SCOPE AI generated image",
-                                                modifier = Modifier.fillMaxWidth().height(240.dp).padding(top = 8.dp), contentScale = ContentScale.Fit)
+                                            if (aiMessage.mediaType == "video") {
+                                                AndroidView(
+                                                    factory = { viewContext ->
+                                                        VideoView(viewContext).apply {
+                                                            tag = mediaUrl
+                                                            setVideoURI(Uri.parse(mediaUrl))
+                                                            setMediaController(MediaController(viewContext))
+                                                            setOnPreparedListener { player -> player.isLooping = true; start() }
+                                                        }
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(250.dp).padding(top = 8.dp)
+                                                )
+                                            } else {
+                                                AsyncImage(model = mediaUrl, contentDescription = "SCOPE AI generated image",
+                                                    modifier = Modifier.fillMaxWidth().height(240.dp).padding(top = 8.dp), contentScale = ContentScale.Fit)
+                                            }
                                         }
                                     }
                                 }
@@ -1331,8 +1346,8 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                     modifier = Modifier.fillMaxWidth().height(280.dp), contentScale = ContentScale.Fit)
                             }
                         }
-                        if (aiThinking || aiImageGenerating) {
-                            item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(modifier = Modifier.width(18.dp).height(18.dp), strokeWidth = 2.dp); Text(if (aiImageGenerating) "SCOPE AI is creating your image…" else "SCOPE AI is thinking…", modifier = Modifier.padding(start = 9.dp)) } }
+                        if (aiThinking || aiImageGenerating || aiVideoGenerating) {
+                            item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(modifier = Modifier.width(18.dp).height(18.dp), strokeWidth = 2.dp); Text(if (aiVideoGenerating) "SCOPE AI is creating your video…" else if (aiImageGenerating) "SCOPE AI is creating your image…" else "SCOPE AI is thinking…", modifier = Modifier.padding(start = 9.dp)) } }
                         }
                         item {
                             OutlinedTextField(value = aiDraft, onValueChange = { aiDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Ask SCOPE AI") }, minLines = 2, maxLines = 6)
@@ -1398,7 +1413,35 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                     }
                                 }
                             ) { Text("Create image") }
-                            Text("SCOPE AI can help with learning, research, writing, planning and image creation.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 7.dp))
+                            TextButton(
+                                enabled = aiDraft.isNotBlank() && !aiImageGenerating && !aiVideoGenerating && !aiThinking,
+                                onClick = {
+                                    val prompt = aiDraft.trim()
+                                    scope.launch {
+                                        aiVideoGenerating = true
+                                        try {
+                                            var conversationId = selectedAiConversationId
+                                            if (conversationId == null) {
+                                                val created = ScopeRepository.createAiConversation()
+                                                conversationId = created.id
+                                                selectedAiConversationId = conversationId
+                                                aiConversations = listOf(created) + aiConversations
+                                            }
+                                            if (aiMessages.isEmpty()) ScopeRepository.renameAiConversation(conversationId!!, prompt)
+                                            ScopeRepository.saveAiMessage(conversationId!!, "user", "Create a video: " + prompt)
+                                            val generatedUrl = ScopeRepository.generateScopeAiVideo(prompt)
+                                            val storedUrl = ScopeRepository.uploadAiVideoFromUrl(generatedUrl)
+                                            ScopeRepository.saveAiMessage(conversationId, "assistant", "SCOPE AI created a 5-second video with audio.", storedUrl, "video")
+                                            aiDraft = ""
+                                            aiMessages = ScopeRepository.loadAiMessages(conversationId)
+                                            aiConversations = ScopeRepository.loadAiConversations()
+                                        } catch (error: Exception) {
+                                            errorMessage = error.message ?: "SCOPE AI could not create that video."
+                                        } finally { aiVideoGenerating = false }
+                                    }
+                                }
+                            ) { Text(if (aiVideoGenerating) "Creating video…" else "Create video") }
+                            Text("SCOPE AI can help with learning, research, writing, planning, image and video creation.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 7.dp))
                         }
                     } else if (moreSection == "Reels") {
                         if (reels.isEmpty() && !loading) {
