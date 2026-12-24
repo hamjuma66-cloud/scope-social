@@ -2233,24 +2233,21 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </button> 
 <button type="button" class="tag-btn" onclick="insertTag('@')">@ Mention
 </button> 
-</div> <!-- Simplified In-App Music Picker --> 
-<div style="margin-top:8px"> 
-<label>🎵 Add Music (Optional — Online In-App Song or Phone Audio)
-</label> 
-<input id="musicSearchInput" placeholder="Search online songs or artists…" style="margin:4px 0 6px"><button type="button" class="btn secondary small" onclick="searchOnlineMusic()">Search songs</button><div id="musicSearchResults" class="scope-editbox hidden"></div><select id="postOnlineSong" style="margin:4px 0"> 
-<option value="">-- No online song --
-</option> 
-<option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3|Afro Horizon — SCOPE Audio">Afro Horizon — SCOPE Audio
-</option> 
-<option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3|Golden Dusk — SCOPE Beats">Golden Dusk — SCOPE Beats
-</option> 
-<option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3|Nairobi Rhythm — Instrumental">Nairobi Rhythm — Instrumental
-</option> 
-<option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3|Midnight Poetry — Piano Loop">Midnight Poetry — Piano Loop
-</option> 
-<option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3|Rising Tide — Vibe Track">Rising Tide — Vibe Track
-</option> 
-</select> 
+</div> <!-- Single, clearly separated music picker: Apple Music 30-second previews or a local audio upload. -->
+<div class="card" style="margin-top:8px;padding:10px">
+ <label>🎵 Add music (optional)</label>
+ <p class="scope-mini">Search Apple Music previews (about 30 seconds), or upload your own audio using the separate phone-audio control below. Choose one source.</p>
+ <div class="inline" style="gap:6px">
+  <input id="musicSearchInput" placeholder="Search a song or artist…" style="flex:1;min-width:0">
+  <button type="button" class="btn secondary small" onclick="searchOnlineMusic()">Search previews</button>
+ </div>
+ <div id="musicSearchResults" class="scope-editbox hidden" style="margin-top:8px"></div>
+ <div class="split" style="margin-top:8px">
+  <span id="musicSelectedLabel" class="scope-mini">No online preview selected</span>
+  <button type="button" class="btn secondary small" onclick="scopeClearPostMusic()">Clear</button>
+ </div>
+ <select id="postOnlineSong" class="hidden" aria-hidden="true"><option value="">No online preview</option></select>
+</div> 
 </div> 
 <div class="composer-bar"> 
 <select id="postCategory" style="width:auto;margin:0;padding:6px 10px;font-size:12px"> 
@@ -4713,25 +4710,51 @@ async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follow
  function scorePostForFeed(p) {
   if(ownerFeedRanking==='newest')return new Date(p.created_at).getTime(); const rx=(window._reactions||[]).filter(r=>r.post_id===p.id).length,cm=(window._comments||[]).filter(c=>c.post_id===p.id).length,rp=scopeFeedCache.filter(x=>x.repost_of===p.id).length; const ageHours=Math.max(1,(Date.now()-new Date(p.created_at).getTime())/3600000),recency=24/Math.sqrt(ageHours); const badgeBoost=getAllBadgesForUser(p.user_id).length*(ownerFeedRanking==='badged'?20:4); const deterministicRand=Math.sin(feedShuffleSeed*999+String(p.id).charCodeAt(0))*6; return (rx*3)+(cm*4)+(rp*5)+recency+badgeBoost+deterministicRand;
 }
- async function createPost() {
+ async function searchOnlineMusic(){
+ const query=$('musicSearchInput')?.value.trim(),box=$('musicSearchResults');
+ if(!query||query.length<2){notify('Enter at least two letters to search songs.',true);return}
+ box.classList.remove('hidden');box.textContent='Searching Apple Music previews…';
+ try{
+  const url='https://itunes.apple.com/search?term='+encodeURIComponent(query)+'&media=music&entity=song&limit=15&country=KE';
+  const response=await fetch(url);if(!response.ok)throw new Error('The music search service is unavailable.');
+  const data=await response.json(),rows=(data.results||[]).filter(x=>x.previewUrl&&x.trackName&&x.artistName);
+  window.scopeOnlineMusicResults=rows;
+  if(!rows.length){box.textContent='No preview tracks were found. Try another artist or title.';return}
+  box.innerHTML=rows.map((x,i)=>'<button type="button" class="btn secondary small" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="scopeSelectOnlineMusic('+i+')">▶ '+esc(x.trackName)+' — '+esc(x.artistName)+'</button>').join('');
+ }catch(e){box.textContent='Music search failed: '+e.message}
+}
+function scopeSelectOnlineMusic(index){
+ const track=(window.scopeOnlineMusicResults||[])[index];if(!track||!/^https:\/\//i.test(track.previewUrl||''))return;
+ const title=track.trackName+' — '+track.artistName,select=$('postOnlineSong');
+ select.innerHTML='';const option=document.createElement('option');option.value=track.previewUrl+'|'+title;option.textContent=title;select.appendChild(option);select.value=option.value;
+ $('musicSelectedLabel').textContent='Selected: '+title+' · Apple Music preview';
+ $('musicSearchResults').classList.add('hidden');
+}
+function scopeClearPostMusic(){
+ const select=$('postOnlineSong');select.innerHTML='<option value="">No online preview</option>';select.value='';
+ $('musicSelectedLabel').textContent='No online preview selected';$('musicSearchResults').classList.add('hidden');
+}
+async function createPost() {
  const content=$('postContent').value.trim(),file=$('postImage').files[0],audioFile=$('postAudioFile').files[0],onlineVal=$('postOnlineSong').value,category=$('postCategory').value;
  if(!category){notify('Please choose whether this is a Professional or Casual post before publishing.',true);$('postCategory').focus();return}
+ if(audioFile&&onlineVal){notify('Choose either an online preview or a phone audio upload, not both.',true);return}
  if(!content&&!file&&!audioFile&&!onlineVal){notify('Write something or attach media/music.',true);return}
  const b=$('publishPost');b.disabled=true;
  try{
   const frames=file?await scopeBuildMediaFrames(file):[],audioData=audioFile&&audioFile.size<=2000000?await scopeBlobToDataUri(audioFile):'';
-  let image_url=null,audio_url=null,audio_title=null;
+  let image_url=null,audio_url=null,audio_title=null,audio_artist=null;
   if(file){const path=`${currentUser.id}/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(error)throw error;image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
   if(audioFile){const path=`${currentUser.id}/audio/${crypto.randomUUID()}.${(audioFile.name.split('.').pop()||'mp3').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,audioFile,{contentType:audioFile.type});if(error)throw error;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;audio_title=audioFile.name.replace(/\.[^.]+$/,'')}
-  else if(onlineVal){const [u,t]=onlineVal.split('|');audio_url=u;audio_title=t}
-  const payload={user_id:currentUser.id,content,image_url,category,audio_url,audio_title};
+  else if(onlineVal){const [u,t]=onlineVal.split('|');audio_url=u;audio_title=t;audio_artist='Apple Music preview'}
+  const payload={user_id:currentUser.id,content,image_url,category,audio_url,audio_title,audio_artist};
   let inserted=await db.from('posts').insert(payload).select('id').single();
   if(inserted.error&&audio_url)throw new Error('Music/audio could not be saved. '+inserted.error.message);
   if(inserted.error)inserted=await db.from('posts').insert({user_id:currentUser.id,content,image_url,category}).select('id').single();
   if(inserted.error||!inserted.data?.id)throw inserted.error||new Error('The post was saved without an ID for moderation.');
-  const moderation=await scopeModerateContent('post',inserted.data.id,content,frames,audioData,Boolean(onlineVal||(audioFile&&!audioData)),'post');
+  const moderationText=content||audio_title||'New SCOPE media post';
+  const moderation=await scopeModerateContent('post',inserted.data.id,moderationText,frames,audioData,Boolean(audioFile&&!audioData),'post');
   if(moderation.decision==='allow')notify(`Published as ${category==='professional'?'Professional':'Casual'} post!`);else notify('Your post is held privately for SCOPE safety review. '+(moderation.reason||''),true);
-  $('postContent').value='';$('postImage').value='';$('postAudioFile').value='';$('postOnlineSong').value='';$('postCategory').value='';await loadFeed();
+  $('postContent').value='';$('postImage').value='';$('postAudioFile').value='';scopeClearPostMusic();$('postCategory').value='';await loadFeed();
  }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
 
