@@ -7895,16 +7895,16 @@ window.scopeOpenCreatorStudio=function(){
   const desc=studio.querySelector('.split .sub');if(desc)desc.textContent='One question at a time. Beat the 20-second clock, earn gold points, build a streak, or reveal the answer when you need help.';
   const badge=studio.querySelector('.split .badge');if(badge)badge.textContent='LIVE CHALLENGE';
   const q=$id('scopePuzzleQuestion');if(q){q.classList.add('scope-puzzle-question');q.id='scopePuzzleQuestion'}
-  const scoreboard=document.createElement('div');scoreboard.className='scope-puzzle-scoreboard';scoreboard.innerHTML='<div class="scope-puzzle-stat"><strong id="scopePuzzleScore">0</strong><span>Your points</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleStreak">0</strong><span>Streak</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleBest">0</strong><span>Personal best</span></div>';
+  const scoreboard=document.createElement('div');scoreboard.className='scope-puzzle-scoreboard';scoreboard.innerHTML='<div class="scope-puzzle-stat"><strong id="scopePuzzleScore">0</strong><span>Your points</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleStreak">0</strong><span>Streak</span></div><div class="scope-puzzle-stat"><strong id="scopePuzzleBest">0</strong><span>Best streak</span></div>';
   const clockBox=document.createElement('div');clockBox.innerHTML='<div class="split"><b class="gold">⏱ <span id="scopePuzzleTime">20</span></b><span class="scope-mini">Time remaining</span></div><div class="scope-puzzle-clock"><span id="scopePuzzleClockFill"></span></div>';
   const bubbles=document.createElement('div');bubbles.className='scope-puzzle-live-bubbles';bubbles.innerHTML='<i></i><i></i><i></i><i></i><i></i>';
   const celebration=document.createElement('div');celebration.id='scopePuzzleCelebration';celebration.className='scope-puzzle-celebration';
   studio.insertBefore(scoreboard,q||studio.firstChild);studio.insertBefore(clockBox,q||studio.firstChild);studio.insertBefore(bubbles,q||studio.firstChild);studio.appendChild(celebration);
-  const answer=$id('scopePuzzleAnswer');if(answer){answer.placeholder='Type your answer before time runs out…';answer.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.checkScopePuzzleAnswer()}})}
+  const answer=$id('scopePuzzleAnswer');if(answer){answer.parentElement?.classList.add('scope-puzzle-answer-row');answer.placeholder='Type your answer before time runs out…';answer.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.checkScopePuzzleAnswer()}})}
   const check=studio.querySelector('button[onclick="checkScopePuzzleAnswer()"]');if(check)check.textContent='Submit answer';
   revealButton();loadStats();window.scopePuzzleArenaReady=true;
  }
- function startTimer(){stopTimer();remaining=20;clock();timer=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(remaining===0){stopTimer();roundState='timedout';const b=studioButton('checkScopePuzzleAnswer');if(b)b.disabled=true;feedback('⏳ Time is up. Reveal the answer or start another round.','');}},1000)}
+ function startTimer(){stopTimer();remaining=20;clock();timer=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(remaining===0){stopTimer();roundState='timedout';stats.streak=0;renderStats();const b=studioButton('checkScopePuzzleAnswer');if(b)b.disabled=true;feedback('⏳ Time is up. Reveal the answer or start another round.','');}},1000)}
  function studioButton(fn){return $id('scopePuzzleStudio')?.querySelector('button[onclick="'+fn+'()"]')||null}
  function normalize(v){return String(v||'').toLowerCase().trim().replace(/[^a-z0-9\s]/g,'').replace(/\s+/g,' ')}
  window.generateScopePuzzle=function(){
@@ -7921,7 +7921,7 @@ window.scopeOpenCreatorStudio=function(){
   const a=normalize($id('scopePuzzleAnswer')?.value),correct=p.a.some(v=>normalize(v)===a);
   if(!a){feedback('Type an answer first, or reveal the answer if you need help.','');return}
   if(!correct){feedback('Not quite. Keep thinking — the clock is still running. Hint: '+p.hint,'');const input=$id('scopePuzzleAnswer');if(input){input.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240})}return}
-  roundState='correct';stopTimer();stats.streak+=1;stats.played+=1;const earned=100+(remaining*5)+Math.max(0,stats.streak-1)*25;stats.score+=earned;stats.best=Math.max(stats.best,stats.score);saveStats();
+  roundState='correct';stopTimer();stats.streak+=1;stats.played+=1;const earned=100+(remaining*5)+Math.max(0,stats.streak-1)*25;stats.score+=earned;stats.best=Math.max(stats.best,stats.streak);saveStats();
   const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
   const reveal=$id('scopePuzzleRevealBtn');if(reveal)reveal.disabled=true;
   feedback('🏆 Correct! +'+earned+' points. '+(stats.streak>1?stats.streak+' in a row — keep the streak alive!':'Brilliant work!'),'correct');confetti();
@@ -7929,7 +7929,7 @@ window.scopeOpenCreatorStudio=function(){
  function revealAnswer(){
   const p=window.scopeCurrentPuzzle;if(!p||roundState==='idle'||roundState==='correct'||roundState==='revealed')return;
   stopTimer();roundState='revealed';stats.streak=0;renderStats();
-  const answer=p.a[0];feedback('✨ ANSWER REVEALED  ·  '+answer,'reveal');
+  const answer=p.a[0];feedback('✨ ANSWER REVEALED','reveal');
   const el=$id('scopePuzzleFeedback');if(el){const strong=document.createElement('span');strong.className='scope-puzzle-answer-reveal';strong.textContent='  '+answer;el.appendChild(strong)}
   const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
   const b=$id('scopePuzzleRevealBtn');if(b){b.disabled=true;b.textContent='Answer revealed'}
@@ -7944,23 +7944,24 @@ window.scopeOpenCreatorStudio=function(){
   $id('scopeDuoLiveTab')?.classList.toggle('active',duo);
   $id('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
   if(duo&&window.scopeLoadDuels)scopeLoadDuels();
-  if(puzzle){loadStats();if(!window.scopeCurrentPuzzle)window.generateScopePuzzle()}
+  if(puzzle){if(!window.scopePuzzleArenaReady)loadStats();if(!window.scopeCurrentPuzzle)window.generateScopePuzzle()}
  };
  const baseReactionRender=window.scopeRenderStatusReaction;
  window.scopeToggleStatusReaction=async function(){
   if(!scopeActiveStatusId||!currentUser)return;
   const button=$id('statusReactionButton'),actions=$id('statusViewerActions');if(button?.disabled)return;
-  if(button)button.disabled=true;
+  if(button){button.disabled=true;button.textContent='Sending…'}
+  const fly=document.createElement('span');fly.className='scope-status-reaction-flight';fly.textContent='👍';actions?.appendChild(fly);
   try{
    const q=await db.from('scope_status_update_reactions').select('id,reaction_type').eq('status_id',scopeActiveStatusId).eq('user_id',currentUser.id).maybeSingle();if(q.error)throw q.error;
-   if(q.data){const d=await db.from('scope_status_update_reactions').delete().eq('id',q.data.id);if(d.error)throw d.error;await scopeRenderStatusReaction();if(button){button.textContent='React';button.classList.remove('active');button.classList.add('scope-status-reaction-sent');setTimeout(()=>button.classList.remove('scope-status-reaction-sent'),380)}}
+   if(q.data){const d=await db.from('scope_status_update_reactions').delete().eq('id',q.data.id);if(d.error)throw d.error;fly.textContent='✕';await scopeRenderStatusReaction();if(button){button.textContent='React';button.classList.remove('active');button.classList.add('scope-status-reaction-sent');setTimeout(()=>button.classList.remove('scope-status-reaction-sent'),380)}}
    else{
     const i=await db.from('scope_status_update_reactions').insert({status_id:scopeActiveStatusId,user_id:currentUser.id,reaction_type:'like'});if(i.error)throw i.error;
-    const fly=document.createElement('span');fly.className='scope-status-reaction-flight';fly.textContent='👍';actions?.appendChild(fly);
     await scopeRenderStatusReaction();if(button){button.textContent='Sent ✓';button.classList.add('active','scope-status-reaction-sent')}
-    setTimeout(()=>{fly.remove();if(button&&button.isConnected)button.textContent='👍 Reacted'},950);
+    setTimeout(()=>{if(button&&button.isConnected)button.textContent='👍 Reacted'},950);
    }
-  }catch(e){notify('Status reaction failed: '+e.message,true);if(button)button.disabled=false}
+   setTimeout(()=>fly.remove(),950);
+  }catch(e){fly.remove();notify('Status reaction failed: '+e.message,true);if(button)button.textContent='👍 React'}
   finally{if(button&&button.isConnected)button.disabled=false}
  };
  document.addEventListener('DOMContentLoaded',installUI,{once:true});
