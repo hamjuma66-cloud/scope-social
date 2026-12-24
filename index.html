@@ -6244,7 +6244,7 @@ async function loadOpportunities() {
   }, {
     data:lb
   }
-  ]=await Promise.all([db.from('scope_memberships').select('*').eq('user_id',currentUser.id).maybeSingle(),db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(30)]); scopeMembership=mem;raceLeaderboardCache=(lb||[]).filter(r=>r.user_id!==SCOPE_OWNER_UID); $('scopeMembershipNumber').textContent=mem?.membership_number||'—';$('scopeInvitationCode').textContent=mem?.referral_code||'—'; $('scopeInvitationLink').value=mem?.referral_code?`${location.origin}${location.pathname}?ref=${encodeURIComponent(mem.referral_code)}`:''; $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.map(r=>`<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>#${r.race_rank} <b>${esc(r.display_name||'Member')}</b></span><span class="gold">${r.verified_referrals} invites · ${r.race_points} pts</span></div>`).join('')||'<div class="empty">No referrals ranked yet.</div>';
+  ]=await Promise.all([db.from('scope_memberships').select('*').eq('user_id',currentUser.id).maybeSingle(),db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(30)]); scopeMembership=mem;raceLeaderboardCache=(lb||[]).filter(r=>r.user_id!==SCOPE_OWNER_UID); $('scopeMembershipNumber').textContent=mem?.membership_number||'—';$('scopeInvitationCode').textContent=mem?.invitation_code||'—'; $('scopeInvitationLink').value=mem?.invitation_code?`${location.origin}${location.pathname}?ref=${encodeURIComponent(mem.referral_code)}`:''; $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.map(r=>`<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>#${r.race_rank} <b>${esc(r.display_name||'Member')}</b></span><span class="gold">${r.verified_referrals} invites · ${r.race_points} pts</span></div>`).join('')||'<div class="empty">No referrals ranked yet.</div>';
 }
  function copyInvitationLink() {
   navigator.clipboard?.writeText($('scopeInvitationLink').value).then(()=>notify('Link copied!'))
@@ -7810,6 +7810,85 @@ body.scope-app .mobile-dock,.mobile-dock{display:none!important}
    if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null}
    await originalLogout.apply(this,arguments);
  };
+})();
+</script>
+
+
+<script id="scope-dec24-single-router-and-session-default">
+(function(){
+ 'use strict';
+ function setShortcut(key){
+  document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(button){
+   const selected=button.dataset.scopeShortcut===key;
+   button.classList.toggle('active',selected);
+   if(selected)button.setAttribute('aria-current','page');
+   else button.removeAttribute('aria-current');
+  });
+ }
+ window.scopeTopGo=function(key){
+  if(!currentUser)return;
+  try{
+   if(key==='more'){
+    toggleMoreMenu();
+    setShortcut('more');
+    return;
+   }
+   closeMoreMenu();
+   if(key==='home'){
+    navigateScope('feed');
+    switchFeedView('posts');
+   }else if(key==='reels'){
+    navigateScope('feed');
+    switchFeedView('reels');
+   }else if(key==='live'){
+    navigateScope('feed');
+    switchFeedView('live');
+   }else if(key==='community'){
+    navigateScope('communities');
+   }else if(key==='market'){
+    navigateScope('trade');
+   }else if(key==='profile'){
+    openScopeProfile(currentUser.id);
+   }else{
+    return;
+   }
+   setShortcut(key);
+  }catch(error){
+   console.error('SCOPE shortcut navigation failed:',error);
+   notify(error.message||'This SCOPE section could not be opened.',true);
+  }
+ };
+ const originalShowDashboard=window.showDashboard;
+ if(originalShowDashboard){
+  window.showDashboard=async function(user){
+   const uid=user&&user.id;
+   if(uid){
+    try{
+     const sessionKey='scope_opened_'+uid;
+     if(!sessionStorage.getItem(sessionKey)){
+      localStorage.setItem('scope_active_view_'+uid,'feed');
+      localStorage.setItem('scope_active_feed_tab_'+uid,'posts');
+      sessionStorage.setItem(sessionKey,'1');
+     }
+    }catch(error){console.warn('SCOPE session navigation state could not initialize:',error)}
+   }
+   return originalShowDashboard.apply(this,arguments);
+  };
+ }
+ const originalLogout=window.logout;
+ if(originalLogout){
+  window.logout=async function(){
+   const uid=currentUser&&currentUser.id;
+   const result=await originalLogout.apply(this,arguments);
+   if(uid&&!currentUser){
+    try{
+     sessionStorage.removeItem('scope_opened_'+uid);
+     localStorage.removeItem('scope_active_feed_tab_'+uid);
+    }catch(error){console.warn('SCOPE session navigation state could not reset:',error)}
+   }
+   return result;
+  };
+ }
 })();
 </script>
 
