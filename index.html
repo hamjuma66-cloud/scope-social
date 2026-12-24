@@ -5108,7 +5108,7 @@ function scopeProfessionalProfileCard(p,id,cvAccessGranted=false){
  const meta=[p.employment_status,p.open_to_remote_work?'Open to remote work':''].filter(Boolean);
  if(meta.length)out+='<div class="scope-mini" style="margin-top:10px">'+meta.map(esc).join(' · ')+'</div>';
  if(p.available_for_recruitment)out+='<span class="badge" style="margin-top:10px">Open to professional opportunities</span>';
- if(p.cv_storage_path)out+='<div style="margin-top:10px"><button class="btn secondary small" onclick="scopeDownloadProfessionalCv(\''+id+'\')">View CV / Resume ↗</button></div>';
+ if((own&&p.cv_storage_path)||(!own&&cvAccessGranted))out+='<div style="margin-top:10px"><button class="btn secondary small" onclick="scopeDownloadProfessionalCv(\''+id+'\')">View CV / Resume ↗</button></div>';
  else if(!own&&p.cv_visibility==='recruiters_only'&&p.allow_recruiter_cv_access)out+='<div style="margin-top:10px"><button class="btn secondary small" onclick="scopeRequestProfessionalCvAccess(\''+id+'\')">Request CV access</button></div>';
  if(own)out+='<div id="scopeProfessionalAccessRequests" style="margin-top:12px"></div>';
  return out+'</section>';
