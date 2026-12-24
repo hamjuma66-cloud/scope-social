@@ -386,7 +386,10 @@ data class ScopeOrganizationProfile(
     val website: String? = null,
     val country: String? = null,
     @SerialName("contact_email") val contactEmail: String? = null,
-    val description: String? = null
+    val description: String? = null,
+    val category: String? = null,
+    val phone: String? = null,
+    @SerialName("logo_url") val logoUrl: String? = null
 )
 
 @Serializable
@@ -396,7 +399,10 @@ data class NewScopeOrganizationProfile(
     val website: String? = null,
     val country: String? = null,
     @SerialName("contact_email") val contactEmail: String? = null,
-    val description: String? = null
+    val description: String? = null,
+    val category: String? = null,
+    val phone: String? = null,
+    @SerialName("logo_url") val logoUrl: String? = null
 )
 
 @Serializable
@@ -938,13 +944,13 @@ object ScopeRepository {
     suspend fun loadMyOrganization(): ScopeOrganizationProfile? {
         val userId = currentUserId() ?: return null
         return ScopeBackend.client.from("scope_organization_profiles").select(
-            columns = Columns.list("id", "user_id", "organization_name", "website", "country", "contact_email", "description")
+            columns = Columns.list("id", "user_id", "organization_name", "website", "country", "contact_email", "description", "category", "phone", "logo_url")
         ) { filter { eq("user_id", userId) }; limit(count = 1) }.decodeList<ScopeOrganizationProfile>().firstOrNull()
     }
 
-    suspend fun saveMyOrganization(name: String, website: String, country: String, email: String, description: String) {
+    suspend fun saveMyOrganization(name: String, website: String, country: String, email: String, description: String, category: String, phone: String) {
         val userId = currentUserId() ?: error("Please sign in again.")
-        val profile = NewScopeOrganizationProfile(userId, name.trim(), website.trim().ifBlank { null }, country.trim().ifBlank { null }, email.trim().ifBlank { null }, description.trim().ifBlank { null })
+        val profile = NewScopeOrganizationProfile(userId, name.trim(), website.trim().ifBlank { null }, country.trim().ifBlank { null }, email.trim().ifBlank { null }, description.trim().ifBlank { null }, category.trim().ifBlank { null }, phone.trim().ifBlank { null })
         val existing = ScopeBackend.client.from("scope_organization_profiles").select(columns = Columns.list("id")) {
             filter { eq("user_id", userId) }
             limit(count = 1)
