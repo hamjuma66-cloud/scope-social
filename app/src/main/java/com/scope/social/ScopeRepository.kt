@@ -111,6 +111,20 @@ data class ScopeProfile(
 )
 
 @Serializable
+data class ScopeProfileUpdate(
+    @SerialName("display_name") val displayName: String,
+    val username: String?,
+    val bio: String?,
+    val location: String?
+)
+
+@Serializable
+data class ScopeCommunityMembership(
+    @SerialName("community_id") val communityId: String,
+    @SerialName("user_id") val userId: String
+)
+
+@Serializable
 data class ScopeActivityNotification(
     val id: String,
     val title: String,
@@ -261,8 +275,12 @@ object ScopeRepository {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
         ScopeBackend.client.from("profiles").update(
-            mapOf("display_name" to displayName.trim(), "username" to username.trim().ifBlank { null },
-                "bio" to bio.trim().ifBlank { null }, "location" to location.trim().ifBlank { null })
+            ScopeProfileUpdate(
+                displayName.trim(),
+                username.trim().ifBlank { null },
+                bio.trim().ifBlank { null },
+                location.trim().ifBlank { null }
+            )
         ) {
             eq("id", userId)
         }
@@ -272,7 +290,7 @@ object ScopeRepository {
         val userId = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
             ?: error("Please sign in again.")
         ScopeBackend.client.from("community_members").insert(
-            mapOf("community_id" to communityId, "user_id" to userId),
+            ScopeCommunityMembership(communityId, userId),
             upsert = true,
             onConflict = "community_id,user_id"
         )
