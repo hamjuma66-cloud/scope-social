@@ -4802,7 +4802,7 @@ function clearDmReply() {
   }); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
     const isAudio=/^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)/i.test(String(m.content||'').trim()); const rxEntry=dmUserReacts[m.id]|| {
       
-    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'}" data-message-id="${m.id}" data-text="${esc(String(m.content||'').slice(0,80))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
+    },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-text="${esc(String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();
 }
  function closeChatThread() {
@@ -4857,12 +4857,46 @@ function clearDmReply() {
 /* Long-press message reactions (WhatsApp-style) */
 
 let scopeLongPressTimer=null,scopeLongPressTarget=null;
-function showMessageReactionPicker(kind,id,x,y) {
+function showMessageReactionPicker(kind,id,x,y,ownerId) {
   document.querySelectorAll('.scope-message-picker').forEach(n=>n.remove());const picker=document.createElement('div');picker.className='scope-message-picker';picker.style.left=Math.max(8,Math.min((x||window.innerWidth/2)-120,window.innerWidth-248))+'px';picker.style.top=Math.max(8,(y||window.innerHeight/2)-58)+'px';picker.innerHTML=['👍','❤️','😂','😮','😢','🙏'].map(e=>`<button type="button" onclick="${kind==='dm'?'toggleDmReact':kind==='discussion'?'toggleDiscussionReact':'toggleCommMsgReact'}('${id}','${e}');this.closest('.scope-message-picker').remove()">${e}</button>`).join('');document.body.appendChild(picker);
+  let dot=document.getElementById('scopeMessageHoldDot');if(dot)dot.remove();dot=document.createElement('button');dot.id='scopeMessageHoldDot';dot.type='button';dot.textContent='⋮';dot.title='Message options';dot.style.cssText='position:fixed;top:max(64px,env(safe-area-inset-top));right:14px;z-index:10002;border:1px solid var(--gold);border-radius:12px;background:#172943;color:white;font-size:24px;width:44px;height:42px;box-shadow:0 6px 22px #0008';dot.onclick=()=>scopeShowMessageActions(kind,id,ownerId);document.body.appendChild(dot);
+}
+
+function scopeCloseMessageActions(){document.getElementById('scopeMessageActionPanel')?.remove();document.getElementById('scopeMessageHoldDot')?.remove();document.querySelectorAll('.scope-message-picker').forEach(n=>n.remove())}
+function scopeShowMessageActions(kind,id,ownerId){
+ document.getElementById('scopeMessageActionPanel')?.remove();
+ const node=[...document.querySelectorAll('[data-message-id]')].find(x=>x.dataset.messageId===id);
+ if(!node)return;const text=node.dataset.text||'',mine=ownerId===currentUser.id;
+ const panel=document.createElement('div');panel.id='scopeMessageActionPanel';panel.style.cssText='position:fixed;top:max(112px,calc(env(safe-area-inset-top) + 108px));right:12px;z-index:10003;display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--panel);border:1px solid var(--gold);border-radius:14px;box-shadow:0 12px 30px #0009;min-width:170px';
+ const add=(label,fn,color)=>{const b=document.createElement('button');b.type='button';b.className='btn secondary small';b.textContent=label;if(color)b.style.color=color;b.onclick=fn;panel.appendChild(b)};
+ add('↩ Reply',()=>{if(kind==='dm')setDmReply(text);else if(kind==='community')setCommReply(text);else{const input=$('disc-reply-'+id);if(input)input.focus()}scopeCloseMessageActions()});
+ add('😊 React',()=>{scopeCloseMessageActions();showMessageReactionPicker(kind,id,window.innerWidth/2,150,ownerId)});
+ if(mine)add('✏️ Edit',()=>{scopeCloseMessageActions();scopeEditHeldMessage(kind,id,text)});
+ if(mine)add('🗑 Delete',()=>{scopeCloseMessageActions();scopeDeleteHeldMessage(kind,id)});
+ add('Close',scopeCloseMessageActions);
+ document.body.appendChild(panel);
+}
+async function scopeEditHeldMessage(kind,id,oldText){
+ const next=prompt('Edit message:',oldText);if(next===null||!next.trim()||next.trim()===oldText)return;
+ try{
+  if(kind==='dm'){const {error}=await db.from('direct_messages').update({content:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}
+  else if(kind==='community'){const {error}=await db.from('community_messages').update({content:next.trim(),message:next.trim(),edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}
+  else{const cid=$('activeCommunityId').value,d=(commDiscussionsMap[cid]||[]).find(x=>x.id===id);if(d){d.text=next.trim();localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}}
+  notify('Message edited.');
+ }catch(e){notify('Could not edit message: '+e.message,true)}
+}
+async function scopeDeleteHeldMessage(kind,id){
+ if(!confirm('Delete this message?'))return;
+ try{
+  if(kind==='dm'){const {error}=await db.from('direct_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}
+  else if(kind==='community'){const {error}=await db.from('community_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}
+  else{const cid=$('activeCommunityId').value;commDiscussionsMap[cid]=(commDiscussionsMap[cid]||[]).filter(x=>x.id!==id);localStorage.setItem('scope_comm_discussions',JSON.stringify(commDiscussionsMap));renderCommunityDiscussions(cid)}
+  notify('Message deleted.');
+ }catch(e){notify('Could not delete message: '+e.message,true)}
 }
 document.addEventListener('pointerdown',e=> {
   const b=e.target.closest('.bubble');if(!b||!b.closest('#chatMessages,#communityChatList,#communityDiscussionList'))return;scopeLongPressTarget=b;const px=e.clientX,py=e.clientY;scopeLongPressTimer=setTimeout(()=> {
-    const id=b.dataset.messageId||'';const kind=b.closest('#chatMessages')?'dm':b.closest('#communityDiscussionList')?'discussion':'community';if(id)showMessageReactionPicker(kind,id,px,py);
+    const id=b.dataset.messageId||'';const kind=b.closest('#chatMessages')?'dm':b.closest('#communityDiscussionList')?'discussion':'community';if(id)showMessageReactionPicker(kind,id,px,py,b.dataset.ownerId||'');
   },550)
 });
 ['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,()=> {
@@ -5331,7 +5365,7 @@ async function sendCommunityChat() {
   const box=$('communityDiscussionList'),list=commDiscussionsMap[cid]||[]; box.innerHTML=list.map(d=> {
     const prof=memberMap.get(d.user_id)|| {
       display_name:'Member'
-    }; return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div><div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}<hr class="hr">${d.replies.map(r=>`<div class="comment discussion-reaction-target" data-message-id="${r.id||d.id}"><b>${
+    }; return `<article class="card bubble theirs discussion-reaction-target" data-message-id="${d.id}" data-owner-id="${d.user_id}" data-text="${esc(String(d.text||'').slice(0,120))}" style="margin-top:10px;border-color:var(--line)" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeDiscussionSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)"><div class="split"><b>🔒 ${esc(d.topic)}</b><span class="scope-mini">${new Date(d.created_at).toLocaleString()}</span></div><div class="scope-mini">Started by ${esc(memberDisplayName(prof))}</div><div class="post-text">${formatPostText(d.text)}</div>${renderDiscussionReactionSummary(d.id)}<hr class="hr">${d.replies.map(r=>`<div class="bubble theirs comment discussion-reaction-target" data-message-id="${r.id||d.id}" data-owner-id="${r.user_id}" data-text="${esc(String(r.text||'').slice(0,120))}"><b>${
       esc(memberDisplayName(memberMap.get(r.user_id)))
     }
     :</b> ${
@@ -6010,7 +6044,13 @@ function scopeIsMuted(id){return scopeMutedChats().includes(id)}
 function applyDmTheme(){document.body.dataset.dmTheme=localStorage.getItem("scope_dm_theme")||"default"}
 function toggleMessageSettings(){const p=$("messageSettingsPanel");p.classList.toggle("hidden");$("dmBubbleTheme").value=localStorage.getItem("scope_dm_theme")||"default";$("dmPreviewMode").value=localStorage.getItem("scope_dm_preview")||"show";applyDmTheme()}
 function saveDmTheme(){localStorage.setItem("scope_dm_theme",$("dmBubbleTheme").value);localStorage.setItem("scope_dm_preview",$("dmPreviewMode").value);applyDmTheme();notify("Message colours applied to this conversation and saved on this device.")}
-function scopeChatHoldAction(id){const muted=scopeIsMuted(id);const choice=prompt("Conversation options: 1 Mute/unmute, 2 Mark as read, 3 Delete chat");if(choice==="1"){let a=scopeMutedChats();a=muted?a.filter(x=>x!==id):a.concat(id);localStorage.setItem(scopeMuteKey(),JSON.stringify(a));renderConversationList();notify(muted?"Unmuted.":"Muted.")}else if(choice==="2"){db.from("direct_messages").update({read_at:new Date().toISOString()}).eq("sender_id",id).eq("recipient_id",currentUser.id).is("read_at",null).then(({error})=>{if(error)notify(error.message,true);else loadMessages()})}else if(choice==="3")scopeDeleteChat(id)}
+function scopeChatHoldAction(id){
+ document.getElementById('scopeChatOptionsPanel')?.remove();const panel=document.createElement('div');panel.id='scopeChatOptionsPanel';panel.style.cssText='position:fixed;top:max(70px,env(safe-area-inset-top));right:12px;z-index:10003;display:flex;flex-direction:column;gap:7px;padding:12px;background:var(--panel);border:1px solid var(--gold);border-radius:14px;box-shadow:0 12px 30px #0009;min-width:190px';
+ const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn secondary small';b.textContent=label;b.onclick=()=>{panel.remove();fn()};panel.appendChild(b)};
+ const muted=scopeIsMuted(id);add(muted?'🔔 Unmute conversation':'🔕 Mute conversation',()=>{let a=scopeMutedChats();a=muted?a.filter(x=>x!==id):a.concat(id);localStorage.setItem(scopeMuteKey(),JSON.stringify(a));renderConversationList();notify(muted?'Unmuted.':'Muted.')});
+ add('✓ Mark as seen',()=>{db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('sender_id',id).eq('recipient_id',currentUser.id).is('read_at',null).then(({error})=>{if(error)notify(error.message,true);else loadMessages()})});
+ add('🗑 Delete chat',()=>scopeDeleteChat(id));add('Cancel',()=>{});document.body.appendChild(panel);
+}
 async function scopeDeleteChat(id){if(!confirm("Delete this conversation from your account? This cannot be undone."))return;try{const result=await db.from("direct_messages").delete().or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+id+"),and(sender_id.eq."+id+",recipient_id.eq."+currentUser.id+")");if(result.error)throw result.error;if(activeChatUserId===id)closeChatThread();await loadMessages();notify("Conversation deleted.")}catch(e){notify("Could not delete chat: "+e.message,true)}}
 function searchOnlineMusic(){const q=$("musicSearchInput").value.trim(),box=$("musicSearchResults");if(!q){notify("Enter a song or artist to search.",true);return}box.classList.remove("hidden");box.textContent="Searching music previews…";fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+"&entity=song&limit=10").then(r=>r.json()).then(data=>{window.scopeMusicResults=(data.results||[]).filter(t=>t.previewUrl);box.innerHTML=window.scopeMusicResults.map((t,i)=>'<div class="split"><div><b>'+esc(t.trackName)+'</b><div class="scope-mini">'+esc(t.artistName)+'</div></div><button class="btn secondary small" onclick="previewOnlineSong('+i+')">Preview</button><button class="btn small" onclick="selectOnlineSong('+i+')">Use</button></div>').join("")||"No previewable tracks found."}).catch(()=>box.textContent="Music search unavailable. Try again.")}
 function previewOnlineSong(i){const t=window.scopeMusicResults&&window.scopeMusicResults[i];if(!t)return;let a=$("scopeMusicPreview");if(!a){a=document.createElement("audio");a.id="scopeMusicPreview";a.controls=true;a.style.width="100%";$("musicSearchResults").appendChild(a)}a.src=t.previewUrl;a.play().catch(()=>notify("Tap play to preview."))}
