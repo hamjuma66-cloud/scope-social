@@ -425,6 +425,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
     var members by remember { mutableStateOf<List<ScopeMember>>(emptyList()) }
     var followingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var directMessages by remember { mutableStateOf<List<ScopeDirectMessage>>(emptyList()) }
+    var callHistory by remember { mutableStateOf<List<ScopeCallLog>>(emptyList()) }
     var currentUserId by remember { mutableStateOf<String?>(null) }
     var replyingToMessage by remember { mutableStateOf<ScopeDirectMessage?>(null) }
     var conversationMuted by remember { mutableStateOf(false) }
@@ -555,6 +556,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                         ScopeRepository.markConversationDelivered(recipient)
                         ScopeRepository.markConversationRead(recipient)
                         directMessages = ScopeRepository.loadDirectMessages()
+                        callHistory = ScopeRepository.loadCallHistory(recipient)
                     }
                     unreadMessageCount = ScopeRepository.loadUnreadReceivedMessageCount()
                 }
@@ -1927,6 +1929,24 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                     .onFailure { errorMessage = it.message }
                             }
                         }) { Text(if (conversationMuted) "Unmute conversation" else "Mute conversation") }
+                    }
+                    if (callHistory.isNotEmpty()) {
+                        item {
+                            Card(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("Recent calls", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    callHistory.take(5).forEach { call ->
+                                        val outgoing = call.callerId == currentUserId
+                                        val kind = if (call.callType == "video") "Video call" else "Voice call"
+                                        val status = when (call.status.lowercase()) { "missed" -> "Missed"; "declined" -> "Declined"; "answered", "ended" -> if (call.durationSeconds > 0) "${call.durationSeconds / 60}m ${call.durationSeconds % 60}s" else "Completed"; else -> call.status.replaceFirstChar { it.uppercase() } }
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text((if (outgoing) "↗ " else "↙ ") + kind + " · " + status, style = MaterialTheme.typography.bodySmall)
+                                            Text(call.startedAt.take(16).replace("T", " "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     items(directMessages.filter { it.senderId == selectedRecipientId || it.recipientId == selectedRecipientId }, key = { it.id }) { message ->
                         val isMine = message.senderId == currentUserId
