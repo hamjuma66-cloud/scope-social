@@ -7185,6 +7185,7 @@ window.logout=async function(){
 #reelsSection .composer-card .two-col{display:none!important}
 #reelsSection .composer-card h3{margin-bottom:8px!important}
 #reelsSection .composer-card .sub{display:none!important}
+#reelsSection .card button[onclick="scopeClearVideoFilters()"]{display:none!important}
 #reelsSection .reel-body>.inline{display:none!important}
 .reel-autoplay-video{width:100%;height:auto;max-height:78vh;object-fit:contain;background:#000}
 .reel-audio-toggle{position:absolute;right:12px;top:12px;z-index:4;border:1px solid #fff8;border-radius:999px;background:#07101dcc;color:white;padding:8px 11px}
@@ -7572,7 +7573,7 @@ window.loadCreatorStudio=async function(){
 'use strict';
 async function scopeLoadCommentReactions(shouldRender){
  const ids=[...new Set((window._comments||[]).map(c=>c.id).filter(Boolean))];
- if(!ids.length){commentUserReacts={};if(shouldRender)renderFeed();return}
+ if(!ids.length){commentUserReacts={};if(shouldRender){if(activeFeedTab==='reels')renderReels();else renderFeed()}return}
  const {data,error}=await db.from('comment_reactions').select('comment_id,user_id,reaction').in('comment_id',ids);
  if(error){notify('Comment reactions could not load: '+error.message,true);return}
  const map={};(data||[]).forEach(function(r){if(!map[r.comment_id])map[r.comment_id]={};map[r.comment_id][r.user_id]=r.reaction});
