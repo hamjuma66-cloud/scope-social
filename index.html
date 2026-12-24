@@ -4921,6 +4921,7 @@ function setAccountType(type){accountType='member';$('memberType')?.classList.ad
       await push.addListener('pushNotificationReceived',notification=>console.info('SCOPE push received:',notification));
       await push.addListener('pushNotificationActionPerformed',action=>console.info('SCOPE push opened:',action));
     }
+    try{await push.createChannel({id:'scope_updates',name:'SCOPE updates',description:'Notifications from SCOPE',importance:4,sound:'default'})}catch(channelError){console.info('SCOPE notification channel setup:',channelError)}
     let permission=await push.checkPermissions();
     if(permission.receive==='prompt'||permission.receive==='prompt-with-rationale')permission=await push.requestPermissions();
     if(permission.receive==='granted')await push.register();
