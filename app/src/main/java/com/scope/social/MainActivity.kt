@@ -327,6 +327,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var replyingToMessage by remember { mutableStateOf<ScopeDirectMessage?>(null) }
     var conversationMuted by remember { mutableStateOf(false) }
     var messageToDelete by remember { mutableStateOf<ScopeDirectMessage?>(null) }
+    var reportingPostId by remember { mutableStateOf<String?>(null) }
+    var reportReason by rememberSaveable { mutableStateOf("spam") }
+    var reportDetails by rememberSaveable { mutableStateOf("") }
     var selectedRecipientId by rememberSaveable { mutableStateOf<String?>(null) }
     var messageDraft by rememberSaveable { mutableStateOf("") }
     var memberSearch by rememberSaveable { mutableStateOf("") }
@@ -540,6 +543,12 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                             postMenuExpanded = false
                                             scope.launch { runCatching { ScopeRepository.savePost(post.id) }.onFailure { errorMessage = it.message } }
                                         })
+                                        DropdownMenuItem(text = { Text("Report post") }, onClick = {
+                                            postMenuExpanded = false
+                                            reportingPostId = post.id
+                                            reportReason = "spam"
+                                            reportDetails = ""
+                                        })
                                         DropdownMenuItem(text = { Text("Share post") }, onClick = {
                                             postMenuExpanded = false
                                             runCatching {
@@ -549,6 +558,33 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                         })
                                     }
                                 }
+                            }
+                            if (reportingPostId == post.id) {
+                                AlertDialog(
+                                    onDismissRequest = { reportingPostId = null },
+                                    title = { Text("Report post") },
+                                    text = {
+                                        Column {
+                                            Text("Choose a reason")
+                                            listOf("spam", "harassment", "hate", "violence", "sexual_content", "misinformation", "other").forEach { reason ->
+                                                TextButton(onClick = { reportReason = reason }) { Text((if (reportReason == reason) "✓ " else "") + reason.replace("_", " ").replaceFirstChar { it.uppercase() }) }
+                                            }
+                                            OutlinedTextField(value = reportDetails, onValueChange = { reportDetails = it }, label = { Text("Additional details (optional)") }, maxLines = 3)
+                                        }
+                                    },
+                                    confirmButton = {
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                runCatching {
+                                                    ScopeRepository.reportPost(post.id, reportReason, reportDetails)
+                                                    reportingPostId = null
+                                                    errorMessage = "Report submitted for review."
+                                                }.onFailure { errorMessage = it.message }
+                                            }
+                                        }) { Text("Submit report") }
+                                    },
+                                    dismissButton = { TextButton(onClick = { reportingPostId = null }) { Text("Cancel") } }
+                                )
                             }
                             Text(post.content ?: "Shared a ${post.postType}.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
                             post.category?.let {
