@@ -300,7 +300,6 @@ data class ScopePushTokenActiveUpdate(@SerialName("is_active") val isActive: Boo
 data class ScopeRaceEntry(
     @SerialName("user_id") val userId: String? = null,
     @SerialName("display_name") val displayName: String? = null,
-    @SerialName("membership_number") val membershipNumber: String? = null,
     @SerialName("verified_referrals") val verifiedReferrals: Int? = null,
     @SerialName("race_points") val racePoints: Int? = null,
     @SerialName("race_rank") val raceRank: Long? = null
@@ -755,7 +754,7 @@ object ScopeRepository {
 
     suspend fun loadRaceLeaderboard(): List<ScopeRaceEntry> =
         ScopeBackend.client.from("scope_race_leaderboard_visible").select(
-            columns = Columns.list("user_id", "display_name", "membership_number", "verified_referrals", "race_points", "race_rank")
+            columns = Columns.list("user_id", "display_name", "verified_referrals", "race_points", "race_rank")
         ) { order(column = "race_rank", order = Order.ASCENDING); limit(count = 100) }.decodeList()
 
     suspend fun loadMyReferrals(): List<ScopeReferral> {
