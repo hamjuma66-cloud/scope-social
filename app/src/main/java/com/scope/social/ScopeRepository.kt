@@ -444,6 +444,12 @@ object ScopeRepository {
             ?: ScopeNotificationPreferences(userId)
     }
 
+    suspend fun deactivatePushTokens() {
+        val userId = currentUserId() ?: return
+        ScopeBackend.client.from("scope_mobile_push_tokens").update(ScopePushTokenActiveUpdate(false)) {
+            eq("user_id", userId)
+        }
+    }
     suspend fun saveNotificationPreferences(preferences: ScopeNotificationPreferences) {
         ScopeBackend.client.from("scope_notification_preferences").insert(
             preferences, upsert = true, onConflict = "user_id"
