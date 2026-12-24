@@ -951,6 +951,11 @@ object ScopeRepository {
         }.decodeList<ScopeRowId>().firstOrNull()
         if (existing == null) ScopeBackend.client.from("scope_organization_profiles").insert(profile)
         else ScopeBackend.client.from("scope_organization_profiles").update(profile) { filter { eq("user_id", userId) } }
+        val savedProfile = loadMyOrganization() ?: error("Organization profile could not be loaded.")
+        ScopeBackend.client.postgrest.rpc(
+            "scope_ensure_organization_workspace_owner",
+            buildJsonObject { put("p_organization_id", savedProfile.id) }
+        )
     }
 
     suspend fun loadRaceLeaderboard(): List<ScopeRaceEntry> =
