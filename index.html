@@ -1867,6 +1867,25 @@ body.auth-pending main:after {
 .live-audio-placeholder{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle at center,#263a5b,#09111f 72%);color:var(--gold);text-align:center;padding:24px}
 
 /* SCOPE layout refinement: framed header, compact shortcuts and true full-screen detail pages */
+.scope-top-shortcuts button{border:1px solid #344761;background:linear-gradient(180deg,#172943,#101d31);box-shadow:inset 0 1px #ffffff0b;border-radius:10px}
+.scope-top-shortcuts{padding:5px 8px;border:1px solid #344761;border-radius:14px;background:#0b1627}
+body.scope-app .mobile-dock{background:#0b1627;border:1px solid #344761;border-bottom:0;border-radius:16px 16px 0 0;padding:6px 8px max(7px,env(safe-area-inset-bottom))}
+body.scope-app .mobile-dock>button{border:1px solid transparent;border-radius:11px}
+body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b43}
+.bubble{width:fit-content;max-width:min(76%,520px);padding:7px 10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble .btime{margin-top:2px;font-size:9px}
+.scope-market-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;margin:10px 0 14px;border:1px solid #a77b2b;border-radius:14px;background:linear-gradient(115deg,#342817,#17243a 70%);box-shadow:inset 0 1px #ffffff12}
+.scope-market-banner strong{color:#f3c76b}
+.scope-market-chip{display:inline-flex;align-items:center;border:1px solid #53647e;border-radius:999px;padding:5px 9px;font-size:11px;background:#101d31;color:#dbe6f4}
+.scope-race-note{border:1px solid #40516b;border-radius:12px;background:#101d31;padding:10px 12px;margin:10px 0;color:#cbd6e5;font-size:12px}
+.scope-puzzle-card{border:1px solid #40516b;border-radius:14px;background:#101d31;padding:14px;margin-top:14px}
+.scope-puzzle-card .puzzle-answer{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.scope-puzzle-card input{flex:1;min-width:150px}
+.notification-item{padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;background:var(--panel)}
+.notification-item.unread{border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+.notification-item .notification-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+@media(max-width:760px){.scope-top-shortcuts{justify-content:flex-start;overflow-x:auto;max-width:100%;flex:1}.scope-top-shortcuts button{padding:7px 9px}.bubble{max-width:84%}body.scope-app main{padding-left:10px;padding-right:10px}}
+/* SCOPE layout refinement: framed header, compact shortcuts and true full-screen detail pages */
 body.scope-app header{min-height:64px;padding:8px clamp(12px,2.5vw,28px);gap:14px;border-bottom:1px solid #40516b;box-shadow:0 4px 18px #0003}
 .scope-top-shortcuts{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0}
 .scope-top-shortcuts button{border:1px solid transparent;background:transparent;color:#c7d2e2;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -2768,14 +2787,16 @@ body.scope-app .menu{display:none!important}
 <div class="section scope-view" id="trade"> 
 <div class="split">
 <div>
-<h2 class="section-title">Trade & Marketplace
+<h2 class="section-title">SCOPE Market Centre
 </h2>
-<p class="sub">Submit products for verification before publishing.
+<p class="sub">A structured member marketplace for products, services, creative work and digital goods.
 </p>
 </div>
-<button class="btn secondary small" onclick="loadTradeListings()">Refresh
+<button class="btn secondary small" onclick="loadTradeListings()">↻ Refresh market
 </button>
-</div> 
+</div>
+<div class="scope-market-banner"><div><strong>🛍️ FRIDAY MARKET DAY</strong><div class="sub">Every Friday: discover member businesses, showcase products and connect with sellers.</div></div><span class="scope-market-chip">Weekly SCOPE marketplace event</span></div>
+<div class="toolbar" style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0"><span class="scope-market-chip">Products</span><span class="scope-market-chip">Services</span><span class="scope-market-chip">Digital goods</span><span class="scope-market-chip">Art & crafts</span><span class="scope-market-chip">Academic resources</span></div>
 <div class="card" style="margin-top:10px"> 
 <h3>Submit a Trade Request
 </h3> 
@@ -3472,10 +3493,11 @@ body.scope-app .menu{display:none!important}
 <span class="sub">Pending verification</span><strong id="scopePendingReferrals">0</strong>
 </div> 
 </div> 
-<h3>SCOPE RACE leaderboard
-</h3> 
+<h3>Community Builder Rankings</h3>
+<div class="scope-race-note">SCOPE RACE recognises verified community-building referrals. The Founder is outside the competition and is not ranked against members. Your verified invitations and progress remain visible here.</div>
 <div id="scopeRaceLeaderboard" class="empty">Loading rankings…
-</div> 
+</div>
+<div class="scope-puzzle-card" id="scopePuzzleStudio"><div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h3 style="margin:6px 0">Daily Puzzle Studio</h3><p class="sub">A fresh brain teaser for members. Generate another puzzle whenever you want.</p></div><button class="btn secondary small" type="button" onclick="generateScopePuzzle()">New puzzle</button></div><div id="scopePuzzleQuestion" style="font-weight:700;margin-top:10px">Tap “New puzzle” to generate a challenge.</div><div class="puzzle-answer"><input id="scopePuzzleAnswer" autocomplete="off" placeholder="Your answer"><button class="btn" type="button" onclick="checkScopePuzzleAnswer()">Check</button></div><div id="scopePuzzleFeedback" class="scope-mini" aria-live="polite"></div></div> 
 </div> 
 </section> <!-- SAVED --> 
 <div class="section scope-view" id="saved">
@@ -4863,18 +4885,48 @@ document.addEventListener('pointerdown',e=> {
 }
  /* NOTIFICATIONS */
  async function loadNotifications() {
-  if(!currentUser)return;const  {
-    data,error
-  }
-  =await db.from('notifications').select('*').eq('recipient_id',currentUser.id).order('created_at', {
-    ascending:false
-  }).limit(50); if(error)return;const rows=data||[],unread=rows.filter(n=>!n.read_at).length; setBadgeCount('notificationBadge',unread);setBadgeCount('mobileNotificationBadge',unread); $('notificationList').innerHTML=rows.map(n=>`<div class="card" style="margin-top:8px;${!n.read_at?'border-color:var(--gold)':''}"><div class="split"><b>${esc(n.title||'Notification')}</b><span class="scope-mini">${new Date(n.created_at).toLocaleString()}</span></div><p style="margin:4px 0">${esc(n.message||'')}</p></div>`).join('')||'<div class="empty">No notifications yet.</div>';
+  if(!currentUser)return;
+  const {data,error}=await db.from('notifications').select('*').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
+  if(error){$('notificationList').innerHTML='<div class="empty">Notifications could not load: '+esc(error.message)+'</div>';return}
+  const rows=data||[],unread=rows.filter(n=>!n.read_at).length;
+  setBadgeCount('notificationBadge',unread);setBadgeCount('mobileNotificationBadge',unread);
+  $('notificationList').innerHTML=rows.map(n=>'<article class="notification-item '+(!n.read_at?'unread':'')+'"><div class="split"><b>'+esc(n.title||'Notification')+'</b><span class="scope-mini">'+(n.created_at?new Date(n.created_at).toLocaleString():'')+'</span></div><p style="margin:6px 0">'+esc(n.message||'')+'</p><div class="notification-actions">'+(!n.read_at?'<button class="btn secondary small" type="button" onclick="markScopeNotificationRead(\''+String(n.id).replace(/[^a-zA-Z0-9-]/g,'')+'\')">Mark read</button>':'<span class="scope-mini">Read</span>')+'</div></article>').join('')||'<div class="empty">No notifications yet.</div>';
+}
+async function markScopeNotificationRead(id){
+ if(!currentUser||!id)return;
+ const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',currentUser.id);
+ if(error){notify('Could not mark notification as read: '+error.message,true);return}
+ loadNotifications();
 }
  async function markAllNotificationsRead() {
   await db.from('notifications').update( {
     read_at:new Date().toISOString()
   }).eq('recipient_id',currentUser.id).is('read_at',null);loadNotifications()
 }
+function filterScopeMarketListings(){
+ const q=($('scopeMarketSearch')?.value||'').trim().toLowerCase(),box=$('tradeApprovedList');if(!box)return;
+ let shown=0;box.querySelectorAll(':scope > *').forEach(card=>{const match=!q||card.textContent.toLowerCase().includes(q);card.hidden=!match;if(match)shown++});
+ let empty=box.querySelector('.scope-market-no-results');if(!shown&&q){if(!empty){empty=document.createElement('div');empty.className='empty scope-market-no-results';empty.textContent='No listings match that search.';box.appendChild(empty)}empty.hidden=false}else if(empty)empty.hidden=true;
+}
+function generateScopePuzzle(){
+ const bank=[
+  {q:'I have keys but no locks, space but no room. What am I?',a:['keyboard','a keyboard']},
+  {q:'What number comes next: 2, 6, 12, 20, 30, __?',a:['42']},
+  {q:'Unscramble this science word: NEOG',a:['gene']},
+  {q:'A lab has 3 boxes with 4 slides each. How many slides are there?',a:['12','twelve']},
+  {q:'What has a face and two hands but no arms or legs?',a:['clock','a clock']},
+  {q:'Which is heavier: 1 kg of cotton or 1 kg of iron?',a:['same','equal','they weigh the same']}
+ ];
+ const p=bank[Math.floor(Math.random()*bank.length)];window.scopeCurrentPuzzle=p;
+ $('scopePuzzleQuestion').textContent=p.q;$('scopePuzzleAnswer').value='';$('scopePuzzleFeedback').textContent='';
+}
+function checkScopePuzzleAnswer(){
+ const p=window.scopeCurrentPuzzle;if(!p){notify('Generate a puzzle first.',true);return}
+ const a=($('scopePuzzleAnswer').value||'').trim().toLowerCase().replace(/[.!?]/g,'');
+ $('scopePuzzleFeedback').textContent=p.a.includes(a)?'✓ Correct! Great thinking. Generate another challenge when ready.':'Not quite. Try again — think it through!';
+ $('scopePuzzleFeedback').style.color=p.a.includes(a)?'var(--green)':'var(--gold)';
+}
+
  /* COMMUNITIES */
  function shareCommunityLink(commId) {
   const url=`${location.origin}${location.pathname}?community=${encodeURIComponent(commId)}`; if(navigator.share)navigator.share( {
