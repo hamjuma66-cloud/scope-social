@@ -7577,7 +7577,7 @@ async function scopeLoadCommentReactions(shouldRender){
  if(error){notify('Comment reactions could not load: '+error.message,true);return}
  const map={};(data||[]).forEach(function(r){if(!map[r.comment_id])map[r.comment_id]={};map[r.comment_id][r.user_id]=r.reaction});
  commentUserReacts=map;
- if(shouldRender)renderFeed();
+ if(shouldRender){if(activeFeedTab==='reels')renderReels();else renderFeed();}
 }
 window.scopeLoadCommentReactions=scopeLoadCommentReactions;
 const oldLoadFeed=window.loadFeed;
