@@ -50,7 +50,12 @@ Deno.serve(async (req: Request) => {
       owned = Boolean(data && data.user_id === user.id);
       if (owned && data?.page_id) { const { data: page } = await admin.from("scope_pages").select("id").eq("id", data.page_id).eq("owner_id", user.id).maybeSingle(); owned = Boolean(page); }
     } else if (contentType === "comment") {
-      const { data } = await admin.from("post_comments").select("id,user_id").eq("id", contentId).maybeSingle(); owned = Boolean(data && data.user_id === user.id);
+      const { data } = await admin.from("post_comments").select("id,user_id,page_id").eq("id", contentId).maybeSingle();
+      owned = Boolean(data && data.user_id === user.id);
+      if (owned && data?.page_id) {
+        const { data: page } = await admin.from("scope_pages").select("id").eq("id", data.page_id).eq("owner_id", user.id).eq("is_official", true).eq("username", "scope").maybeSingle();
+        owned = Boolean(page);
+      }
     } else if (contentType === "blog") {
       const { data } = await admin.from("scope_blog_posts").select("id,author_id").eq("id", contentId).maybeSingle(); owned = Boolean(data && data.author_id === user.id);
     } else if (contentType === "live") {
