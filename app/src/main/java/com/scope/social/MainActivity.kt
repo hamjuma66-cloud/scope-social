@@ -1718,7 +1718,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                         val target = organizationQrTarget.trim().ifBlank { orgId }
                                         scope.launch {
                                             runCatching {
-                                                val token = ScopeRepository.createOrganizationQrCode(orgId, organizationQrType, target, organizationQrType + " QR")
+                                                val token = ScopeRepository.createOrganizationQrCode(orgId, organizationQrType, organizationQrTarget.trim(), organizationQrType + " QR")
                                                 val payload = "https://scope-social.hamjuma66.workers.dev/?scope_qr=" + token
                                                 organizationQrBitmap = makeOrganizationQr(payload)
                                                 organizationQrCodes = ScopeRepository.loadOrganizationQrCodes(orgId)
