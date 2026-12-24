@@ -1401,6 +1401,11 @@ object ScopeRepository {
             filter { eq("is_available", true) }; order(column = "title", order = Order.ASCENDING); limit(count = 200)
         }.decodeList()
 
+    suspend fun loadSavedMusicTracks(): List<ScopeMusicTrack> {
+        val savedIds = loadSavedMusicTrackIds()
+        if (savedIds.isEmpty()) return emptyList()
+        return loadAvailableMusicTracks().filter { it.id in savedIds }
+    }
     suspend fun loadSavedMusicTrackIds(): Set<String> {
         val userId = currentUserId() ?: return emptySet()
         return ScopeBackend.client.from("scope_music_saved").select(columns = Columns.list("track_id")) { filter { eq("user_id", userId) }; limit(count = 200) }.decodeList<ScopeSavedMusicTrack>().map { it.trackId }.toSet()
