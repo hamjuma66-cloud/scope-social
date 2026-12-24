@@ -1286,7 +1286,7 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                             Text("SCOPE Market", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Explore products and services, or manage your own listings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                                listOf("Explore", "Sell", "My Listings").forEach { mode -> Button(onClick = { marketMode = mode }, enabled = marketMode != mode) { Text(mode) } }
+                                listOf("Explore", "Saved", "Sell", "My Listings", "Purchases").forEach { mode -> Button(onClick = { marketMode = mode }, enabled = marketMode != mode) { Text(mode) } }
                             }
                         }
                         if (marketMode == "Sell") {
@@ -1306,9 +1306,26 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                 }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Publish listing") }
                             }
                         } else {
-                            if (marketMode == "Explore") {
-                                item { OutlinedTextField(value = marketSearch, onValueChange = { marketSearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search products, services, categories and locations") }, singleLine = true) }
-                                val visibleMarket = marketProducts.filter { marketSearch.isBlank() || listOf(it.productName, it.description.orEmpty(), it.category.orEmpty(), it.location.orEmpty()).any { value -> value.contains(marketSearch, ignoreCase = true) } }
+                            if (marketMode == "Explore" || marketMode == "Saved") {
+                                item {
+                                    OutlinedTextField(value = marketSearch, onValueChange = { marketSearch = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search products, services, categories and locations") }, singleLine = true)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(value = marketCategoryFilter, onValueChange = { marketCategoryFilter = it }, modifier = Modifier.weight(1f), label = { Text("Category") }, singleLine = true)
+                                        OutlinedTextField(value = marketConditionFilter, onValueChange = { marketConditionFilter = it }, modifier = Modifier.weight(1f), label = { Text("Condition") }, singleLine = true)
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(value = marketLocationFilter, onValueChange = { marketLocationFilter = it }, modifier = Modifier.weight(1f), label = { Text("Location") }, singleLine = true)
+                                        OutlinedTextField(value = marketMaxPrice, onValueChange = { marketMaxPrice = it }, modifier = Modifier.weight(1f), label = { Text("Max price") }, singleLine = true)
+                                    }
+                                }
+                                val visibleMarket = marketProducts.filter { product ->
+                                    (marketMode != "Saved" || product.id in savedMarketProductIds) &&
+                                        (marketSearch.isBlank() || listOf(product.productName, product.description.orEmpty(), product.category.orEmpty(), product.location.orEmpty()).any { value -> value.contains(marketSearch, ignoreCase = true) }) &&
+                                        (marketCategoryFilter.isBlank() || product.category.orEmpty().contains(marketCategoryFilter, ignoreCase = true)) &&
+                                        (marketConditionFilter.isBlank() || product.productCondition.orEmpty().contains(marketConditionFilter, ignoreCase = true)) &&
+                                        (marketLocationFilter.isBlank() || product.location.orEmpty().contains(marketLocationFilter, ignoreCase = true)) &&
+                                        (marketMaxPrice.toDoubleOrNull()?.let { max -> product.price == null || product.price <= max } ?: true)
+                                }
                                 if (visibleMarket.isEmpty()) item { Text("No active listings match your search yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 items(visibleMarket, key = { it.id }) { product ->
                                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
@@ -1321,6 +1338,18 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0, initialRecipie
                                                 if (product.contactMethod == "whatsapp" && !product.contactDetails.isNullOrBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + product.contactDetails.filter { it.isDigit() }))) }.onFailure { errorMessage = it.message }
                                                 else errorMessage = "Open the seller conversation from Messages to enquire about this listing."
                                             }) { Text("Contact seller") }
+                                        }
+                                    }
+                                }
+                            } else if (marketMode == "Purchases") {
+                                if (marketPurchases.isEmpty()) item { Text("No purchase requests yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                items(marketPurchases, key = { it.id }) { purchase ->
+                                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                        Column(Modifier.padding(12.dp)) {
+                                            Text("Order " + purchase.orderReference.orEmpty(), fontWeight = FontWeight.SemiBold)
+                                            Text(purchase.currency + " " + purchase.totalAmount + " · Qty " + purchase.quantity)
+                                            Text(purchase.purchaseStatus.replaceFirstChar { it.uppercase() } + " · " + purchase.paymentStatus.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall)
+                                            Text("Payment is not collected by SCOPE. Contact the seller to arrange payment and delivery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
                                 }
