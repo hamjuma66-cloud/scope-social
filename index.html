@@ -7383,4 +7383,114 @@ const oldOpenAiChat=window.openAiChat;
 window.openAiChat=function(){oldOpenAiChat();scopeFixChatFrame()};
 })();
 </script>
+
+<style id="scope-duo-auto-content-style">
+.scope-duo-auto-prompt{margin:12px 0;padding:14px;border:1px solid var(--gold);border-radius:14px;background:linear-gradient(135deg,#192a40,#101a2a)}
+.scope-duo-auto-prompt h3{margin:0 0 8px;color:var(--gold)}
+.scope-duo-auto-prompt .duo-prompt-question{font-size:17px;font-weight:750;line-height:1.4;margin:8px 0}
+.scope-duo-auto-prompt .duo-prompt-choice{display:block;width:100%;text-align:left;margin:6px 0}
+</style>
+<script id="scope-duo-auto-content">
+(function(){
+'use strict';
+const debates=[
+ 'Should social media platforms be legally responsible for misinformation shared by users?',
+ 'Should university education be free for every student?',
+ 'Does artificial intelligence create more jobs than it replaces?',
+ 'Should community service be a requirement for graduation?',
+ 'Is practical experience more valuable than academic grades?',
+ 'Should every country invest more in public healthcare than private healthcare?',
+ 'Can strict environmental laws coexist with rapid economic growth?',
+ 'Should young people have a greater role in national decision-making?',
+ 'Is online learning as effective as classroom learning?',
+ 'Should public transport be prioritised over private cars in growing cities?',
+ 'Does technology bring people closer together or make them more isolated?',
+ 'Should employers value skills more than formal qualifications?'
+];
+const quizzes=[
+ {q:'Which organelle is primarily responsible for producing ATP in human cells?',o:['Ribosome','Mitochondrion','Golgi apparatus','Lysosome'],a:1},
+ {q:'What is the chemical symbol for potassium?',o:['P','Po','K','Pt'],a:2},
+ {q:'Which blood cells are primarily responsible for antibody production?',o:['Neutrophils','B lymphocytes','Platelets','Erythrocytes'],a:1},
+ {q:'What is the largest planet in our Solar System?',o:['Earth','Saturn','Jupiter','Neptune'],a:2},
+ {q:'Which process converts glucose into pyruvate in the cytoplasm?',o:['Glycolysis','Krebs cycle','Oxidative phosphorylation','Gluconeogenesis'],a:0},
+ {q:'Which gas do plants mainly absorb for photosynthesis?',o:['Oxygen','Nitrogen','Carbon dioxide','Hydrogen'],a:2},
+ {q:'How many bones are normally present in an adult human skeleton?',o:['196','206','216','226'],a:1},
+ {q:'Which part of a microscope controls the amount of light reaching the specimen?',o:['Stage clip','Diaphragm','Eyepiece','Objective lens'],a:1},
+ {q:'What is the SI unit of electric current?',o:['Volt','Ohm','Ampere','Watt'],a:2},
+ {q:'Which molecule carries genetic information in most living organisms?',o:['ATP','DNA','Glucose','Lipid'],a:1},
+ {q:'Which vitamin is produced in the skin after exposure to sunlight?',o:['Vitamin A','Vitamin B12','Vitamin C','Vitamin D'],a:3},
+ {q:'At standard atmospheric pressure, what is the boiling point of pure water?',o:['50°C','75°C','100°C','125°C'],a:2}
+];
+function hash(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function makePrompt(duel){
+ const type=String(duel.activity_type||'challenge').toLowerCase(),seed=hash(String(duel.id||'scope')+':'+type);
+ if(type==='debate')return {kind:'debate',title:'Your debate topic',question:debates[seed%debates.length]};
+ if(type==='question_answer'||type==='quiz')return {kind:'quiz',title:'Your quiz question',...quizzes[seed%quizzes.length]};
+ const challenges=[
+  'Explain one everyday problem that technology could solve in your community.',
+  'Give the strongest argument for investing in young people.',
+  'Describe one practical idea that could improve access to education.',
+  'Name a local problem and propose a realistic solution in 60 seconds.',
+  'Explain how science can improve daily life in your community.',
+  'Defend one skill every young person should learn before leaving school.'
+ ];
+ return {kind:'challenge',title:'Your Duo challenge',question:challenges[seed%challenges.length]};
+}
+function ensurePanel(duel){
+ let panel=$('scopeDuoAutoPrompt');if(panel)return panel;
+ panel=document.createElement('section');panel.id='scopeDuoAutoPrompt';panel.className='scope-duo-auto-prompt';
+ const head=$('scopeDuelStatus')?.parentElement?.parentElement;
+ if(head)head.insertAdjacentElement('afterend',panel);else $('scopeDuelStage')?.prepend(panel);
+ return panel;
+}
+function renderPrompt(duel,started){
+ const panel=ensurePanel(duel),p=makePrompt(duel);
+ if(!started){
+  panel.innerHTML='<h3>Ready for your '+(p.kind==='quiz'?'quiz':p.kind==='debate'?'debate':'challenge')+'?</h3><p class="scope-mini">Your activity is prepared automatically. No preparation is needed. Tap Go when both participants are ready.</p><button class="btn" type="button" id="scopeDuoGoButton">Go</button>';
+  $('scopeDuoGoButton').onclick=async function(){this.disabled=true;this.textContent='Starting…';const r=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'activity_start',content:'GO'});if(r.error){this.disabled=false;this.textContent='Go';notify('Could not start the activity: '+r.error.message,true)}else{await scopeLoadDuelEvents(activeScopeDuelId)}};
+  return;
+ }
+ let body='<h3>'+p.title+'</h3><div class="duo-prompt-question">'+esc(p.question)+'</div>';
+ if(p.kind==='quiz'){
+  body+='<div class="scope-mini">Choose your answer:</div>'+p.o.map((v,i)=>'<button class="btn secondary small duo-prompt-choice" type="button" data-quiz-choice="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(v)+'</button>').join('');
+  body+='<div class="scope-mini" id="scopeDuoQuizAnswerStatus">Your answer is private until you choose to reveal it.</div><button class="btn secondary small" type="button" id="scopeDuoRevealAnswer">Reveal answer</button>';
+ }else if(p.kind==='debate')body+='<p class="scope-mini">Participant 1: argue in favour. Participant 2: challenge the argument. You can agree on roles before starting.</p>';
+ else body+='<p class="scope-mini">Take turns and keep each response concise.</p>';
+ panel.innerHTML=body;
+ panel.querySelectorAll('[data-quiz-choice]').forEach(function(b){b.onclick=async function(){panel.querySelectorAll('[data-quiz-choice]').forEach(x=>x.classList.remove('active'));b.classList.add('active');const n=Number(b.dataset.quizChoice);const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_answer',content:String.fromCharCode(65+n)});if(error)notify('Answer could not be recorded: '+error.message,true);else $('scopeDuoQuizAnswerStatus').textContent='Your answer has been recorded.'}});
+  const reveal=$('scopeDuoRevealAnswer');if(reveal)reveal.onclick=function(){const answer=String.fromCharCode(65+p.a);db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'quiz_reveal',content:answer}).then(function(r){if(r.error)notify(r.error.message,true);else reveal.disabled=true})};
+ }
+}
+const oldJoin=window.scopeJoinDuel;
+window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='activity_start');renderPrompt(data,started)};
+const oldRenderEvents=window.scopeRenderDuelEvents;
+window.scopeRenderDuelEvents=function(){
+ oldRenderEvents();
+ if(!activeScopeDuelId)return;
+ const duel=window.scopeDuoCurrentActivity;
+ if(duel){const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='activity_start');renderPrompt(duel,started);
+  const reveal=(scopeDuelEventCache||[]).find(e=>e.event_type==='quiz_reveal');
+  if(reveal&&$('scopeDuoAutoPrompt')){const p=makePrompt(duel);if(p.kind==='quiz')$('scopeDuoAutoPrompt').insertAdjacentHTML('beforeend','<div class="notice">Correct answer: <b>'+String.fromCharCode(65+p.a)+'. '+esc(p.o[p.a])+'</b></div>')}
+ }
+};
+const oldInvite=window.scopeInviteDuel;
+window.scopeInviteDuel=async function(){
+ const handle=String($('duelInviteUsername').value||'').trim().replace(/^@/,'').toLowerCase();
+ const guest=allMembers.find(m=>String(m.username||'').toLowerCase()===handle);
+ if(!handle||!guest)return notify('Enter a valid SCOPE username.',true);
+ if(guest.id===currentUser.id)return notify('You cannot challenge yourself.',true);
+ try{
+  const activity=$('duelActivityType')?.value||'challenge';
+  const hostCountry=$('duelHostCountry').value==='OTHER'?($('duelHostCountryCustom').value.trim()||'OTHER'):$('duelHostCountry').value;
+  const guestCountry=$('duelGuestCountry').value==='OTHER'?($('duelGuestCountryCustom').value.trim()||'OTHER'):$('duelGuestCountry').value;
+  const {error}=await db.from('scope_live_duels').insert({host_id:currentUser.id,guest_id:guest.id,host_country:hostCountry,guest_country:guestCountry,title:memberDisplayName(currentProfile)+' vs '+memberDisplayName(guest),status:'invited',activity_type:activity});
+  if(error)throw error;
+  await createNotification(guest.id,'SCOPE Live Duo invitation',memberDisplayName(currentProfile)+' invited you to a '+activity.replace('_',' ')+' Duo.','live_duel');
+  $('duelInviteUsername').value='';await scopeLoadDuels();notify('Duo invitation sent with the selected activity.');
+ }catch(e){notify('Could not send Duo invitation: '+e.message,true)}
+};
+const oldClose=window.scopeEndDuel;
+window.scopeEndDuel=async function(){window.scopeDuoCurrentActivity=null;$('scopeDuoAutoPrompt')?.remove();await oldClose()};
+})();
+</script>
 </body> </html>
