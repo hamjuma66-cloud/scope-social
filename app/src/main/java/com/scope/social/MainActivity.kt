@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
@@ -339,6 +341,11 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
     var organizationDescription by rememberSaveable { mutableStateOf("") }
     var organizationCategory by rememberSaveable { mutableStateOf("Other") }
     var organizationPhone by rememberSaveable { mutableStateOf("") }
+    var organizationWorkspaceSection by rememberSaveable { mutableStateOf("Overview") }
+    var organizationDepartments by remember { mutableStateOf<List<ScopeOrganizationDepartment>>(emptyList()) }
+    var organizationProjects by remember { mutableStateOf<List<ScopeOrganizationProject>>(emptyList()) }
+    var organizationEvents by remember { mutableStateOf<List<ScopeOrganizationEvent>>(emptyList()) }
+    var organizationStaff by remember { mutableStateOf<List<ScopeOrganizationStaff>>(emptyList()) }
     var creatorDraftTitle by rememberSaveable { mutableStateOf("") }
     var creatorDraftContent by rememberSaveable { mutableStateOf("") }
     var liveMode by rememberSaveable { mutableStateOf("Video") }
@@ -500,6 +507,10 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                         organizationDescription = profile.description.orEmpty()
                         organizationCategory = profile.category.orEmpty().ifBlank { "Other" }
                         organizationPhone = profile.phone.orEmpty()
+                        organizationDepartments = ScopeRepository.loadOrganizationDepartments(profile.id)
+                        organizationProjects = ScopeRepository.loadOrganizationProjects(profile.id)
+                        organizationEvents = ScopeRepository.loadOrganizationEvents(profile.id)
+                        organizationStaff = ScopeRepository.loadOrganizationStaff(profile.id)
                     }
                 } else if (moreSection == "SCOPE RACE") {
                     raceLeaderboard = ScopeRepository.loadRaceLeaderboard()
