@@ -143,7 +143,13 @@ export default {
         hasOfficialScopePage: html.includes("SCOPE Official Page"),
         hasAiCreationStudio: html.includes("scopeAiStudioPanel"),
         hasAiMultimodalChat: html.includes("scopeAiImageInput") && html.includes("scopeAiAudioInput"),
-        hasCreatorModeEligibility: html.includes("creator_mode_enabled")
+        hasCreatorModeEligibility: html.includes("creator_mode_enabled"),
+        hasAiMusicCreator: html.includes("AI Song Creator"),
+        hasColorPostTemplates: html.includes("data-post-template"),
+        hasCreatorWorkspace: html.includes("creatorWorkspace"),
+        hasOrganizationWorkspace: html.includes("orgWorkspaceManager"),
+        hasOnlineMusicSearch: html.includes("searchOnlineMusic"),
+        hasOfficialScopePage: html.includes("SCOPE Official Page")
       });
     }
 
