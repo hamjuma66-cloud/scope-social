@@ -729,6 +729,13 @@ object ScopeRepository {
 
     suspend fun currentUserId(): String? = ScopeBackend.client.auth.currentSessionOrNull()?.user?.id
 
+    suspend fun markAllReceivedMessagesDelivered() {
+        val userId = currentUserId() ?: return
+        ScopeBackend.client.from("direct_messages").update(MessageDeliveredUpdate(java.time.Instant.now().toString())) {
+            filter { eq("recipient_id", userId) }
+            filter { is("delivered_at", null) }
+        }
+    }
     suspend fun markConversationDelivered(senderId: String) {
         val userId = currentUserId() ?: return
         ScopeBackend.client.from("direct_messages").update(MessageDeliveredUpdate(java.time.Instant.now().toString())) {
