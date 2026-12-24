@@ -510,15 +510,24 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 minLines = 3,
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                             )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !uploadingMedia) {
+                                    Text(if (uploadingMedia) "Uploading photo…" else "Add photo")
+                                }
+                                uploadedPostImageUrl?.let { imageUrl ->
+                                    AsyncImage(model = imageUrl, contentDescription = "Selected post image", modifier = Modifier.width(76.dp).height(76.dp), contentScale = ContentScale.Crop)
+                                }
+                            }
                             Button(
-                                enabled = draft.isNotBlank() && !publishing,
+                                enabled = (draft.isNotBlank() || uploadedPostImageUrl != null) && !publishing && !uploadingMedia,
                                 onClick = {
                                     scope.launch {
                                         publishing = true
                                         errorMessage = null
                                         try {
-                                            ScopeRepository.publishPost(draft)
+                                            ScopeRepository.publishPost(draft, uploadedPostImageUrl)
                                             draft = ""
+                                            uploadedPostImageUrl = null
                                             posts = ScopeRepository.loadFeed()
                                         } catch (error: Exception) {
                                             errorMessage = error.message ?: "Your post could not be published."
@@ -605,6 +614,9 @@ private fun ScopeHome(onSignOut: () -> Unit, initialTab: Int = 0) {
                                 )
                             }
                             Text(post.content ?: "Shared a ${post.postType}.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+                            post.imageUrl?.let { imageUrl ->
+                                AsyncImage(model = imageUrl, contentDescription = "SCOPE post image", modifier = Modifier.fillMaxWidth().height(220.dp).padding(top = 8.dp), contentScale = ContentScale.Crop)
+                            }
                             post.category?.let {
                                 Text(it.replaceFirstChar { ch -> ch.uppercase() }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
                             }
