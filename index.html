@@ -3848,13 +3848,13 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 </section> <!-- SUPPORT --> 
 <section class="section scope-view" id="support"> 
 <div class="card">
-<h2 class="section-title">Founder support
+<h2 class="section-title">SCOPE Support
 </h2>
-<p>For partnerships, advertising proposals and platform enquiries:
+<p>For platform help, reviews, suggestions, requests and safety concerns, contact SCOPE through the official support channels below. Your personal founder account is not the public support identity.
 </p>
-<a class="btn green" href="https://wa.me/254796993138" target="_blank" rel="noopener">WhatsApp the Founder</a>
+<div class="actions"><button class="btn" onclick="openAiChat()">🤖 Message SCOPE AI</button><a class="btn secondary" href="/child-safety.html" target="_blank" rel="noopener">Child Safety Standards</a></div>
  </div>
- <div class="card" style="margin-top:12px;border-color:var(--gold)"><h3>💬 Reviews, Suggestions & Requests</h3><p class="sub">Send private feedback directly to the SCOPE Owner Centre. It is not published on your profile or the feed.</p><label>Type</label><select id="scopeFeedbackType"><option value="review">Review</option><option value="suggestion">Suggestion</option><option value="request">Request</option></select><label>Subject</label><input id="scopeFeedbackSubject" maxlength="140" placeholder="What is this about?"><label>Message</label><textarea id="scopeFeedbackMessage" maxlength="3000" placeholder="Write your feedback to the SCOPE team…"></textarea><button class="btn" onclick="scopeSubmitOwnerFeedback()">Send privately</button><div id="scopeFeedbackStatus" class="scope-mini"></div></div>
+ <div class="card" style="margin-top:12px;border-color:var(--gold)"><h3>💬 Reviews, Suggestions & Requests</h3><p class="sub">Send private feedback directly to the SCOPE Owner Centre. It is not published on your profile or the feed. Choose Child Safety Concern for suspected CSAE/CSAM, grooming, sextortion or child endangerment.</p><label>Type</label><select id="scopeFeedbackType"><option value="review">Review</option><option value="suggestion">Suggestion</option><option value="request">Request</option><option value="child_safety">Child Safety Concern (urgent safety report)</option></select><label>Subject</label><input id="scopeFeedbackSubject" maxlength="140" placeholder="What is this about?"><label>Message</label><textarea id="scopeFeedbackMessage" maxlength="3000" placeholder="Write your feedback to the SCOPE team…"></textarea><button class="btn" onclick="scopeSubmitOwnerFeedback()">Send privately</button><div id="scopeFeedbackStatus" class="scope-mini"></div></div>
 </div> 
 </section> <!-- OWNER CENTRE --> 
 <section class="section scope-view" id="ownerCentre"> 
