@@ -7889,7 +7889,7 @@ window.scopeOpenCreatorStudio=function(){
 <script id="scope-more-navigation-fix-js">
 (function(){
  'use strict';
- const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
+ const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","portals","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
  window.scopeMoreGo=function(view){
   if(!currentUser)return;
   closeMoreMenu();
@@ -8710,27 +8710,76 @@ window.scopeAiEditUploadedImage=async function(){
  }catch(error){if(result)result.innerHTML='<p class="scope-mini">'+esc(error.message)+'</p>';notify('Image editing failed: '+error.message,true)}
  finally{if(button){button.disabled=!editImageData;button.textContent='Edit image with SCOPE AI'}}
 };
-/* Voice conversation: native WebView microphone recording, AI transcription, and spoken replies. */
+/* SCOPE Live Voice: hands-free turn detection, spoken replies, and an always-visible stop control. */
 let voiceActive=false,voiceStream=null,voiceRecorder=null,voiceChunks=[],voiceBusy=false;
+let voiceVadContext=null,voiceVadSource=null,voiceVadAnalyser=null,voiceVadFrame=0;
+let voiceSpeechStartedAt=0,voiceLastSoundAt=0,voiceSpeechDetected=false,voiceTurnToken=0;
 function voiceButton(){return document.getElementById('scopeAiLiveVoiceButton')}
-function setVoiceButton(label){const b=voiceButton();if(b){b.textContent=label;b.classList.toggle('live',voiceActive)}}
+function voiceStopButton(){return document.getElementById('scopeAiLiveVoiceStopButton')}
+function voiceStatus(){return document.getElementById('scopeAiLiveVoiceStatus')}
+function setVoiceButton(label){
+ const b=voiceButton(),stop=voiceStopButton(),status=voiceStatus();
+ if(b){b.textContent=voiceActive?'🎙 Live voice on':'☎ Talk live';b.classList.toggle('live',voiceActive);b.setAttribute('aria-pressed',String(voiceActive))}
+ if(stop)stop.style.display=voiceActive?'inline-flex':'none';
+ if(status){status.textContent=label|| (voiceActive?'Listening. Speak naturally; SCOPE AI replies after you pause.':'');status.style.display=voiceActive?'block':'none'}
+}
+function stopVoiceVad(){
+ if(voiceVadFrame)cancelAnimationFrame(voiceVadFrame);
+ voiceVadFrame=0;
+ try{voiceVadSource?.disconnect()}catch(_){}
+ try{voiceVadAnalyser?.disconnect()}catch(_){}
+ voiceVadSource=null;voiceVadAnalyser=null;
+ if(voiceVadContext){try{voiceVadContext.close()}catch(_){}voiceVadContext=null}
+}
 function stopVoice(){
- voiceActive=false;voiceBusy=false;
+ voiceActive=false;voiceBusy=false;voiceTurnToken++;
+ stopVoiceVad();
  try{if(voiceRecorder&&voiceRecorder.state!=='inactive')voiceRecorder.stop()}catch(_){}
  voiceRecorder=null;voiceChunks=[];
  try{voiceStream?.getTracks().forEach(t=>t.stop())}catch(_){}
  voiceStream=null;
  try{window.speechSynthesis?.cancel()}catch(_){}
- setVoiceButton('☎ Talk live');
+ setVoiceButton('');
 }
-function speakReply(text){
+function speakReply(text,turnToken){
  return new Promise(resolve=>{
+  if(!voiceActive||turnToken!==voiceTurnToken){resolve();return}
   if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){resolve();return}
   const utterance=new SpeechSynthesisUtterance(String(text||''));
   utterance.lang='en-KE';utterance.rate=1;utterance.pitch=1;
   utterance.onend=resolve;utterance.onerror=resolve;
   window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
  });
+}
+function startVoiceVad(){
+ stopVoiceVad();
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx||!voiceStream)return;
+ try{
+  voiceVadContext=new AudioCtx();
+  voiceVadAnalyser=voiceVadContext.createAnalyser();voiceVadAnalyser.fftSize=1024;voiceVadAnalyser.smoothingTimeConstant=.18;
+  voiceVadSource=voiceVadContext.createMediaStreamSource(voiceStream);voiceVadSource.connect(voiceVadAnalyser);
+  const samples=new Uint8Array(voiceVadAnalyser.fftSize);
+  voiceSpeechStartedAt=0;voiceLastSoundAt=0;voiceSpeechDetected=false;
+  const detect=()=>{
+   if(!voiceActive||!voiceRecorder||voiceRecorder.state!=='recording'||voiceBusy)return;
+   voiceVadAnalyser.getByteTimeDomainData(samples);
+   let sum=0;for(let i=0;i<samples.length;i++){const v=(samples[i]-128)/128;sum+=v*v}
+   const rms=Math.sqrt(sum/samples.length),now=Date.now();
+   if(rms>.014){
+    if(!voiceSpeechStartedAt)voiceSpeechStartedAt=now;
+    voiceLastSoundAt=now;
+    if(!voiceSpeechDetected&&now-voiceSpeechStartedAt>180){voiceSpeechDetected=true;setVoiceButton('I’m listening… finish speaking, then pause.')}
+   }else if(voiceSpeechDetected&&now-voiceLastSoundAt>1250&&now-voiceSpeechStartedAt>450){
+    setVoiceButton('SCOPE AI is responding…');
+    stopVoiceVad();
+    if(voiceRecorder&&voiceRecorder.state==='recording')voiceRecorder.stop();
+    return;
+   }
+   voiceVadFrame=requestAnimationFrame(detect);
+  };
+  voiceVadFrame=requestAnimationFrame(detect);
+ }catch(error){notify('Automatic voice detection is unavailable: '+error.message,true)}
 }
 function startVoiceRecording(){
  if(!voiceActive||voiceBusy||!voiceStream)return;
@@ -8744,47 +8793,61 @@ function startVoiceRecording(){
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};
  recorder.onerror=()=>{if(voiceActive)notify('The microphone recording stopped unexpectedly.',true)};
  recorder.onstop=async()=>{
+  stopVoiceVad();
   if(!voiceActive)return;
-  voiceBusy=false;
   const blob=new Blob(voiceChunks,{type:recorder.mimeType||'audio/webm'});
   voiceRecorder=null;voiceChunks=[];
-  if(!blob.size){startVoiceRecording();return}
-  if(blob.size>5*1024*1024){notify('That voice turn was too large. Please keep each turn shorter than 5 MB.',true);startVoiceRecording();return}
-  voiceBusy=true;setVoiceButton('💬 SCOPE AI is replying…');
+  if(!blob.size){voiceBusy=false;startVoiceRecording();return}
+  if(blob.size>5*1024*1024){voiceBusy=false;notify('That voice turn was too large. Please keep each turn shorter than 5 MB.',true);startVoiceRecording();return}
+  voiceBusy=true;const turnToken=voiceTurnToken;setVoiceButton('SCOPE AI is thinking…');
   try{
    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read the voice recording.'));reader.readAsDataURL(blob)});
+   if(!voiceActive||turnToken!==voiceTurnToken)return;
    window.scopeAiPendingAudio=dataUrl;
    const input=document.getElementById('aiChatInput');if(input)input.value='Please listen to my voice message and reply conversationally.';
    await window.sendAiChatMessage();
+   if(!voiceActive||turnToken!==voiceTurnToken)return;
    const last=typeof aiChatHistory!=='undefined'&&Array.isArray(aiChatHistory)?aiChatHistory.filter(m=>m.role==='ai'&&m.text!=='Thinking…').at(-1):null;
-   await speakReply(last?.text||'I am here. What would you like to talk about?');
-  }catch(error){notify('Voice chat could not complete: '+error.message,true)}
-  voiceBusy=false;
-  if(voiceActive)startVoiceRecording();else setVoiceButton('☎ Talk live');
+   await speakReply(last?.text||'I am here. What would you like to talk about?',turnToken);
+  }catch(error){if(voiceActive&&turnToken===voiceTurnToken)notify('Voice chat could not complete: '+error.message,true)}
+  if(!voiceActive||turnToken!==voiceTurnToken)return;
+  voiceBusy=false;setVoiceButton('Listening again. Speak when you are ready.');startVoiceRecording();
  };
  recorder.start();
- setVoiceButton('⏹ Send voice');
+ setVoiceButton('Listening. Speak naturally; I will respond when you pause.');
+ startVoiceVad();
 }
 window.scopeToggleAiLiveVoice=async function(){
- if(voiceActive){
-  if(voiceRecorder&&voiceRecorder.state==='recording'){
-   voiceBusy=true;setVoiceButton('💬 Sending voice…');voiceRecorder.stop();return;
-  }
-  stopVoice();return;
- }
+ if(voiceActive){stopVoice();return}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify('This device does not support in-app voice recording. Update Chrome/Android System WebView and try again.',true);return}
- voiceActive=true;setVoiceButton('🎧 Requesting microphone…');
- try{await window.scopeEnsureMediaPermissions({audio:true,video:false});voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!voiceActive){voiceStream.getTracks().forEach(t=>t.stop());return}startVoiceRecording()}
- catch(error){stopVoice();notify('Microphone access was not granted: '+error.message,true)}
+ voiceActive=true;setVoiceButton('Requesting microphone permission…');
+ try{
+  await window.scopeEnsureMediaPermissions({audio:true,video:false});
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  if(!voiceActive){voiceStream.getTracks().forEach(t=>t.stop());return}
+  startVoiceRecording();
+ }catch(error){stopVoice();notify('Microphone access was not granted: '+error.message,true)}
 };
+window.scopeStopAiLiveVoice=stopVoice;
 window.addEventListener('pagehide',stopVoice);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopVoice()});
+const voiceMessagesView=document.getElementById('messages'),voiceAiView=document.getElementById('aiChatThreadView');
+if(window.MutationObserver&&voiceMessagesView&&voiceAiView){
+ const stopIfVoiceViewClosed=function(){if(voiceActive&&(!voiceMessagesView.classList.contains('active')||voiceAiView.classList.contains('hidden')))stopVoice()};
+ const voiceViewObserver=new MutationObserver(stopIfVoiceViewClosed);
+ voiceViewObserver.observe(voiceMessagesView,{attributes:true,attributeFilter:['class']});
+ voiceViewObserver.observe(voiceAiView,{attributes:true,attributeFilter:['class']});
+}
+const voiceOriginalNavigate=window.navigateScope;
+if(typeof voiceOriginalNavigate==='function')window.navigateScope=function(id,fromHistory){if(voiceActive)stopVoice();return voiceOriginalNavigate.apply(this,arguments)};
 const composer=document.querySelector('#aiChatThreadView .inline[style*="margin-top:8px"]');
 if(composer&&!voiceButton()){
- const button=document.createElement('button');button.type='button';button.id='scopeAiLiveVoiceButton';button.className='btn secondary small';button.textContent='☎ Talk live';button.title='Start a spoken conversation with SCOPE AI';button.onclick=window.scopeToggleAiLiveVoice;
- const send=composer.querySelector('button.btn.green');if(send)send.insertAdjacentElement('beforebegin',button);else composer.appendChild(button);
+ const button=document.createElement('button');button.type='button';button.id='scopeAiLiveVoiceButton';button.className='btn secondary small';button.textContent='☎ Talk live';button.title='Start a hands-free spoken conversation with SCOPE AI';button.setAttribute('aria-pressed','false');button.onclick=window.scopeToggleAiLiveVoice;
+ const stop=document.createElement('button');stop.type='button';stop.id='scopeAiLiveVoiceStopButton';stop.className='btn danger small';stop.textContent='■ Stop voice';stop.title='Stop the microphone and spoken AI replies immediately';stop.style.display='none';stop.onclick=stopVoice;
+ const send=composer.querySelector('button.btn.green');if(send){send.insertAdjacentElement('beforebegin',button);send.insertAdjacentElement('beforebegin',stop)}else{composer.appendChild(button);composer.appendChild(stop)}
+ const status=document.createElement('div');status.id='scopeAiLiveVoiceStatus';status.className='scope-mini';status.setAttribute('aria-live','polite');status.style.cssText='display:none;flex-basis:100%;color:#f5d47a;font-size:14px;padding:5px 2px';composer.insertAdjacentElement('afterend',status);
 }
-})();
-</script>
+})();</script>
 
 <style id="scope-visual-refinement-v2">
 /* SCOPE: stable, readable, framed mobile interface */
@@ -8893,6 +8956,273 @@ body.scope-app .scope-comment-tools,body.scope-app .scope-message-picker,body.sc
  body.scope-app .scope-top-shortcuts button{min-height:40px;padding:7px 10px}
  body.scope-app .scope-fullscreen-detail,#chatThreadView,#activeCommunityPanel{padding-left:10px!important;padding-right:10px!important}
 }
+
+/* SCOPE phone-first framed feed refresh — brand colours, readable content, stable cards */
+:root{
+ --scope-navy:#0b1729;
+ --scope-blue:#173f6b;
+ --scope-blue-deep:#102d50;
+ --scope-blue-soft:#e8f1fb;
+ --scope-gold:#e9b94e;
+ --scope-gold-bright:#f5cf70;
+ --scope-line:#3c638e;
+}
+body.scope-app{
+ background:var(--scope-navy)!important;
+ color:#f7f9ff!important;
+ font-size:16px!important;
+ line-height:1.6!important;
+ overflow-x:hidden!important;
+}
+body.scope-app main{
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+}
+body.scope-app .scope-header,
+body.scope-app header.scope-header{
+ background:linear-gradient(110deg,#102b4a 0%,#102039 70%,#172c49 100%)!important;
+ border-bottom:1px solid #42658e!important;
+ box-shadow:0 3px 16px #0004!important;
+}
+body.scope-app .scope-top-shortcuts button,
+body.scope-app .app-sidebar button,
+body.scope-app .mobile-dock button{
+ min-height:44px!important;
+ font-size:14px!important;
+ font-weight:750!important;
+}
+body.scope-app .scope-top-shortcuts button{
+ color:#f6d47e!important;
+ background:#26344a!important;
+ border:1px solid #9a7838!important;
+ border-radius:12px!important;
+}
+body.scope-app .scope-top-shortcuts button.active,
+body.scope-app .scope-top-shortcuts button[aria-current="page"]{
+ color:#172033!important;
+ background:linear-gradient(135deg,#f5d47a,#d8a632)!important;
+ border-color:#ffe29a!important;
+ box-shadow:0 3px 12px #d8a63240!important;
+}
+body.scope-app .app-sidebar,
+body.scope-app .mobile-dock{
+ background:#102b4a!important;
+ border-color:#365b83!important;
+}
+body.scope-app .app-sidebar button.active,
+body.scope-app .mobile-dock button.active{
+ color:#172033!important;
+ background:linear-gradient(135deg,#f5d47a,#d8a632)!important;
+}
+body.scope-app .app-sidebar button:hover,
+body.scope-app .mobile-dock button:hover{
+ background:#244a72!important;
+ color:#ffe39a!important;
+}
+body.scope-app .feed-card,
+body.scope-app .composer-card,
+body.scope-app .reel-card,
+body.scope-app .card,
+body.scope-app .notification-item{
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+ padding:16px!important;
+ margin:0 0 16px!important;
+ border:1px solid #416b98!important;
+ border-radius:18px!important;
+ background:linear-gradient(145deg,#173653 0%,#122b47 58%,#10243d 100%)!important;
+ box-shadow:0 7px 22px #0004, inset 0 1px 0 #ffffff0a!important;
+ overflow:hidden!important;
+}
+body.scope-app .composer-card{
+ border-color:#a7833d!important;
+ background:linear-gradient(145deg,#1b3d5e,#142c49)!important;
+}
+body.scope-app .feed-card h3,
+body.scope-app .feed-card .post-text,
+body.scope-app .reel-card .post-text{
+ color:#f6f8ff!important;
+}
+body.scope-app .feed-card .post-text,
+body.scope-app .reel-card .post-text,
+body.scope-app .post-text{
+ font-size:17px!important;
+ line-height:1.72!important;
+ letter-spacing:.01em!important;
+ overflow-wrap:anywhere!important;
+}
+body.scope-app .feed-card .byline,
+body.scope-app .reel-card .byline{
+ gap:12px!important;
+ margin-bottom:8px!important;
+}
+body.scope-app .feed-card .byline img,
+body.scope-app .reel-card .byline img,
+body.scope-app .feed-card .scope-avatar,
+body.scope-app .reel-card .scope-avatar{
+ width:46px!important;height:46px!important;min-width:46px!important;
+}
+body.scope-app .feed-card .post-image,
+body.scope-app .feed-card .post-video{
+ width:100%!important;
+ max-width:100%!important;
+ max-height:min(68dvh,620px)!important;
+ height:auto!important;
+ object-fit:contain!important;
+ background:#071321!important;
+ border:1px solid #45698e!important;
+ border-radius:14px!important;
+}
+body.scope-app .feed-card .post-actions,
+body.scope-app .reel-card .post-actions,
+body.scope-app .feed-card .react-row{
+ gap:8px!important;
+ padding-top:12px!important;
+ margin-top:12px!important;
+ border-top:1px solid #41648a!important;
+}
+body.scope-app .react-btn,
+body.scope-app .comment-react-chip{
+ min-height:36px!important;
+ padding:7px 12px!important;
+ font-size:14px!important;
+ border-radius:999px!important;
+ background:#254c70!important;
+ color:#edf6ff!important;
+ border:1px solid #5c82aa!important;
+}
+body.scope-app .react-btn.active,
+body.scope-app .comment-react-chip.mine{
+ background:#59451f!important;
+ color:#ffe29a!important;
+ border-color:#e9b94e!important;
+}
+body.scope-app .comment,
+body.scope-app .scope-comment{
+ padding:11px 13px!important;
+ margin:9px 0!important;
+ border:1px solid #456d94!important;
+ border-radius:14px!important;
+ background:#1b4265!important;
+ color:#f5f8ff!important;
+ font-size:15px!important;
+ line-height:1.6!important;
+}
+body.scope-app .comment:nth-child(even),
+body.scope-app .scope-comment:nth-child(even){
+ background:#243b60!important;
+ border-color:#596fa1!important;
+}
+body.scope-app .comment-actions,
+body.scope-app .comment-actions button{
+ font-size:13px!important;
+}
+body.scope-app .comment-actions button{color:#f5cf70!important}
+body.scope-app .comment-react-chip{font-size:13px!important}
+body.scope-app .feed-pref-pill,
+body.scope-app .tab,
+body.scope-app .tag-btn{
+ min-height:40px!important;
+ padding:8px 14px!important;
+ font-size:14px!important;
+ border-radius:999px!important;
+}
+body.scope-app .feed-pref-pill.active,
+body.scope-app .tab.active,
+body.scope-app .tag-btn.active{
+ background:linear-gradient(135deg,#f5d47a,#d8a632)!important;
+ color:#172033!important;
+ border-color:#ffe29a!important;
+}
+body.scope-app .btn{
+ min-height:42px!important;
+ padding:9px 14px!important;
+ font-size:14px!important;
+ border-radius:11px!important;
+}
+body.scope-app input,
+body.scope-app textarea,
+body.scope-app select{
+ min-height:46px!important;
+ padding:11px 13px!important;
+ font-size:16px!important;
+ line-height:1.5!important;
+ border:1px solid #52769b!important;
+ background:#0d2036!important;
+}
+body.scope-app label,
+body.scope-app .scope-mini,
+body.scope-app .small,
+body.scope-app .stats,
+body.scope-app .sub{
+ font-size:14px!important;
+ line-height:1.5!important;
+}
+body.scope-app .empty{
+ padding:22px 16px!important;
+ border:1px dashed #547ba4!important;
+ border-radius:16px!important;
+ background:#142f4d!important;
+ font-size:15px!important;
+}
+body.scope-app .reel-card{
+ padding:0!important;
+ border:1px solid #52769b!important;
+ background:#071321!important;
+}
+body.scope-app .reel-video-wrap{
+ width:100%!important;
+ max-height:78dvh!important;
+ aspect-ratio:9/16!important;
+ background:#02070d!important;
+}
+body.scope-app .reel-autoplay-video{
+ width:100%!important;
+ height:100%!important;
+ max-height:78dvh!important;
+ object-fit:contain!important;
+}
+body.scope-app .reel-body{padding:15px!important}
+@media(max-width:600px){
+ body.scope-app main{
+  padding:10px 10px calc(92px + env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app .feed-card,
+ body.scope-app .composer-card,
+ body.scope-app .reel-card{
+  border-radius:16px!important;
+  margin-bottom:14px!important;
+ }
+ body.scope-app .feed-card{padding:14px!important}
+ body.scope-app .feed-card .post-text,
+ body.scope-app .reel-card .post-text,
+ body.scope-app .post-text{
+  font-size:17px!important;
+  line-height:1.72!important;
+ }
+ body.scope-app .scope-header .scope-top-shortcuts{
+  gap:8px!important;
+  padding:5px 2px!important;
+ }
+ body.scope-app .scope-top-shortcuts button{
+  min-height:44px!important;
+  padding:8px 13px!important;
+  font-size:14px!important;
+ }
+ body.scope-app .mobile-dock{
+  min-height:64px!important;
+  padding:8px 5px calc(8px + env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app .mobile-dock button{
+  min-height:48px!important;
+  font-size:12px!important;
+ }
+ body.scope-app .reel-video-wrap{max-height:76dvh!important}
+ body.scope-app .reel-autoplay-video{max-height:76dvh!important}
+}
+
 </style>
 <script id="scope-navigation-media-refinement-v2">
 (function(){
@@ -9042,6 +9372,80 @@ body.scope-app .scope-comment-tools,body.scope-app .scope-message-picker,body.sc
   if(options.video&&result?.camera!=='granted')throw new Error('Android camera permission is '+(result?.camera||'not granted')+'. Enable Camera for SCOPE in Android Settings.');
   return true;
  };
+})();
+</script>
+
+<style id="scope-phone-scroll-media-voice-fix">
+/* Natural vertical page scrolling: keep only deliberate inner panels independently scrollable. */
+html{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-behavior:smooth}
+body.scope-app{height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y}
+body.scope-app main,body.scope-app #dashboard,body.scope-app .scope-view.active{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;overflow-x:clip!important}
+body.scope-app #dashboard>.scope-view.active,body.scope-app main>section.scope-view.active{min-height:calc(100dvh - 125px)!important}
+body.scope-app .feed-card,body.scope-app .reel-card{scroll-margin-top:90px}
+body.scope-app .feed-card .post-image{display:block;width:100%!important;height:auto!important;max-width:100%!important;max-height:min(76dvh,760px)!important;object-fit:contain!important;cursor:zoom-in!important;touch-action:pan-y}
+#imageLightbox{overflow-y:auto!important;overscroll-behavior:contain!important}
+#imageLightbox .scope-modal-inner{width:min(100%,1100px)!important;max-width:1100px!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:12px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+#imageLightbox img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:calc(100dvh - 150px)!important;object-fit:contain!important;margin:auto!important}
+#aiChatThreadView{display:flex;flex-direction:column;min-height:0!important;max-height:none!important;overflow:visible!important}
+#aiChatMessages{flex:0 1 auto!important;min-height:180px!important;max-height:min(48dvh,480px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y}
+#scopeAiLiveVoiceButton.live{background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;border-color:#ffe29a!important}
+#scopeAiLiveVoiceStopButton{background:#9e3441!important;color:#fff!important;border-color:#ff8792!important}
+@media(max-width:600px){
+ html,body.scope-app{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+ body.scope-app main{padding:10px 10px calc(100px + env(safe-area-inset-bottom))!important}
+ body.scope-app #dashboard>.scope-view.active{padding-bottom:20px!important}
+ body.scope-app .feed-card .post-image{max-height:78dvh!important;object-fit:contain!important}
+ #imageLightbox .scope-modal-inner{padding:8px!important}
+ #imageLightbox img{max-height:calc(100dvh - 130px)!important}
+ #aiChatMessages{max-height:45dvh!important}
+}
+</style>
+<script id="scope-post-image-viewer-and-scroll-fix">
+(function(){
+ 'use strict';
+ /* The existing feed enhancer disabled image expansion. Use the existing SCOPE lightbox instead. */
+ document.addEventListener('click',function(event){
+  const img=event.target&&event.target.closest?event.target.closest('.feed-card .post-image'):null;
+  if(!img)return;
+  const url=img.currentSrc||img.src;if(!url)return;
+  event.preventDefault();event.stopPropagation();
+  if(typeof window.openImageLightbox==='function')window.openImageLightbox(url,img.alt||'SCOPE post image');
+ },true);
+ function restoreImageAffordance(root){
+  (root||document).querySelectorAll('.feed-card .post-image').forEach(function(img){
+   img.style.cursor='zoom-in';img.setAttribute('role','button');img.setAttribute('tabindex','0');img.setAttribute('aria-label','Open image full screen');
+  });
+ }
+ restoreImageAffordance(document);
+ const feed=document.getElementById('feedList');
+ if(feed)new MutationObserver(function(){restoreImageAffordance(feed)}).observe(feed,{childList:true,subtree:true});
+ const reels=document.getElementById('reelsList');
+ if(reels)new MutationObserver(function(){restoreImageAffordance(reels)}).observe(reels,{childList:true,subtree:true});
+ document.addEventListener('keydown',function(event){
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  const img=event.target&&event.target.matches&&event.target.matches('.feed-card .post-image')?event.target:null;
+  if(!img)return;event.preventDefault();if(typeof window.openImageLightbox==='function')window.openImageLightbox(img.currentSrc||img.src,img.alt||'SCOPE post image');
+ });
+})();
+</script>
+
+<style id="scope-more-shortcut-access-fix">
+.scope-header .scope-top-shortcuts{display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
+.scope-header .scope-top-shortcuts::-webkit-scrollbar{display:none!important}
+.scope-header .scope-top-shortcuts [data-scope-shortcut="more"]{flex:0 0 auto!important;min-width:58px!important;background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;border:1px solid #ffe29a!important;font-weight:850!important}
+</style>
+<script id="scope-more-shortcut-access-fix-js">
+(function(){
+ const nav=document.querySelector('.scope-top-shortcuts');
+ if(!nav)return;
+ if(!nav.querySelector('[data-scope-shortcut="more"]')){
+  const button=document.createElement('button');
+  button.type='button';button.dataset.scopeShortcut='more';button.textContent='More';
+  button.setAttribute('aria-label','Open More destinations');button.setAttribute('aria-controls','appSidebar');button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
+  button.addEventListener('click',function(){if(typeof window.scopeTopGo==='function')window.scopeTopGo('more')});
+  nav.appendChild(button);
+ }
+ nav.style.gridTemplateColumns='none';
 })();
 </script>
 </body> </html>
