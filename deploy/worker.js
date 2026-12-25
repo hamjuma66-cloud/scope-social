@@ -21,19 +21,42 @@ export default {
             const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
             if (!token)
                 return { error: "Authentication required.", status: 401 };
-            const response = await fetch(env.SUPABASE_URL + "/auth/v1/user", {
-                headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: "Bearer " + token }
-            });
-            if (!response.ok)
-                return { error: "Invalid or expired session.", status: 401 };
-            return { user: await response.json(), token };
+            const backends = [
+                { url: env.SUPABASE_URL, key: env.SUPABASE_ANON_KEY },
+                ...(env.SUPABASE_SECOND_URL && env.SUPABASE_SECOND_PUBLISHABLE_KEY
+                    ? [{ url: env.SUPABASE_SECOND_URL, key: env.SUPABASE_SECOND_PUBLISHABLE_KEY }]
+                    : [])
+            ];
+            let lastStatus = 401;
+            for (const backend of backends) {
+                try {
+                    const response = await fetch(backend.url + "/auth/v1/user", {
+                        headers: { apikey: backend.key, Authorization: "Bearer " + token }
+                    });
+                    if (response.ok) {
+                        return {
+                            user: await response.json(),
+                            token,
+                            supabaseUrl: backend.url,
+                            anonKey: backend.key
+                        };
+                    }
+                    lastStatus = response.status;
+                }
+                catch {
+                    lastStatus = 503;
+                }
+            }
+            return { error: "Invalid or expired session.", status: lastStatus === 402 ? 503 : 401 };
         }
-        async function isOwner(token) {
-            const response = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/scope_is_owner", {
+        async function isOwner(auth) {
+            if (!auth.token || !auth.supabaseUrl || !auth.anonKey)
+                return false;
+            const response = await fetch(auth.supabaseUrl + "/rest/v1/rpc/scope_is_owner", {
                 method: "POST",
                 headers: {
-                    apikey: env.SUPABASE_ANON_KEY,
-                    Authorization: "Bearer " + token,
+                    apikey: auth.anonKey,
+                    Authorization: "Bearer " + auth.token,
                     "Content-Type": "application/json"
                 },
                 body: "{}"
@@ -63,14 +86,14 @@ export default {
             const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
             const uploadBuffer = new ArrayBuffer(bytes.byteLength);
             new Uint8Array(uploadBuffer).set(bytes);
-            const uploaded = await fetch(env.SUPABASE_URL + "/storage/v1/object/scope-media/" + path, {
+            const uploaded = await fetch(auth.supabaseUrl + "/storage/v1/object/scope-media/" + path, {
                 method: "POST",
-                headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: "Bearer " + auth.token, "Content-Type": contentType, "x-upsert": "false" },
+                headers: { apikey: auth.anonKey, Authorization: "Bearer " + auth.token, "Content-Type": contentType, "x-upsert": "false" },
                 body: uploadBuffer
             });
             if (!uploaded.ok)
                 throw new Error("Generated media could not be saved to your SCOPE library: " + (await uploaded.text()).slice(0, 300));
-            return env.SUPABASE_URL + "/storage/v1/object/public/scope-media/" + path;
+            return auth.supabaseUrl + "/storage/v1/object/public/scope-media/" + path;
         }
         async function saveGeneratedAsset(remoteUrl, auth, kind) {
             const parsed = new URL(remoteUrl);
@@ -119,10 +142,10 @@ export default {
             }
             const ext = kind === "image" ? (contentType.includes("png") ? "png" : "jpg") : kind === "video" ? "mp4" : "mp3";
             const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
-            const uploaded = await fetch(env.SUPABASE_URL + "/storage/v1/object/scope-media/" + path, {
+            const uploaded = await fetch(auth.supabaseUrl + "/storage/v1/object/scope-media/" + path, {
                 method: "POST",
                 headers: {
-                    apikey: env.SUPABASE_ANON_KEY,
+                    apikey: auth.anonKey,
                     Authorization: "Bearer " + auth.token,
                     "Content-Type": contentType,
                     "x-upsert": "false"
@@ -133,7 +156,7 @@ export default {
                 const detail = (await uploaded.text()).slice(0, 300);
                 throw new Error("Generated media could not be saved to your SCOPE library: " + detail);
             }
-            return env.SUPABASE_URL + "/storage/v1/object/public/scope-media/" + path;
+            return auth.supabaseUrl + "/storage/v1/object/public/scope-media/" + path;
         }
         if (request.method === "OPTIONS")
             return new Response(null, { status: 204, headers: corsHeaders });
@@ -511,7 +534,7 @@ export default {
             const auth = await getUser();
             if (!auth.user)
                 return json({ error: auth.error }, auth.status || 401);
-            if (!(await isOwner(auth.token)))
+            if (!(await isOwner(auth)))
                 return json({ error: "Owner access only." }, 403);
             if (!env.AI)
                 return json({ error: "Workers AI is not enabled." }, 503);
