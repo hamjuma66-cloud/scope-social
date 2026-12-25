@@ -218,9 +218,9 @@ jobs:
           set -euo pipefail
           echo "Waiting for the destination Supabase project to finish any restart triggered by the Vault key update."
           for attempt in $(seq 1 40); do
-            status=$(curl --fail --silent --show-error --max-time 30 \\
-              -H "Authorization: Bearer $TARGET_PAT" \\
-              "https://api.supabase.com/v1/projects/ngkuopgaikdbcaooqotq" \\
+            status=$(curl --fail --silent --show-error --max-time 30 \
+              -H "Authorization: Bearer $TARGET_PAT" \
+              "https://api.supabase.com/v1/projects/ngkuopgaikdbcaooqotq" \
               | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", "UNKNOWN"))')
             echo "Destination project status: $status (check $attempt/40)"
             if [[ "$status" == "ACTIVE_HEALTHY" ]]; then
