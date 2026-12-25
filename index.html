@@ -2204,11 +2204,11 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
 <button type="button" class="text-link" onclick="openLegal('terms')">Terms & Conditions
 </button> and 
 <button type="button" class="text-link" onclick="openLegal('privacy')">Privacy Policy
-</button>.</span>
+</button> and <a class="text-link" href="/child-safety.html" target="_blank" rel="noopener">Child Safety Standards</a>.</span>
 </label>
 </div>
 <div class="field hidden" id="ageConfirmField">
-<label class="terms-check"><input id="confirmAdult" type="checkbox"><span>I confirm that I am at least 14 years old. SCOPE includes younger members and applies additional safety protections.</span></label>
+<label class="terms-check"><input id="confirmAge14" type="checkbox"><span>I confirm that I am at least 14 years old. SCOPE includes younger members and applies additional safety protections.</span></label>
 </div>
 <div class="field hidden" id="referralField">
 <label>Invitation code (optional)
@@ -2230,7 +2230,8 @@ body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b4
 </button> 
 </p> 
 <p class="notice" id="authMessage">Your account is created securely through Supabase.
-</p> 
+</p>
+<div class="scope-mini" style="text-align:center;margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px" aria-label="SCOPE legal and safety information"><a href="/terms.html">Terms & Conditions</a><a href="/privacy-policy.html">Privacy Policy</a><a href="/child-safety.html">Child Safety Standards</a></div> 
 </div> 
 </section>
 <div class="scope-modal" id="legalModal" role="dialog" aria-modal="true">
@@ -4643,9 +4644,24 @@ const communityFromUrl=urlParams.get('community');
 const organizationQrFromUrl=urlParams.get('orgqr');
 if(referralFromUrl&&document.getElementById('referralCode'))document.getElementById('referralCode').value=referralFromUrl.toUpperCase();
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt','"':'&quot;',"'":'&#39;'}[c])); const scopeSafeUrl=v=>{if(!v)return '';try{const u=new URL(v,location.origin);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}}; const scopeInitials=n=>String(n||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase(); function toggleSettingsSection(id){ ['setSecPrivacy','setSecPassword','setSecBlocked','setSecDanger'].forEach(sec=>{ if(sec===id)$(sec)?.classList.toggle('hidden'); else $(sec)?.classList.add('hidden'); }); } /* SCOPE AI HELP CHAT */ function openAiChat(){ document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages')); $('inboxView').classList.add('hidden');$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.remove('hidden'); renderAiChatMessages(); } function renderAiChatMessages(){
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); const scopeJsArg=v=>esc(JSON.stringify(String(v??''))); const scopeSafeUrl=v=>{if(!v)return '';try{const u=new URL(v,location.origin);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}}; const scopeInitials=n=>String(n||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase(); function toggleSettingsSection(id){ ['setSecPrivacy','setSecPassword','setSecBlocked','setSecDanger'].forEach(sec=>{ if(sec===id)$(sec)?.classList.toggle('hidden'); else $(sec)?.classList.add('hidden'); }); } /* SCOPE AI HELP CHAT */ function openAiChat(){ document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages')); $('inboxView').classList.add('hidden');$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.remove('hidden'); renderAiChatMessages(); } function renderAiChatMessages(){
  const box=$('aiChatMessages');if(!box)return;
- box.innerHTML=aiChatHistory.map((m,i)=>'<div class="bubble '+(m.role==='user'?'mine':'ai-msg')+'"><div>'+esc(m.text).replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')+'</div>'+(m.role==='ai'&&m.text!=='Thinking…'?'<button type="button" class="btn secondary small" style="margin-top:6px" onclick="scopeSpeakAiReply('+i+')">🔊 Read aloud</button>':'')+'</div>').join('');
+ box.replaceChildren();
+ aiChatHistory.forEach((m,i)=>{
+  const bubble=document.createElement('div');
+  bubble.className='bubble '+(m.role==='user'?'mine':'ai-msg');
+  const text=document.createElement('div');
+  String(m.text??'').split(/(\*\*.*?\*\*)/g).forEach(part=>{
+   if(part.startsWith('**')&&part.endsWith('**')&&part.length>=4){
+    const strong=document.createElement('strong');strong.textContent=part.slice(2,-2);text.appendChild(strong);
+   }else text.appendChild(document.createTextNode(part));
+  });
+  bubble.appendChild(text);
+  if(m.role==='ai'&&m.text!=='Thinking…'){
+   const button=document.createElement('button');button.type='button';button.className='btn secondary small';button.style.marginTop='6px';button.textContent='🔊 Read aloud';button.addEventListener('click',()=>scopeSpeakAiReply(i));bubble.appendChild(button);
+  }
+  box.appendChild(bubble);
+ });
  box.scrollTop=box.scrollHeight;
 }
 function askAiQuick(q){$('aiChatInput').value=q;sendAiChatMessage()} function getScopeAiAnswer(q){ const s=q.toLowerCase().trim(); if(/^(hi|hello|hey|good morning|good afternoon|good evening|how are you|what's up|whats up)[!.? ]*$/.test(s))return 'Hey! 😊 Good to hear from you. What’s on your mind today?'; if(/^(thanks|thank you|thx)[!.? ]*$/.test(s))return 'You’re very welcome! 😊 Anything else you’d like us to work on?'; if(/who are you|are you human|are you ai/.test(s))return 'I’m SCOPE AI, your conversational assistant inside SCOPE. I’m not a human, but I’m here to chat naturally, help you think things through, and create with you. 😊'; if(/music|song|audio|post/.test(s))return 'To post with music: go to **Home Feed → Composer**, choose either an **Online In-App Song** from the dropdown OR upload a **Song from Your Phone**, select **Professional** or **Casual**, then tap **Post**.'; if(/badge|founder|ambassador|verified/.test(s))return 'Badges appear on your profile, posts, comments & member card. Some (**SCOPE Race Champion**, **Top Connector**, **Race Builder**) are earned automatically from referrals. Others (**Founder**, **Co-Founder**, **Senior/Junior Ambassador**, **SCOPE Creator**, **Verified Organization**, **Verified Employer**) are awarded in the **Owner Centre**.'; if(/communit|chat|discussion/.test(s))return 'Every Community has 3 separate tabs: **💬 Chats** (casual room with admin mute & single-reaction per user), **🗣️ Discussions** (always private meeting/topic board), and **📝 Posts** (full feed-style with visibility toggle). Tap **Share Link** to copy a direct link for WhatsApp or Facebook.'; if(/cv|resume|job|auto.?apply|opportunit/.test(s))return 'To upload your CV: open **My Profile → Professional tab → Update media & CV**, then pick a `.pdf`, `.doc`, `.docx`, or `.txt` file. You can also turn on **Auto-Match & Auto-Apply Jobs** right inside your Professional tab!'; if(/org|organization/.test(s))return 'Open **More → Organizations** after signing in. Create your organization profile, add members and team leaders, and communicate with your organization.'; if(/ad|sponsor|trade|market/.test(s))return 'In **Trade**, submit products with a sample scan for Owner review. In **Ads Centre**, submit advertising or sponsorship proposals—once approved and started by the Owner, active ads appear frequently inside the Home Feed until stopped.'; if(/password|reset|privacy|block|setting/.test(s))return 'Open **Settings & Privacy** from the menu. Inside **Security & Password**, enter your current password to change it, or tap **Forgot Password? Send Reset Code** to get a recovery link via email.'; if(/call|live|video|audio/.test(s))return 'Tap 📞 or 📹 on any member or chat to start a WebRTC call, or open **Go Live** on the Home Feed. Allow Camera & Microphone permissions when prompted. If media stalls on mobile data, try switching between Wi-Fi and data or restarting the call.'; if(/notification|push alert|message alert/.test(s))return 'SCOPE can send browser push alerts for new direct messages, post reactions, comments, replies and invitations. Open the app and choose **Enable notifications** when the prompt appears. Allow notifications in your browser. Background delivery also depends on SCOPE server push configuration and a registered device subscription.'; if(/report|moderation|explicit|inappropriate|safety|live stream/.test(s))return 'SCOPE does not allow explicit sexual content, harassment, threats or harmful material in public posts, comments, live broadcasts or private messages. Use **Report** on a post, long-press a comment to report it, or use **Report Live** during a broadcast. Founder moderators review submitted reports. Automated safety checks must be disclosed in the Community Standards and configured securely on the server.'; if(/tag|mention|hashtag/.test(s))return 'Use @username to mention a member and #topic to add a hashtag in supported post and comment text. Tagging permissions are intended to be limited to members who follow each other; full enforcement must be verified in the database and post composer.'; if(/react|emoji|like/.test(s))return 'Across the entire SCOPE app (Posts, Community Posts, Comments, DMs, and Community Chats), each member gets **one reaction per item**. Tapping another emoji switches it; tapping the same one removes it. Tap the reaction count to see everyone who reacted!'; return 'I can help with **posts & music**, **badges**, **communities**, **organizations**, **CV & jobs**, **Trade & Ads**, **calls & Live**, **reactions**, and **Settings & Password**. Try asking about any of those!'; } async function scopeAiReadAttachment(input,kind){
@@ -4682,21 +4698,35 @@ async function scopeAiRegisterCreatorAsset(kind,url,prompt){
  const {error}=await db.from('scope_creator_media_assets').insert({user_id:currentUser.id,asset_name:'SCOPE AI '+kind+' · '+new Date().toLocaleString(),asset_type:kind,storage_path,file_url:url,mime_type:kind==='image'?'image/jpeg':kind==='video'?'video/mp4':'audio/mpeg',description:prompt.slice(0,1000)});
  if(error)console.warn('Creator media registration:',error.message);
 }
-function scopeAiShowResult(id,html){const box=$(id);if(box)box.innerHTML=html}
+function scopeAiShowResult(id,node){const box=$(id);if(!box)return;box.replaceChildren();if(node)box.appendChild(node)}
+function scopeAiStatus(text){const p=document.createElement('p');p.className='scope-mini';p.textContent=String(text??'');return p}
+function scopeAiBuildMediaResult(kind,rawUrl){
+ const safe=scopeSafeUrl(rawUrl);if(!safe)throw new Error('The AI service returned an invalid media URL.');
+ const root=document.createElement('div');let media;
+ if(kind==='image'){media=document.createElement('img');media.alt='AI-generated image';media.style.cssText='width:100%;max-height:420px;object-fit:contain;border-radius:12px'}
+ else if(kind==='video'){media=document.createElement('video');media.controls=true;media.playsInline=true;media.preload='metadata';media.style.cssText='width:100%;max-height:480px;border-radius:12px'}
+ else if(kind==='audio'){media=document.createElement('audio');media.controls=true;media.style.width='100%'}
+ else throw new Error('Unsupported AI media type.');
+ media.src=safe;root.appendChild(media);
+ const actions=document.createElement('div');actions.className='actions';
+ const publish=document.createElement('button');publish.type='button';publish.className='btn';publish.textContent=kind==='image'?'Publish image':kind==='video'?'Publish as Reel':'Publish song';publish.addEventListener('click',()=>scopeAiPublish(kind));actions.appendChild(publish);
+ const open=document.createElement('a');open.className='btn secondary';open.href=safe;open.target='_blank';open.rel='noopener';open.textContent=kind==='video'?'Open video':kind==='audio'?'Open audio':'Open image';actions.appendChild(open);
+ root.appendChild(actions);return root;
+}
 async function scopeGenerateAiImage(){
  const prompt=$('scopeAiImagePrompt').value.trim();if(!prompt)return notify('Describe the image first.',true);
- const b=$('scopeAiImageButton');b.disabled=true;b.textContent='Creating…';scopeAiShowResult('scopeAiImageResult','<p class="scope-mini">Generating your image…</p>');
- try{const result=await scopeAiRequest('/api/ai/image',{prompt});window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.image={url:result.image,prompt};await scopeAiRegisterCreatorAsset('image',result.image,prompt);scopeAiShowResult('scopeAiImageResult','<img src="'+esc(result.image)+'" alt="AI-generated image" style="width:100%;max-height:420px;object-fit:contain;border-radius:12px"><div class="actions"><button class="btn" onclick="scopeAiPublish('+"'image'"+')">Publish image</button><a class="btn secondary" href="'+esc(result.image)+'" target="_blank" rel="noopener">Open image</a></div>');notify('AI image created and saved to your SCOPE library.')}catch(e){scopeAiShowResult('scopeAiImageResult','<p class="scope-mini">'+esc(e.message)+'</p>');notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate image'}
+ const b=$('scopeAiImageButton');b.disabled=true;b.textContent='Creating…';scopeAiShowResult('scopeAiImageResult',scopeAiStatus('Generating your image…'));
+ try{const result=await scopeAiRequest('/api/ai/image',{prompt});const safe=scopeSafeUrl(result.image);if(!safe)throw new Error('The AI service returned an invalid image URL.');window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.image={url:safe,prompt};await scopeAiRegisterCreatorAsset('image',safe,prompt);scopeAiShowResult('scopeAiImageResult',scopeAiBuildMediaResult('image',safe));notify('AI image created and saved to your SCOPE library.')}catch(e){scopeAiShowResult('scopeAiImageResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate image'}
 }
 async function scopeGenerateAiVideo(){
  const prompt=$('scopeAiVideoPrompt').value.trim();if(!prompt)return notify('Describe the video first.',true);
- const b=$('scopeAiVideoButton');b.disabled=true;b.textContent='Generating…';scopeAiShowResult('scopeAiVideoResult','<p class="scope-mini">Creating your video. This can take a little time…</p>');
- try{const result=await scopeAiRequest('/api/ai/video',{prompt,duration:5,aspect:$('scopeAiVideoAspect').value});window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.video={url:result.video,prompt,duration:result.duration};await scopeAiRegisterCreatorAsset('video',result.video,prompt);scopeAiShowResult('scopeAiVideoResult','<video src="'+esc(result.video)+'" controls playsinline style="width:100%;max-height:480px;border-radius:12px"></video><div class="actions"><button class="btn" onclick="scopeAiPublish('+"'video'"+')">Publish as Reel</button><a class="btn secondary" href="'+esc(result.video)+'" target="_blank" rel="noopener">Open video</a></div>');notify(result.stored?'AI video created and saved to your SCOPE library.':'AI video preview created, but storage failed: '+(result.warning||'Open the preview and try again.'),!result.stored)}catch(e){scopeAiShowResult('scopeAiVideoResult','<p class="scope-mini">'+esc(e.message)+'</p>');notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate video'}
+ const b=$('scopeAiVideoButton');b.disabled=true;b.textContent='Generating…';scopeAiShowResult('scopeAiVideoResult',scopeAiStatus('Creating your video. This can take a little time…'));
+ try{const result=await scopeAiRequest('/api/ai/video',{prompt,duration:5,aspect:$('scopeAiVideoAspect').value});const safe=scopeSafeUrl(result.video);if(!safe)throw new Error('The AI service returned an invalid video URL.');window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.video={url:safe,prompt,duration:result.duration};await scopeAiRegisterCreatorAsset('video',safe,prompt);scopeAiShowResult('scopeAiVideoResult',scopeAiBuildMediaResult('video',safe));notify(result.stored?'AI video created and saved to your SCOPE library.':'AI video preview created, but storage failed: '+(result.warning||'Open the preview and try again.'),!result.stored)}catch(e){scopeAiShowResult('scopeAiVideoResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate video'}
 }
 async function scopeGenerateAiMusic(){
  const prompt=$('scopeAiMusicPrompt').value.trim();if(!prompt)return notify('Describe the song first.',true);
- const b=$('scopeAiMusicButton');b.disabled=true;b.textContent='Creating…';scopeAiShowResult('scopeAiMusicResult','<p class="scope-mini">Composing your song…</p>');
- try{const result=await scopeAiRequest('/api/ai/music',{prompt,lyrics:$('scopeAiMusicLyrics').value.trim(),instrumental:$('scopeAiMusicInstrumental').checked});window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.audio={url:result.audio,prompt};await scopeAiRegisterCreatorAsset('audio',result.audio,prompt);scopeAiShowResult('scopeAiMusicResult','<audio src="'+esc(result.audio)+'" controls style="width:100%"></audio><div class="actions"><button class="btn" onclick="scopeAiPublish('+"'audio'"+')">Publish song</button><a class="btn secondary" href="'+esc(result.audio)+'" target="_blank" rel="noopener">Open audio</a></div>');notify('AI song created and saved to your SCOPE library.')}catch(e){scopeAiShowResult('scopeAiMusicResult','<p class="scope-mini">'+esc(e.message)+'</p>');notify(e.message,true)}finally{b.disabled=false;b.textContent='Create song'}
+ const b=$('scopeAiMusicButton');b.disabled=true;b.textContent='Creating…';scopeAiShowResult('scopeAiMusicResult',scopeAiStatus('Composing your song…'));
+ try{const result=await scopeAiRequest('/api/ai/music',{prompt,lyrics:$('scopeAiMusicLyrics').value.trim(),instrumental:$('scopeAiMusicInstrumental').checked});const safe=scopeSafeUrl(result.audio);if(!safe)throw new Error('The AI service returned an invalid audio URL.');window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.audio={url:safe,prompt};await scopeAiRegisterCreatorAsset('audio',safe,prompt);scopeAiShowResult('scopeAiMusicResult',scopeAiBuildMediaResult('audio',safe));notify('AI song created and saved to your SCOPE library.')}catch(e){scopeAiShowResult('scopeAiMusicResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Create song'}
 }
 async function scopeAiPublish(kind){
  const asset=window.scopeAiGenerated?.[kind];if(!asset?.url)return notify('Create the media first.',true);
@@ -4736,13 +4766,13 @@ async function sendAiChatMessage(){
  }catch(e){aiChatHistory[aiChatHistory.length-1]={role:'ai',text:getScopeAiAnswer(prompt)+'\n\nSCOPE AI service is temporarily unavailable: '+e.message}}
  renderAiChatMessages();
 }
- /* AUDIO UNLOCK & RINGTONES */ function ensureAudioUnlocked(){ try{ if(!ringAudioCtx||ringAudioCtx.state==='closed')ringAudioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(ringAudioCtx.state==='suspended')ringAudioCtx.resume(); }catch(_){} } function playRingtone(){ stopRingtone(); try{ ensureAudioUnlocked(); const chime=()=>{ if(!ringAudioCtx||ringAudioCtx.state==='closed')return; const now=ringAudioCtx.currentTime; [440,554.37,659.25].forEach((freq,i)=>{ const osc=ringAudioCtx.createOscillator(),gain=ringAudioCtx.createGain(); osc.type='sine';osc.frequency.value=freq; gain.gain.setValueAtTime(0.001,now+i*0.14); gain.gain.exponentialRampToValueAtTime(0.24,now+i*0.14+0.03); gain.gain.exponentialRampToValueAtTime(0.001,now+i*0.14+0.55); osc.connect(gain);gain.connect(ringAudioCtx.destination); osc.start(now+i*0.14);osc.stop(now+i*0.14+0.6); }); }; chime();ringInterval=setInterval(chime,1900); }catch(_){} } function playOutgoingRingback(){ stopRingtone(); try{ ensureAudioUnlocked(); const beep=()=>{ if(!ringAudioCtx||ringAudioCtx.state==='closed')return; const now=ringAudioCtx.currentTime; const osc=ringAudioCtx.createOscillator(),gain=ringAudioCtx.createGain(); osc.type='sine';osc.frequency.value=425; gain.gain.setValueAtTime(0.001,now); gain.gain.exponentialRampToValueAtTime(0.14,now+0.04); gain.gain.setValueAtTime(0.14,now+0.95); gain.gain.exponentialRampToValueAtTime(0.001,now+1.05); osc.connect(gain);gain.connect(ringAudioCtx.destination); osc.start(now);osc.stop(now+1.1); }; beep();ringInterval=setInterval(beep,3200); }catch(_){} } function stopRingtone(){if(ringInterval){clearInterval(ringInterval);ringInterval=null}} function forcePlayMedia(el){if(!el)return;el.muted=false;el.volume=1;el.play().catch(()=>{})} /* LIGHTBOX + DP/COVER EDIT CAPTION */ function openImageLightbox(url,caption='',meta=null){ const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return; activeLightboxMeta=meta?{...meta,url:safe}:null; const savedCap=meta?.key?photoCaptionsMap[meta.key]:''; $('lightboxImg').src=safe;$('lightboxCaption').textContent=savedCap||caption||''; const showMore=!!(meta&&meta.ownerId===currentUser?.id&&(meta.kind==='avatar'||meta.kind==='cover')); $('lightboxMoreWrap').classList.toggle('hidden',!showMore); $('lightboxDropdown')?.classList.add('hidden'); $('imageLightbox').classList.add('open'); } function closeImageLightbox(){$('imageLightbox').classList.remove('open');$('lightboxDropdown')?.classList.add('hidden')} function openEditPhotoModal(){ if(!activeLightboxMeta)return; $('lightboxDropdown')?.classList.add('hidden'); $('editPhotoTitle').textContent=activeLightboxMeta.kind==='cover'?'Edit Cover Photo':'Edit Profile Photo (DP)'; $('editPhotoCaptionInput').value=photoCaptionsMap[activeLightboxMeta.key]||''; $('editPhotoShareToggle').checked=false; $('editPhotoModal').classList.add('open'); } async function savePhotoCaptionAndShare(){ if(!activeLightboxMeta)return; const cap=$('editPhotoCaptionInput').value.trim(),share=$('editPhotoShareToggle').checked; photoCaptionsMap[activeLightboxMeta.key]=cap; localStorage.setItem('scope_photo_captions',JSON.stringify(photoCaptionsMap)); $('lightboxCaption').textContent=cap; if(share){ try{ await db.from('posts').insert({user_id:currentUser.id,content:cap||(activeLightboxMeta.kind==='cover'?'Updated cover photo':'Updated profile photo'),image_url:activeLightboxMeta.url,category:'casual'}); notify('Caption saved & shared to Home Feed!');loadFeed(); }catch(e){notify('Saved caption, share failed: '+e.message,true)} }else notify('Caption saved!'); $('editPhotoModal').classList.remove('open'); } function applyBrandLogo(url){ if(!url)return;const safe=scopeSafeUrl(url);if(!safe)return; ['headerLogoImg','headerLogoImgHero','authLogoImg','ownerLogoPreview'].forEach(id=>{const img=$(id);if(img){img.src=safe;img.style.display='inline-block'}});document.querySelectorAll('.scope-mark').forEach(el=>el.style.display='none'); const fav=$('scopeFavicon');if(fav)fav.href=safe; } function loadSavedLogo(){const local=localStorage.getItem('scope_official_logo');if(local)applyBrandLogo(local)} function previewOwnerLogo(){const f=$('ownerLogoInput')?.files[0];if(!f)return;const p=$('ownerLogoPreview');if(p){p.src=URL.createObjectURL(f);p.style.display='inline-block'}} async function uploadOfficialScopeLogo(){ if(!scopeOwnerAccess){notify('Only the authorized Founder can change the logo.',true);return} const f=$('ownerLogoInput')?.files[0];if(!f){notify('Choose a logo image first.',true);return} const b=$('saveLogoBtn');b.disabled=true; try{ const path=`brand/scope-logo-${Date.now()}.${(f.name.split('.').pop()||'png').toLowerCase()}`; const {error}=await db.storage.from('scope-media').upload(path,f,{contentType:f.type,upsert:true});if(error)throw error; const url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl; localStorage.setItem('scope_official_logo',url);applyBrandLogo(url);notify('Official SCOPE logo updated!'); }catch(e){notify(e.message||'Logo upload failed.',true)}finally{b.disabled=false} } function publicProfileImage(value){ if(!value)return '';const s=String(value).trim(); if(/^https?:\/\//i.test(s)||s.startsWith('data:')||s.startsWith('blob:'))return s; const clean=s.replace(/^\/+/,'').replace(/^public\//,'').replace(/^scope-media\//,''); return db.storage.from('scope-media').getPublicUrl(clean).data.publicUrl; } function pauseAllMediaExcept(activeEl){document.querySelectorAll('audio,video').forEach(el=>{if(el!==activeEl&&!el.paused&&!['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))try{el.pause()}catch(_){}})} function bindMediaPlayback(){ document.querySelectorAll('audio,video').forEach(el=>{ if(el.dataset.bound||['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))return; el.dataset.bound='1';el.addEventListener('play',()=>pauseAllMediaExcept(el)); if(mediaObserver&&!el.classList.contains('reel-autoplay-video'))mediaObserver.observe(el); }); } function bindReelsAutoplay(){ if(!('IntersectionObserver' in window))return; if(reelsObserver)reelsObserver.disconnect(); reelsObserver=new IntersectionObserver(entries=>{ entries.forEach(en=>{ const v=en.target; if(en.isIntersecting&&en.intersectionRatio>=0.65){pauseAllMediaExcept(v);v.play().catch(()=>{})} else{if(!v.paused)try{v.pause()}catch(_){}} }); },{threshold:[0.3,0.65]}); document.querySelectorAll('.reel-autoplay-video').forEach(v=>reelsObserver.observe(v)); } if('IntersectionObserver' in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{if(!en.isIntersecting&&!en.target.paused)try{en.target.pause()}catch(_){}})},{threshold:0.2})} function renderAudioPlayer(url,title,artist,id){ const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return ''; return `<div class="audio-player-box"><div class="split"><b>🎵 ${esc(title||'Audio Track')}</b><span class="scope-mini">${esc(artist||'')}</span></div> <audio id="aud-${
+ /* AUDIO UNLOCK & RINGTONES */ function ensureAudioUnlocked(){ try{ if(!ringAudioCtx||ringAudioCtx.state==='closed')ringAudioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(ringAudioCtx.state==='suspended')ringAudioCtx.resume(); }catch(_){} } function playRingtone(){ stopRingtone(); try{ ensureAudioUnlocked(); const chime=()=>{ if(!ringAudioCtx||ringAudioCtx.state==='closed')return; const now=ringAudioCtx.currentTime; [440,554.37,659.25].forEach((freq,i)=>{ const osc=ringAudioCtx.createOscillator(),gain=ringAudioCtx.createGain(); osc.type='sine';osc.frequency.value=freq; gain.gain.setValueAtTime(0.001,now+i*0.14); gain.gain.exponentialRampToValueAtTime(0.24,now+i*0.14+0.03); gain.gain.exponentialRampToValueAtTime(0.001,now+i*0.14+0.55); osc.connect(gain);gain.connect(ringAudioCtx.destination); osc.start(now+i*0.14);osc.stop(now+i*0.14+0.6); }); }; chime();ringInterval=setInterval(chime,1900); }catch(_){} } function playOutgoingRingback(){ stopRingtone(); try{ ensureAudioUnlocked(); const beep=()=>{ if(!ringAudioCtx||ringAudioCtx.state==='closed')return; const now=ringAudioCtx.currentTime; const osc=ringAudioCtx.createOscillator(),gain=ringAudioCtx.createGain(); osc.type='sine';osc.frequency.value=425; gain.gain.setValueAtTime(0.001,now); gain.gain.exponentialRampToValueAtTime(0.14,now+0.04); gain.gain.setValueAtTime(0.14,now+0.95); gain.gain.exponentialRampToValueAtTime(0.001,now+1.05); osc.connect(gain);gain.connect(ringAudioCtx.destination); osc.start(now);osc.stop(now+1.1); }; beep();ringInterval=setInterval(beep,3200); }catch(_){} } function stopRingtone(){if(ringInterval){clearInterval(ringInterval);ringInterval=null}} function forcePlayMedia(el){if(!el)return;el.muted=false;el.volume=1;el.play().catch(()=>{})} /* LIGHTBOX + DP/COVER EDIT CAPTION */ function openImageLightbox(url,caption='',meta=null){ const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return; activeLightboxMeta=meta?{...meta,url:safe}:null; const savedCap=meta?.key?photoCaptionsMap[meta.key]:''; $('lightboxImg').src=safe;$('lightboxCaption').textContent=savedCap||caption||''; const showMore=!!(meta&&meta.ownerId===currentUser?.id&&(meta.kind==='avatar'||meta.kind==='cover')); $('lightboxMoreWrap').classList.toggle('hidden',!showMore); $('lightboxDropdown')?.classList.add('hidden'); $('imageLightbox').classList.add('open'); } function closeImageLightbox(){$('imageLightbox').classList.remove('open');$('lightboxDropdown')?.classList.add('hidden')} function openEditPhotoModal(){ if(!activeLightboxMeta)return; $('lightboxDropdown')?.classList.add('hidden'); $('editPhotoTitle').textContent=activeLightboxMeta.kind==='cover'?'Edit Cover Photo':'Edit Profile Photo (DP)'; $('editPhotoCaptionInput').value=photoCaptionsMap[activeLightboxMeta.key]||''; $('editPhotoShareToggle').checked=false; $('editPhotoModal').classList.add('open'); } async function savePhotoCaptionAndShare(){ if(!activeLightboxMeta)return; const cap=$('editPhotoCaptionInput').value.trim(),share=$('editPhotoShareToggle').checked; photoCaptionsMap[activeLightboxMeta.key]=cap; localStorage.setItem('scope_photo_captions',JSON.stringify(photoCaptionsMap)); $('lightboxCaption').textContent=cap; if(share){ try{ await db.from('posts').insert({user_id:currentUser.id,content:cap||(activeLightboxMeta.kind==='cover'?'Updated cover photo':'Updated profile photo'),image_url:activeLightboxMeta.url,category:'casual'}); notify('Caption saved & shared to Home Feed!');loadFeed(); }catch(e){notify('Saved caption, share failed: '+e.message,true)} }else notify('Caption saved!'); $('editPhotoModal').classList.remove('open'); } function applyBrandLogo(url){ if(!url)return;const safe=scopeSafeUrl(url);if(!safe)return; ['headerLogoImg','headerLogoImgHero','authLogoImg','ownerLogoPreview'].forEach(id=>{const img=$(id);if(img){img.src=safe;img.style.display='inline-block'}});document.querySelectorAll('.scope-mark').forEach(el=>el.style.display='none'); const fav=$('scopeFavicon');if(fav)fav.href=safe; } function loadSavedLogo(){const local=localStorage.getItem('scope_official_logo');if(local)applyBrandLogo(local)} function previewOwnerLogo(){const f=$('ownerLogoInput')?.files[0];if(!f)return;const p=$('ownerLogoPreview');if(p){p.src=URL.createObjectURL(f);p.style.display='inline-block'}} async function uploadOfficialScopeLogo(){ if(!scopeOwnerAccess){notify('Only the authorized Founder can change the logo.',true);return} const f=$('ownerLogoInput')?.files[0];if(!f){notify('Choose a logo image first.',true);return} const b=$('saveLogoBtn');b.disabled=true; try{ const path=`brand/scope-logo-${Date.now()}.${(f.name.split('.').pop()||'png').toLowerCase()}`; const {error}=await db.storage.from('scope-media').upload(path,f,{contentType:f.type,upsert:true});if(error)throw error; const url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl; localStorage.setItem('scope_official_logo',url);applyBrandLogo(url);notify('Official SCOPE logo updated!'); }catch(e){notify(e.message||'Logo upload failed.',true)}finally{b.disabled=false} } function publicProfileImage(value){ if(!value)return '';const s=String(value).trim(); if(/^https?:\/\//i.test(s)||s.startsWith('data:')||s.startsWith('blob:'))return s; const clean=s.replace(/^\/+/,'').replace(/^public\//,'').replace(/^scope-media\//,''); return db.storage.from('scope-media').getPublicUrl(clean).data.publicUrl; } function pauseAllMediaExcept(activeEl){document.querySelectorAll('audio,video').forEach(el=>{if(el!==activeEl&&!el.paused&&!['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))try{el.pause()}catch(_){}})} function bindMediaPlayback(){ document.querySelectorAll('audio,video').forEach(el=>{ if(el.dataset.bound||['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio'].includes(el.id))return; el.dataset.bound='1';el.addEventListener('play',()=>pauseAllMediaExcept(el)); if(mediaObserver&&!el.classList.contains('reel-autoplay-video'))mediaObserver.observe(el); }); } function bindReelsAutoplay(){ if(!('IntersectionObserver' in window))return; if(reelsObserver)reelsObserver.disconnect(); reelsObserver=new IntersectionObserver(entries=>{ entries.forEach(en=>{ const v=en.target; if(en.isIntersecting&&en.intersectionRatio>=0.65){pauseAllMediaExcept(v);v.play().catch(()=>{})} else{if(!v.paused)try{v.pause()}catch(_){}} }); },{threshold:[0.3,0.65]}); document.querySelectorAll('.reel-autoplay-video').forEach(v=>reelsObserver.observe(v)); } if('IntersectionObserver' in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const el=en.target;if(en.isIntersecting){if(el.tagName==='VIDEO'&&el.dataset.src&&!el.dataset.loaded){el.src=el.dataset.src;el.dataset.loaded='1';el.load()}}else if(el.tagName==='VIDEO'&&!el.paused)try{el.pause()}catch(_){}})},{rootMargin:'250px 0px',threshold:0.2})} function renderAudioPlayer(url,title,artist,id){ const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return ''; return `<div class="audio-player-box"><div class="split"><b>🎵 ${esc(title||'Audio Track')}</b><span class="scope-mini">${esc(artist||'')}</span></div> <audio id="aud-${
   id
 }
 " src="${
   esc(safe)
 }
-" preload="metadata" style="width:100%;margin-top:4px" controls></audio> <div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.muted=!a.muted">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" oninput="$('aud-${id}').volume=this.value"></div></div>`; } function renderPostMedia(rawUrl){if(!rawUrl)return "";const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return "";const low=safe.toLowerCase().split("?")[0];if(/\.(mp4|webm|mov|m4v)$/.test(low))return '<div class="scope-download-wrap"><video class="post-video" src="'+esc(safe)+'" muted autoplay loop playsinline webkit-playsinline preload="auto" onclick="this.paused?this.play():this.pause()"></video><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>';if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,"Audio","SCOPE",Math.random().toString(36).slice(2,8));return '<div class="scope-download-wrap"><img class="post-image" src="'+esc(safe)+'" alt="Post media" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display=\'none\';"><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>'}
+" preload="metadata" style="width:100%;margin-top:4px" controls></audio> <div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.muted=!a.muted">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" oninput="$('aud-${id}').volume=this.value"></div></div>`; } function renderPostMedia(rawUrl,posterRawUrl=''){if(!rawUrl)return "";const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return "";const low=safe.toLowerCase().split("?")[0];if(/\.(mp4|webm|mov|m4v)$/.test(low)){const poster=posterRawUrl?scopeSafeUrl(publicProfileImage(posterRawUrl)):'';return '<div class="scope-download-wrap"><video class="post-video" data-src="'+esc(safe)+'"'+(poster?' poster="'+esc(poster)+'"':'')+' controls playsinline webkit-playsinline preload="none"></video><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>'}if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,"Audio","SCOPE",Math.random().toString(36).slice(2,8));return '<div class="scope-download-wrap"><img class="post-image" src="'+esc(safe)+'" alt="Post media" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display=\'none\';"><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>'}
 /* BADGES HELPER */ function getScopeRaceBadgesForUser(userId,displayName){ const row=raceLeaderboardCache.find(r=>r.user_id===userId||(displayName&&String(r.display_name||'').toLowerCase()===String(displayName).toLowerCase())); if(!row)return []; const out=[]; if(Number(row.race_rank)===1)out.push({badge_key:'race_champ',badge_label:'👑 SCOPE Race Champion',cls:'race'}); else if(Number(row.race_rank)<=3)out.push({badge_key:'race_top3',badge_label:'🏆 Top Connector',cls:'race'}); if(Number(row.verified_referrals)>=1)out.push({badge_key:'race_builder',badge_label:`🚀 Race Builder (${row.verified_referrals})`,cls:'race'}); return out; } function getAllBadgesForUser(userId){ const prof=memberMap.get(userId),manual=[...(userBadgesMap.get(userId)||[])]; const localExtra=JSON.parse(localStorage.getItem('scope_local_badges_'+userId)||'[]'); localExtra.forEach(lb=>{if(!manual.some(m=>m.badge_key===lb.badge_key))manual.push(lb)}); if(scopeOwnerAccess&&userId===currentUser?.id&&!manual.some(b=>b.badge_key==='founder'))manual.unshift({badge_key:'founder',badge_label:'👑 Founder'}); if(prof?.creator_badge&&!manual.some(b=>b.badge_key==='creator'))manual.push({badge_key:'creator',badge_label:'SCOPE Creator'}); return [...manual,...getScopeRaceBadgesForUser(userId,prof?memberDisplayName(prof):'')]; } function renderBadgeChipsHtml(userId,limit=4){ return getAllBadgesForUser(userId).slice(0,limit).map(b=>{ const isOrg=['verified_org','verified_employer','top_partner'].includes(b.badge_key); return `<span class="recognition ${
   b.cls||(isOrg?'org':'')
 }
@@ -4893,7 +4923,7 @@ async function startLiveBroadcast(kind='video'){ ensureAudioUnlocked();if(myLive
  link.href=which==='terms'?'/terms.html':'/privacy-policy.html';link.textContent=which==='terms'?'Read full Terms online':'Read full Privacy Policy online';
  $('legalModal').classList.add('open')
 }
-function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in'; $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return} if(password.length<8){notify('Password must be at least 8 characters.',true);return} if(authMode==='signup'&&password!==$('confirmPassword').value){notify('Your passwords do not match.',true);return} if(authMode==='signup'&&!$('acceptTerms').checked){notify('Please accept the Terms & Conditions and Privacy Policy.',true);return} if(authMode==='signup'&&!$('confirmAdult').checked){notify('SCOPE is for adults aged 18 and above.',true);return} if(authMode==='signup'&&!name){notify('Enter your name.',true);return} b.disabled=true;b.textContent='Please wait...'; try{ if(authMode==='signup'){ const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}; const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:$('orgWebsite').value.trim()||null,organization_country:$('orgCountry').value.trim()||null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}}}); if(error)throw error; if(data.session){await showDashboard(data.user);notify('Welcome to SCOPE!')} else{$('authMessage').textContent='Check your email to confirm your account.';notify('Check your email to confirm.')} }else{ const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error; await showDashboard(data.user);notify('Welcome back!'); } }catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'} } async function showDashboard(user){ currentUser=user;const {data:ageRecord,error:ageError}=await db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle();if(ageError){notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24').maybeSingle();if(termsError){notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.remove('auth-pending');document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle(); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'}; $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); let restoreView='feed';try{const saved=sessionStorage.getItem('scope_active_view_'+user.id);if(saved&&$(saved)?.classList.contains('scope-view')&&(saved!=='ownerCentre'||scopeOwnerAccess))restoreView=saved}catch(_){} navigateScope(restoreView,true);if(restoreView==='feed'){try{const savedTab=sessionStorage.getItem('scope_active_feed_tab_'+user.id);if(savedTab==='posts')switchFeedView('posts')}catch(_){}} if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed'; try{localStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){} const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications, communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
+function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in'; $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return} if(password.length<8){notify('Password must be at least 8 characters.',true);return} if(authMode==='signup'&&password!==$('confirmPassword').value){notify('Your passwords do not match.',true);return} if(authMode==='signup'&&!$('acceptTerms').checked){notify('Please accept the Terms & Conditions and Privacy Policy.',true);return} if(authMode==='signup'&&!$('confirmAge14').checked){notify('SCOPE is for members aged 14 and above.',true);return} if(authMode==='signup'&&!name){notify('Enter your name.',true);return} b.disabled=true;b.textContent='Please wait...'; try{ if(authMode==='signup'){ const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}; const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:$('orgWebsite').value.trim()||null,organization_country:$('orgCountry').value.trim()||null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}}}); if(error)throw error; if(data.session){await showDashboard(data.user);notify('Welcome to SCOPE!')} else{$('authMessage').textContent='Check your email to confirm your account.';notify('Check your email to confirm.')} }else{ const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error; await showDashboard(data.user);notify('Welcome back!'); } }catch(e){notify(e.message||'Authentication failed.',true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'} } async function showDashboard(user){ currentUser=user;const {data:ageRecord,error:ageError}=await db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle();if(ageError){notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24-14plus').maybeSingle();if(termsError){notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.remove('auth-pending');document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle(); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'}; $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); let restoreView='feed';try{const saved=sessionStorage.getItem('scope_active_view_'+user.id);if(saved&&$(saved)?.classList.contains('scope-view')&&(saved!=='ownerCentre'||scopeOwnerAccess))restoreView=saved}catch(_){} navigateScope(restoreView,true);if(restoreView==='feed'){try{const savedTab=sessionStorage.getItem('scope_active_feed_tab_'+user.id);if(savedTab==='posts')switchFeedView('posts')}catch(_){}} if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed'; try{localStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){} const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications, communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
 function switchFeedView(tab){if(!['posts','reels','live'].includes(tab))tab='posts';activeFeedTab=tab;if(currentUser){try{localStorage.setItem('scope_active_feed_tab_'+currentUser.id,tab)}catch(_){}}if(history.state?.scopeView==='feed')history.replaceState({...history.state,feedTab:tab},'',location.pathname+location.search+'#scope=feed');['postsSection','reelsSection','liveSection'].forEach((id,i)=>$(id)?.classList.toggle('hidden',['posts','reels','live'][i]!==tab));$('statusStrip')?.classList.toggle('hidden',tab!=='posts');if(tab==='reels')renderReels();else if(tab==='live'){renderActiveLivesList();scopeLoadDuels()}else renderFeed()} function scopeTopGo(key){document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));if(key==='home'){navigateScope('feed');switchFeedView('posts')}else if(key==='reels'){navigateScope('feed');switchFeedView('reels');document.querySelectorAll('#mobileDock [data-view]').forEach(b=>b.classList.remove('active'))}else if(key==='live'){navigateScope('feed');switchFeedView('live');document.querySelectorAll('#mobileDock [data-view]').forEach(b=>b.classList.remove('active'))}else if(key==='community')navigateScope('communities');else if(key==='market')navigateScope('trade');else if(key==='profile')openScopeProfile(currentUser.id)} function setFeedPreference(mode){activeFeedPref=mode;document.querySelectorAll('.feed-pref-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));renderFeed()} function refreshSmartFeed(){feedShuffleSeed=Math.random();loadActiveAdsForFeed();loadFeed();notify('Feed refreshed!')} /* ACTIVE ADS FOR FEED */ async function loadActiveAdsForFeed(){ try{ const {data}=await db.from('scope_advertising_proposals').select('*').eq('status','approved').order('created_at',{ascending:false}); activeFeedAdsCache=(data||[]).filter(a=>a.is_active_ad!==false); }catch(_){activeFeedAdsCache=[]} } function renderSponsoredAdCardHtml(ad){ return `<article class="feed-card sponsored-card"> <div class="split"><b>${esc(ad.organization)}</b><span class="badge sponsored">📢 Sponsored</span></div> <div class="scope-mini">${esc(ad.proposal_type||'Advertisement')} · Contact: ${esc(ad.contact_name||'')}</div> <div class="post-text">${esc(ad.details||'')}</div> ${ad.contact_email?`<div class="actions"><a class="btn green small" href="mailto:${
   esc(ad.contact_email)
 }
@@ -4988,20 +5018,20 @@ function renderCommentsBoxHtml(postId,domId){
   depth=depth||0;const page=c.page_id?scopePagesById.get(c.page_id):null,cp=memberMap.get(c.user_id)||{},cname=page?.name||memberDisplayName(cp),handle=(page?.username||cp.username||cname.replace(/\s+/g,'').toLowerCase());
   const rxBtns=renderSingleUserReactBar(commentUserReacts,c.id,'(id,em)=>toggleCommentReact(id,em,\''+postId+'\',\''+domId+'\')','showCommentReactors');
   const replies=children.filter(r=>r.parent_id===c.id).map(r=>renderOne(r,depth+1)).join('');
-  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(\''+domId+'\',\''+esc(cname)+'\',\''+c.id+'\')">Reply</button></div>'+replies+'</div>';
+  return '<div class="comment scope-comment" style="margin-left:'+Math.min(depth,3)*14+'px" ontouchstart="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" ontouchend="scopeCommentHoldEnd()" ontouchcancel="scopeCommentHoldEnd()" onmousedown="scopeCommentHoldStart(this,\''+c.id+'\',\''+c.user_id+'\',\''+postId+'\',\''+domId+'\')" onmouseup="scopeCommentHoldEnd()" onmouseleave="scopeCommentHoldEnd()"><div class="scope-comment-tools"><button type="button" onclick="scopeReportComment(\''+c.id+'\')">⚑ Report</button>'+(c.user_id===currentUser.id&&!c.audio_url?'<button type="button" onclick="scopeEditComment(\''+c.id+'\')">✏️ Edit</button>':'')+(c.user_id===currentUser.id||scopeOwnerAccess?'<button type="button" onclick="deleteComment(\''+c.id+'\')">🗑 Delete</button>':'')+'</div><div class="inline" style="gap:6px"><b style="cursor:pointer" onclick="'+(page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+c.user_id+'\')')+'">'+esc(cname)+'</b> <span class="scope-mini">'+new Date(c.created_at).toLocaleString()+'</span></div><div class="post-text">'+formatPostText(c.content||'')+'</div>'+(c.audio_url?renderAudioPlayer(c.audio_url,'Voice Comment',cname,'c-'+c.id):'')+'<div class="comment-reaction-attachment">'+rxBtns+'</div><div class="comment-actions"><button onclick="replyToComment(${scopeJsArg(domId)},${scopeJsArg(cname)},${scopeJsArg(c.id)})">Reply</button></div>'+replies+'</div>';
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
-function renderPostCardHtml(p,prefix='feed'){ const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'); const media=p.image_url||p.media_url||p.video_url||p.photo_url,isCasual=String(p.category||'casual').toLowerCase()==='casual',domId=`${prefix}-${p.id}`; const isRepost=!!p.repost_of,orig=isRepost?scopeFeedCache.find(x=>x.id===p.repost_of):null,origProf=orig?memberMap.get(orig.user_id):null; const isAuthor=p.user_id===currentUser.id||(!!page&&page.owner_id===currentUser.id); const canDelete=isAuthor||scopeOwnerAccess; return `<article class="feed-card" id="scope-post-${
+function renderPostCardHtml(p,prefix='feed'){ const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'); const media=p.video_url||p.image_url||p.media_url||p.photo_url,isCasual=String(p.category||'casual').toLowerCase()==='casual',domId=`${prefix}-${p.id}`; const isRepost=!!p.repost_of,orig=isRepost?scopeFeedCache.find(x=>x.id===p.repost_of):null,origProf=orig?memberMap.get(orig.user_id):null; const isAuthor=p.user_id===currentUser.id||(!!page&&page.owner_id===currentUser.id); const canDelete=isAuthor||scopeOwnerAccess; return `<article class="feed-card" id="scope-post-${
   domId
 }
-"> ${isRepost?`<div class="repost-header">🔁 ${esc(memberDisplayName(prof))} reposted</div>`:''}${!isAuthor&&!followingIds.has(p.user_id)?'<div class="suggested-post-label">Suggested for you</div>':''} <div class="split"> <div class="byline" onclick="scopeOpenPostAuthor('${p.page_id||''}','${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div style="min-width:0"><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div> <div class="inline" style="gap:6px"> <span class="badge ${
+"> ${isRepost?`<div class="repost-header">🔁 ${esc(memberDisplayName(prof))} reposted</div>`:''}${!isAuthor&&!followingIds.has(p.user_id)?'<div class="suggested-post-label">Suggested for you</div>':''} <div class="split"> <div class="byline" onclick="scopeOpenPostAuthor(${scopeJsArg(p.page_id||'')},${scopeJsArg(p.user_id)})">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div style="min-width:0"><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div> <div class="inline" style="gap:6px"> <span class="badge ${
   isCasual?'casual':''
 }
-">${isCasual?'Casual':'Professional'}</span> <div class="more-menu-wrap"> <button type="button" class="btn secondary small" onclick="event.stopPropagation();scopeTogglePostMenu('pmenu-${domId}')" aria-label="Post options">⋮</button> <div id="pmenu-${
+">${isCasual?'Casual':'Professional'}</span> <div class="more-menu-wrap"> <button type="button" class="btn secondary small" onclick="event.stopPropagation();scopeTogglePostMenu(${scopeJsArg('pmenu-'+domId)})" aria-label="Post options">⋮</button> <div id="pmenu-${
   domId
 }
-" class="dropdown-menu hidden"> ${isAuthor?`<button onclick="$('pmenu-${domId}').classList.add('hidden');openPostInsights('${p.id}')">📊 Private Insights</button><button onclick="$('pmenu-${domId}').classList.add('hidden');scopeEditPost('${p.id}')">✏️ Edit</button>`:`<button title="Report this post" aria-label="Report this post" onclick="$('pmenu-${domId}').classList.add('hidden');openReportModal('${p.id}')">🔄</button><button onclick="hidePostFromFeed('${p.id}')">Not interested</button><button onclick="hidePostFromFeed('${p.id}')">Remove from feed</button><button onclick="$('pmenu-${domId}').classList.add('hidden');toggleBlockUser('${p.user_id}')">Block this member</button>`} <button onclick="$('pmenu-${domId}').classList.add('hidden');scopeToggleSavedPost('${p.id}')">☆ Save / Unsave Post</button><button onclick="$('pmenu-${domId}').classList.add('hidden');scopeSharePost('${p.id}')">↗ Share / Copy Link</button>${isAuthor?`<button onclick="$('pmenu-${domId}').classList.add('hidden');openReportModal('${p.id}')">⚑ Report Post</button>`:''} ${canDelete?`<button style="color:var(--red)" onclick="$('pmenu-${domId}').classList.add('hidden');deletePost('${p.id}')">🗑 Delete Post</button>`:''} </div> </div> </div> </div> ${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div><div class="post-text">${formatPostText(orig.content||'')}</div>${renderPostMedia(orig.image_url)}</div>`:`<div class="post-text post-template post-template-${['plain','sunset','ocean','lavender','forest','midnight'].includes(p.post_template)?p.post_template:'plain'}">${formatPostText(p.content||'')}</div>${renderPostMedia(media)}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId):''}`} ${renderReactionRow(p.id,domId)} <div class="post-actions"> <button class="btn secondary small" onclick="openPostComments('${domId}')">💬 Comment · ${comments.length}</button> <button class="btn secondary small" onclick="repostPost('${p.id}')">🔁 Repost</button> ${isAuthor?`<button class="btn secondary small" onclick="openPostInsights('${p.id}')">📊 Insights</button>`:''} </div> ${renderCommentsBoxHtml(p.id,domId)} </article>`; } function replyToComment(domId,handle,parentId){const input=$('scope-comment-'+domId);if(!input)return;window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};window.scopeCommentReplyParents[domId]=parentId||null;const hint=$('comment-reply-hint-'+domId);if(hint){hint.textContent='Replying to '+handle;hint.classList.remove('hidden')}input.value='@'+handle+' '+input.value;input.focus()} async function deleteComment(id){if(!confirm('Delete this comment?'))return;const q=db.from('post_comments').delete().eq('id',id);if(!scopeOwnerAccess)q.eq('user_id',currentUser.id);await q;await loadFeed()} async function toggleCommentAudio(postId,domId){ const btn=$('comment-mic-'+domId),prev=$('comment-audio-preview-'+domId); if(commentRecorders[domId]&&commentRecorders[domId].state==='recording'){commentRecorders[domId].stop();btn.textContent='🎙';return} try{ await window.scopeEnsureMediaPermissions({audio:true});const stream=await navigator.mediaDevices.getUserMedia({audio:true}),rec=new MediaRecorder(stream),chunks=[]; rec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)}; rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:'audio/webm'});commentAudioBlobs[domId]=blob;prev.innerHTML=`<audio controls class="scope-inline-audio" src="${
+" class="dropdown-menu hidden"> ${isAuthor?`<button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openPostInsights(${scopeJsArg(p.id)})">📊 Private Insights</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeEditPost(${scopeJsArg(p.id)})">✏️ Edit</button>`:`<button title="Report this post" aria-label="Report this post" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openReportModal(${scopeJsArg(p.id)})">🔄</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Not interested</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Remove from feed</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');toggleBlockUser(${scopeJsArg(p.user_id)})">Block this member</button>`} <button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeToggleSavedPost(${scopeJsArg(p.id)})">☆ Save / Unsave Post</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeSharePost(${scopeJsArg(p.id)})">↗ Share / Copy Link</button>${isAuthor?`<button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openReportModal(${scopeJsArg(p.id)})">⚑ Report Post</button>`:''} ${canDelete?`<button style="color:var(--red)" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');deletePost(${scopeJsArg(p.id)})">🗑 Delete Post</button>`:''} </div> </div> </div> </div> ${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div><div class="post-text">${formatPostText(orig.content||'')}</div>${renderPostMedia(orig.video_url||orig.image_url,orig.video_url&&orig.image_url!==orig.video_url?orig.image_url:'')}</div>`:`<div class="post-text post-template post-template-${['plain','sunset','ocean','lavender','forest','midnight'].includes(p.post_template)?p.post_template:'plain'}">${formatPostText(p.content||'')}</div>${renderPostMedia(media,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId):''}`} ${renderReactionRow(p.id,domId)} <div class="post-actions"> <button class="btn secondary small" onclick="openPostComments(${scopeJsArg(domId)})">💬 Comment · ${comments.length}</button> <button class="btn secondary small" onclick="repostPost(${scopeJsArg(p.id)})">🔁 Repost</button> ${isAuthor?`<button class="btn secondary small" onclick="openPostInsights(${scopeJsArg(p.id)})">📊 Insights</button>`:''} </div> ${renderCommentsBoxHtml(p.id,domId)} </article>`; } function replyToComment(domId,handle,parentId){const input=$('scope-comment-'+domId);if(!input)return;window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};window.scopeCommentReplyParents[domId]=parentId||null;const hint=$('comment-reply-hint-'+domId);if(hint){hint.textContent='Replying to '+handle;hint.classList.remove('hidden')}input.value='@'+handle+' '+input.value;input.focus()} async function deleteComment(id){if(!confirm('Delete this comment?'))return;const q=db.from('post_comments').delete().eq('id',id);if(!scopeOwnerAccess)q.eq('user_id',currentUser.id);await q;await loadFeed()} async function toggleCommentAudio(postId,domId){ const btn=$('comment-mic-'+domId),prev=$('comment-audio-preview-'+domId); if(commentRecorders[domId]&&commentRecorders[domId].state==='recording'){commentRecorders[domId].stop();btn.textContent='🎙';return} try{ await window.scopeEnsureMediaPermissions({audio:true});const stream=await navigator.mediaDevices.getUserMedia({audio:true}),rec=new MediaRecorder(stream),chunks=[]; rec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)}; rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:'audio/webm'});commentAudioBlobs[domId]=blob;prev.innerHTML=`<audio controls class="scope-inline-audio" src="${
   URL.createObjectURL(blob)
 }
 "></audio><button class="btn danger small" onclick="clearCommentAudio('${domId}')">Remove audio</button>`;prev.classList.remove('hidden')}; rec.start();commentRecorders[domId]=rec;btn.textContent='⏹';notify('Recording audio comment…'); }catch(e){notify('Mic unavailable: '+e.message,true)} } function clearCommentAudio(domId){delete commentAudioBlobs[domId];const prev=$('comment-audio-preview-'+domId);if(prev){prev.innerHTML='';prev.classList.add('hidden')}} /* AUTO-MATCH JOBS & PROFILE INTERESTS */ function getMatchedJobsForProfile(p){ if(!allOppsCache.length)return []; const kws=[p.occupation,p.interests,p.location,p.education].filter(Boolean).join(' ').toLowerCase().split(/[\s,]+/).filter(w=>w.length>2); return allOppsCache.filter(o=>{if(!kws.length)return true;const hay=[o.title,o.organization,o.country,o.description,o.category].join(' ').toLowerCase();return kws.some(k=>hay.includes(k))}).slice(0,5); } function toggleAutoApplyJobs(checked){ autoApplyEnabled=!!checked;localStorage.setItem('scope_auto_apply_enabled',autoApplyEnabled?'1':'0'); if(autoApplyEnabled&&scopeActiveProfile){const matched=getMatchedJobsForProfile(scopeActiveProfile);matched.forEach(m=>autoAppliedJobs.add(m.id));localStorage.setItem('scope_auto_applied_jobs',JSON.stringify([...autoAppliedJobs]));notify(`Auto-apply enabled! Applied to ${matched.length} matching role(s).`)} else notify('Auto-apply disabled.'); if(scopeActiveProfile)openScopeProfile(scopeActiveProfile.id,'professional'); } function applyToMatchedJob(jobId){autoAppliedJobs.add(jobId);localStorage.setItem('scope_auto_applied_jobs',JSON.stringify([...autoAppliedJobs]));notify('Application submitted & tracked!');if(scopeActiveProfile)openScopeProfile(scopeActiveProfile.id,'professional')} function toggleInterestTag(kind,tag){ const el=$(kind==='pro'?'profInterestsInput':'casualInterestsInput');if(!el)return; const parts=el.value.split(',').map(x=>x.trim()).filter(Boolean),idx=parts.findIndex(x=>x.toLowerCase()===tag.toLowerCase()); if(idx>=0)parts.splice(idx,1);else parts.push(tag);el.value=parts.join(', '); } async function saveProfileInterests(kind){ const val=$(kind==='pro'?'profInterestsInput':'casualInterestsInput').value.trim(),patch=kind==='pro'?{interests:val}:{casual_interests:val}; try{ let {error}=await db.from('profiles').update(patch).eq('id',currentUser.id); if(error&&kind==='casual')localStorage.setItem('scope_casual_interests_'+currentUser.id,val);else if(error)throw error; notify(`${kind==='pro'?'Professional':'Casual'} interests saved!`);await loadMembers();openScopeProfile(currentUser.id,kind==='pro'?'professional':'casual'); }catch(e){notify(e.message,true)} } /* PROFILE MODAL */ async function openScopeProfile(id,tab='professional'){ if(!currentUser||!id)return;if(id===SCOPE_OWNER_UID&&currentUser.id!==SCOPE_OWNER_UID){notify('This profile is private.',true);return}activeProfileTab=tab; const modal=$('scopeProfileModal'),box=$('scopeProfileContent');modal.classList.add('open');box.innerHTML='<div class="empty">Loading profile…</div>'; try{ const [{data:p,error},{count:followers},{count:following},{data:myFollow},{data:posts},{data:myBadges},{data:mutualA},{data:mutualB}]=await Promise.all([ db.from('profiles').select('*').eq('id',id).maybeSingle(), db.from('follows').select('id',{count:'exact',head:true}).eq('following_id',id), db.from('follows').select('id',{count:'exact',head:true}).eq('follower_id',id), db.from('follows').select('id').eq('follower_id',currentUser.id).eq('following_id',id).maybeSingle(), db.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(40), db.from('scope_user_badges').select('badge_key,badge_label').eq('user_id',id), db.from('follows').select('follower_id').eq('following_id',id), db.from('follows').select('following_id').eq('follower_id',id) ]); if(error||!p)throw Error('Profile unavailable.');scopeActiveProfile=p; if(myBadges)userBadgesMap.set(id,myBadges);memberMap.set(id,p); const dd=$('profileDropdown');if(dd){dd.classList.add('hidden');dd.innerHTML=id===currentUser.id?`<button onclick="scopeEditOwnProfile()">Edit Profile</button>`:`<button onclick="toggleBlockUser('${id}')" style="color:var(--red)">${blockedIds.has(id)?'Unblock':'Block'} member</button>`} const name=memberDisplayName(p),cover=publicProfileImage(p.cover_url||''),st=statusTextFor(id); const allBadgesHtml=renderBadgeChipsHtml(id,12),casualInt=p.casual_interests||localStorage.getItem('scope_casual_interests_'+id)||''; const proDetails=[['Professional Bio',p.bio],['Occupation',p.occupation],['Education',p.education],['Location',p.location],['Professional Interests',p.interests]].filter(x=>x[1]); const casualDetails=[['Casual Interests',casualInt],['About Me',p.casual_bio||p.bio]].filter(x=>x[1]); const userPosts=posts||[]; const followRow=myFollow||null; const mutualSet=new Set((mutualA||[]).map(r=>r.follower_id)); const mutualCount=(mutualB||[]).filter(r=>mutualSet.has(r.following_id)).length; const proPosts=(userPosts||[]).filter(x=>String(x.category||'').toLowerCase()==='professional'); const casualPosts=(userPosts||[]).filter(x=>String(x.category||'').toLowerCase()!=='professional'); const shown=tab==='professional'?proPosts:casualPosts; const avMeta={kind:'avatar',ownerId:id,key:`avatar-${id}`},cvMeta={kind:'cover',ownerId:id,key:`cover-${id}`}; let jobMatchHtml=''; if(tab==='professional'&&id===currentUser.id){ const matched=getMatchedJobsForProfile(p); jobMatchHtml=`<div class="scope-editbox" style="margin-top:12px;border-color:var(--green)"><div class="split"><div><b class="gold">🤖 Auto-Match & Auto-Apply Jobs</b><div class="scope-mini">Matches your occupation, interests & location against Opportunities.</div></div><label class="switch"><input type="checkbox" ${autoApplyEnabled?'checked':''} onchange="toggleAutoApplyJobs(this.checked)"><span class="slider"></span></label></div>${matched.length?matched.map(o=>`<div class="split" style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><div style="min-width:0"><b>${esc(o.title)}</b><div class="scope-mini">${esc(o.organization)} · ${esc(o.country)}</div></div>${autoAppliedJobs.has(o.id)?'<span class="badge" style="border-color:var(--green);color:var(--green)">Applied ✓</span>':`<button class="btn green small" onclick="applyToMatchedJob('${o.id}')">Apply</button>`}</div>`).join(''):'<div class="scope-mini" style="margin-top:8px">Add your occupation, interests, or location to unlock job matches.</div>'}</div>`; } const interestsEditor=(id===currentUser.id)?(tab==='professional' ?`<div class="scope-editbox"><b>💼 Professional Interests</b><div class="quick-tags">${PRO_INTEREST_SUGGESTIONS.map(t=>`<button type="button" class="tag-btn" onclick="toggleInterestTag('pro','${t}')">${t}</button>`).join('')}</div><div class="inline" style="margin-top:8px"><input id="profInterestsInput" value="${
@@ -5095,6 +5125,27 @@ function scopeClearPostMusic(){
  const select=$('postOnlineSong');select.innerHTML='<option value="">No online preview</option>';select.value='';
  $('musicSelectedLabel').textContent='';$('musicSelectedWrap').classList.add('hidden');$('musicSearchResults').classList.add('hidden');
 }
+async function scopeCreateVideoPoster(file){
+ return new Promise((resolve,reject)=>{
+  let objectUrl='',timer=null,finished=false;const video=document.createElement('video');
+  const cleanup=()=>{if(timer)clearTimeout(timer);video.removeAttribute('src');video.load();if(objectUrl)URL.revokeObjectURL(objectUrl)};
+  const fail=message=>{if(finished)return;finished=true;cleanup();reject(new Error(message))};
+  timer=setTimeout(()=>fail('Could not read the opening frame. Please use a supported MP4 or WebM video.'),12000);
+  video.muted=true;video.playsInline=true;video.preload='auto';
+  video.addEventListener('error',()=>fail('This video format could not be previewed on this device.'),{once:true});
+  video.addEventListener('loadeddata',()=>{
+   if(finished)return;
+   try{
+    const width=video.videoWidth,height=video.videoHeight;if(!width||!height)throw new Error('Video frame is unavailable.');
+    const scale=Math.min(1,1280/width),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+    const context=canvas.getContext('2d');if(!context)throw new Error('Image preview could not be created.');
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{if(finished)return;if(!blob){fail('Could not create the video preview image.');return}finished=true;cleanup();resolve(blob)},'image/jpeg',0.84);
+   }catch(error){fail(error.message||'Could not create the video preview image.')}
+  },{once:true});
+  objectUrl=URL.createObjectURL(file);video.src=objectUrl;video.load();
+ });
+}
 async function createPost() {
  const content=$('postContent').value.trim(),file=$('postImage').files[0],audioFile=$('postAudioFile').files[0],onlineVal=$('postOnlineSong').value,category=$('postCategory').value;
  if(!category){notify('Please choose whether this is a Professional or Casual post before publishing.',true);$('postCategory').focus();return}
@@ -5103,14 +5154,25 @@ async function createPost() {
  const b=$('publishPost');b.disabled=true;
  try{
   const frames=file?await scopeBuildMediaFrames(file):[],audioData=audioFile&&audioFile.size<=2000000?await scopeBlobToDataUri(audioFile):'';
-  let image_url=null,audio_url=null,audio_title=null,audio_artist=null;
-  if(file){const path=`${currentUser.id}/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(error)throw error;image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
+  let image_url=null,video_url=null,audio_url=null,audio_title=null,audio_artist=null;
+  const isVideo=!!(file&&(file.type.startsWith('video/')||/\.(mp4|webm|mov|m4v)$/i.test(file.name)));
+  if(file){
+   const mediaId=crypto.randomUUID(),ext=(file.name.split('.').pop()||'bin').toLowerCase();
+   if(isVideo){
+    const posterBlob=await scopeCreateVideoPoster(file),videoPath=`${currentUser.id}/posts/${mediaId}.${ext}`,posterPath=`${currentUser.id}/posters/${mediaId}.jpg`;
+    const {error:videoError}=await db.storage.from('scope-media').upload(videoPath,file,{contentType:file.type||'video/mp4'});if(videoError)throw videoError;
+    const {error:posterError}=await db.storage.from('scope-media').upload(posterPath,posterBlob,{contentType:'image/jpeg'});if(posterError)throw posterError;
+    video_url=db.storage.from('scope-media').getPublicUrl(videoPath).data.publicUrl;image_url=db.storage.from('scope-media').getPublicUrl(posterPath).data.publicUrl;
+   }else{
+    const path=`${currentUser.id}/${mediaId}.${ext}`,{error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(error)throw error;image_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+   }
+  }
   if(audioFile){const path=`${currentUser.id}/audio/${crypto.randomUUID()}.${(audioFile.name.split('.').pop()||'mp3').toLowerCase()}`;const {error}=await db.storage.from('scope-media').upload(path,audioFile,{contentType:audioFile.type});if(error)throw error;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;audio_title=audioFile.name.replace(/\.[^.]+$/,'')}
   else if(onlineVal){const [u,t]=onlineVal.split('|');audio_url=u;audio_title=t;audio_artist='Apple Music preview'}
-  const payload={user_id:currentUser.id,content,image_url,category,audio_url,audio_title,audio_artist,post_template:$('postTemplate')?.value||'plain'};
+  const payload={user_id:currentUser.id,content,image_url,video_url,category,audio_url,audio_title,audio_artist,post_template:$('postTemplate')?.value||'plain'};
   let inserted=await db.from('posts').insert(payload).select('id').single();
   if(inserted.error&&audio_url)throw new Error('Music/audio could not be saved. '+inserted.error.message);
-  if(inserted.error)inserted=await db.from('posts').insert({user_id:currentUser.id,content,image_url,category}).select('id').single();
+  if(inserted.error)inserted=await db.from('posts').insert({user_id:currentUser.id,content,image_url,video_url,category}).select('id').single();
   if(inserted.error||!inserted.data?.id)throw inserted.error||new Error('The post was saved without an ID for moderation.');
   const moderationText=content||audio_title||'New SCOPE media post';
   const moderation=await scopeModerateContent('post',inserted.data.id,moderationText,frames,audioData,Boolean(audioFile&&!audioData),'post');
@@ -5119,7 +5181,7 @@ async function createPost() {
  }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
 
- function scopeReadVideoDuration(file){return new Promise(resolve=>{try{const url=URL.createObjectURL(file),v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{const d=Number.isFinite(v.duration)?Math.round(v.duration):null;URL.revokeObjectURL(url);resolve(d)};v.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};v.src=url}catch(_){resolve(null)}})}
+function scopeReadVideoDuration(file){return new Promise(resolve=>{let url='',timer=0,done=false;const v=document.createElement('video');const finish=value=>{if(done)return;done=true;if(timer)clearTimeout(timer);v.onloadedmetadata=null;v.onerror=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);resolve(value)};try{url=URL.createObjectURL(file);v.preload='metadata';v.onloadedmetadata=()=>finish(Number.isFinite(v.duration)?Math.round(v.duration):null);v.onerror=()=>finish(null);timer=setTimeout(()=>finish(null),12000);v.src=url}catch(_){finish(null)}})}
 function scopeSetVideoOrigin(origin){const select=$('scopeVideoOriginFilter');if(select)select.value=origin;document.querySelectorAll('#reelsSection .feed-pref-pill').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick')?.includes("'"+origin+"'")));renderReels()}
 function scopeClearVideoFilters(){['scopeVideoOriginFilter','scopeVideoFormatFilter','scopeVideoDestinationFilter'].forEach(id=>{const el=$(id);if(el)el.value='all'});['scopeVideoGenreFilter','scopeVideoCountryFilter','scopeVideoLanguageFilter'].forEach(id=>{const el=$(id);if(el)el.value=''});scopeSetVideoOrigin('all')}
 async function createReel(){
@@ -5129,10 +5191,11 @@ async function createReel(){
  if(file.size>25*1024*1024)return notify('Videos must be 25 MB or smaller with the current storage plan.',true);
  const b=$('publishReelBtn');b.disabled=true;
  try{
-  const frames=await scopeBuildMediaFrames(file),duration=await scopeReadVideoDuration(file),path=currentUser.id+'/reels/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp4').toLowerCase();
-  const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type});if(upErr)throw upErr;
-  const videoUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
-  const {data:created,error}=await db.from('posts').insert({user_id:currentUser.id,content:caption,image_url:videoUrl,video_url:videoUrl,post_type:'reel',category:'casual',content_origin:origin,video_format:format,video_genre:genre||null,video_country:country||null,video_language:language||null,video_destination:destination,video_duration_seconds:duration}).select('id').single();if(error)throw error;
+  const frames=await scopeBuildMediaFrames(file),duration=await scopeReadVideoDuration(file),posterBlob=await scopeCreateVideoPoster(file),mediaId=crypto.randomUUID(),ext=(file.name.split('.').pop()||'mp4').toLowerCase(),path=currentUser.id+'/reels/'+mediaId+'.'+ext,posterPath=currentUser.id+'/posters/'+mediaId+'.jpg';
+  const {error:upErr}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type||'video/mp4'});if(upErr)throw upErr;
+  const {error:posterErr}=await db.storage.from('scope-media').upload(posterPath,posterBlob,{contentType:'image/jpeg'});if(posterErr)throw posterErr;
+  const videoUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl,posterUrl=db.storage.from('scope-media').getPublicUrl(posterPath).data.publicUrl;
+  const {data:created,error}=await db.from('posts').insert({user_id:currentUser.id,content:caption,image_url:posterUrl,video_url:videoUrl,post_type:'reel',category:'casual',content_origin:origin,video_format:format,video_genre:genre||null,video_country:country||null,video_language:language||null,video_destination:destination,video_duration_seconds:duration}).select('id').single();if(error)throw error;
   const moderation=await scopeModerateContent('post',created.id,caption,frames,'',!frames.length,'reel');
   if(moderation.decision==='allow')notify('Video published to SCOPE.');else notify('Video held privately for SCOPE safety review. '+(moderation.reason||''),true);
   $('reelCaption').value='';$('reelVideoFile').value='';$('reelGenre').value='';$('reelCountry').value='';$('reelLanguage').value='';await loadFeed();renderReels();
@@ -5178,7 +5241,7 @@ async function loadFeed() {
  const originLabel={human_created:'Human-created',ai_generated:'AI-generated',ai_assisted:'AI-assisted',undisclosed:'Origin undisclosed'},formatLabel={short:'Short video',long:'Long-form video',film:'Film',series:'Series',documentary:'Documentary',other:'Video'};
  box.innerHTML=reels.map(p=>{
   const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},domId='reel-'+p.id,comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'),canDelete=p.user_id===currentUser.id||scopeOwnerAccess,authorAction=page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+p.user_id+'\')',meta=[originLabel[p.content_origin||'undisclosed'],formatLabel[p.video_format||'other'],p.video_genre,p.video_country,p.video_language].filter(Boolean).map(x=>'<span class="badge">'+esc(x)+'</span>').join(' ');
-  return '<article class="reel-card"><div class="reel-video-wrap"><video class="reel-autoplay-video" muted autoplay src="'+esc(scopeSafeUrl(publicProfileImage(p.video_url||p.image_url)))+'" playsinline webkit-playsinline preload="auto" loop disablepictureinpicture></video></div><div class="reel-body"><div class="byline" onclick="'+authorAction+'">'+avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)+'<div><b>'+esc(memberDisplayName(prof))+'</b><div class="scope-mini">@'+esc(prof.username||'member')+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div><div class="inline" style="flex-wrap:wrap;gap:5px;margin:8px 0">'+meta+'</div><div class="post-text">'+formatPostText(p.content||'')+'</div>'+renderReactionRow(p.id,domId)+'<div class="post-actions"><button class="btn secondary small" onclick="scopeToggleComments(\''+domId+'\')">💬 '+(comments.length?'View comments ('+comments.length+')':'Comment')+'</button><button class="btn secondary small" onclick="repostPost(\''+p.id+'\')">🔁 Repost</button><button class="btn secondary small" title="Report video" aria-label="Report video" onclick="openReportModal(\''+p.id+'\')">⚑ Report</button>'+(canDelete?'<button class="btn danger small" onclick="deletePost(\''+p.id+'\')">🗑 Delete</button>':'')+'</div>'+renderCommentsBoxHtml(p.id,domId)+'</div></article>';
+  return '<article class="reel-card"><div class="reel-video-wrap"><video class="reel-autoplay-video" muted autoplay data-src="'+esc(scopeSafeUrl(publicProfileImage(p.video_url||p.image_url)))+'"'+(p.image_url&&p.video_url&&p.image_url!==p.video_url&&scopeSafeUrl(publicProfileImage(p.image_url))?' poster="'+esc(scopeSafeUrl(publicProfileImage(p.image_url)))+'"':'')+' playsinline webkit-playsinline preload="none" loop disablepictureinpicture></video></div><div class="reel-body"><div class="byline" onclick="'+authorAction+'">'+avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)+'<div><b>'+esc(memberDisplayName(prof))+'</b><div class="scope-mini">@'+esc(prof.username||'member')+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div><div class="inline" style="flex-wrap:wrap;gap:5px;margin:8px 0">'+meta+'</div><div class="post-text">'+formatPostText(p.content||'')+'</div>'+renderReactionRow(p.id,domId)+'<div class="post-actions"><button class="btn secondary small" onclick="scopeToggleComments(\''+domId+'\')">💬 '+(comments.length?'View comments ('+comments.length+')':'Comment')+'</button><button class="btn secondary small" onclick="repostPost(\''+p.id+'\')">🔁 Repost</button><button class="btn secondary small" title="Report video" aria-label="Report video" onclick="openReportModal(\''+p.id+'\')">⚑ Report</button>'+(canDelete?'<button class="btn danger small" onclick="deletePost(\''+p.id+'\')">🗑 Delete</button>':'')+'</div>'+renderCommentsBoxHtml(p.id,domId)+'</div></article>';
  }).join('');bindMediaPlayback();bindReelsAutoplay();
 }
 async function scopeAddComment(postId,domId) {
@@ -5931,7 +5994,7 @@ async function renderCommunityDiscussions(cid) {
   const box=$('communityFeedPostsList'),list=commPostsMetaMap[cid]||[]; box.innerHTML=list.map(p=> {
     const prof=memberMap.get(p.user_id)|| {
       display_name:'Member'
-    }; return `<article class="feed-card"><div class="split"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">${new Date(p.created_at).toLocaleString()}</div></div></div><span class="badge ${p.visibility==='public'?'sponsored':''}">${p.visibility==='public'?'🌍 Public':'👥 Members Only'}</span></div><div class="post-text">${formatPostText(p.content||'')}</div>${renderPostMedia(p.image_url)}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'Audio','','cp-'+p.id):''}</article>`;
+    }; return `<article class="feed-card"><div class="split"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">${new Date(p.created_at).toLocaleString()}</div></div></div><span class="badge ${p.visibility==='public'?'sponsored':''}">${p.visibility==='public'?'🌍 Public':'👥 Members Only'}</span></div><div class="post-text">${formatPostText(p.content||'')}</div>${renderPostMedia(p.video_url||p.image_url,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'Audio','','cp-'+p.id):''}</article>`;
   }).join('')||'<div class="empty">No community posts yet.</div>'; bindMediaPlayback();
 }
  /* COMMUNITY INVITE MODAL */
@@ -7861,16 +7924,26 @@ window.scopeOpenCreatorStudio=function(){
  window.bindReelsAutoplay=function(){
   if(window.reelsObserver)window.reelsObserver.disconnect();
   const videos=Array.from(document.querySelectorAll('#reelsSection .reel-autoplay-video'));
-  videos.forEach(function(v){v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.setAttribute('autoplay','');v.setAttribute('playsinline','');v.loop=true});
+  videos.forEach(function(v){v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.setAttribute('autoplay','');v.setAttribute('playsinline','');v.loop=true;v.preload='none'});
+  const activate=function(v){if(v.dataset.src&&!v.dataset.loaded){v.src=v.dataset.src;v.dataset.loaded='1';v.load()}v.muted=true;v.play().catch(function(){})};
   if(!('IntersectionObserver'in window)){
-   videos.forEach(function(v){if(v.getBoundingClientRect().top<innerHeight&&v.getBoundingClientRect().bottom>0)v.play().catch(function(){})});
+   const activateVisible=function(){
+    const visible=videos.find(function(v){const r=v.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0});
+    if(visible){videos.forEach(function(other){if(other!==visible)other.pause()});activate(visible)}
+   };
+   if(window.scopeReelFallbackHandler)window.removeEventListener('scroll',window.scopeReelFallbackHandler);
+   window.scopeReelFallbackHandler=activateVisible;
+   window.addEventListener('scroll',activateVisible,{passive:true});
+   window.addEventListener('resize',activateVisible,{passive:true});
+   activateVisible();
    return;
   }
+  if(window.scopeReelFallbackHandler){window.removeEventListener('scroll',window.scopeReelFallbackHandler);window.scopeReelFallbackHandler=null}
   window.reelsObserver=new IntersectionObserver(function(entries){
    entries.forEach(function(entry){const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.55){
-    videos.forEach(function(other){if(other!==v)other.pause()});v.muted=true;v.play().catch(function(){});
+    videos.forEach(function(other){if(other!==v)other.pause()});activate(v);
    }else v.pause()});
-  },{threshold:[0.2,0.55,0.8]});
+  },{rootMargin:'200px 0px',threshold:[0.2,0.55,0.8]});
   videos.forEach(function(v){window.reelsObserver.observe(v)});
  };
  document.addEventListener('visibilitychange',function(){if(document.hidden)document.querySelectorAll('.reel-autoplay-video').forEach(v=>v.pause())});
@@ -7889,7 +7962,7 @@ window.scopeOpenCreatorStudio=function(){
 <script id="scope-more-navigation-fix-js">
 (function(){
  'use strict';
- const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
+ const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","portals","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
  window.scopeMoreGo=function(view){
   if(!currentUser)return;
   closeMoreMenu();
@@ -8710,27 +8783,76 @@ window.scopeAiEditUploadedImage=async function(){
  }catch(error){if(result)result.innerHTML='<p class="scope-mini">'+esc(error.message)+'</p>';notify('Image editing failed: '+error.message,true)}
  finally{if(button){button.disabled=!editImageData;button.textContent='Edit image with SCOPE AI'}}
 };
-/* Voice conversation: native WebView microphone recording, AI transcription, and spoken replies. */
+/* SCOPE Live Voice: hands-free turn detection, spoken replies, and an always-visible stop control. */
 let voiceActive=false,voiceStream=null,voiceRecorder=null,voiceChunks=[],voiceBusy=false;
+let voiceVadContext=null,voiceVadSource=null,voiceVadAnalyser=null,voiceVadFrame=0;
+let voiceSpeechStartedAt=0,voiceLastSoundAt=0,voiceSpeechDetected=false,voiceTurnToken=0;
 function voiceButton(){return document.getElementById('scopeAiLiveVoiceButton')}
-function setVoiceButton(label){const b=voiceButton();if(b){b.textContent=label;b.classList.toggle('live',voiceActive)}}
+function voiceStopButton(){return document.getElementById('scopeAiLiveVoiceStopButton')}
+function voiceStatus(){return document.getElementById('scopeAiLiveVoiceStatus')}
+function setVoiceButton(label){
+ const b=voiceButton(),stop=voiceStopButton(),status=voiceStatus();
+ if(b){b.textContent=voiceActive?'🎙 Live voice on':'☎ Talk live';b.classList.toggle('live',voiceActive);b.setAttribute('aria-pressed',String(voiceActive))}
+ if(stop)stop.style.display=voiceActive?'inline-flex':'none';
+ if(status){status.textContent=label|| (voiceActive?'Listening. Speak naturally; SCOPE AI replies after you pause.':'');status.style.display=voiceActive?'block':'none'}
+}
+function stopVoiceVad(){
+ if(voiceVadFrame)cancelAnimationFrame(voiceVadFrame);
+ voiceVadFrame=0;
+ try{voiceVadSource?.disconnect()}catch(_){}
+ try{voiceVadAnalyser?.disconnect()}catch(_){}
+ voiceVadSource=null;voiceVadAnalyser=null;
+ if(voiceVadContext){try{voiceVadContext.close()}catch(_){}voiceVadContext=null}
+}
 function stopVoice(){
- voiceActive=false;voiceBusy=false;
+ voiceActive=false;voiceBusy=false;voiceTurnToken++;
+ stopVoiceVad();
  try{if(voiceRecorder&&voiceRecorder.state!=='inactive')voiceRecorder.stop()}catch(_){}
  voiceRecorder=null;voiceChunks=[];
  try{voiceStream?.getTracks().forEach(t=>t.stop())}catch(_){}
  voiceStream=null;
  try{window.speechSynthesis?.cancel()}catch(_){}
- setVoiceButton('☎ Talk live');
+ setVoiceButton('');
 }
-function speakReply(text){
+function speakReply(text,turnToken){
  return new Promise(resolve=>{
+  if(!voiceActive||turnToken!==voiceTurnToken){resolve();return}
   if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){resolve();return}
   const utterance=new SpeechSynthesisUtterance(String(text||''));
   utterance.lang='en-KE';utterance.rate=1;utterance.pitch=1;
   utterance.onend=resolve;utterance.onerror=resolve;
   window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
  });
+}
+function startVoiceVad(){
+ stopVoiceVad();
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx||!voiceStream)return;
+ try{
+  voiceVadContext=new AudioCtx();
+  voiceVadAnalyser=voiceVadContext.createAnalyser();voiceVadAnalyser.fftSize=1024;voiceVadAnalyser.smoothingTimeConstant=.18;
+  voiceVadSource=voiceVadContext.createMediaStreamSource(voiceStream);voiceVadSource.connect(voiceVadAnalyser);
+  const samples=new Uint8Array(voiceVadAnalyser.fftSize);
+  voiceSpeechStartedAt=0;voiceLastSoundAt=0;voiceSpeechDetected=false;
+  const detect=()=>{
+   if(!voiceActive||!voiceRecorder||voiceRecorder.state!=='recording'||voiceBusy)return;
+   voiceVadAnalyser.getByteTimeDomainData(samples);
+   let sum=0;for(let i=0;i<samples.length;i++){const v=(samples[i]-128)/128;sum+=v*v}
+   const rms=Math.sqrt(sum/samples.length),now=Date.now();
+   if(rms>.014){
+    if(!voiceSpeechStartedAt)voiceSpeechStartedAt=now;
+    voiceLastSoundAt=now;
+    if(!voiceSpeechDetected&&now-voiceSpeechStartedAt>180){voiceSpeechDetected=true;setVoiceButton('I’m listening… finish speaking, then pause.')}
+   }else if(voiceSpeechDetected&&now-voiceLastSoundAt>1250&&now-voiceSpeechStartedAt>450){
+    setVoiceButton('SCOPE AI is responding…');
+    stopVoiceVad();
+    if(voiceRecorder&&voiceRecorder.state==='recording')voiceRecorder.stop();
+    return;
+   }
+   voiceVadFrame=requestAnimationFrame(detect);
+  };
+  voiceVadFrame=requestAnimationFrame(detect);
+ }catch(error){notify('Automatic voice detection is unavailable: '+error.message,true)}
 }
 function startVoiceRecording(){
  if(!voiceActive||voiceBusy||!voiceStream)return;
@@ -8744,47 +8866,61 @@ function startVoiceRecording(){
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};
  recorder.onerror=()=>{if(voiceActive)notify('The microphone recording stopped unexpectedly.',true)};
  recorder.onstop=async()=>{
+  stopVoiceVad();
   if(!voiceActive)return;
-  voiceBusy=false;
   const blob=new Blob(voiceChunks,{type:recorder.mimeType||'audio/webm'});
   voiceRecorder=null;voiceChunks=[];
-  if(!blob.size){startVoiceRecording();return}
-  if(blob.size>5*1024*1024){notify('That voice turn was too large. Please keep each turn shorter than 5 MB.',true);startVoiceRecording();return}
-  voiceBusy=true;setVoiceButton('💬 SCOPE AI is replying…');
+  if(!blob.size){voiceBusy=false;startVoiceRecording();return}
+  if(blob.size>5*1024*1024){voiceBusy=false;notify('That voice turn was too large. Please keep each turn shorter than 5 MB.',true);startVoiceRecording();return}
+  voiceBusy=true;const turnToken=voiceTurnToken;setVoiceButton('SCOPE AI is thinking…');
   try{
    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read the voice recording.'));reader.readAsDataURL(blob)});
+   if(!voiceActive||turnToken!==voiceTurnToken)return;
    window.scopeAiPendingAudio=dataUrl;
    const input=document.getElementById('aiChatInput');if(input)input.value='Please listen to my voice message and reply conversationally.';
    await window.sendAiChatMessage();
+   if(!voiceActive||turnToken!==voiceTurnToken)return;
    const last=typeof aiChatHistory!=='undefined'&&Array.isArray(aiChatHistory)?aiChatHistory.filter(m=>m.role==='ai'&&m.text!=='Thinking…').at(-1):null;
-   await speakReply(last?.text||'I am here. What would you like to talk about?');
-  }catch(error){notify('Voice chat could not complete: '+error.message,true)}
-  voiceBusy=false;
-  if(voiceActive)startVoiceRecording();else setVoiceButton('☎ Talk live');
+   await speakReply(last?.text||'I am here. What would you like to talk about?',turnToken);
+  }catch(error){if(voiceActive&&turnToken===voiceTurnToken)notify('Voice chat could not complete: '+error.message,true)}
+  if(!voiceActive||turnToken!==voiceTurnToken)return;
+  voiceBusy=false;setVoiceButton('Listening again. Speak when you are ready.');startVoiceRecording();
  };
  recorder.start();
- setVoiceButton('⏹ Send voice');
+ setVoiceButton('Listening. Speak naturally; I will respond when you pause.');
+ startVoiceVad();
 }
 window.scopeToggleAiLiveVoice=async function(){
- if(voiceActive){
-  if(voiceRecorder&&voiceRecorder.state==='recording'){
-   voiceBusy=true;setVoiceButton('💬 Sending voice…');voiceRecorder.stop();return;
-  }
-  stopVoice();return;
- }
+ if(voiceActive){stopVoice();return}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify('This device does not support in-app voice recording. Update Chrome/Android System WebView and try again.',true);return}
- voiceActive=true;setVoiceButton('🎧 Requesting microphone…');
- try{await window.scopeEnsureMediaPermissions({audio:true,video:false});voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!voiceActive){voiceStream.getTracks().forEach(t=>t.stop());return}startVoiceRecording()}
- catch(error){stopVoice();notify('Microphone access was not granted: '+error.message,true)}
+ voiceActive=true;setVoiceButton('Requesting microphone permission…');
+ try{
+  await window.scopeEnsureMediaPermissions({audio:true,video:false});
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  if(!voiceActive){voiceStream.getTracks().forEach(t=>t.stop());return}
+  startVoiceRecording();
+ }catch(error){stopVoice();notify('Microphone access was not granted: '+error.message,true)}
 };
+window.scopeStopAiLiveVoice=stopVoice;
 window.addEventListener('pagehide',stopVoice);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopVoice()});
+const voiceMessagesView=document.getElementById('messages'),voiceAiView=document.getElementById('aiChatThreadView');
+if(window.MutationObserver&&voiceMessagesView&&voiceAiView){
+ const stopIfVoiceViewClosed=function(){if(voiceActive&&(!voiceMessagesView.classList.contains('active')||voiceAiView.classList.contains('hidden')))stopVoice()};
+ const voiceViewObserver=new MutationObserver(stopIfVoiceViewClosed);
+ voiceViewObserver.observe(voiceMessagesView,{attributes:true,attributeFilter:['class']});
+ voiceViewObserver.observe(voiceAiView,{attributes:true,attributeFilter:['class']});
+}
+const voiceOriginalNavigate=window.navigateScope;
+if(typeof voiceOriginalNavigate==='function')window.navigateScope=function(id,fromHistory){if(voiceActive)stopVoice();return voiceOriginalNavigate.apply(this,arguments)};
 const composer=document.querySelector('#aiChatThreadView .inline[style*="margin-top:8px"]');
 if(composer&&!voiceButton()){
- const button=document.createElement('button');button.type='button';button.id='scopeAiLiveVoiceButton';button.className='btn secondary small';button.textContent='☎ Talk live';button.title='Start a spoken conversation with SCOPE AI';button.onclick=window.scopeToggleAiLiveVoice;
- const send=composer.querySelector('button.btn.green');if(send)send.insertAdjacentElement('beforebegin',button);else composer.appendChild(button);
+ const button=document.createElement('button');button.type='button';button.id='scopeAiLiveVoiceButton';button.className='btn secondary small';button.textContent='☎ Talk live';button.title='Start a hands-free spoken conversation with SCOPE AI';button.setAttribute('aria-pressed','false');button.onclick=window.scopeToggleAiLiveVoice;
+ const stop=document.createElement('button');stop.type='button';stop.id='scopeAiLiveVoiceStopButton';stop.className='btn danger small';stop.textContent='■ Stop voice';stop.title='Stop the microphone and spoken AI replies immediately';stop.style.display='none';stop.onclick=stopVoice;
+ const send=composer.querySelector('button.btn.green');if(send){send.insertAdjacentElement('beforebegin',button);send.insertAdjacentElement('beforebegin',stop)}else{composer.appendChild(button);composer.appendChild(stop)}
+ const status=document.createElement('div');status.id='scopeAiLiveVoiceStatus';status.className='scope-mini';status.setAttribute('aria-live','polite');status.style.cssText='display:none;flex-basis:100%;color:#f5d47a;font-size:14px;padding:5px 2px';composer.insertAdjacentElement('afterend',status);
 }
-})();
-</script>
+})();</script>
 
 <style id="scope-visual-refinement-v2">
 /* SCOPE: stable, readable, framed mobile interface */
@@ -8893,6 +9029,273 @@ body.scope-app .scope-comment-tools,body.scope-app .scope-message-picker,body.sc
  body.scope-app .scope-top-shortcuts button{min-height:40px;padding:7px 10px}
  body.scope-app .scope-fullscreen-detail,#chatThreadView,#activeCommunityPanel{padding-left:10px!important;padding-right:10px!important}
 }
+
+/* SCOPE phone-first framed feed refresh — brand colours, readable content, stable cards */
+:root{
+ --scope-navy:#0b1729;
+ --scope-blue:#173f6b;
+ --scope-blue-deep:#102d50;
+ --scope-blue-soft:#e8f1fb;
+ --scope-gold:#e9b94e;
+ --scope-gold-bright:#f5cf70;
+ --scope-line:#3c638e;
+}
+body.scope-app{
+ background:var(--scope-navy)!important;
+ color:#f7f9ff!important;
+ font-size:16px!important;
+ line-height:1.6!important;
+ overflow-x:hidden!important;
+}
+body.scope-app main{
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+}
+body.scope-app .scope-header,
+body.scope-app header.scope-header{
+ background:linear-gradient(110deg,#102b4a 0%,#102039 70%,#172c49 100%)!important;
+ border-bottom:1px solid #42658e!important;
+ box-shadow:0 3px 16px #0004!important;
+}
+body.scope-app .scope-top-shortcuts button,
+body.scope-app .app-sidebar button,
+body.scope-app .mobile-dock button{
+ min-height:44px!important;
+ font-size:14px!important;
+ font-weight:750!important;
+}
+body.scope-app .scope-top-shortcuts button{
+ color:#f6d47e!important;
+ background:#26344a!important;
+ border:1px solid #9a7838!important;
+ border-radius:12px!important;
+}
+body.scope-app .scope-top-shortcuts button.active,
+body.scope-app .scope-top-shortcuts button[aria-current="page"]{
+ color:#172033!important;
+ background:linear-gradient(135deg,#f5d47a,#d8a632)!important;
+ border-color:#ffe29a!important;
+ box-shadow:0 3px 12px #d8a63240!important;
+}
+body.scope-app .app-sidebar,
+body.scope-app .mobile-dock{
+ background:#102b4a!important;
+ border-color:#365b83!important;
+}
+body.scope-app .app-sidebar button.active,
+body.scope-app .mobile-dock button.active{
+ color:#172033!important;
+ background:linear-gradient(135deg,#f5d47a,#d8a632)!important;
+}
+body.scope-app .app-sidebar button:hover,
+body.scope-app .mobile-dock button:hover{
+ background:#244a72!important;
+ color:#ffe39a!important;
+}
+body.scope-app .feed-card,
+body.scope-app .composer-card,
+body.scope-app .reel-card,
+body.scope-app .card,
+body.scope-app .notification-item{
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+ padding:16px!important;
+ margin:0 0 16px!important;
+ border:1px solid #416b98!important;
+ border-radius:18px!important;
+ background:linear-gradient(145deg,#173653 0%,#122b47 58%,#10243d 100%)!important;
+ box-shadow:0 7px 22px #0004, inset 0 1px 0 #ffffff0a!important;
+ overflow:hidden!important;
+}
+body.scope-app .composer-card{
+ border-color:#a7833d!important;
+ background:linear-gradient(145deg,#1b3d5e,#142c49)!important;
+}
+body.scope-app .feed-card h3,
+body.scope-app .feed-card .post-text,
+body.scope-app .reel-card .post-text{
+ color:#f6f8ff!important;
+}
+body.scope-app .feed-card .post-text,
+body.scope-app .reel-card .post-text,
+body.scope-app .post-text{
+ font-size:17px!important;
+ line-height:1.72!important;
+ letter-spacing:.01em!important;
+ overflow-wrap:anywhere!important;
+}
+body.scope-app .feed-card .byline,
+body.scope-app .reel-card .byline{
+ gap:12px!important;
+ margin-bottom:8px!important;
+}
+body.scope-app .feed-card .byline img,
+body.scope-app .reel-card .byline img,
+body.scope-app .feed-card .scope-avatar,
+body.scope-app .reel-card .scope-avatar{
+ width:46px!important;height:46px!important;min-width:46px!important;
+}
+body.scope-app .feed-card .post-image,
+body.scope-app .feed-card .post-video{
+ width:100%!important;
+ max-width:100%!important;
+ max-height:min(68dvh,620px)!important;
+ height:auto!important;
+ object-fit:contain!important;
+ background:#071321!important;
+ border:1px solid #45698e!important;
+ border-radius:14px!important;
+}
+body.scope-app .feed-card .post-actions,
+body.scope-app .reel-card .post-actions,
+body.scope-app .feed-card .react-row{
+ gap:8px!important;
+ padding-top:12px!important;
+ margin-top:12px!important;
+ border-top:1px solid #41648a!important;
+}
+body.scope-app .react-btn,
+body.scope-app .comment-react-chip{
+ min-height:36px!important;
+ padding:7px 12px!important;
+ font-size:14px!important;
+ border-radius:999px!important;
+ background:#254c70!important;
+ color:#edf6ff!important;
+ border:1px solid #5c82aa!important;
+}
+body.scope-app .react-btn.active,
+body.scope-app .comment-react-chip.mine{
+ background:#59451f!important;
+ color:#ffe29a!important;
+ border-color:#e9b94e!important;
+}
+body.scope-app .comment,
+body.scope-app .scope-comment{
+ padding:11px 13px!important;
+ margin:9px 0!important;
+ border:1px solid #456d94!important;
+ border-radius:14px!important;
+ background:#1b4265!important;
+ color:#f5f8ff!important;
+ font-size:15px!important;
+ line-height:1.6!important;
+}
+body.scope-app .comment:nth-child(even),
+body.scope-app .scope-comment:nth-child(even){
+ background:#243b60!important;
+ border-color:#596fa1!important;
+}
+body.scope-app .comment-actions,
+body.scope-app .comment-actions button{
+ font-size:13px!important;
+}
+body.scope-app .comment-actions button{color:#f5cf70!important}
+body.scope-app .comment-react-chip{font-size:13px!important}
+body.scope-app .feed-pref-pill,
+body.scope-app .tab,
+body.scope-app .tag-btn{
+ min-height:40px!important;
+ padding:8px 14px!important;
+ font-size:14px!important;
+ border-radius:999px!important;
+}
+body.scope-app .feed-pref-pill.active,
+body.scope-app .tab.active,
+body.scope-app .tag-btn.active{
+ background:linear-gradient(135deg,#f5d47a,#d8a632)!important;
+ color:#172033!important;
+ border-color:#ffe29a!important;
+}
+body.scope-app .btn{
+ min-height:42px!important;
+ padding:9px 14px!important;
+ font-size:14px!important;
+ border-radius:11px!important;
+}
+body.scope-app input,
+body.scope-app textarea,
+body.scope-app select{
+ min-height:46px!important;
+ padding:11px 13px!important;
+ font-size:16px!important;
+ line-height:1.5!important;
+ border:1px solid #52769b!important;
+ background:#0d2036!important;
+}
+body.scope-app label,
+body.scope-app .scope-mini,
+body.scope-app .small,
+body.scope-app .stats,
+body.scope-app .sub{
+ font-size:14px!important;
+ line-height:1.5!important;
+}
+body.scope-app .empty{
+ padding:22px 16px!important;
+ border:1px dashed #547ba4!important;
+ border-radius:16px!important;
+ background:#142f4d!important;
+ font-size:15px!important;
+}
+body.scope-app .reel-card{
+ padding:0!important;
+ border:1px solid #52769b!important;
+ background:#071321!important;
+}
+body.scope-app .reel-video-wrap{
+ width:100%!important;
+ max-height:78dvh!important;
+ aspect-ratio:9/16!important;
+ background:#02070d!important;
+}
+body.scope-app .reel-autoplay-video{
+ width:100%!important;
+ height:100%!important;
+ max-height:78dvh!important;
+ object-fit:contain!important;
+}
+body.scope-app .reel-body{padding:15px!important}
+@media(max-width:600px){
+ body.scope-app main{
+  padding:10px 10px calc(92px + env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app .feed-card,
+ body.scope-app .composer-card,
+ body.scope-app .reel-card{
+  border-radius:16px!important;
+  margin-bottom:14px!important;
+ }
+ body.scope-app .feed-card{padding:14px!important}
+ body.scope-app .feed-card .post-text,
+ body.scope-app .reel-card .post-text,
+ body.scope-app .post-text{
+  font-size:17px!important;
+  line-height:1.72!important;
+ }
+ body.scope-app .scope-header .scope-top-shortcuts{
+  gap:8px!important;
+  padding:5px 2px!important;
+ }
+ body.scope-app .scope-top-shortcuts button{
+  min-height:44px!important;
+  padding:8px 13px!important;
+  font-size:14px!important;
+ }
+ body.scope-app .mobile-dock{
+  min-height:64px!important;
+  padding:8px 5px calc(8px + env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app .mobile-dock button{
+  min-height:48px!important;
+  font-size:12px!important;
+ }
+ body.scope-app .reel-video-wrap{max-height:76dvh!important}
+ body.scope-app .reel-autoplay-video{max-height:76dvh!important}
+}
+
 </style>
 <script id="scope-navigation-media-refinement-v2">
 (function(){
@@ -9042,6 +9445,80 @@ body.scope-app .scope-comment-tools,body.scope-app .scope-message-picker,body.sc
   if(options.video&&result?.camera!=='granted')throw new Error('Android camera permission is '+(result?.camera||'not granted')+'. Enable Camera for SCOPE in Android Settings.');
   return true;
  };
+})();
+</script>
+
+<style id="scope-phone-scroll-media-voice-fix">
+/* Natural vertical page scrolling: keep only deliberate inner panels independently scrollable. */
+html{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-behavior:smooth}
+body.scope-app{height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y}
+body.scope-app main,body.scope-app #dashboard,body.scope-app .scope-view.active{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;overflow-x:clip!important}
+body.scope-app #dashboard>.scope-view.active,body.scope-app main>section.scope-view.active{min-height:calc(100dvh - 125px)!important}
+body.scope-app .feed-card,body.scope-app .reel-card{scroll-margin-top:90px}
+body.scope-app .feed-card .post-image{display:block;width:100%!important;height:auto!important;max-width:100%!important;max-height:min(76dvh,760px)!important;object-fit:contain!important;cursor:zoom-in!important;touch-action:pan-y}
+#imageLightbox{overflow-y:auto!important;overscroll-behavior:contain!important}
+#imageLightbox .scope-modal-inner{width:min(100%,1100px)!important;max-width:1100px!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:12px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+#imageLightbox img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:calc(100dvh - 150px)!important;object-fit:contain!important;margin:auto!important}
+#aiChatThreadView{display:flex;flex-direction:column;min-height:0!important;max-height:none!important;overflow:visible!important}
+#aiChatMessages{flex:0 1 auto!important;min-height:180px!important;max-height:min(48dvh,480px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y}
+#scopeAiLiveVoiceButton.live{background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;border-color:#ffe29a!important}
+#scopeAiLiveVoiceStopButton{background:#9e3441!important;color:#fff!important;border-color:#ff8792!important}
+@media(max-width:600px){
+ html,body.scope-app{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+ body.scope-app main{padding:10px 10px calc(100px + env(safe-area-inset-bottom))!important}
+ body.scope-app #dashboard>.scope-view.active{padding-bottom:20px!important}
+ body.scope-app .feed-card .post-image{max-height:78dvh!important;object-fit:contain!important}
+ #imageLightbox .scope-modal-inner{padding:8px!important}
+ #imageLightbox img{max-height:calc(100dvh - 130px)!important}
+ #aiChatMessages{max-height:45dvh!important}
+}
+</style>
+<script id="scope-post-image-viewer-and-scroll-fix">
+(function(){
+ 'use strict';
+ /* The existing feed enhancer disabled image expansion. Use the existing SCOPE lightbox instead. */
+ document.addEventListener('click',function(event){
+  const img=event.target&&event.target.closest?event.target.closest('.feed-card .post-image'):null;
+  if(!img)return;
+  const url=img.currentSrc||img.src;if(!url)return;
+  event.preventDefault();event.stopPropagation();
+  if(typeof window.openImageLightbox==='function')window.openImageLightbox(url,img.alt||'SCOPE post image');
+ },true);
+ function restoreImageAffordance(root){
+  (root||document).querySelectorAll('.feed-card .post-image').forEach(function(img){
+   img.style.cursor='zoom-in';img.setAttribute('role','button');img.setAttribute('tabindex','0');img.setAttribute('aria-label','Open image full screen');
+  });
+ }
+ restoreImageAffordance(document);
+ const feed=document.getElementById('feedList');
+ if(feed)new MutationObserver(function(){restoreImageAffordance(feed)}).observe(feed,{childList:true,subtree:true});
+ const reels=document.getElementById('reelsList');
+ if(reels)new MutationObserver(function(){restoreImageAffordance(reels)}).observe(reels,{childList:true,subtree:true});
+ document.addEventListener('keydown',function(event){
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  const img=event.target&&event.target.matches&&event.target.matches('.feed-card .post-image')?event.target:null;
+  if(!img)return;event.preventDefault();if(typeof window.openImageLightbox==='function')window.openImageLightbox(img.currentSrc||img.src,img.alt||'SCOPE post image');
+ });
+})();
+</script>
+
+<style id="scope-more-shortcut-access-fix">
+.scope-header .scope-top-shortcuts{display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
+.scope-header .scope-top-shortcuts::-webkit-scrollbar{display:none!important}
+.scope-header .scope-top-shortcuts [data-scope-shortcut="more"]{flex:0 0 auto!important;min-width:58px!important;background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;border:1px solid #ffe29a!important;font-weight:850!important}
+</style>
+<script id="scope-more-shortcut-access-fix-js">
+(function(){
+ const nav=document.querySelector('.scope-top-shortcuts');
+ if(!nav)return;
+ if(!nav.querySelector('[data-scope-shortcut="more"]')){
+  const button=document.createElement('button');
+  button.type='button';button.dataset.scopeShortcut='more';button.textContent='More';
+  button.setAttribute('aria-label','Open More destinations');button.setAttribute('aria-controls','appSidebar');button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
+  button.addEventListener('click',function(){if(typeof window.scopeTopGo==='function')window.scopeTopGo('more')});
+  nav.appendChild(button);
+ }
+ nav.style.gridTemplateColumns='none';
 })();
 </script>
 </body> </html>
