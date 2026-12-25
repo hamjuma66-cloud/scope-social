@@ -116,7 +116,7 @@ export default {
       return auth.supabaseUrl! + "/storage/v1/object/public/scope-media/" + path;
     }
 
-    async function saveGeneratedAsset(remoteUrl: string, auth: { user?: any; token?: string }, kind: "image" | "video" | "audio") {
+    async function saveGeneratedAsset(remoteUrl: string, auth: AuthContext, kind: "image" | "video" | "audio") {
       const parsed = new URL(remoteUrl);
       const host = parsed.hostname.toLowerCase();
       const allowed = host.endsWith(".aig.cloudflare.com") ||
