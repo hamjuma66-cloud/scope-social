@@ -71,7 +71,7 @@ jobs:
           # Use the matching PostgreSQL 17 client to export only their records,
           # leaving the destination project's managed schema definitions intact.
           docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
-            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --schema=auth --schema=storage --no-owner --no-acl' \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --schema=auth --schema=storage --exclude-table-data=auth.schema_migrations --exclude-table-data=storage.migrations --no-owner --no-acl' \
             > auth_storage_data.sql
           test -s auth_storage_data.sql
 
