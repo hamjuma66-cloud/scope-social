@@ -7926,10 +7926,18 @@ window.scopeOpenCreatorStudio=function(){
   videos.forEach(function(v){v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.setAttribute('autoplay','');v.setAttribute('playsinline','');v.loop=true;v.preload='none'});
   const activate=function(v){if(v.dataset.src&&!v.dataset.loaded){v.src=v.dataset.src;v.dataset.loaded='1';v.load()}v.muted=true;v.play().catch(function(){})};
   if(!('IntersectionObserver'in window)){
-   const visible=videos.find(function(v){const r=v.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0});
-   if(visible)activate(visible);
+   const activateVisible=function(){
+    const visible=videos.find(function(v){const r=v.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0});
+    if(visible){videos.forEach(function(other){if(other!==visible)other.pause()});activate(visible)}
+   };
+   if(window.scopeReelFallbackHandler)window.removeEventListener('scroll',window.scopeReelFallbackHandler);
+   window.scopeReelFallbackHandler=activateVisible;
+   window.addEventListener('scroll',activateVisible,{passive:true});
+   window.addEventListener('resize',activateVisible,{passive:true});
+   activateVisible();
    return;
   }
+  if(window.scopeReelFallbackHandler){window.removeEventListener('scroll',window.scopeReelFallbackHandler);window.scopeReelFallbackHandler=null}
   window.reelsObserver=new IntersectionObserver(function(entries){
    entries.forEach(function(entry){const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.55){
     videos.forEach(function(other){if(other!==v)other.pause()});activate(v);
