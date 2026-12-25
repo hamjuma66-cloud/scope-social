@@ -211,7 +211,12 @@ jobs:
             --file realtime.sql \
             --file vault_secrets.sql
 
-      - name: Copy all SCOPE Storage object files
+      - name: Install rclone for Supabase Storage transfer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rclone
+
+      - name: Copy and verify all SCOPE Storage object files
         shell: bash
         env:
           SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
@@ -220,20 +225,38 @@ jobs:
           TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
-          command -v aws >/dev/null || { echo "AWS CLI is not available on the runner."; exit 1; }
-          source_endpoint="https://djhatdgbqfxtzwposail.supabase.co/storage/v1/s3"
-          target_endpoint="https://ngkuopgaikdbcaooqotq.supabase.co/storage/v1/s3"
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          cat > "$HOME/.config/rclone/rclone.conf" <<EOF
+          [scope-source]
+          type = s3
+          provider = Other
+          access_key_id = $SOURCE_STORAGE_KEY
+          secret_access_key = $SOURCE_STORAGE_SECRET
+          endpoint = https://djhatdgbqfxtzwposail.supabase.co/storage/v1/s3
+          region = eu-west-2
+          force_path_style = true
+
+          [scope-target]
+          type = s3
+          provider = Other
+          access_key_id = $TARGET_STORAGE_KEY
+          secret_access_key = $TARGET_STORAGE_SECRET
+          endpoint = https://ngkuopgaikdbcaooqotq.supabase.co/storage/v1/s3
+          region = eu-west-1
+          force_path_style = true
+          EOF
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
           buckets=(scope-media scope-portal-files scope-portal-verification scope-private-messages scope-private-statuses scope-professional-documents)
-          mkdir -p storage-transfer
           for bucket in "${buckets[@]}"; do
-            echo "Transferring Storage bucket: $bucket"
-            mkdir -p "storage-transfer/$bucket"
-            AWS_ACCESS_KEY_ID="$SOURCE_STORAGE_KEY" AWS_SECRET_ACCESS_KEY="$SOURCE_STORAGE_SECRET" AWS_DEFAULT_REGION="eu-west-2" \
-              aws s3 sync "s3://$bucket" "storage-transfer/$bucket" --endpoint-url "$source_endpoint" --region "eu-west-2" --no-progress
-            AWS_ACCESS_KEY_ID="$TARGET_STORAGE_KEY" AWS_SECRET_ACCESS_KEY="$TARGET_STORAGE_SECRET" AWS_DEFAULT_REGION="eu-west-1" \
-              aws s3 sync "storage-transfer/$bucket" "s3://$bucket" --endpoint-url "$target_endpoint" --region "eu-west-1" --no-progress
+            echo "Copying Storage bucket: $bucket"
+            # The database restore already creates object metadata rows.
+            # --ignore-times forces the actual bytes to be uploaded anyway.
+            rclone copy "scope-source:$bucket" "scope-target:$bucket" --ignore-times --metadata --transfers 4 --checkers 8
+            echo "Verifying object contents in $bucket"
+            rclone check "scope-source:$bucket" "scope-target:$bucket" --download --retries 1 --low-level-retries 1
           done
-          echo "All six SCOPE Storage buckets have been copied."
+          echo "All six SCOPE Storage buckets have been copied and content-checked."
 
       - name: Verify migrated table, account and Storage metadata counts
         shell: bash
