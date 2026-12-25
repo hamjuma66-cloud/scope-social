@@ -56,6 +56,8 @@ jobs:
           test -s schema.sql
           test -s data.sql
           test -s auth_storage.sql
+          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl > vault_secrets.sql
+          test -s vault_secrets.sql
 
       - name: Prepare project-specific policies, triggers, cron and Realtime
         shell: bash
@@ -79,6 +81,16 @@ jobs:
           WHERE pubname = 'supabase_realtime'
           ORDER BY schemaname, tablename;
           SQL
+
+      - name: Enable source database extensions used by SCOPE
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 \\
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;' \\
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;'
 
       - name: Restore database into the new project
         shell: bash
@@ -115,6 +127,14 @@ jobs:
             > /dev/null
           echo "Vault root key transfer completed."
 
+      - name: Restore encrypted Vault secret records
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 --file vault_secrets.sql
+
       - name: Verify migrated table and account counts
         shell: bash
         env:
@@ -141,4 +161,4 @@ jobs:
       - name: Remove sensitive dump files from the runner
         if: always()
         run: |
-          rm -f roles.sql schema.sql data.sql auth_storage.sql auth_storage_custom.sql history_schema.sql history_data.sql cron.sql realtime.sql source_counts.txt target_counts.txt
+          rm -f roles.sql schema.sql data.sql auth_storage.sql auth_storage_custom.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
