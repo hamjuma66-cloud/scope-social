@@ -9,7 +9,7 @@ on:
         type: choice
         options:
           - production
-          - second
+          - original
         default: production
   pull_request:
     branches: [main]
@@ -88,19 +88,19 @@ jobs:
       - name: Build SCOPE web application
         run: npm run build
 
-      - name: Configure the second Supabase project for this APK only
-        if: github.event_name == 'workflow_dispatch' && inputs.backend == 'second'
+      - name: Configure the original Supabase project for this APK only
+        if: github.event_name == 'workflow_dispatch' && inputs.backend == 'original'
         env:
-          SECOND_SUPABASE_URL: https://pfabjrvbffxtkwegcpzr.supabase.co
-          SECOND_SUPABASE_KEY: sb_publishable_ALHIztUiczInDWl88psVig_QMMqufU0
+          ORIGINAL_SUPABASE_URL: https://djhatdgbqfxtzwposail.supabase.co
+          ORIGINAL_SUPABASE_KEY: sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import path from 'node:path';
 
           const root = 'dist';
-          const oldUrl = 'https://djhatdgbqfxtzwposail.supabase.co';
-          const oldKey = 'sb_publishable_CG1xsUT-qFBpZNp9_5-q3w_XxoQlhfl';
+          const newUrl = 'https://pfabjrvbffxtkwegcpzr.supabase.co';
+          const newKey = 'sb_publishable_ALHIztUiczInDWl88psVig_QMMqufU0';
           const files = [];
           function walk(dir) {
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -113,15 +113,15 @@ jobs:
           for (const file of files) {
             const before = fs.readFileSync(file, 'utf8');
             const after = before
-              .replaceAll(oldUrl, process.env.SECOND_SUPABASE_URL)
-              .replaceAll(oldKey, process.env.SECOND_SUPABASE_KEY);
+              .replaceAll(newUrl, process.env.ORIGINAL_SUPABASE_URL)
+              .replaceAll(newKey, process.env.ORIGINAL_SUPABASE_KEY);
             if (after !== before) fs.writeFileSync(file, after);
           }
           const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-          if (!index.includes(process.env.SECOND_SUPABASE_URL) || !index.includes(process.env.SECOND_SUPABASE_KEY)) {
-            throw new Error('The built SCOPE app was not fully switched to the second Supabase project.');
+          if (!index.includes(process.env.ORIGINAL_SUPABASE_URL) || !index.includes(process.env.ORIGINAL_SUPABASE_KEY)) {
+            throw new Error('The built SCOPE app was not fully switched to the original Supabase project.');
           }
-          console.log('This APK is configured for the second Supabase project. Production website files were not changed.');
+          console.log('This APK is configured for the original Supabase project. Production website files were not changed.');
           NODE
 
       - name: Create and sync Android application
