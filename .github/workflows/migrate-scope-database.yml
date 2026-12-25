@@ -286,3 +286,4 @@ jobs:
         run: |
           rm -f roles.sql schema.sql data.sql auth_storage_data.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
           rm -rf storage-transfer
+          rm -f "$HOME/.config/rclone/rclone.conf"
