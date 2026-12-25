@@ -20,7 +20,9 @@
       "binding": "AI"
     },
     "vars": {
-      "SUPABASE_URL": "https://djhatdgbqfxtzwposail.supabase.co"
+      "SUPABASE_URL": "https://djhatdgbqfxtzwposail.supabase.co",
+      "SUPABASE_SECOND_URL": "https://pfabjrvbffxtkwegcpzr.supabase.co",
+      "SUPABASE_SECOND_PUBLISHABLE_KEY": "sb_publishable_ALHIztUiczInDWl88psVig_QMMqufU0"
     }
   }
 }
