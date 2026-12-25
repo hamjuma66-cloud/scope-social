@@ -65,7 +65,7 @@ jobs:
           SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
         run: |
           set -euo pipefail
-          awk -v RS='' '/^CREATE (POLICY|TRIGGER|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\\./ { print $0 "\\n" }' auth_storage.sql > auth_storage_custom.sql
+          awk -v RS='' '/^CREATE (POLICY|TRIGGER|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }' auth_storage.sql > auth_storage_custom.sql
           test -s auth_storage_custom.sql
           psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > cron.sql
           SELECT CASE
@@ -88,8 +88,8 @@ jobs:
           TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
         run: |
           set -euo pipefail
-          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 \\
-            -c 'CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;' \\
+          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 \
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;' \
             -c 'CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;'
 
       - name: Restore database into the new project
