@@ -270,13 +270,12 @@ jobs:
             psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > "${side}_counts.txt"
           SELECT format('SELECT %L, count(*) FROM %I.%I;', table_schema || '.' || table_name, table_schema, table_name)
           FROM information_schema.tables
-          WHERE table_schema IN ('public', 'private') AND table_type = 'BASE TABLE'
+          WHERE table_schema IN ('public', 'private', 'auth', 'storage', 'vault')
+            AND table_type = 'BASE TABLE'
+            AND NOT (table_schema = 'auth' AND table_name = 'schema_migrations')
+            AND NOT (table_schema = 'storage' AND table_name = 'migrations')
           ORDER BY table_schema, table_name
           \gexec
-          SELECT 'auth.users', count(*) FROM auth.users;
-          SELECT 'storage.buckets', count(*) FROM storage.buckets;
-          SELECT 'storage.objects', count(*) FROM storage.objects;
-          SELECT 'vault.secrets', count(*) FROM vault.secrets;
           SQL
           done
           diff -u source_counts.txt target_counts.txt
