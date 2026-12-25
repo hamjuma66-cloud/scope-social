@@ -106,7 +106,7 @@ jobs:
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
               const full = path.join(dir, entry.name);
               if (entry.isDirectory()) walk(full);
-              else if (/\\.html?$/i.test(entry.name)) files.push(full);
+              else if (/\.html?$/i.test(entry.name)) files.push(full);
             }
           }
           walk(root);
