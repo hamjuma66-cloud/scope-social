@@ -210,26 +210,35 @@ jobs:
             > /dev/null
           echo "Vault root key copied without displaying it."
 
-      - name: Wait for destination database to become healthy after Vault key update
+      - name: Wait for destination database connections to stabilize after Vault key update
         shell: bash
         env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
           TARGET_PAT: ${{ secrets.SCOPE_TARGET_PAT }}
         run: |
           set -euo pipefail
-          echo "Waiting for the destination Supabase project to finish any restart triggered by the Vault key update."
-          for attempt in $(seq 1 40); do
+          echo "Allowing time for the Vault key update to settle before testing real PostgreSQL connections."
+          sleep 30
+          consecutive_successes=0
+          for attempt in $(seq 1 60); do
             status=$(curl --fail --silent --show-error --max-time 30 \
               -H "Authorization: Bearer $TARGET_PAT" \
               "https://api.supabase.com/v1/projects/ngkuopgaikdbcaooqotq" \
               | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", "UNKNOWN"))')
-            echo "Destination project status: $status (check $attempt/40)"
-            if [[ "$status" == "ACTIVE_HEALTHY" ]]; then
-              echo "Destination reports ACTIVE_HEALTHY; continuing with restore."
-              exit 0
+            if [[ "$status" == "ACTIVE_HEALTHY" ]] && PGCONNECT_TIMEOUT=10 psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc 'SELECT 1' >/dev/null 2>&1; then
+              consecutive_successes=$((consecutive_successes + 1))
+              echo "Database connection probe succeeded ($consecutive_successes/3; check $attempt/60)."
+              if [[ "$consecutive_successes" -ge 3 ]]; then
+                echo "Three consecutive live PostgreSQL probes succeeded. Destination is ready for restore."
+                exit 0
+              fi
+            else
+              consecutive_successes=0
+              echo "Destination is not yet accepting stable PostgreSQL connections (project status: $status; check $attempt/60)."
             fi
-            sleep 15
+            sleep 10
           done
-          echo "Destination did not become ACTIVE_HEALTHY within 10 minutes. Stopping before restore."
+          echo "Destination did not provide three consecutive successful PostgreSQL connections within 10 minutes. Stopping before restore."
           exit 1
 
       - name: Restore database, Auth, Storage metadata and configuration
