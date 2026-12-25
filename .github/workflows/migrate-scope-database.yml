@@ -1,4 +1,4 @@
-name: Migrate SCOPE database to second Supabase project
+name: Migrate SCOPE database to the new production Supabase project
 
 on:
   workflow_dispatch:
@@ -106,7 +106,7 @@ jobs:
           fi
           echo "Destination is empty and safe to initialize."
 
-      - name: Copy the old project's Vault encryption root key
+      - name: Copy the old project's Vault encryption root key to the approved destination
         shell: bash
         env:
           SOURCE_PAT: ${{ secrets.SCOPE_SOURCE_PAT }}
@@ -120,7 +120,7 @@ jobs:
             -X PUT \
             -H "Authorization: Bearer $TARGET_PAT" \
             --json @- \
-            "https://api.supabase.com/v1/projects/pfabjrvbffxtkwegcpzr/pgsodium" \
+            "https://api.supabase.com/v1/projects/ngkuopgaikdbcaooqotq/pgsodium" \
             > /dev/null
           echo "Vault root key copied without displaying it."
 
