@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.scope-delete-account]
 verify_jwt = true
+
+[functions.scope-mobile-push]
+verify_jwt = false

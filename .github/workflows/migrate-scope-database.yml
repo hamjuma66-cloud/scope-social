@@ -21,8 +21,8 @@ jobs:
         shell: bash
         env:
           CONFIRMATION: ${{ inputs.confirmation }}
-          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
-          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
           SOURCE_PAT: ${{ secrets.SCOPE_SOURCE_PAT }}
           TARGET_PAT: ${{ secrets.SCOPE_TARGET_PAT }}
           SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
@@ -32,11 +32,31 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CONFIRMATION" == "MIGRATE SCOPE DATABASE" ]] || { echo "Confirmation text did not match."; exit 1; }
-          [[ -n "$SOURCE_DB_URL" && -n "$TARGET_DB_URL" ]] || { echo "Add SCOPE_SOURCE_DB_URL and SCOPE_TARGET_DB_URL repository secrets."; exit 1; }
+          [[ -n "$SOURCE_DB_URL" && -n "$TARGET_DB_URL" ]] || { echo "Add SCOPE_SOURCE_DB_URL_OLD and SCOPE_TARGET_DB_URL_NEW repository secrets."; exit 1; }
           [[ -n "$SOURCE_PAT" && -n "$TARGET_PAT" ]] || { echo "Add SCOPE_SOURCE_PAT and SCOPE_TARGET_PAT repository secrets."; exit 1; }
           [[ -n "$SOURCE_STORAGE_KEY" && -n "$SOURCE_STORAGE_SECRET" && -n "$TARGET_STORAGE_KEY" && -n "$TARGET_STORAGE_SECRET" ]] || { echo "Add the four SCOPE source/target Storage S3 access-key secrets."; exit 1; }
           [[ "$SOURCE_DB_URL" != "$TARGET_DB_URL" ]] || { echo "Source and destination database URLs must be different."; exit 1; }
-          echo "Required migration settings are present."
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, unquote
+          expected = {
+              "SOURCE": ("aws-0-eu-west-2.pooler.supabase.com", "postgres.djhatdgbqfxtzwposail"),
+              "TARGET": ("aws-0-eu-west-1.pooler.supabase.com", "postgres.ngkuopgaikdbcaooqotq"),
+          }
+          failed = False
+          for side, (wanted_host, wanted_user) in expected.items():
+              raw = os.environ[f"{side}_DB_URL"]
+              parsed = urlsplit(raw)
+              actual_user = unquote(parsed.username or "")
+              actual_host = parsed.hostname or ""
+              print(f"{side}: host={actual_host or '[missing]'} user={actual_user or '[missing]'}")
+              if parsed.scheme not in ("postgres", "postgresql") or actual_host != wanted_host or actual_user != wanted_user:
+                  print(f"ERROR: {side} connection string does not identify the approved {side.lower()} project.")
+                  failed = True
+          if failed:
+              raise SystemExit("Correct the GitHub DB URL secret mapping/value before migration. Passwords were not displayed.")
+          PY
+          echo "Required migration settings and project identities are valid."
 
       - name: Install PostgreSQL client
         run: |
@@ -49,7 +69,7 @@ jobs:
       - name: Export application schema and data
         shell: bash
         env:
-          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
         run: |
           set -euo pipefail
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f roles.sql --role-only
@@ -64,7 +84,7 @@ jobs:
       - name: Export Supabase-managed Auth and Storage records
         shell: bash
         env:
-          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
         run: |
           set -euo pipefail
           # Supabase CLI db dump intentionally excludes managed auth/storage schemas.
@@ -78,7 +98,7 @@ jobs:
       - name: Export custom Auth triggers and Storage policies
         shell: bash
         env:
-          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
         run: |
           set -euo pipefail
           psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > auth_triggers.sql
@@ -126,7 +146,7 @@ jobs:
       - name: Export Vault, cron and Realtime configuration
         shell: bash
         env:
-          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
         run: |
           set -euo pipefail
           docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
@@ -151,7 +171,7 @@ jobs:
       - name: Enable source database extensions used by SCOPE
         shell: bash
         env:
-          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
         run: |
           set -euo pipefail
           psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -161,7 +181,7 @@ jobs:
       - name: Confirm the new project is still empty
         shell: bash
         env:
-          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
         run: |
           set -euo pipefail
           public_tables=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")
@@ -193,7 +213,7 @@ jobs:
       - name: Restore database, Auth, Storage metadata and configuration
         shell: bash
         env:
-          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
         run: |
           set -euo pipefail
           psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
@@ -261,8 +281,8 @@ jobs:
       - name: Verify migrated table, account and Storage metadata counts
         shell: bash
         env:
-          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
-          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
         run: |
           set -euo pipefail
           for side in source target; do
