@@ -100,7 +100,7 @@ export default {
       return { safe: firstToken === "SAFE", reason: verdict.slice(0, 180) || "The safety classifier did not return a clear result." };
     }
 
-    async function saveGeneratedBytes(bytes: Uint8Array, contentType: string, auth: { user?: any; token?: string }, kind: "image" | "video" | "audio") {
+    async function saveGeneratedBytes(bytes: Uint8Array, contentType: string, auth: AuthContext, kind: "image" | "video" | "audio") {
       const maxBytes = kind === "video" ? 25 * 1024 * 1024 : 12_000_000;
       if (bytes.byteLength > maxBytes) throw new Error("The generated file is larger than SCOPE's current upload limit.");
       const ext = kind === "image" ? (contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg") : kind === "video" ? "mp4" : "mp3";
@@ -159,7 +159,7 @@ export default {
       const uploaded = await fetch(auth.supabaseUrl! + "/storage/v1/object/scope-media/" + path, {
         method: "POST",
         headers: {
-          apikey: env.SUPABASE_ANON_KEY,
+          apikey: auth.anonKey!,
           Authorization: "Bearer " + auth.token,
           "Content-Type": contentType,
           "x-upsert": "false"
