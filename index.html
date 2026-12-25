@@ -8830,6 +8830,9 @@ window.scopeToggleAiLiveVoice=async function(){
 };
 window.scopeStopAiLiveVoice=stopVoice;
 window.addEventListener('pagehide',stopVoice);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopVoice()});
+const voiceOriginalNavigate=window.navigateScope;
+if(typeof voiceOriginalNavigate==='function')window.navigateScope=function(id,fromHistory){if(voiceActive)stopVoice();return voiceOriginalNavigate.apply(this,arguments)};
 const composer=document.querySelector('#aiChatThreadView .inline[style*="margin-top:8px"]');
 if(composer&&!voiceButton()){
  const button=document.createElement('button');button.type='button';button.id='scopeAiLiveVoiceButton';button.className='btn secondary small';button.textContent='☎ Talk live';button.title='Start a hands-free spoken conversation with SCOPE AI';button.setAttribute('aria-pressed','false');button.onclick=window.scopeToggleAiLiveVoice;
