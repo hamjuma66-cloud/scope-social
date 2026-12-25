@@ -9349,8 +9349,8 @@ body.scope-app .reel-body{padding:15px!important}
   // The Reels player is an uninterrupted vertical stream: no overlay play icon or oversized controls.
   function refineReelMedia(root){
    (root||document).querySelectorAll('.reel-autoplay-video').forEach(v=>{
-    v.removeAttribute('controls');v.controls=false;v.autoplay=true;v.muted=true;v.playsInline=true;
-    v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';
+    v.removeAttribute('controls');v.controls=false;v.autoplay=false;v.removeAttribute('autoplay');v.muted=true;v.playsInline=true;
+    v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='none';
     v.disablePictureInPicture=true;
     if(!v.dataset.scopeAutoPlayBound){
      v.dataset.scopeAutoPlayBound='1';
