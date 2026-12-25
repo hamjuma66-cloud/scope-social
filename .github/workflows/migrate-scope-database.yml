@@ -36,7 +36,27 @@ jobs:
           [[ -n "$SOURCE_PAT" && -n "$TARGET_PAT" ]] || { echo "Add SCOPE_SOURCE_PAT and SCOPE_TARGET_PAT repository secrets."; exit 1; }
           [[ -n "$SOURCE_STORAGE_KEY" && -n "$SOURCE_STORAGE_SECRET" && -n "$TARGET_STORAGE_KEY" && -n "$TARGET_STORAGE_SECRET" ]] || { echo "Add the four SCOPE source/target Storage S3 access-key secrets."; exit 1; }
           [[ "$SOURCE_DB_URL" != "$TARGET_DB_URL" ]] || { echo "Source and destination database URLs must be different."; exit 1; }
-          echo "Required migration settings are present."
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, unquote
+          expected = {
+              "SOURCE": ("aws-0-eu-west-2.pooler.supabase.com", "postgres.djhatdgbqfxtzwposail"),
+              "TARGET": ("aws-0-eu-west-1.pooler.supabase.com", "postgres.ngkuopgaikdbcaooqotq"),
+          }
+          failed = False
+          for side, (wanted_host, wanted_user) in expected.items():
+              raw = os.environ[f"{side}_DB_URL"]
+              parsed = urlsplit(raw)
+              actual_user = unquote(parsed.username or "")
+              actual_host = parsed.hostname or ""
+              print(f"{side}: host={actual_host or '[missing]'} user={actual_user or '[missing]'}")
+              if parsed.scheme not in ("postgres", "postgresql") or actual_host != wanted_host or actual_user != wanted_user:
+                  print(f"ERROR: {side} connection string does not identify the approved {side.lower()} project.")
+                  failed = True
+          if failed:
+              raise SystemExit("Correct the GitHub DB URL secret mapping/value before migration. Passwords were not displayed.")
+          PY
+          echo "Required migration settings and project identities are valid."
 
       - name: Install PostgreSQL client
         run: |
