@@ -1,4 +1,4 @@
-name: Migrate SCOPE database to the new production Supabase project
+name: Migrate SCOPE database to the approved new Supabase project
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   migrate:
-    name: Copy database, auth records, policies and configuration
+    name: Copy database, Auth and Storage metadata safely
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -35,6 +35,7 @@ jobs:
           [[ -n "$SOURCE_DB_URL" && -n "$TARGET_DB_URL" ]] || { echo "Add SCOPE_SOURCE_DB_URL and SCOPE_TARGET_DB_URL repository secrets."; exit 1; }
           [[ -n "$SOURCE_PAT" && -n "$TARGET_PAT" ]] || { echo "Add SCOPE_SOURCE_PAT and SCOPE_TARGET_PAT repository secrets."; exit 1; }
           [[ -n "$SOURCE_STORAGE_KEY" && -n "$SOURCE_STORAGE_SECRET" && -n "$TARGET_STORAGE_KEY" && -n "$TARGET_STORAGE_SECRET" ]] || { echo "Add the four SCOPE source/target Storage S3 access-key secrets."; exit 1; }
+          [[ "$SOURCE_DB_URL" != "$TARGET_DB_URL" ]] || { echo "Source and destination database URLs must be different."; exit 1; }
           echo "Required migration settings are present."
 
       - name: Install PostgreSQL client
@@ -45,7 +46,7 @@ jobs:
       - name: Check Supabase CLI
         run: npx --yes supabase@latest --version
 
-      - name: Export source database securely
+      - name: Export application schema and data
         shell: bash
         env:
           SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
@@ -54,26 +55,83 @@ jobs:
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f roles.sql --role-only
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f schema.sql
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
-          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f auth_storage.sql --schema auth,storage
-          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f auth_storage_data.sql --use-copy --data-only --schema auth,storage
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_schema.sql --schema supabase_migrations
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_data.sql --use-copy --data-only --schema supabase_migrations
-          docker run --rm postgres:17 pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl > vault_secrets.sql
           test -s roles.sql
           test -s schema.sql
           test -s data.sql
-          test -s auth_storage.sql
-          test -s auth_storage_data.sql
-          test -s vault_secrets.sql
 
-      - name: Prepare project-specific policies, triggers, cron and Realtime
+      - name: Export Supabase-managed Auth and Storage records
         shell: bash
         env:
           SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
         run: |
           set -euo pipefail
-          awk -v RS='' '/^CREATE (POLICY|TRIGGER|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }' auth_storage.sql > auth_storage_custom.sql
-          test -s auth_storage_custom.sql
+          # Supabase CLI db dump intentionally excludes managed auth/storage schemas.
+          # Use the matching PostgreSQL 17 client to export only their records,
+          # leaving the destination project's managed schema definitions intact.
+          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --schema=auth --schema=storage --no-owner --no-acl' \
+            > auth_storage_data.sql
+          test -s auth_storage_data.sql
+
+      - name: Export custom Auth triggers and Storage policies
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > auth_triggers.sql
+          SELECT format(
+            'DROP TRIGGER IF EXISTS %I ON %I.%I;%s%s;',
+            t.tgname, n.nspname, c.relname, E'\n', pg_get_triggerdef(t.oid, true)
+          )
+          FROM pg_trigger t
+          JOIN pg_class c ON c.oid = t.tgrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          JOIN pg_proc p ON p.oid = t.tgfoid
+          JOIN pg_namespace pn ON pn.oid = p.pronamespace
+          WHERE NOT t.tgisinternal
+            AND n.nspname = 'auth'
+            AND pn.nspname NOT IN ('auth', 'storage')
+          ORDER BY n.nspname, c.relname, t.tgname;
+          SQL
+
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > storage_policies.sql
+          WITH commands AS (
+            SELECT 1 AS phase,
+              format('DROP POLICY IF EXISTS %I ON %I.%I;', policyname, schemaname, tablename) AS command
+            FROM pg_policies
+            WHERE schemaname = 'storage'
+            UNION ALL
+            SELECT 2 AS phase,
+              format(
+                'CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s;',
+                policyname, schemaname, tablename, permissive, cmd,
+                (SELECT string_agg(
+                  CASE WHEN lower(role_name) = 'public' THEN 'PUBLIC' ELSE quote_ident(role_name) END,
+                  ', '
+                ) FROM unnest(roles) AS role_name),
+                CASE WHEN qual IS NULL THEN '' ELSE format(' USING (%s)', qual) END,
+                CASE WHEN with_check IS NULL THEN '' ELSE format(' WITH CHECK (%s)', with_check) END
+              ) AS command
+            FROM pg_policies
+            WHERE schemaname = 'storage'
+          )
+          SELECT command FROM commands ORDER BY phase, command;
+          SQL
+          test -s auth_triggers.sql
+          test -s storage_policies.sql
+
+      - name: Export Vault, cron and Realtime configuration
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl' \
+            > vault_secrets.sql
           psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > cron.sql
           SELECT CASE
             WHEN active THEN format('SELECT cron.schedule(%L, %L, %L);', jobname, schedule, command)
@@ -88,6 +146,7 @@ jobs:
           WHERE pubname = 'supabase_realtime'
           ORDER BY schemaname, tablename;
           SQL
+          test -s vault_secrets.sql
 
       - name: Enable source database extensions used by SCOPE
         shell: bash
@@ -113,7 +172,7 @@ jobs:
           fi
           echo "Destination is empty and safe to initialize."
 
-      - name: Copy the old project's Vault encryption root key to the approved destination
+      - name: Copy the old project's Vault encryption root key
         shell: bash
         env:
           SOURCE_PAT: ${{ secrets.SCOPE_SOURCE_PAT }}
@@ -131,7 +190,7 @@ jobs:
             > /dev/null
           echo "Vault root key copied without displaying it."
 
-      - name: Restore database and Vault data in one transaction
+      - name: Restore database, Auth, Storage metadata and configuration
         shell: bash
         env:
           TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
@@ -142,10 +201,12 @@ jobs:
             --file schema.sql \
             --command 'SET session_replication_role = replica' \
             --file data.sql \
-            --file auth_storage_data.sql \
             --file history_schema.sql \
             --file history_data.sql \
-            --file auth_storage_custom.sql \
+            --file auth_storage_data.sql \
+            --command 'SET session_replication_role = origin' \
+            --file storage_policies.sql \
+            --file auth_triggers.sql \
             --file cron.sql \
             --file realtime.sql \
             --file vault_secrets.sql
@@ -174,7 +235,7 @@ jobs:
           done
           echo "All six SCOPE Storage buckets have been copied."
 
-      - name: Verify migrated table and account counts
+      - name: Verify migrated table, account and Storage metadata counts
         shell: bash
         env:
           SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
@@ -201,5 +262,5 @@ jobs:
       - name: Remove sensitive dump files from the runner
         if: always()
         run: |
-          rm -f roles.sql schema.sql data.sql auth_storage.sql auth_storage_data.sql auth_storage_custom.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
+          rm -f roles.sql schema.sql data.sql auth_storage_data.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
           rm -rf storage-transfer
