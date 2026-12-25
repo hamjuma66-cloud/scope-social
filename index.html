@@ -8831,6 +8831,13 @@ window.scopeToggleAiLiveVoice=async function(){
 window.scopeStopAiLiveVoice=stopVoice;
 window.addEventListener('pagehide',stopVoice);
 document.addEventListener('visibilitychange',function(){if(document.hidden)stopVoice()});
+const voiceMessagesView=document.getElementById('messages'),voiceAiView=document.getElementById('aiChatThreadView');
+if(window.MutationObserver&&voiceMessagesView&&voiceAiView){
+ const stopIfVoiceViewClosed=function(){if(voiceActive&&(!voiceMessagesView.classList.contains('active')||voiceAiView.classList.contains('hidden')))stopVoice()};
+ const voiceViewObserver=new MutationObserver(stopIfVoiceViewClosed);
+ voiceViewObserver.observe(voiceMessagesView,{attributes:true,attributeFilter:['class']});
+ voiceViewObserver.observe(voiceAiView,{attributes:true,attributeFilter:['class']});
+}
 const voiceOriginalNavigate=window.navigateScope;
 if(typeof voiceOriginalNavigate==='function')window.navigateScope=function(id,fromHistory){if(voiceActive)stopVoice();return voiceOriginalNavigate.apply(this,arguments)};
 const composer=document.querySelector('#aiChatThreadView .inline[style*="margin-top:8px"]');
