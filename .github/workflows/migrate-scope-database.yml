@@ -252,7 +252,8 @@ jobs:
             --file schema.sql \
             --command 'SET session_replication_role = replica' \
             --file data.sql \
-            --file history_schema.sql \
+            # The destination's Supabase CLI creates supabase_migrations.schema_migrations.
+            # Its schema already matches the source; import only the source history rows.
             --file history_data.sql \
             --file auth_storage_data.sql \
             --command 'SET session_replication_role = origin' \
