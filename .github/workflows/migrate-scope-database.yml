@@ -52,11 +52,11 @@ jobs:
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f auth_storage.sql --schema auth,storage
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_schema.sql --schema supabase_migrations
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_data.sql --use-copy --data-only --schema supabase_migrations
+          docker run --rm postgres:17 pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl > vault_secrets.sql
           test -s roles.sql
           test -s schema.sql
           test -s data.sql
           test -s auth_storage.sql
-          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl > vault_secrets.sql
           test -s vault_secrets.sql
 
       - name: Prepare project-specific policies, triggers, cron and Realtime
@@ -92,22 +92,19 @@ jobs:
             -c 'CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;' \
             -c 'CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;'
 
-      - name: Restore database into the new project
+      - name: Confirm the new project is still empty
         shell: bash
         env:
           TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
         run: |
           set -euo pipefail
-          psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
-            --file roles.sql \
-            --file schema.sql \
-            --command 'SET session_replication_role = replica' \
-            --file data.sql \
-            --file history_schema.sql \
-            --file history_data.sql \
-            --file auth_storage_custom.sql \
-            --file cron.sql \
-            --file realtime.sql
+          public_tables=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")
+          auth_users=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM auth.users;")
+          if [[ "$public_tables" != "0" || "$auth_users" != "0" ]]; then
+            echo "The destination is not empty. Stopping to avoid overwriting or duplicating data."
+            exit 1
+          fi
+          echo "Destination is empty and safe to initialize."
 
       - name: Copy the old project's Vault encryption root key
         shell: bash
@@ -125,15 +122,25 @@ jobs:
             --json @- \
             "https://api.supabase.com/v1/projects/pfabjrvbffxtkwegcpzr/pgsodium" \
             > /dev/null
-          echo "Vault root key transfer completed."
+          echo "Vault root key copied without displaying it."
 
-      - name: Restore encrypted Vault secret records
+      - name: Restore database and Vault data in one transaction
         shell: bash
         env:
           TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
         run: |
           set -euo pipefail
-          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 --file vault_secrets.sql
+          psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
+            --file roles.sql \
+            --file schema.sql \
+            --command 'SET session_replication_role = replica' \
+            --file data.sql \
+            --file history_schema.sql \
+            --file history_data.sql \
+            --file auth_storage_custom.sql \
+            --file cron.sql \
+            --file realtime.sql \
+            --file vault_secrets.sql
 
       - name: Verify migrated table and account counts
         shell: bash
@@ -153,6 +160,7 @@ jobs:
           SELECT 'auth.users', count(*) FROM auth.users;
           SELECT 'storage.buckets', count(*) FROM storage.buckets;
           SELECT 'storage.objects', count(*) FROM storage.objects;
+          SELECT 'vault.secrets', count(*) FROM vault.secrets;
           SQL
           done
           diff -u source_counts.txt target_counts.txt
