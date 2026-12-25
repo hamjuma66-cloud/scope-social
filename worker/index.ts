@@ -4,6 +4,7 @@ interface Env {
   ASSETS: Fetcher;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
+  SUPABASE_PUBLISHABLE_KEY?: string;
   SUPABASE_SECOND_URL?: string;
   SUPABASE_SECOND_PUBLISHABLE_KEY?: string;
   AI?: { run(model: string, input: unknown): Promise<any> };
@@ -44,7 +45,7 @@ export default {
       const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
       if (!token) return { error: "Authentication required.", status: 401 };
       const backends = [
-        { url: env.SUPABASE_URL, key: env.SUPABASE_ANON_KEY },
+        { url: env.SUPABASE_URL, key: env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY },
         ...(env.SUPABASE_SECOND_URL && env.SUPABASE_SECOND_PUBLISHABLE_KEY
           ? [{ url: env.SUPABASE_SECOND_URL, key: env.SUPABASE_SECOND_PUBLISHABLE_KEY }]
           : [])
