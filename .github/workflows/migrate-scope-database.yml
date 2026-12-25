@@ -25,11 +25,16 @@ jobs:
           TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
           SOURCE_PAT: ${{ secrets.SCOPE_SOURCE_PAT }}
           TARGET_PAT: ${{ secrets.SCOPE_TARGET_PAT }}
+          SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
+          SOURCE_STORAGE_SECRET: ${{ secrets.SCOPE_SOURCE_STORAGE_SECRET_ACCESS_KEY }}
+          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_TARGET_STORAGE_ACCESS_KEY_ID }}
+          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           [[ "$CONFIRMATION" == "MIGRATE SCOPE DATABASE" ]] || { echo "Confirmation text did not match."; exit 1; }
           [[ -n "$SOURCE_DB_URL" && -n "$TARGET_DB_URL" ]] || { echo "Add SCOPE_SOURCE_DB_URL and SCOPE_TARGET_DB_URL repository secrets."; exit 1; }
           [[ -n "$SOURCE_PAT" && -n "$TARGET_PAT" ]] || { echo "Add SCOPE_SOURCE_PAT and SCOPE_TARGET_PAT repository secrets."; exit 1; }
+          [[ -n "$SOURCE_STORAGE_KEY" && -n "$SOURCE_STORAGE_SECRET" && -n "$TARGET_STORAGE_KEY" && -n "$TARGET_STORAGE_SECRET" ]] || { echo "Add the four SCOPE source/target Storage S3 access-key secrets."; exit 1; }
           echo "Required migration settings are present."
 
       - name: Install PostgreSQL client
@@ -50,6 +55,7 @@ jobs:
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f schema.sql
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f auth_storage.sql --schema auth,storage
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f auth_storage_data.sql --use-copy --data-only --schema auth,storage
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_schema.sql --schema supabase_migrations
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_data.sql --use-copy --data-only --schema supabase_migrations
           docker run --rm postgres:17 pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl > vault_secrets.sql
@@ -57,6 +63,7 @@ jobs:
           test -s schema.sql
           test -s data.sql
           test -s auth_storage.sql
+          test -s auth_storage_data.sql
           test -s vault_secrets.sql
 
       - name: Prepare project-specific policies, triggers, cron and Realtime
@@ -135,12 +142,37 @@ jobs:
             --file schema.sql \
             --command 'SET session_replication_role = replica' \
             --file data.sql \
+            --file auth_storage_data.sql \
             --file history_schema.sql \
             --file history_data.sql \
             --file auth_storage_custom.sql \
             --file cron.sql \
             --file realtime.sql \
             --file vault_secrets.sql
+
+      - name: Copy all SCOPE Storage object files
+        shell: bash
+        env:
+          SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
+          SOURCE_STORAGE_SECRET: ${{ secrets.SCOPE_SOURCE_STORAGE_SECRET_ACCESS_KEY }}
+          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_TARGET_STORAGE_ACCESS_KEY_ID }}
+          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          command -v aws >/dev/null || { echo "AWS CLI is not available on the runner."; exit 1; }
+          source_endpoint="https://djhatdgbqfxtzwposail.supabase.co/storage/v1/s3"
+          target_endpoint="https://ngkuopgaikdbcaooqotq.supabase.co/storage/v1/s3"
+          buckets=(scope-media scope-portal-files scope-portal-verification scope-private-messages scope-private-statuses scope-professional-documents)
+          mkdir -p storage-transfer
+          for bucket in "${buckets[@]}"; do
+            echo "Transferring Storage bucket: $bucket"
+            mkdir -p "storage-transfer/$bucket"
+            AWS_ACCESS_KEY_ID="$SOURCE_STORAGE_KEY" AWS_SECRET_ACCESS_KEY="$SOURCE_STORAGE_SECRET" AWS_DEFAULT_REGION="eu-west-2" \
+              aws s3 sync "s3://$bucket" "storage-transfer/$bucket" --endpoint-url "$source_endpoint" --region "eu-west-2" --no-progress
+            AWS_ACCESS_KEY_ID="$TARGET_STORAGE_KEY" AWS_SECRET_ACCESS_KEY="$TARGET_STORAGE_SECRET" AWS_DEFAULT_REGION="eu-west-1" \
+              aws s3 sync "storage-transfer/$bucket" "s3://$bucket" --endpoint-url "$target_endpoint" --region "eu-west-1" --no-progress
+          done
+          echo "All six SCOPE Storage buckets have been copied."
 
       - name: Verify migrated table and account counts
         shell: bash
@@ -169,4 +201,5 @@ jobs:
       - name: Remove sensitive dump files from the runner
         if: always()
         run: |
-          rm -f roles.sql schema.sql data.sql auth_storage.sql auth_storage_custom.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
+          rm -f roles.sql schema.sql data.sql auth_storage.sql auth_storage_data.sql auth_storage_custom.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
+          rm -rf storage-transfer
