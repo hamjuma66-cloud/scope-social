@@ -247,13 +247,13 @@ jobs:
           TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
         run: |
           set -euo pipefail
+          # The destination already has the matching Supabase migration-history table.
+          # Import source history rows only; do not recreate its existing constraints.
           psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
             --file roles.sql \
             --file schema.sql \
             --command 'SET session_replication_role = replica' \
             --file data.sql \
-            # The destination's Supabase CLI creates supabase_migrations.schema_migrations.
-            # Its schema already matches the source; import only the source history rows.
             --file history_data.sql \
             --file auth_storage_data.sql \
             --command 'SET session_replication_role = origin' \
