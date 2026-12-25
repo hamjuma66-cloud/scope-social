@@ -119,7 +119,7 @@ jobs:
           }
           const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
           if (!index.includes(process.env.ORIGINAL_SUPABASE_URL) || !index.includes(process.env.ORIGINAL_SUPABASE_KEY)) {
-            throw new Error('The built SCOPE app was not fully switched to the second Supabase project.');
+            throw new Error('The built SCOPE app was not fully switched to the original Supabase project.');
           }
           console.log('This APK is configured for the original Supabase project. Production website files were not changed.');
           NODE
