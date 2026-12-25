@@ -79,7 +79,7 @@ jobs:
           psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > auth_triggers.sql
           SELECT format(
             'DROP TRIGGER IF EXISTS %I ON %I.%I;%s%s;',
-            t.tgname, n.nspname, c.relname, E'\\n', pg_get_triggerdef(t.oid, true)
+            t.tgname, n.nspname, c.relname, E'\n', pg_get_triggerdef(t.oid, true)
           )
           FROM pg_trigger t
           JOIN pg_class c ON c.oid = t.tgrelid
@@ -220,7 +220,7 @@ jobs:
           FROM information_schema.tables
           WHERE table_schema IN ('public', 'private') AND table_type = 'BASE TABLE'
           ORDER BY table_schema, table_name
-          \\gexec
+          \gexec
           SELECT 'auth.users', count(*) FROM auth.users;
           SELECT 'storage.buckets', count(*) FROM storage.buckets;
           SELECT 'storage.objects', count(*) FROM storage.objects;
