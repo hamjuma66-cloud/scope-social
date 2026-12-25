@@ -1,0 +1,164 @@
+name: Migrate SCOPE database to second Supabase project
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type MIGRATE SCOPE DATABASE to confirm the one-time database copy
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Copy database, auth records, policies and configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check confirmation and required secrets
+        shell: bash
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+          SOURCE_PAT: ${{ secrets.SCOPE_SOURCE_PAT }}
+          TARGET_PAT: ${{ secrets.SCOPE_TARGET_PAT }}
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRMATION" == "MIGRATE SCOPE DATABASE" ]] || { echo "Confirmation text did not match."; exit 1; }
+          [[ -n "$SOURCE_DB_URL" && -n "$TARGET_DB_URL" ]] || { echo "Add SCOPE_SOURCE_DB_URL and SCOPE_TARGET_DB_URL repository secrets."; exit 1; }
+          [[ -n "$SOURCE_PAT" && -n "$TARGET_PAT" ]] || { echo "Add SCOPE_SOURCE_PAT and SCOPE_TARGET_PAT repository secrets."; exit 1; }
+          echo "Required migration settings are present."
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Check Supabase CLI
+        run: npx --yes supabase@latest --version
+
+      - name: Export source database securely
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+        run: |
+          set -euo pipefail
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f roles.sql --role-only
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f schema.sql
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f auth_storage.sql --schema auth,storage
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_schema.sql --schema supabase_migrations
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_data.sql --use-copy --data-only --schema supabase_migrations
+          test -s roles.sql
+          test -s schema.sql
+          test -s data.sql
+          test -s auth_storage.sql
+          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl > vault_secrets.sql
+          test -s vault_secrets.sql
+
+      - name: Prepare project-specific policies, triggers, cron and Realtime
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+        run: |
+          set -euo pipefail
+          awk -v RS='' '/^CREATE (POLICY|TRIGGER|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }' auth_storage.sql > auth_storage_custom.sql
+          test -s auth_storage_custom.sql
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > cron.sql
+          SELECT CASE
+            WHEN active THEN format('SELECT cron.schedule(%L, %L, %L);', jobname, schedule, command)
+            ELSE format('SELECT cron.alter_job(cron.schedule(%L, %L, %L), active := false);', jobname, schedule, command)
+          END
+          FROM cron.job
+          ORDER BY jobid;
+          SQL
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > realtime.sql
+          SELECT format('ALTER PUBLICATION supabase_realtime ADD TABLE %I.%I;', schemaname, tablename)
+          FROM pg_publication_tables
+          WHERE pubname = 'supabase_realtime'
+          ORDER BY schemaname, tablename;
+          SQL
+
+      - name: Enable source database extensions used by SCOPE
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 \
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;' \
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;'
+
+      - name: Restore database into the new project
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
+            --file roles.sql \
+            --file schema.sql \
+            --command 'SET session_replication_role = replica' \
+            --file data.sql \
+            --file history_schema.sql \
+            --file history_data.sql \
+            --file auth_storage_custom.sql \
+            --file cron.sql \
+            --file realtime.sql
+
+      - name: Copy the old project's Vault encryption root key
+        shell: bash
+        env:
+          SOURCE_PAT: ${{ secrets.SCOPE_SOURCE_PAT }}
+          TARGET_PAT: ${{ secrets.SCOPE_TARGET_PAT }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $SOURCE_PAT" \
+            "https://api.supabase.com/v1/projects/djhatdgbqfxtzwposail/pgsodium" \
+          | curl --fail --silent --show-error --max-time 60 \
+            -X PUT \
+            -H "Authorization: Bearer $TARGET_PAT" \
+            --json @- \
+            "https://api.supabase.com/v1/projects/pfabjrvbffxtkwegcpzr/pgsodium" \
+            > /dev/null
+          echo "Vault root key transfer completed."
+
+      - name: Restore encrypted Vault secret records
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 --file vault_secrets.sql
+
+      - name: Verify migrated table and account counts
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL }}
+        run: |
+          set -euo pipefail
+          for side in source target; do
+            if [[ "$side" == "source" ]]; then DB_URL="$SOURCE_DB_URL"; else DB_URL="$TARGET_DB_URL"; fi
+            psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > "${side}_counts.txt"
+          SELECT format('SELECT %L, count(*) FROM %I.%I;', table_schema || '.' || table_name, table_schema, table_name)
+          FROM information_schema.tables
+          WHERE table_schema IN ('public', 'private') AND table_type = 'BASE TABLE'
+          ORDER BY table_schema, table_name
+          \gexec
+          SELECT 'auth.users', count(*) FROM auth.users;
+          SELECT 'storage.buckets', count(*) FROM storage.buckets;
+          SELECT 'storage.objects', count(*) FROM storage.objects;
+          SQL
+          done
+          diff -u source_counts.txt target_counts.txt
+          echo "Database table and row counts match the source."
+
+      - name: Remove sensitive dump files from the runner
+        if: always()
+        run: |
+          rm -f roles.sql schema.sql data.sql auth_storage.sql auth_storage_custom.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
