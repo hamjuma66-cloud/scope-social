@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - scope/cloudflare-only-cleanup
+      - scope/ui-repair-cutover-2026-12-26
   pull_request:
     branches:
       - main
