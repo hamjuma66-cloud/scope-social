@@ -138,5 +138,5 @@ $$;
 
 revoke all on function public.scope_publish_public_live_challenge(text,text,text,text,text,text) from public, anon;
 revoke all on function public.scope_join_public_live_challenge(uuid,text,text) from public, anon;
-grant execute on function public.scope_publish_public_live_challenge(text,text,text,text,text) to authenticated;
+grant execute on function public.scope_publish_public_live_challenge(text,text,text,text,text,text) to authenticated;
 grant execute on function public.scope_join_public_live_challenge(uuid,text,text) to authenticated;
