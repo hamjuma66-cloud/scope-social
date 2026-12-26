@@ -465,6 +465,21 @@ export default {
                 return json({ error: error instanceof Error ? error.message : "Image editing failed." }, 502);
             }
         }
+        if (url.pathname === "/api/live-challenge/safety" && request.method === "POST") {
+            const auth = await getUser();
+            if (!auth.user)
+                return json({ error: auth.error }, auth.status || 401);
+            if (!env.AI)
+                return json({ error: "SCOPE Live safety checking is unavailable. Try again later." }, 503);
+            const body = await request.json().catch(() => ({}));
+            const prompt = String(body.prompt || "").trim().slice(0, 900);
+            if (!prompt)
+                return json({ error: "Add challenge text before checking it." }, 400);
+            const safety = await checkAiPromptSafety(prompt);
+            if (!safety.safe)
+                return json({ safe: false, error: "SCOPE blocked this challenge for safety: " + safety.reason }, 422);
+            return json({ safe: true });
+        }
         if (url.pathname === "/api/ai/speech" && request.method === "POST") {
             const auth = await getUser();
             if (!auth.user)
