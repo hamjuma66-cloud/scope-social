@@ -9617,11 +9617,14 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
  }catch(error){console.warn('SCOPE logo fallback:',error)}
  // Retain the existing database records and media; hide legacy feed items from the visible feed.
  // Posts created after this reset point continue to appear.
- const resetAt=Date.parse('2026-12-26T15:42:34+03:00'),originalRenderFeed=window.renderFeed;
- if(typeof originalRenderFeed==='function')window.renderFeed=function(){
+ const resetAt=Date.parse('2026-12-26T15:42:34+03:00');
+ const scopeKeepNewFeedItems=function(){
   if(Array.isArray(scopeFeedCache))scopeFeedCache=scopeFeedCache.filter(p=>{const t=Date.parse(p.created_at||'');return Number.isFinite(t)&&t>=resetAt});
-  return originalRenderFeed.apply(this,arguments);
  };
+ const originalRenderFeed=window.renderFeed;
+ if(typeof originalRenderFeed==='function')window.renderFeed=function(){scopeKeepNewFeedItems();return originalRenderFeed.apply(this,arguments)};
+ const originalRenderReels=window.renderReels;
+ if(typeof originalRenderReels==='function')window.renderReels=function(){scopeKeepNewFeedItems();return originalRenderReels.apply(this,arguments)};
  if(typeof window.scopeTogglePostMenu==='function'){
   const originalToggle=window.scopeTogglePostMenu;
   window.scopeTogglePostMenu=function(id){
