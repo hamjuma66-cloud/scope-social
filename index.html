@@ -9630,6 +9630,74 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
 /* Navigation correctness: keep all five primary destinations visible, including Profile on narrow phones. */
 #mobileDock>button:last-child{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 @media(max-width:390px){body.scope-app .scope-header .scope-top-shortcuts button:nth-child(4){display:flex!important;visibility:visible!important}}
+
+/* SCOPE mobile framing: keep the brand and upper shortcuts visible while scrolling. */
+@media (max-width:850px){
+  body.scope-app header.scope-header{
+    position:fixed!important;
+    top:calc(env(safe-area-inset-top, 0px) + 8px)!important;
+    left:10px!important;
+    right:10px!important;
+    width:auto!important;
+    margin:0!important;
+    padding:10px 12px!important;
+    border:1px solid var(--line)!important;
+    border-radius:16px!important;
+    background:#101b32f5!important;
+    box-shadow:0 8px 24px #0006;
+    z-index:60!important;
+  }
+  body.scope-app header.scope-header .brand-wrap{
+    align-self:flex-start;
+    padding-right:0!important;
+    margin:0 0 2px!important;
+  }
+  body.scope-app header.scope-header .scope-top-shortcuts{
+    display:flex!important;
+    width:100%!important;
+    min-width:0;
+    margin:0!important;
+    padding:5px!important;
+    gap:5px!important;
+    overflow-x:auto!important;
+    overscroll-behavior-x:contain;
+  }
+  body.scope-app header.scope-header .scope-top-shortcuts button{
+    flex:0 0 auto!important;
+    min-height:36px;
+    padding:8px 10px!important;
+    white-space:nowrap;
+  }
+  body.scope-app main{
+    padding:126px 12px 96px!important;
+  }
+}
+/* Login brand: one logo at a time, with breathing room around the wordmark. */
+body:not(.scope-app) #authCard .auth-brand{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  margin-bottom:22px!important;
+}
+body:not(.scope-app) #authCard .auth-brand .scope-mark{
+  width:72px;
+  height:72px;
+  margin:0 auto 2px;
+}
+body:not(.scope-app) #authCard .auth-brand #authLogoImg{
+  display:none;
+  margin:0 auto;
+}
+body:not(.scope-app) #authCard .auth-brand .gold{
+  line-height:1.25;
+  margin-top:3px;
+}
+body:not(.scope-app) #authCard .auth-brand .scope-mini{
+  line-height:1.6;
+  margin-top:2px;
+}
+
 </style>
 <script id="scope-final-user-request-repair-js">
 (function(){
