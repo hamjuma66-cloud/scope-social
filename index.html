@@ -10449,9 +10449,15 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   try{if(navigator.vibrate)navigator.vibrate(8)}catch(_){}
  },true);
 
- const validIds=new Set(Array.from(dashboard.querySelectorAll(':scope > .scope-view')).map(function(v){return v.id}));
+ const directViews=()=>{
+  const views=Array.from(dashboard.querySelectorAll(':scope > .scope-view'));
+  const main=document.querySelector('body.scope-app main');
+  if(main)main.querySelectorAll(':scope > section.scope-view').forEach(function(view){if(!views.includes(view))views.push(view)});
+  return views;
+ };
+ const validIds=new Set(directViews().map(function(v){return v.id}));
  function syncActive(id){
-  dashboard.querySelectorAll(':scope > .scope-view').forEach(function(view){
+  directViews().forEach(function(view){
    const active=view.id===id;
    view.classList.toggle('active',active);
    view.classList.toggle('scope-route-active',active);
@@ -10481,7 +10487,8 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
    if(typeof previousNavigate==='function')return previousNavigate.call(this,id,fromHistory);
    return;
   }
-  if(typeof previousNavigate==='function')previousNavigate.call(this,id,fromHistory);
+  const managedHere=['creatorStudio','support','ownerCentre'].includes(id);
+  if(typeof previousNavigate==='function'&&!managedHere)previousNavigate.call(this,id,fromHistory);
   syncActive(id);
   try{if(currentUser)localStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){}
   if(id==='feed'){
@@ -10505,6 +10512,8 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
    $('aiChatThreadView')?.classList.add('hidden');
   }
   const main=document.querySelector('body.scope-app main');if(main)main.scrollTop=0;
+  if(id==='creatorStudio'&&typeof window.loadCreatorStudio==='function')Promise.resolve().then(()=>window.loadCreatorStudio()).catch(e=>notify('Creator Studio could not load: '+e.message,true));
+  if(id==='ownerCentre'&&typeof window.loadOwnerCentre==='function')Promise.resolve().then(()=>window.loadOwnerCentre()).catch(e=>notify('Owner Centre could not load: '+e.message,true));
   return true;
  };
  window.scopeMoreGo=function(id){
@@ -10514,6 +10523,14 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   if(!validIds.has(id)){if(typeof notify==='function')notify('This SCOPE section is not available yet.',true);return}
   return window.navigateScope(id);
  };
+ document.addEventListener('click',function(event){
+  const button=event.target&&event.target.closest?event.target.closest('[data-view="creatorStudio"],[data-view="support"],[data-view="ownerCentre"]'):null;
+  if(!button)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const id=button.dataset.view;
+  try{if(!window.navigateScope(id))notify(id==='creatorStudio'?'Creator Studio could not open.':id==='ownerCentre'?'Owner Centre could not open.':'Support could not open.',true)}
+  catch(error){notify((id==='creatorStudio'?'Creator Studio':id==='ownerCentre'?'Owner Centre':'Support')+' could not open: '+error.message,true)}
+ },true);
  window.scopeTopGo=function(key){
   if(!currentUser)return;
   if(key==='reels')return window.navigateScope('reelsSection');
