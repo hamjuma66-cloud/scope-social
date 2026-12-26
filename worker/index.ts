@@ -470,6 +470,32 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/ai/speech" && request.method === "POST") {
+      const auth = await getUser();
+      if (!auth.user) return json({ error: auth.error }, auth.status || 401);
+      if (!env.AI) return json({ error: "SCOPE AI speech is not enabled on this Worker." }, 503);
+      const body = await request.json().catch(() => ({})) as { text?: string };
+      const text = String(body.text || "").trim().slice(0, 1800);
+      if (!text) return json({ error: "There is no reply text to speak." }, 400);
+      try {
+        const generated = await env.AI.run("inworld/tts-1.5-mini", {
+          text,
+          voice_id: "Amina",
+          output_format: "mp3",
+          timestamp_type: "none",
+          temperature: 1
+        });
+        const audio = String(generated?.result?.audio || generated?.audio || "");
+        if (!audio || !/^https:\/\//i.test(audio)) {
+          return json({ error: "SCOPE AI speech did not return playable audio." }, 502);
+        }
+        return json({ audio, model: "inworld/tts-1.5-mini", format: "audio/mpeg" });
+      } catch (error) {
+        console.error("SCOPE AI speech generation failed:", error);
+        return json({ error: error instanceof Error ? error.message : "Spoken reply generation failed." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/ai/video" && request.method === "POST") {
       const auth = await getUser();
       if (!auth.user) return json({ error: auth.error }, auth.status || 401);
