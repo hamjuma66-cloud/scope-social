@@ -551,6 +551,7 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/")) return json({ error: "API endpoint not found." }, 404);
+    // Inject the shared SCOPE navigation repair when the deployed static asset is older.
     const assetResponse = await env.ASSETS.fetch(request);
     if ((url.pathname === "/" || url.pathname === "/index.html") &&
         (assetResponse.headers.get("content-type") || "").includes("text/html")) {
