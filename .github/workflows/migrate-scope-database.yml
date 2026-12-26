@@ -74,8 +74,14 @@ jobs:
           set -euo pipefail
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f roles.sql --role-only
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f schema.sql
-          # Auth and Storage are exported separately below; exclude them here to prevent duplicate managed rows.
-          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only -x "auth.*" -x "storage.*"
+          # Export application records from public only. Auth and Storage are handled in dedicated stages,
+          # while Supabase migration history, Vault, cron and Realtime are handled separately below.
+          # Restricting the schema is safer than wildcard exclusions and prevents duplicate managed rows.
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only --schema public
+          if grep -Eq '^COPY (auth|storage|cron|realtime|vault|supabase_migrations)\\.' data.sql; then
+            echo "Application data dump unexpectedly contains managed-schema records; refusing to restore."
+            exit 1
+          fi
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_schema.sql --schema supabase_migrations
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_data.sql --use-copy --data-only --schema supabase_migrations
           test -s roles.sql
