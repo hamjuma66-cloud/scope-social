@@ -10525,11 +10525,11 @@ body.scope-app .scope-view.scope-route-active{display:block!important;visibility
    $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');
    $('reelsSection')?.classList.remove('hidden');$('reelsSection')?.style.setProperty('display','block','important');
    $('liveSection')?.classList.add('hidden');
-   Promise.resolve().then(function(){if(typeof loadFeed==='function')return loadFeed()}).then(function(){if(typeof window.renderReels==='function')window.renderReels()}).catch(function(e){if(typeof notify==='function')notify('Reels could not load: '+e.message,true)});
+   // The earlier top-level route handler loads and renders Reels once.
   }else if(id==='liveSection'){
    $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');$('reelsSection')?.classList.add('hidden');
    $('liveSection')?.classList.remove('hidden');$('liveSection')?.style.setProperty('display','block','important');
-   Promise.resolve().then(function(){if(typeof window.scopeLoadActiveLiveSessions==='function')return window.scopeLoadActiveLiveSessions();if(typeof renderActiveLivesList==='function')renderActiveLivesList()}).then(function(){if(typeof scopeLoadDuels==='function')return scopeLoadDuels()}).catch(function(e){if(typeof notify==='function')notify('Live could not load: '+e.message,true)});
+   // The earlier top-level route handler loads and renders Live once.
   }
   if(id==='messages'){
    $('inboxView')?.classList.remove('hidden');
