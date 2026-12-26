@@ -9569,16 +9569,18 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
   if(more){dock.appendChild(more);more.setAttribute('aria-label','Open More destinations');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true');if(!more.querySelector('span')){const label=document.createElement('span');label.textContent='More';more.appendChild(label)}more.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.toggleMoreMenu==='function')window.toggleMoreMenu()}}
   const chats=dock.querySelector('button[data-view="messages"] span:last-child');if(chats)chats.textContent='Chats';
  }
- // Restore the saved brand image, with the built-in SCOPE mark as a reliable fallback.
+ // Restore the saved brand image, with a fallback independent of the saved URL.
  try{
   if(typeof window.loadSavedLogo==='function')window.loadSavedLogo();
-  const logo=$('headerLogoImg'),favicon=$('scopeFavicon');
-  if(logo&&!logo.getAttribute('src')){
-   const mark=document.querySelector('#authCard .scope-mark');
-   if(mark){const svg=new XMLSerializer().serializeToString(mark);logo.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
-   else if(favicon&&favicon.href)logo.src=favicon.href;
-  }
-  if(logo){logo.style.display='inline-block';logo.onerror=function(){const fallback=$('scopeFavicon');if(fallback&&fallback.href&&logo.src!==fallback.href)logo.src=fallback.href}}
+  const mark=document.querySelector('#authCard .scope-mark');
+  const fallbackSvg=mark?new XMLSerializer().serializeToString(mark):'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="16" fill="#101b32" stroke="#e9b94e" stroke-width="2"/><path d="M45 17c-4.1-4.2-9.2-6.1-15.6-6.1-10.2 0-17.4 5.6-17.4 14 0 7.5 5.5 10.8 15.9 13.2 7.1 1.7 9.6 2.9 9.6 5.7 0 3.1-3.2 5-8.4 5-6 0-11.1-2.2-15.6-6.8l-5.7 7.1c5.2 5.3 12.4 8 21 8 10.9 0 18.4-5.6 18.4-14.6 0-7.4-4.9-10.8-15.6-13.3-7.4-1.8-9.9-2.8-9.9-5.6 0-2.7 2.8-4.4 7.3-4.4 4.5 0 8.6 1.6 12.4 4.9z" fill="#e9b94e"/></svg>';
+  const fallbackData='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackSvg);
+  ['headerLogoImg','headerLogoImgHero','authLogoImg'].forEach(id=>{
+   const img=$(id);if(!img)return;
+   img.onerror=function(){img.onerror=null;img.src=fallbackData};
+   if(!img.getAttribute('src'))img.src=fallbackData;
+   img.style.display='inline-block';
+  });
  }catch(error){console.warn('SCOPE logo fallback:',error)}
  // Retain the existing database records and media; hide legacy feed items from the visible feed.
  // Posts created after this reset point continue to appear.
