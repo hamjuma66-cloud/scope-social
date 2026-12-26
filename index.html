@@ -2083,6 +2083,35 @@ body.scope-app button[aria-label*="Download"],body.scope-app a[download]{
 }
 @media(prefers-reduced-motion:reduce){body.scope-app *,body.scope-app *::before,body.scope-app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<style id="scope-white-surfaces-and-template-preview">
+/* Light surfaces break up the navy canvas and keep text editors easy to read. */
+body.scope-app .post-template-picker{
+ background:#f7f9fc!important;color:#152238!important;border:1px solid #d8e0ea!important;
+ border-radius:14px!important;padding:12px!important;margin:10px 0!important
+}
+body.scope-app .post-template-picker label{color:#152238!important;font-weight:800}
+body.scope-app .post-template-picker .btn.secondary{background:#fff!important;color:#26364c!important;border:1px solid #cbd5e1!important}
+body.scope-app .post-template-picker .btn.active{background:#f0c45b!important;color:#152238!important;border-color:#d6a93c!important}
+body.scope-app .post-template-preview{
+ background:#fff!important;color:#152238!important;border:1px solid #d8e0ea!important;
+ border-radius:12px!important;padding:16px!important;min-height:76px!important;
+ white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px!important
+}
+body.scope-app .post-template-preview.post-template-sunset{background:linear-gradient(135deg,#f97316,#be185d)!important;color:#fff!important;border-color:#d95b61!important}
+body.scope-app .post-template-preview.post-template-ocean{background:linear-gradient(135deg,#0369a1,#0e7490)!important;color:#fff!important;border-color:#0e7490!important}
+body.scope-app .post-template-preview.post-template-lavender{background:linear-gradient(135deg,#7c3aed,#c084fc)!important;color:#fff!important;border-color:#a78bfa!important}
+body.scope-app .post-template-preview.post-template-forest{background:linear-gradient(135deg,#166534,#4d7c0f)!important;color:#fff!important;border-color:#4d7c0f!important}
+body.scope-app .post-template-preview.post-template-midnight{background:linear-gradient(135deg,#111827,#334155)!important;color:#fff!important;border-color:#475569!important}
+body.scope-app .feed-pref-bar{background:#f7f9fc!important;color:#152238!important;border:1px solid #d8e0ea!important;border-radius:12px!important;padding:8px!important}
+body.scope-app .feed-pref-bar .feed-pref-pill{color:#26364c!important;border-color:#cbd5e1!important}
+body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!important;color:#152238!important;border-color:#d6a93c!important}
+@media(max-width:850px){
+ body.scope-app header.scope-header{min-height:0!important;max-height:none!important}
+ body.scope-app header.scope-header .scope-top-shortcuts{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+ body.scope-app header.scope-header .scope-top-shortcuts::-webkit-scrollbar{display:none}
+ body.scope-app main{padding-left:12px!important;padding-right:12px!important}
+}
+</style>
 </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
 <nav class="scope-top-shortcuts" aria-label="Main sections">
@@ -2322,6 +2351,7 @@ body.scope-app button[aria-label*="Download"],body.scope-app a[download]{
   <button type="button" class="btn secondary small" data-post-template="midnight" onclick="scopeChoosePostTemplate('midnight')">🌙 Midnight</button>
  </div>
  <select id="postTemplate" class="hidden" aria-hidden="true"><option value="plain">Plain</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="lavender">Lavender</option><option value="forest">Forest</option><option value="midnight">Midnight</option></select>
+ <div id="postTemplatePreview" class="post-template-preview post-template post-template-plain" aria-live="polite">Your written post preview will appear here.</div>
 </div> 
 </div> 
 <div class="quick-tags"> 
@@ -5186,12 +5216,23 @@ async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follow
  function scorePostForFeed(p) {
   if(ownerFeedRanking==='newest')return new Date(p.created_at).getTime(); const rx=(window._reactions||[]).filter(r=>r.post_id===p.id).length,cm=(window._comments||[]).filter(c=>c.post_id===p.id).length,rp=scopeFeedCache.filter(x=>x.repost_of===p.id).length; const ageHours=Math.max(1,(Date.now()-new Date(p.created_at).getTime())/3600000),recency=24/Math.sqrt(ageHours); const badgeBoost=getAllBadgesForUser(p.user_id).length*(ownerFeedRanking==='badged'?20:4); const deterministicRand=Math.sin(feedShuffleSeed*999+String(p.id).charCodeAt(0))*6; return (rx*3)+(cm*4)+(rp*5)+recency+badgeBoost+deterministicRand;
 }
- function scopeChoosePostTemplate(name){
+ function scopeUpdatePostTemplatePreview(){
+ const name=$('postTemplate')?.value||'plain';
+ const input=$('postContent');
+ const preview=$('postTemplatePreview');
+ if(!preview)return;
+ preview.className='post-template-preview post-template post-template-'+name;
+ preview.textContent=input?.value?.trim()||'Your written post preview will appear here.';
+}
+function scopeChoosePostTemplate(name){
  const allowed=['plain','sunset','ocean','lavender','forest','midnight'];
  if(!allowed.includes(name))name='plain';
  $('postTemplate').value=name;
  document.querySelectorAll('[data-post-template]').forEach(b=>b.classList.toggle('active',b.dataset.postTemplate===name));
+ scopeUpdatePostTemplatePreview();
 }
+$('postContent')?.addEventListener('input',scopeUpdatePostTemplatePreview,{passive:true});
+scopeUpdatePostTemplatePreview();
 async function searchOnlineMusic(){
  const query=$('musicSearchInput')?.value.trim(),box=$('musicSearchResults');
  if(!query||query.length<2){notify('Enter at least two letters to search songs.',true);return}
@@ -9685,10 +9726,11 @@ body:not(.scope-app) #authCard .auth-brand .scope-mark{
   height:72px;
   margin:0 auto 2px;
 }
-body:not(.scope-app) #authCard .auth-brand #authLogoImg{
-  display:none;
-  margin:0 auto;
-}
+body:not(.scope-app) #authCard .auth-brand #authLogoImg{margin:0 auto}
+body:not(.scope-app) #authCard .auth-brand:not(:has(#authLogoImg[style*="inline-block"])) .scope-mark{display:block!important}
+body:not(.scope-app) #authCard .auth-brand:not(:has(#authLogoImg[style*="inline-block"])) #authLogoImg{display:none!important}
+body:not(.scope-app) #authCard .auth-brand:has(#authLogoImg[style*="inline-block"]) .scope-mark{display:none!important}
+body:not(.scope-app) #authCard .auth-brand:has(#authLogoImg[style*="inline-block"]) #authLogoImg{display:block!important}
 body:not(.scope-app) #authCard .auth-brand .gold{
   line-height:1.25;
   margin-top:3px;
