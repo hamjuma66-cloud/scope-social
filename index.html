@@ -9566,7 +9566,14 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
  if(dock){
   ['feed','members','messages','notifications'].forEach(key=>{const b=dock.querySelector('button[data-view="'+key+'"]');if(b)dock.appendChild(b)});
   const more=dock.querySelector('button[onclick*="toggleMoreMenu"]')||dock.querySelector('button:last-child');
-  if(more){dock.appendChild(more);more.setAttribute('aria-label','Open More destinations');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true');if(!more.querySelector('span')){const label=document.createElement('span');label.textContent='More';more.appendChild(label)}more.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.toggleMoreMenu==='function')window.toggleMoreMenu()}}
+  if(more){
+   dock.appendChild(more);more.setAttribute('aria-label','Open More destinations');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true');
+   if(!more.querySelector('span')){const label=document.createElement('span');label.textContent='More';more.appendChild(label)}
+   const syncMoreState=function(){const opened=!!$('appSidebar')?.classList.contains('open');more.classList.toggle('active',opened);more.setAttribute('aria-expanded',String(opened))};
+   more.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.toggleMoreMenu==='function')window.toggleMoreMenu();syncMoreState()};
+   const previousClose=window.closeMoreMenu;
+   if(typeof previousClose==='function'&&!previousClose.__scopeDockState){window.closeMoreMenu=function(){const result=previousClose.apply(this,arguments);syncMoreState();return result};window.closeMoreMenu.__scopeDockState=true}
+  }
   const chats=dock.querySelector('button[data-view="messages"] span:last-child');if(chats)chats.textContent='Chats';
  }
  // Restore the saved brand image, with a fallback independent of the saved URL.
