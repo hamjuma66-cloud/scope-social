@@ -78,7 +78,7 @@ jobs:
           # while Supabase migration history, Vault, cron and Realtime are handled separately below.
           # Restricting the schema is safer than wildcard exclusions and prevents duplicate managed rows.
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only --schema public
-          if grep -Eq '^COPY (auth|storage|cron|realtime|vault|supabase_migrations)\\.' data.sql; then
+          if grep -Eq '^COPY (auth|storage|cron|realtime|vault|supabase_migrations)\.' data.sql; then
             echo "Application data dump unexpectedly contains managed-schema records; refusing to restore."
             exit 1
           fi
