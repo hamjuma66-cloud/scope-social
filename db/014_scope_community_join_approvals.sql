@@ -52,4 +52,13 @@ create policy "Enabled members can add approved community members"
     or private.scope_can_approve_community_requests(community_id)
   );
 
+revoke update on table public.join_requests from authenticated;
+grant update(status, created_at) on table public.join_requests to authenticated;
+
+drop policy if exists "Users can resubmit declined join requests" on public.join_requests;
+create policy "Users can resubmit declined join requests"
+  on public.join_requests for update to authenticated
+  using (auth.uid() = user_id and status = 'declined')
+  with check (auth.uid() = user_id and status = 'pending');
+
 alter publication supabase_realtime add table public.join_requests;
