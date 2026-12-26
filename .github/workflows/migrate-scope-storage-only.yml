@@ -1,0 +1,83 @@
+name: Retry SCOPE Storage transfer only
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type COPY SCOPE STORAGE ONLY to confirm the Storage-only transfer
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    name: Copy and verify Storage files only
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check confirmation and S3 credentials
+        shell: bash
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
+          SOURCE_STORAGE_SECRET: ${{ secrets.SCOPE_SOURCE_STORAGE_SECRET_ACCESS_KEY }}
+          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_TARGET_STORAGE_ACCESS_KEY_ID }}
+          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRMATION" == "COPY SCOPE STORAGE ONLY" ]] || { echo "Confirmation text did not match."; exit 1; }
+          [[ -n "$SOURCE_STORAGE_KEY" && -n "$SOURCE_STORAGE_SECRET" && -n "$TARGET_STORAGE_KEY" && -n "$TARGET_STORAGE_SECRET" ]] || { echo "One or more required Storage credentials are missing."; exit 1; }
+          [[ "$SOURCE_STORAGE_KEY" != "$TARGET_STORAGE_KEY" ]] || { echo "Source and destination Access Key IDs must be different."; exit 1; }
+          echo "Confirmation and required Storage credentials are present."
+
+      - name: Install rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rclone
+
+      - name: Copy and verify all six SCOPE Storage buckets
+        shell: bash
+        env:
+          SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
+          SOURCE_STORAGE_SECRET: ${{ secrets.SCOPE_SOURCE_STORAGE_SECRET_ACCESS_KEY }}
+          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_TARGET_STORAGE_ACCESS_KEY_ID }}
+          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          cat > "$HOME/.config/rclone/rclone.conf" <<EOF
+          [scope-source]
+          type = s3
+          provider = Other
+          access_key_id = $SOURCE_STORAGE_KEY
+          secret_access_key = $SOURCE_STORAGE_SECRET
+          endpoint = https://djhatdgbqfxtzwposail.supabase.co/storage/v1/s3
+          region = eu-west-2
+          force_path_style = true
+
+          [scope-target]
+          type = s3
+          provider = Other
+          access_key_id = $TARGET_STORAGE_KEY
+          secret_access_key = $TARGET_STORAGE_SECRET
+          endpoint = https://ngkuopgaikdbcaooqotq.supabase.co/storage/v1/s3
+          region = eu-west-1
+          force_path_style = true
+          EOF
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          buckets=(scope-media scope-portal-files scope-portal-verification scope-private-messages scope-private-statuses scope-professional-documents)
+          for bucket in "${buckets[@]}"; do
+            echo "Copying Storage bucket: $bucket"
+            rclone copy "scope-source:$bucket" "scope-target:$bucket" --ignore-times --metadata --transfers 4 --checkers 8
+            echo "Verifying object contents in $bucket"
+            rclone check "scope-source:$bucket" "scope-target:$bucket" --download --retries 1 --low-level-retries 1
+          done
+          echo "All six SCOPE Storage buckets have been copied and content-checked."
+
+      - name: Remove temporary S3 configuration
+        if: always()
+        run: |
+          rm -f "$HOME/.config/rclone/rclone.conf"
