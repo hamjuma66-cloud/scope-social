@@ -4959,7 +4959,7 @@ async function scopeJoinDuel(id,isHost){
   if(duel.host_id!==currentUser.id&&duel.guest_id!==currentUser.id)throw new Error('Only the invited players can join.');
   activeScopeDuelId=id;scopeDuelRole=isHost?'host':'guest';scopeDuelPendingIce=[];$('scopeDuelStage').classList.remove('hidden');scopeLoadDuelPolls(id);$('scopeDuelTitle').textContent=duel.title;$('scopeDuelStatus').textContent='Opening camera and microphone…';
   const otherId=isHost?duel.guest_id:duel.host_id;$('scopeDuelOpponentName').textContent=memberDisplayName(memberMap.get(otherId)||{});
-  await window.scopeEnsureMediaPermissions({audio:true,video:true});scopeDuelLocalStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('scopeDuelLocalVideo').srcObject=scopeDuelLocalStream;
+  await window.scopeEnsureMediaPermissions({audio:true,video:true});scopeDuelLocalStream=scopeDuelLocalStream||await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('scopeDuelLocalVideo').srcObject=scopeDuelLocalStream;$('scopeDuelLocalVideo').play().catch(()=>{});$('scopeDuelSearchOverlay')?.remove();
   scopeDuelPeer=new RTCPeerConnection(await scopeBuildRtcConfig());scopeDuelLocalStream.getTracks().forEach(t=>scopeDuelPeer.addTrack(t,scopeDuelLocalStream));
   scopeDuelPeer.ontrack=e=>{if(e.streams&&e.streams[0]){$('scopeDuelRemoteVideo').srcObject=e.streams[0];$('scopeDuelStatus').textContent='Connected · AI safety check in progress…'}};
   scopeDuelPeer.onicecandidate=e=>{if(e.candidate)scopeSendDuelSignal(otherId,'ice',e.candidate.toJSON())};
@@ -9042,7 +9042,7 @@ function stopVoice(){
 }
 async function speakReply(text,turnToken){
  if(!voiceActive||turnToken!==voiceTurnToken)return;
- const spoken=String(text||'').trim().slice(0,1800);
+ const spoken=String(text||'').replace(/[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u{1F3FB}-\\u{1F3FF}\\uFE0E\\uFE0F\\u200D\\u20E3]/gu,' ').replace(/\\s+/g,' ').trim().slice(0,1800);
  if(!spoken)return;
  setVoiceButton('Preparing SCOPE AI voice reply…');
  try{
@@ -10663,5 +10663,115 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
 })();
 </script>
 
+<script id="scope-duo-waiting-camera-and-emoji-voice">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ let searchAudioContext=null,searchTimer=null;
+ function stopSearchSound(){
+  if(searchTimer){clearInterval(searchTimer);searchTimer=null}
+  if(searchAudioContext){try{searchAudioContext.close()}catch(_){}searchAudioContext=null}
+ }
+ function startSearchSound(){
+  stopSearchSound();
+  try{
+   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+   searchAudioContext=new Ctx();
+   const ping=()=>{
+    if(!searchAudioContext||searchAudioContext.state==='closed'||document.visibilityState==='hidden')return;
+    const now=searchAudioContext.currentTime;
+    [520,660].forEach((frequency,index)=>{
+     const osc=searchAudioContext.createOscillator(),gain=searchAudioContext.createGain();
+     osc.type='sine';osc.frequency.value=frequency;
+     gain.gain.setValueAtTime(0.0001,now+index*.12);
+     gain.gain.exponentialRampToValueAtTime(.055,now+index*.12+.035);
+     gain.gain.exponentialRampToValueAtTime(.0001,now+index*.12+.22);
+     osc.connect(gain);gain.connect(searchAudioContext.destination);
+     osc.start(now+index*.12);osc.stop(now+index*.12+.24);
+    });
+   };
+   searchAudioContext.resume().then(ping).catch(()=>{});
+   searchTimer=setInterval(ping,2400);
+  }catch(_){}
+ }
+ function showWaitingStage(){
+  const stage=$('scopeDuelStage'),local=$('scopeDuelLocalVideo'),remote=$('scopeDuelRemoteVideo');
+  if(!stage||!local||!remote)throw new Error('Duo waiting screen is unavailable. Please refresh SCOPE.');
+  stage.classList.remove('hidden');
+  $('scopeDuelTitle').textContent='Finding your Duo partner';
+  $('scopeDuelStatus').textContent='Your camera is ready. Searching for a compatible member…';
+  local.style.display='block';remote.style.display='block';
+  const localBox=local.parentElement,remoteBox=remote.parentElement;
+  if(localBox){localBox.style.position='relative';localBox.style.overflow='hidden'}
+  if(remoteBox){
+   remoteBox.style.position='relative';remoteBox.style.overflow='hidden';
+   remote.style.background='#050505';remote.style.objectFit='cover';
+   let overlay=$('scopeDuelSearchOverlay');
+   if(!overlay){
+    overlay=document.createElement('div');overlay.id='scopeDuelSearchOverlay';
+    overlay.innerHTML='<div class="scope-duo-search-pulse"></div><b>Searching for opponent</b><span class="scope-mini">Your partner will appear here</span>';
+    Object.assign(overlay.style,{position:'absolute',inset:'0',zIndex:'3',background:'#050505',color:'#fff',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'12px',textAlign:'center',padding:'10px'});
+    remoteBox.appendChild(overlay);
+   }
+  }
+  const style=document.createElement('style');style.id='scope-duo-search-animation';
+  style.textContent='@keyframes scopeDuoPulse{0%,100%{transform:scale(.72);opacity:.35;box-shadow:0 0 0 0 rgba(239,45,55,.5)}50%{transform:scale(1.12);opacity:1;box-shadow:0 0 0 18px rgba(239,45,55,0)}}.scope-duo-search-pulse{width:24px;height:24px;border-radius:50%;background:#ed2939;animation:scopeDuoPulse 1.35s ease-in-out infinite}';
+  if(!$('scope-duo-search-animation'))document.head.appendChild(style);
+ }
+ function clearWaitingStage(hideStage){
+  stopSearchSound();
+  $('scopeDuelSearchOverlay')?.remove();
+  if(hideStage)$('scopeDuelStage')?.classList.add('hidden');
+  if(hideStage&&window.scopeDuelLocalStream){
+   try{window.scopeDuelLocalStream.getTracks().forEach(t=>t.stop())}catch(_){}
+   window.scopeDuelLocalStream=null;
+   if($('scopeDuelLocalVideo'))$('scopeDuelLocalVideo').srcObject=null;
+  }
+ }
+ const join=window.scopeJoinDuoActivityQueue;
+ if(typeof join==='function')window.scopeJoinDuoActivityQueue=async function(){
+  try{
+   if(!window.scopeDuelLocalStream){
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is not supported in this browser.');
+    await window.scopeEnsureMediaPermissions({audio:true,video:true});
+    window.scopeDuelLocalStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   }
+   showWaitingStage();
+   const local=$('scopeDuelLocalVideo');local.srcObject=window.scopeDuelLocalStream;local.muted=true;await local.play().catch(()=>{});
+   startSearchSound();
+   const result=await join.apply(this,arguments);
+   const status=$('scopeDuelQueueStatus')?.textContent||'';
+   if(/partner found|opponent found/i.test(status)){
+    stopSearchSound();$('scopeDuelTitle').textContent='Opponent found';$('scopeDuelStatus').textContent='Your camera is ready. Accept the invitation below to connect.';
+    const overlay=$('scopeDuelSearchOverlay');if(overlay)overlay.innerHTML='<b>Opponent found</b><span class="scope-mini">Accept the invitation to connect.</span>';
+   }
+   return result;
+  }catch(error){clearWaitingStage(true);if(typeof notify==='function')notify('Could not open your Duo camera: '+error.message,true);throw error}
+ };
+ const leave=window.scopeLeaveDuelQueue;
+ if(typeof leave==='function')window.scopeLeaveDuelQueue=async function(){
+  const result=await leave.apply(this,arguments);clearWaitingStage(true);return result;
+ };
+ const poll=window.scopePollDuelQueue;
+ if(typeof poll==='function')window.scopePollDuelQueue=async function(){
+  const result=await poll.apply(this,arguments);
+  const status=$('scopeDuelQueueStatus')?.textContent||'';
+  if(/opponent found|invitation is ready/i.test(status)){
+   stopSearchSound();const overlay=$('scopeDuelSearchOverlay');
+   if(overlay)overlay.innerHTML='<b>Opponent found</b><span class="scope-mini">Accept the invitation to connect.</span>';
+  }else if(/not currently in the queue|left the matchmaking queue/i.test(status)){clearWaitingStage(true)}
+  return result;
+ };
+ const end=window.scopeEndDuel;
+ if(typeof end==='function')window.scopeEndDuel=async function(){
+  const result=await end.apply(this,arguments);clearWaitingStage(true);return result;
+ };
+ const accept=window.scopeJoinDuel;
+ if(typeof accept==='function')window.scopeJoinDuel=async function(){
+  stopSearchSound();$('scopeDuelSearchOverlay')?.remove();return accept.apply(this,arguments);
+ };
+ window.addEventListener('pagehide',stopSearchSound,{once:true});
+})();
+</script>
 </body>
 </html>
