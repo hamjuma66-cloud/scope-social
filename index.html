@@ -10277,5 +10277,94 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
 })();
 </script>
 
+
+<!-- SCOPE REELS/LIVE TOP-LEVEL NAVIGATION REPAIR — 26 Dec 2026 -->
+<script id="scope-reels-live-top-level-navigation-repair">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function activateTopLevelView(id){
+  if(!currentUser)return false;
+  const target=$(id),dashboard=$('dashboard');
+  if(!target||!dashboard||!target.classList.contains('scope-view'))return false;
+  if(typeof closeMoreMenu==='function')closeMoreMenu();
+  dashboard.querySelectorAll(':scope > .scope-view').forEach(function(view){
+   const active=view===target;
+   view.classList.toggle('active',active);
+   if(active)view.classList.remove('hidden');
+   else view.classList.add('hidden');
+  });
+  document.querySelectorAll('[data-view]').forEach(function(button){
+   button.classList.toggle('active',button.dataset.view==='feed'&&id==='feed');
+  });
+  const key=id==='feed'?'home':id==='reelsSection'?'reels':'live';
+  document.querySelectorAll('[data-scope-shortcut]').forEach(function(button){
+   button.classList.toggle('active',button.dataset.scopeShortcut===key);
+  });
+  const state={scopeView:id,feedTab:id==='feed'?'posts':id==='reelsSection'?'reels':'live'};
+  history.pushState(state,'',location.pathname+location.search+'#scope='+id);
+  if(id==='feed'){
+   activeFeedTab='posts';
+   $('postsSection')?.classList.remove('hidden');
+   $('postsSection')?.style.setProperty('display','block','important');
+   $('reelsSection')?.classList.add('hidden');
+   $('liveSection')?.classList.add('hidden');
+   $('statusStrip')?.classList.remove('hidden');
+   Promise.resolve(loadFeed()).then(function(){if(typeof loadStatuses==='function')loadStatuses()})
+    .catch(function(e){notify('Feed could not refresh: '+e.message,true)});
+  }else if(id==='reelsSection'){
+   activeFeedTab='reels';
+   $('statusStrip')?.classList.add('hidden');
+   $('postsSection')?.classList.add('hidden');
+   $('postsSection')?.style.setProperty('display','none','important');
+   $('liveSection')?.classList.add('hidden');
+   $('reelsSection')?.classList.remove('hidden');
+   $('reelsSection')?.style.setProperty('display','block','important');
+   Promise.resolve(loadFeed()).then(function(){if(typeof window.renderReels==='function')window.renderReels()})
+    .catch(function(e){notify('Reels could not refresh: '+e.message,true)});
+  }else{
+   activeFeedTab='live';
+   $('statusStrip')?.classList.add('hidden');
+   $('postsSection')?.classList.add('hidden');
+   $('postsSection')?.style.setProperty('display','none','important');
+   $('reelsSection')?.classList.add('hidden');
+   $('liveSection')?.classList.remove('hidden');
+   $('liveSection')?.style.setProperty('display','block','important');
+   const list=$('activeLivesList');
+   if(list)list.innerHTML='<div class="empty">Checking active Live sessions…</div>';
+   Promise.resolve().then(function(){
+    if(typeof window.scopeLoadActiveLiveSessions==='function')return window.scopeLoadActiveLiveSessions();
+    if(typeof renderActiveLivesList==='function')renderActiveLivesList();
+   }).then(function(){if(typeof scopeLoadDuels==='function')return scopeLoadDuels()})
+    .catch(function(e){notify('Live could not refresh: '+e.message,true)});
+  }
+  const main=document.querySelector('body.scope-app main');
+  if(main)main.scrollTop=0;
+  return true;
+ }
+ window.scopeTopGo=function(key){
+  if(!currentUser)return;
+  if(key==='reels')return activateTopLevelView('reelsSection');
+  if(key==='live')return activateTopLevelView('liveSection');
+  if(key==='home')return activateTopLevelView('feed');
+  if(key==='community')return window.navigateScope('communities');
+  if(key==='market')return window.navigateScope('trade');
+  if(key==='profile'){
+   document.querySelectorAll('[data-scope-shortcut]').forEach(function(button){button.classList.toggle('active',button.dataset.scopeShortcut==='profile')});
+   return window.openScopeProfile(currentUser.id);
+  }
+ };
+ window.switchFeedView=function(tab){
+  if(tab==='reels')return activateTopLevelView('reelsSection');
+  if(tab==='live')return activateTopLevelView('liveSection');
+  return activateTopLevelView('feed');
+ };
+ window.addEventListener('popstate',function(event){
+  const id=event.state?.scopeView||'feed';
+  if(['feed','reelsSection','liveSection'].includes(id))activateTopLevelView(id);
+ });
+})();
+</script>
+
 </body>
 </html>
