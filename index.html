@@ -7050,12 +7050,16 @@ async function enableScopeNotifications() {
     const {error}=await db.from('scope_push_subscriptions').upsert({
       user_id:currentUser.id,endpoint:subscription.endpoint,p256dh_key:keys.p256dh,auth_key:keys.auth,
       device_name:(navigator.userAgent||'SCOPE device').slice(0,180),is_active:true,updated_at:new Date().toISOString()
-    },{onConflict:'endpoint'});
+    },{onConflict:'user_id,endpoint'});
     if(error)throw error;
     const {error:preferenceError}=await db.from('scope_notification_preferences').upsert({
       user_id:currentUser.id,push_enabled:true,updated_at:new Date().toISOString()
     },{onConflict:'user_id'});
     if(preferenceError)throw preferenceError;
+    const {error:accountPushError}=await db.from('scope_account_settings').upsert({
+      user_id:currentUser.id,push_notifications:true,updated_at:new Date().toISOString()
+    },{onConflict:'user_id'});
+    if(accountPushError)throw accountPushError;
     if($('scopeNotificationPrompt'))$('scopeNotificationPrompt').remove();
     if($('setPushNotifs'))$('setPushNotifs').checked=true;
     notify('Background notifications are enabled on this device. SCOPE can now alert you when the app is closed.');
