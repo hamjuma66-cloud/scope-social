@@ -10109,7 +10109,9 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
    }
    if(row)row.outerHTML=renderReactionRow(postId,domId);
   }catch(error){
-   const detail=[error.code,error.message,error.hint].filter(Boolean).join(' · ');
+   const detail=error.code==='42501'
+    ?'This account is restricted from reacting by SCOPE privacy rules. Other member accounts can react normally.'
+    :[error.code,error.message,error.hint].filter(Boolean).join(' · ');
    notify('Reaction was not saved. '+detail,true);
   }
  };
@@ -10201,7 +10203,8 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
   if(tab==='posts'){loadFeed();loadStatuses()}
   else if(tab==='reels'){loadFeed()}
   else{
-   renderActiveLivesList();
+   const liveBox=$('activeLivesList');
+   if(liveBox)liveBox.innerHTML='<div class="empty">Checking active Live sessions…</div>';
    Promise.all([window.scopeLoadActiveLiveSessions(),scopeLoadDuels()])
     .catch(e=>notify('Live could not load: '+e.message,true));
   }
