@@ -10183,12 +10183,6 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
   const same=alreadyInFeed&&lastFeedTab===tab;
   closeMoreMenu();
   activeFeedTab=tab;lastFeedTab=tab;
-  try{
-   localStorage.setItem('scope_active_view_'+currentUser.id,'feed');
-   localStorage.setItem('scope_active_feed_tab_'+currentUser.id,tab);
-   sessionStorage.setItem('scope_active_view_'+currentUser.id,'feed');
-   sessionStorage.setItem('scope_active_feed_tab_'+currentUser.id,tab);
-  }catch(_){}
   document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='feed'));
   document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view==='feed'));
   $('postsSection')?.classList.toggle('hidden',tab!=='posts');
@@ -10199,9 +10193,9 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
   const state={scopeView:'feed',feedTab:tab};
   if(!fromHistory&&!same)history.pushState(state,'',location.pathname+location.search+'#scope=feed');
   else if(fromHistory)history.replaceState(state,'',location.pathname+location.search+'#scope=feed');
-  if(same)return;
+  if(same&&tab==='posts')return;
   if(tab==='posts'){loadFeed();loadStatuses()}
-  else if(tab==='reels'){loadFeed()}
+  else if(tab==='reels'){Promise.resolve(loadFeed()).then(()=>renderReels()).catch(e=>notify('Reels could not refresh: '+e.message,true))}
   else{
    const liveBox=$('activeLivesList');
    if(liveBox)liveBox.innerHTML='<div class="empty">Checking active Live sessions…</div>';
