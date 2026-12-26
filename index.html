@@ -7295,6 +7295,7 @@ async function scopePublishPublicDuoChallenge(){
  if(title.length<3||!description)return notify('Add a clear title and challenge instructions.',true);
  const button=$('scopePublicDuoPostButton');button.disabled=true;button.textContent='Checking and posting…';
  try{
+  await scopeAiRequest('/api/live-challenge/safety',{prompt:title+'\n'+description});
   const country=$('duelHostCountry').value==='OTHER'?($('duelHostCountryCustom').value.trim()||'OTHER'):$('duelHostCountry').value;
   const profession=$('duelProfession').value;
   const {data,error}=await db.rpc('scope_publish_public_live_challenge',{p_title:title,p_description:description,p_activity_type:activity,p_country:country,p_profession:profession,p_topic:topic});
