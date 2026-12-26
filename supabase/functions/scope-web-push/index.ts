@@ -43,6 +43,7 @@ Deno.serve(async (request) => {
     if (accountSettings[0]?.push_notifications === false || preferences[0]?.push_enabled === false) {
       return json({ sent: 0, message: "Background notifications are disabled by the member" });
     }
+    webpush.setVapidDetails("https://scope-social.hamjuma66.workers.dev", PUBLIC_KEY, privateKey);
     if (!subscriptions.length) return json({ sent: 0, message: "No active web push subscriptions" });
 
     const eventType = String(record.type ?? record.event_type ?? "").toLowerCase();
@@ -59,7 +60,6 @@ Deno.serve(async (request) => {
       return json({ sent: 0, message: "This notification category is disabled" });
     }
 
-    webpush.setVapidDetails("https://scope-social.hamjuma66.workers.dev", PUBLIC_KEY, privateKey);
     const link = typeof record.link === "string" && record.link.startsWith("/") ? record.link : "/";
     const message = {
       title: String(record.title).slice(0, 120),
