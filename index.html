@@ -10373,6 +10373,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
  const validIds=new Set(directViews().map(v=>v.id));
  let restoringInitial=false;
  function setActive(id,tab,writeHistory,fromHistory){
+  if(id==='reelsSection'){id='feed';tab='reels'}else if(id==='liveSection'){id='feed';tab='live'}
   if(!validIds.has(id))id='feed';
   const page=directViews().find(v=>v.id===id);if(!page)return false;
   directViews().forEach(v=>{const active=v===page;v.classList.toggle('active',active);v.classList.toggle('hidden',!active);v.classList.toggle('scope-route-active',active);v.classList.toggle('scope-route-hidden',!active);v.style.setProperty('display',active?'block':'none','important')});
@@ -10424,7 +10425,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
   if(!validIds.has(id))id='feed';setActive(id,state.feedTab||'posts',false,true);
  },true);
  const raw=(location.hash.match(/(?:^#|&)scope=([^&]+)/)||[])[1];
- if(raw){const id=decodeURIComponent(raw);if(validIds.has(id)){restoringInitial=id!=='feed';setActive(id,history.state?.feedTab||'posts',false,true)}}
+ if(raw){const id=decodeURIComponent(raw);if(validIds.has(id)||id==='reelsSection'||id==='liveSection'){restoringInitial=id!=='feed';setActive(id,history.state?.feedTab||'posts',false,true)}}
 })();
 </script>
 
