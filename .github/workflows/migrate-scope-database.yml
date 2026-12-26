@@ -382,7 +382,7 @@ jobs:
             --file storage_policies.sql \
             --file auth_triggers.sql \
             --file cron.sql \
-            --file realtime.sql \
+            --file realtime.sql
 
       - name: Install rclone for Supabase Storage transfer
         run: |
@@ -457,6 +457,6 @@ jobs:
       - name: Remove sensitive dump files from the runner
         if: always()
         run: |
-          rm -f roles.sql schema.sql public_functions.sql data.sql auth_storage_data.sql auth_users.sql auth_identities.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql source_counts.txt target_counts.txt
+          rm -f roles.sql schema.sql public_functions.sql data.sql auth_storage_data.sql auth_users.sql auth_identities.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secret.txt source_counts.txt target_counts.txt
           rm -rf storage-transfer
           rm -f "$HOME/.config/rclone/rclone.conf"
