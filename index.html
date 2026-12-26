@@ -2032,6 +2032,57 @@ body.scope-app .mobile-dock>button{flex:1 1 0;min-width:0;white-space:nowrap;bor
 body.scope-app .mobile-dock>button.active{border-color:#59647a;background:#1a2b43}
 @media(max-width:380px){body.scope-app .scope-header .scope-top-shortcuts{gap:3px;padding-left:6px;padding-right:6px}body.scope-app .scope-header .scope-top-shortcuts button{padding-left:2px;padding-right:2px;font-size:10px}body.scope-app .mobile-dock{gap:0!important;padding-left:2px!important;padding-right:2px!important}body.scope-app .mobile-dock>button{font-size:9px;padding-left:1px;padding-right:1px}}
 </style>
+
+<style id="scope-color-system-contrast-2026-12-26">
+/* SCOPE colour system: consistent navy surfaces, warm gold actions and accessible status colours. */
+:root{
+ --bg:#091321;
+ --panel:#12243b;
+ --panel2:#1a304c;
+ --gold:#f0c45b;
+ --scope-gold:#f0c45b;
+ --scope-gold-bright:#ffda7a;
+ --white:#f6f8fc;
+ --muted:#bdc9da;
+ --line:#354c68;
+ --scope-line:#456789;
+ --green:#5be0a8;
+ --red:#ff7784;
+ color-scheme:dark;
+}
+body.scope-app{background:var(--bg)!important;color:var(--white)!important}
+body.scope-app .card,
+body.scope-app .feed-card,
+body.scope-app .message-card,
+body.scope-app .scope-comment,
+body.scope-app .scope-discussion-thread>.bubble{background:var(--panel)!important;border-color:var(--line)!important;color:var(--white)}
+body.scope-app .section-title,
+body.scope-app h2,body.scope-app h3{color:var(--white)}
+body.scope-app .muted,body.scope-app .sub,body.scope-app .scope-mini,
+body.scope-app label{color:var(--muted)}
+body.scope-app .btn:not(.secondary):not(.danger):not(.live),
+body.scope-app .tab.active,body.scope-app .feed-pref-pill.active,
+body.scope-app .scope-top-shortcuts [data-scope-shortcut].active{
+ background:var(--gold)!important;color:#142033!important;border-color:var(--gold)!important
+}
+body.scope-app .btn.secondary,body.scope-app .tab,
+body.scope-app .feed-pref-pill{border-color:var(--line);color:var(--white)}
+body.scope-app input,body.scope-app textarea,body.scope-app select{
+ background:#0c1a2c!important;color:var(--white)!important;border-color:var(--line)!important
+}
+body.scope-app input::placeholder,body.scope-app textarea::placeholder{color:#aab9ce!important;opacity:1}
+body.scope-app :focus-visible{outline:2px solid var(--scope-gold-bright)!important;outline-offset:2px}
+body.scope-app .badge{font-size:11px}
+body.scope-app .badge.live{background:#4b1721!important;color:#ffadb5!important;border-color:#a83a4c!important}
+body.scope-app .badge.sponsored{background:#123b30!important;color:#8df0c3!important;border-color:#287d5c!important}
+body.scope-app .notice{background:#152a43!important;color:var(--muted)!important;border:1px solid var(--line)}
+body.scope-app .download-btn,body.scope-app .btn.download,
+body.scope-app button[aria-label*="Download"],body.scope-app a[download]{
+ min-height:44px!important;padding:10px 16px!important;border-radius:10px!important;
+ border:1px solid var(--scope-line)!important;font-weight:800!important
+}
+@media(prefers-reduced-motion:reduce){body.scope-app *,body.scope-app *::before,body.scope-app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
 </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
 <nav class="scope-top-shortcuts" aria-label="Main sections">
