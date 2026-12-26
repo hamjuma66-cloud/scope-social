@@ -94,7 +94,7 @@ jobs:
           # Do not migrate transient login/session artifacts; members will sign in again after cutover.
           # Keep durable Auth records (users and identities are staged separately; MFA factors remain included).
           docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
-            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --schema=auth --schema=storage --exclude-table-data=auth.schema_migrations --exclude-table-data=auth.users --exclude-table-data=auth.identities --exclude-table-data=auth.sessions --exclude-table-data=auth.refresh_tokens --exclude-table-data=auth.flow_state --exclude-table-data=auth.mfa_challenges --exclude-table-data=auth.one_time_tokens --exclude-table-data=auth.audit_log_entries --exclude-table-data=storage.migrations --no-owner --no-acl' \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --schema=auth --schema=storage --exclude-table-data=auth.schema_migrations --exclude-table-data=auth.users --exclude-table-data=auth.identities --exclude-table-data=auth.sessions --exclude-table-data=auth.refresh_tokens --exclude-table-data=auth.flow_state --exclude-table-data=auth.mfa_challenges --exclude-table-data=auth.mfa_amr_claims --exclude-table-data=auth.one_time_tokens --exclude-table-data=auth.audit_log_entries --exclude-table-data=storage.migrations --no-owner --no-acl' \
             > auth_storage_data.sql
           test -s auth_storage_data.sql
           # Stage users and identities separately because Supabase may create destination identities on user insert.
