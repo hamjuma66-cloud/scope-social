@@ -10044,7 +10044,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
 
  /* A post reaction is only shown as saved after Supabase confirms the write. */
  window.setPostReaction=async function(postId,reaction,domId){
-  if(!window.currentUser||!postId||!reaction)return;
+  if(!currentUser||!postId||!reaction)return;
   const row=$('react-row-'+domId);
   try{
    window._reactions=window._reactions||[];
@@ -10062,7 +10062,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
     if(result.error)throw result.error;
     if(idx>=0)window._reactions[idx].reaction=reaction;
     else window._reactions.push({post_id:postId,user_id:currentUser.id,reaction});
-    const post=(window.scopeFeedCache||[]).find(p=>p.id===postId);
+    const post=(scopeFeedCache||[]).find(p=>p.id===postId);
     if(post&&post.user_id!==currentUser.id){
      createNotification(post.user_id,'New reaction',
       memberDisplayName(currentProfile)+' reacted '+reaction+' to your post.','reaction');
@@ -10085,7 +10085,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
  /* Override the loader so unread notifications are counted until the Notifications area is opened.
     Opening that area automatically marks the currently unread notifications as viewed. */
  window.loadNotifications=async function(){
-  if(!window.currentUser)return;
+  if(!currentUser)return;
   const list=$('notificationList'),isOpen=$('notifications')?.classList.contains('active');
   if(isOpen){
    const mark=await db.from('notifications').update({read_at:new Date().toISOString()})
@@ -10102,7 +10102,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
 
  /* Live must show streams already active before this member opened the app, not only new broadcasts. */
  window.scopeLoadActiveLiveSessions=async function(){
-  if(!window.currentUser||!window.activeLiveStreams)return;
+  if(!currentUser||!activeLiveStreams)return;
   const result=await db.from('scope_live_sessions')
    .select('live_key,host_id,title,mode,status,started_at')
    .eq('status','live').order('started_at',{ascending:false}).limit(50);
@@ -10115,12 +10115,12 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
   }
   const profileById=new Map(profiles.map(p=>[p.id,p]));
   const liveKeys=new Set(rows.map(r=>r.live_key));
-  for(const [key,info] of window.activeLiveStreams){
-   if(key!==window.myLiveId&&!liveKeys.has(key))window.activeLiveStreams.delete(key);
+  for(const [key,info] of activeLiveStreams){
+   if(key!==myLiveId&&!liveKeys.has(key))activeLiveStreams.delete(key);
   }
   rows.forEach(r=>{
    const profile=profileById.get(r.host_id)||memberMap.get(r.host_id)||{};
-   window.activeLiveStreams.set(r.live_key,{
+   activeLiveStreams.set(r.live_key,{
     liveId:r.live_key,hostId:r.host_id,hostName:memberDisplayName(profile),
     title:r.title||'SCOPE Live',kind:r.mode==='audio'?'audio':'video',
     startedAt:r.started_at?new Date(r.started_at).getTime():Date.now()
