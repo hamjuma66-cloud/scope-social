@@ -10366,5 +10366,210 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
 })();
 </script>
 
+
+<style id="scope-navigation-layout-haptics-repair">
+/* One predictable mobile frame: header in normal flow, content scrolls below it. */
+@media(max-width:850px){
+ html:has(body.scope-app){height:100%!important;overflow:hidden!important}
+ body.scope-app{
+  position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;
+  width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;
+  overflow:hidden!important;overscroll-behavior:none!important;padding-top:env(safe-area-inset-top,0px)!important;
+ }
+ body.scope-app header.scope-header{
+  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;
+  transform:none!important;float:none!important;flex:0 0 auto!important;width:100%!important;max-width:none!important;
+  height:auto!important;max-height:none!important;min-height:0!important;margin:0!important;z-index:1200!important;
+ }
+ body.scope-app header.scope-header .brand-wrap{position:relative!important;inset:auto!important;align-self:flex-start!important}
+ body.scope-app header.scope-header .scope-top-shortcuts{position:relative!important;inset:auto!important;transform:none!important;float:none!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;margin:0!important;overflow:visible!important}
+ body.scope-app header.scope-header .scope-top-shortcuts button{display:flex!important;position:relative!important;inset:auto!important;transform:none!important;min-width:0!important;width:100%!important;min-height:42px!important;white-space:nowrap!important;justify-content:center!important}
+ body.scope-app main{
+  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  flex:1 1 auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:14px 12px calc(104px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;z-index:1!important;
+ }
+ body.scope-app #dashboard{display:block!important;min-height:0!important}
+ body.scope-app #dashboard>.scope-view.active{min-height:0!important}
+ body.scope-app .mobile-dock{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:1200!important;width:100%!important;min-height:66px!important}
+ body.scope-app .app-sidebar{top:var(--scope-header-bottom,130px)!important;bottom:var(--scope-dock-height,72px)!important;height:auto!important;max-height:none!important;z-index:1150!important}
+ body.scope-app .sidebar-backdrop{top:var(--scope-header-bottom,130px)!important;bottom:var(--scope-dock-height,72px)!important;z-index:1140!important}
+ body.scope-app::before,body.scope-app::after{top:var(--scope-header-bottom,130px)!important;bottom:var(--scope-dock-height,72px)!important}
+}
+body.scope-app .scope-view.scope-route-hidden{display:none!important}
+body.scope-app .scope-view.scope-route-active{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important}
+#aiStudio .scope-ai-studio-card{margin:12px 0!important}
+#scopeHapticsCard{margin:12px 0!important}
+#scopeHapticsCard .setting-row{margin:0!important;padding:10px 0!important}
+</style>
+<script id="scope-navigation-layout-haptics-repair">
+(function(){
+ 'use strict';
+ const $=function(id){return document.getElementById(id)};
+ const dashboard=$('dashboard');
+ if(!dashboard)return;
+
+ // Ensure Reels and Live are genuine sibling pages, not hidden children of Feed.
+ ['reelsSection','liveSection'].forEach(function(id){
+  const section=$(id);
+  if(section&&section.parentElement!==dashboard){
+   section.classList.remove('hidden');
+   section.classList.add('section','scope-view');
+   dashboard.appendChild(section);
+  }
+ });
+
+ // Put AI creation tools on their own page, never inside the AI Help conversation.
+ let aiStudio=$('aiStudio');
+ if(!aiStudio){
+  aiStudio=document.createElement('section');
+  aiStudio.id='aiStudio';
+  aiStudio.className='section scope-view';
+  aiStudio.innerHTML='<div class="split"><div><h2 class="section-title">✦ SCOPE AI Studio</h2><p class="sub">Create images, videos and original music in a dedicated workspace, separate from SCOPE AI Help chat.</p></div><button type="button" class="btn secondary small" onclick="scopeMoreGo(\'creatorStudio\')">Creator Studio</button></div>';
+  dashboard.appendChild(aiStudio);
+ }
+ const aiPanel=$('scopeAiStudioPanel');
+ if(aiPanel){
+  const studioCard=aiPanel.closest('.card');
+  if(studioCard){
+   studioCard.classList.add('scope-ai-studio-card');
+   const oldOpen=studioCard.querySelector('button[onclick*="scopeToggleAiStudio"]');
+   if(oldOpen)oldOpen.remove();
+   aiPanel.classList.remove('hidden');
+   if(studioCard.parentElement!==aiStudio)aiStudio.appendChild(studioCard);
+  }
+ }
+ const creatorPage=$('creatorStudio');
+ if(creatorPage&&!creatorPage.querySelector('[data-open-ai-studio]')){
+  const action=document.createElement('div');
+  action.className='card';
+  action.style.margin='12px 0';
+  action.innerHTML='<div class="split"><div><b>✦ AI Creation Studio</b><div class="scope-mini">Open the dedicated workspace for AI image, video and music creation.</div></div><button type="button" class="btn small" data-open-ai-studio>Open AI Studio</button></div>';
+  action.querySelector('button').addEventListener('click',function(){window.navigateScope('aiStudio')});
+  creatorPage.insertBefore(action,creatorPage.firstChild);
+ }
+
+ // Add AI Studio to More without duplicating it.
+ const sidebar=$('appSidebar');
+ if(sidebar&&!sidebar.querySelector('[data-view="aiStudio"]')){
+  const creatorLink=sidebar.querySelector('[data-view="creatorStudio"]');
+  const item=document.createElement('button');
+  item.type='button';item.dataset.view='aiStudio';item.innerHTML='<span class="ico">✦</span><span>AI Studio</span>';
+  item.addEventListener('click',function(){window.scopeMoreGo('aiStudio')});
+  if(creatorLink)creatorLink.insertAdjacentElement('afterend',item);else sidebar.appendChild(item);
+ }
+
+ // Lightweight, opt-out haptics. Eight milliseconds is intentionally subtle.
+ function hapticsEnabled(){try{return localStorage.getItem('scope_haptics_enabled')!=='false'}catch(_){return true}}
+ function saveHaptics(value){try{localStorage.setItem('scope_haptics_enabled',value?'true':'false')}catch(_){}}
+ const settings=$('privacyPanel');
+ if(settings&&!$('scopeHapticsCard')){
+  const intro=settings.querySelector(':scope > .sub');
+  const card=document.createElement('div');
+  card.id='scopeHapticsCard';card.className='card';
+  card.innerHTML='<div class="setting-row"><div><b>📳 Light tap vibration</b><div class="scope-mini">A very short vibration when you tap buttons. You can switch it off at any time.</div></div><label class="switch"><input type="checkbox" id="scopeHapticsToggle" aria-label="Enable light tap vibration"><span class="slider"></span></label></div>';
+  if(intro)intro.insertAdjacentElement('afterend',card);else settings.insertBefore(card,settings.firstChild.nextSibling);
+  const toggle=$('scopeHapticsToggle');
+  toggle.checked=hapticsEnabled();
+  toggle.addEventListener('change',function(){saveHaptics(toggle.checked)});
+ }else if($('scopeHapticsToggle'))$('scopeHapticsToggle').checked=hapticsEnabled();
+ document.addEventListener('click',function(event){
+  const control=event.target&&event.target.closest?event.target.closest('button,[role="button"]'):null;
+  if(!control||control.disabled||control.getAttribute('aria-disabled')==='true'||!hapticsEnabled())return;
+  try{if(navigator.vibrate)navigator.vibrate(8)}catch(_){}
+ },true);
+
+ const validIds=new Set(Array.from(dashboard.querySelectorAll(':scope > .scope-view')).map(function(v){return v.id}));
+ function syncActive(id){
+  dashboard.querySelectorAll(':scope > .scope-view').forEach(function(view){
+   const active=view.id===id;
+   view.classList.toggle('active',active);
+   view.classList.toggle('scope-route-active',active);
+   view.classList.toggle('scope-route-hidden',!active);
+   if(active)view.classList.remove('hidden');
+   else view.classList.add('hidden');
+   view.style.setProperty('display',active?'block':'none','important');
+  });
+  document.querySelectorAll('[data-view]').forEach(function(button){button.classList.toggle('active',button.dataset.view===id)});
+  const topKey=id==='feed'?null:id==='reelsSection'?'reels':id==='liveSection'?'live':id==='communities'?'community':id==='trade'?'market':'';
+  document.querySelectorAll('[data-scope-shortcut]').forEach(function(button){
+   const active=topKey?button.dataset.scopeShortcut===topKey:false;
+   button.classList.toggle('active',active);
+   if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
+  if(id==='feed')document.querySelectorAll('#mobileDock [data-view]').forEach(function(button){button.classList.toggle('active',button.dataset.view==='feed')});
+ }
+ const previousNavigate=window.navigateScope;
+ window.navigateScope=function(id,fromHistory){
+  if(!window.currentUser&&!currentUser)return;
+  // On a refresh, the URL hash preserves the member's last open page.
+  if(id==='feed'&&fromHistory){
+   const match=location.hash.match(/(?:^#|&)scope=([^&]+)/);
+   if(match){const restored=decodeURIComponent(match[1]);if(validIds.has(restored))id=restored}
+  }
+  if(!validIds.has(id)){
+   if(typeof previousNavigate==='function')return previousNavigate.call(this,id,fromHistory);
+   return;
+  }
+  if(typeof previousNavigate==='function')previousNavigate.call(this,id,fromHistory);
+  syncActive(id);
+  try{if(currentUser)localStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){}
+  if(id==='feed'){
+   $('statusStrip')?.classList.remove('hidden');
+   $('postsSection')?.classList.remove('hidden');
+   $('postsSection')?.style.setProperty('display','block','important');
+   $('reelsSection')?.classList.add('hidden');$('liveSection')?.classList.add('hidden');
+  }else if(id==='reelsSection'){
+   $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');
+   $('reelsSection')?.classList.remove('hidden');$('reelsSection')?.style.setProperty('display','block','important');
+   $('liveSection')?.classList.add('hidden');
+   Promise.resolve().then(function(){if(typeof loadFeed==='function')return loadFeed()}).then(function(){if(typeof window.renderReels==='function')window.renderReels()}).catch(function(e){if(typeof notify==='function')notify('Reels could not load: '+e.message,true)});
+  }else if(id==='liveSection'){
+   $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');$('reelsSection')?.classList.add('hidden');
+   $('liveSection')?.classList.remove('hidden');$('liveSection')?.style.setProperty('display','block','important');
+   Promise.resolve().then(function(){if(typeof window.scopeLoadActiveLiveSessions==='function')return window.scopeLoadActiveLiveSessions();if(typeof renderActiveLivesList==='function')renderActiveLivesList()}).then(function(){if(typeof scopeLoadDuels==='function')return scopeLoadDuels()}).catch(function(e){if(typeof notify==='function')notify('Live could not load: '+e.message,true)});
+  }
+  if(id==='messages'){
+   $('inboxView')?.classList.remove('hidden');
+   $('chatThreadView')?.classList.add('hidden');
+   $('aiChatThreadView')?.classList.add('hidden');
+  }
+  const main=document.querySelector('body.scope-app main');if(main)main.scrollTop=0;
+  return true;
+ };
+ window.scopeMoreGo=function(id){
+  if(!currentUser)return;
+  if(typeof closeMoreMenu==='function')closeMoreMenu();
+  if(id==='myProfile'){if(typeof openScopeProfile==='function')openScopeProfile(currentUser.id);return}
+  if(!validIds.has(id)){if(typeof notify==='function')notify('This SCOPE section is not available yet.',true);return}
+  return window.navigateScope(id);
+ };
+ window.scopeTopGo=function(key){
+  if(!currentUser)return;
+  if(key==='reels')return window.navigateScope('reelsSection');
+  if(key==='live')return window.navigateScope('liveSection');
+  if(key==='home')return window.navigateScope('feed');
+  if(key==='community')return window.navigateScope('communities');
+  if(key==='market')return window.navigateScope('trade');
+  if(key==='profile'){document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',b.dataset.scopeShortcut==='profile')});return window.openScopeProfile(currentUser.id)}
+ };
+ window.scopeShortcutNavigate=window.scopeTopGo;
+ window.switchFeedView=function(tab){
+  if(tab==='reels')return window.navigateScope('reelsSection');
+  if(tab==='live')return window.navigateScope('liveSection');
+  return window.navigateScope('feed');
+ };
+ window.addEventListener('popstate',function(event){
+  const id=event.state&&event.state.scopeView;
+  if(id&&validIds.has(id))window.navigateScope(id,true);
+ });
+ // Ensure the selected view is never left hidden after an earlier navigation layer.
+ const currentHash=(location.hash.match(/(?:^#|&)scope=([^&]+)/)||[])[1];
+ if(currentHash&&validIds.has(decodeURIComponent(currentHash)))syncActive(decodeURIComponent(currentHash));
+})();
+</script>
+
 </body>
 </html>
