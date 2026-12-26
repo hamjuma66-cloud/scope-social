@@ -114,13 +114,40 @@ jobs:
           # that source-only COPY field so PostgreSQL computes it on import.
           python3 - <<'PY'
           from pathlib import Path
-          import re
           path = Path("auth_users.sql")
           lines = path.read_text().splitlines(keepends=True)
           header_index = next((i for i, line in enumerate(lines) if line.startswith("COPY pg_temp.auth_users_stage ")), None)
           if header_index is None:
               raise SystemExit("Could not find staged Auth users COPY header.")
-          match = re.match(r'^COPY pg_temp\\.auth_users_stage \\((.*)\\) FROM stdin;\\r?\\n?          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
+          header = lines[header_index].rstrip("\r\n")
+          prefix = "COPY pg_temp.auth_users_stage ("
+          suffix = ") FROM stdin;"
+          if not header.startswith(prefix) or not header.endswith(suffix):
+              raise SystemExit("Could not parse staged Auth users COPY columns.")
+          columns = [item.strip().strip('"') for item in header[len(prefix):-len(suffix)].split(",")]
+          if "confirmed_at" not in columns:
+              raise SystemExit("Expected source confirmed_at column was not found; refusing an unverified transformation.")
+          index = columns.index("confirmed_at")
+          columns.pop(index)
+          lines[header_index] = prefix + ", ".join('"' + c + '"' for c in columns) + suffix + "\n"
+          row_count = 0
+          for i in range(header_index + 1, len(lines)):
+              if lines[i].strip() == r"\.":
+                  break
+              fields = lines[i].rstrip("\r\n").split("\t")
+              if len(fields) != len(columns) + 1:
+                  raise SystemExit(f"Auth users row {row_count + 1} has an unexpected field count.")
+              fields.pop(index)
+              lines[i] = "\t".join(fields) + "\n"
+              row_count += 1
+          else:
+              raise SystemExit("Auth users COPY terminator was not found.")
+          if row_count != 36:
+              raise SystemExit(f"Expected 36 staged Auth users, found {row_count}; refusing import.")
+          path.write_text("".join(lines))
+          print(f"Prepared {row_count} Auth users; generated confirmed_at will be computed by destination.")
+          PY
+          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
             bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=auth.identities --no-owner --no-acl' \
             | sed 's/^COPY auth\.identities /COPY pg_temp.auth_identities_stage /' > auth_identities.sql
           test -s auth_identities.sql
