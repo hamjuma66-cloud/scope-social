@@ -5347,7 +5347,7 @@ async function loadFeed() {
   }, postIds.length?db.from('post_comments').select('id,post_id,user_id,page_id,content,created_at,audio_url,parent_id,moderation_status').in('post_id',postIds).order('created_at'): {
     data:[]
   }
-   ]); window._reactionsLoadError=rr.error?.message||'';window._reactions=rr.data||[];window._comments=cr.data||[];if(activeFeedTab==='reels')renderReels();else renderFeed();
+   ]); window._reactionsLoadError=rr.error?[rr.error.message,rr.error.hint].filter(Boolean).join(' · '):'';window._reactions=rr.data||[];window._comments=cr.data||[];if(activeFeedTab==='reels')renderReels();else renderFeed();
 }
  function renderFeed() {
   const box=$('feedList'),q=($('scopeFeedSearch')?.value||'').trim().toLowerCase(),mode=activeFeedPref||'all'; $('clearFilterBtn').style.display=q?'inline-flex':'none'; const terms=q.split(/\s+/).filter(Boolean);const rows=scopeFeedCache .filter(p=>(p.user_id!==SCOPE_OWNER_UID||!!p.page_id)&&p.moderation_status!=='pending_ai_scan'&&p.moderation_status!=='under_review'&&p.moderation_status!=='removed'&&!blockedIds.has(p.user_id)&&!hiddenPostIds.has(p.id)&&(!q||terms.some(t=>[p.content,p.category,memberDisplayName(memberMap.get(p.user_id)),memberMap.get(p.user_id)?.username].some(v=>String(v||'').toLowerCase().includes(t))))&&(mode==='all'||String(p.category||'casual').toLowerCase()===mode)) .sort((a,b)=>{const pin=scopeOfficialPage?.pinned_post_id;return (b.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(b.user_id)?3:0)+scorePostForFeed(b)-((a.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(a.user_id)?3:0)+scorePostForFeed(a))}); if(!rows.length) {
@@ -10070,7 +10070,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
    }
    if(row)row.outerHTML=renderReactionRow(postId,domId);
   }catch(error){
-   notify('Reaction could not be saved. '+(error.message||'Please try again.'),true);
+   notify('Reaction could not be saved. '+[error.code,error.message,error.hint].filter(Boolean).join(' · '),true);
   }
  };
 
@@ -10078,6 +10078,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
  const originalLoadFeed=window.loadFeed;
  if(typeof originalLoadFeed==='function'){
   window.loadFeed=async function(){
+   window._reactionsLoadError='';
    await originalLoadFeed.apply(this,arguments);
    if(window._reactionsLoadError)notify('Post reactions could not be loaded: '+window._reactionsLoadError,true);
   };
