@@ -66,7 +66,7 @@ begin
     raise exception 'Choose a supported Live activity.';
   end if;
 
-  v_text := v_title || ' ' || v_description;
+  v_text := v_title || ' ' || v_description || ' ' || v_topic;
   if v_text ~* '(porn|pornograph|explicit sexual|nude|nudity|sexual act|sexually explicit|rape|incest|child sexual|csam|grooming|slur|racial superiority|ethnic superiority|tribal superiority|kill them|threaten to kill|bomb threat)' then
     raise exception 'This challenge is not allowed on SCOPE. Explicit, exploitative, hateful or threatening content is prohibited.';
   end if;
