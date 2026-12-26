@@ -10722,22 +10722,22 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   stopSearchSound();
   $('scopeDuelSearchOverlay')?.remove();
   if(hideStage)$('scopeDuelStage')?.classList.add('hidden');
-  if(hideStage&&window.scopeDuelLocalStream){
-   try{window.scopeDuelLocalStream.getTracks().forEach(t=>t.stop())}catch(_){}
-   window.scopeDuelLocalStream=null;
+  if(hideStage&&scopeDuelLocalStream){
+   try{scopeDuelLocalStream.getTracks().forEach(t=>t.stop())}catch(_){}
+   scopeDuelLocalStream=null;
    if($('scopeDuelLocalVideo'))$('scopeDuelLocalVideo').srcObject=null;
   }
  }
  const join=window.scopeJoinDuoActivityQueue;
  if(typeof join==='function')window.scopeJoinDuoActivityQueue=async function(){
   try{
-   if(!window.scopeDuelLocalStream){
+   if(!scopeDuelLocalStream){
     if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is not supported in this browser.');
     await window.scopeEnsureMediaPermissions({audio:true,video:true});
-    window.scopeDuelLocalStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    scopeDuelLocalStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    }
    showWaitingStage();
-   const local=$('scopeDuelLocalVideo');local.srcObject=window.scopeDuelLocalStream;local.muted=true;await local.play().catch(()=>{});
+   const local=$('scopeDuelLocalVideo');local.srcObject=scopeDuelLocalStream;local.muted=true;await local.play().catch(()=>{});
    startSearchSound();
    const result=await join.apply(this,arguments);
    const status=$('scopeDuelQueueStatus')?.textContent||'';
