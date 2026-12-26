@@ -23,8 +23,8 @@ jobs:
           CONFIRMATION: ${{ inputs.confirmation }}
           SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
           SOURCE_STORAGE_SECRET: ${{ secrets.SCOPE_SOURCE_STORAGE_SECRET_ACCESS_KEY }}
-          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_TARGET_STORAGE_ACCESS_KEY_ID }}
-          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
+          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_STORAGE_DESTINATION_ACCESS_KEY_ID_2026 }}
+          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_STORAGE_DESTINATION_SECRET_ACCESS_KEY_2026 }}
         run: |
           set -euo pipefail
           [[ "$CONFIRMATION" == "COPY SCOPE STORAGE ONLY" ]] || { echo "Confirmation text did not match."; exit 1; }
@@ -42,8 +42,8 @@ jobs:
         env:
           SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
           SOURCE_STORAGE_SECRET: ${{ secrets.SCOPE_SOURCE_STORAGE_SECRET_ACCESS_KEY }}
-          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_TARGET_STORAGE_ACCESS_KEY_ID }}
-          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
+          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_STORAGE_DESTINATION_ACCESS_KEY_ID_2026 }}
+          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_STORAGE_DESTINATION_SECRET_ACCESS_KEY_2026 }}
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.config/rclone"
@@ -68,6 +68,10 @@ jobs:
           force_path_style = true
           EOF
           chmod 600 "$HOME/.config/rclone/rclone.conf"
+          echo "Read-only source S3 authentication and bucket-list preflight"
+          rclone lsd scope-source:
+          echo "Read-only destination S3 authentication and bucket-list preflight"
+          rclone lsd scope-target:
           buckets=(scope-media scope-portal-files scope-portal-verification scope-private-messages scope-private-statuses scope-professional-documents)
           for bucket in "${buckets[@]}"; do
             echo "Copying Storage bucket: $bucket"
