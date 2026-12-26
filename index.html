@@ -9909,6 +9909,10 @@ body:not(.scope-app) #authCard .auth-brand .scope-mini{
  body.scope-app main .card,body.scope-app main .panel,body.scope-app main .scope-panel,body.scope-app main .notification-item{max-width:100%!important;box-sizing:border-box!important}
  body.scope-app main p,body.scope-app main .post-text,body.scope-app main .scope-description{max-width:100%!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.6!important}
  body.scope-app main input,body.scope-app main textarea,body.scope-app main select{max-width:100%!important;box-sizing:border-box!important}
+  /* Keep the feed composer in one readable vertical flow on phones. */
+  body.scope-app #feed .composer-top{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+  body.scope-app #feed .composer-top>*{width:100%!important;max-width:100%!important;min-width:0!important;flex:0 1 auto!important}
+  body.scope-app #feed .post-template-picker{position:static!important;inset:auto!important;float:none!important;transform:none!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
 }
 @media(min-width:851px){body.scope-app main .feed-card{max-width:820px;margin-left:auto;margin-right:auto}}
 body.scope-app .feed-card>.split:first-of-type{background:#fff!important;color:#172033!important;border:1px solid #e5e9ef!important;border-radius:12px!important;padding:10px!important;margin:0 0 12px!important;align-items:center!important;gap:9px!important}
@@ -10367,43 +10371,7 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
 </script>
 
 
-<style id="scope-navigation-layout-haptics-repair">
-/* One predictable mobile frame: header in normal flow, content scrolls below it. */
-@media(max-width:850px){
- html:has(body.scope-app){height:100%!important;overflow:hidden!important}
- body.scope-app{
-  position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;
-  width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;
-  overflow:hidden!important;overscroll-behavior:none!important;padding-top:env(safe-area-inset-top,0px)!important;
- }
- body.scope-app header.scope-header{
-  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;
-  transform:none!important;float:none!important;flex:0 0 auto!important;width:100%!important;max-width:none!important;
-  height:auto!important;max-height:none!important;min-height:0!important;margin:0!important;z-index:1200!important;
- }
- body.scope-app header.scope-header .brand-wrap{position:relative!important;inset:auto!important;align-self:flex-start!important}
- body.scope-app header.scope-header .scope-top-shortcuts{position:relative!important;inset:auto!important;transform:none!important;float:none!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;margin:0!important;overflow:visible!important}
- body.scope-app header.scope-header .scope-top-shortcuts button{display:flex!important;position:relative!important;inset:auto!important;transform:none!important;min-width:0!important;width:100%!important;min-height:42px!important;white-space:nowrap!important;justify-content:center!important}
- body.scope-app main{
-  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
-  flex:1 1 auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;
-  margin:0!important;padding:14px 12px calc(104px + env(safe-area-inset-bottom))!important;
-  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
-  -webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;z-index:1!important;
- }
- body.scope-app #dashboard{display:block!important;min-height:0!important}
- body.scope-app #dashboard>.scope-view.active{min-height:0!important}
- body.scope-app .mobile-dock{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:1200!important;width:100%!important;min-height:66px!important}
- body.scope-app .app-sidebar{top:var(--scope-header-bottom,130px)!important;bottom:var(--scope-dock-height,72px)!important;height:auto!important;max-height:none!important;z-index:1150!important}
- body.scope-app .sidebar-backdrop{top:var(--scope-header-bottom,130px)!important;bottom:var(--scope-dock-height,72px)!important;z-index:1140!important}
- body.scope-app::before,body.scope-app::after{top:var(--scope-header-bottom,130px)!important;bottom:var(--scope-dock-height,72px)!important}
-}
-body.scope-app .scope-view.scope-route-hidden{display:none!important}
-body.scope-app .scope-view.scope-route-active{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important}
-#aiStudio .scope-ai-studio-card{margin:12px 0!important}
-#scopeHapticsCard{margin:12px 0!important}
-#scopeHapticsCard .setting-row{margin:0!important;padding:10px 0!important}
-</style>
+
 <script id="scope-navigation-layout-haptics-repair">
 (function(){
  'use strict';
