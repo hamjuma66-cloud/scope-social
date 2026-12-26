@@ -10377,6 +10377,7 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
  window.scopeTopGo=function(key){
   if(!currentUser)return;
   if(key==='more'){if(typeof toggleMoreMenu==='function')toggleMoreMenu();return}
+  if(key==='home')activeFeedTab='posts';
   const routes={home:'feed',reels:'reelsSection',live:'liveSection',community:'communities',market:'trade'};
   if(routes[key])return window.navigateScope(routes[key]);
   if(key==='profile'){document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut==='profile'));return window.openScopeProfile?.(currentUser.id)}
