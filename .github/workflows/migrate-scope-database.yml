@@ -155,12 +155,29 @@ jobs:
           test -s auth_identities.sql
           grep -q '^COPY pg_temp.auth_identities_stage ' auth_identities.sql
 
-      - name: Export custom Auth triggers and Storage policies
+      - name: Export custom public functions, Auth triggers and Storage policies
         shell: bash
         env:
           SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
         run: |
           set -euo pipefail
+          # Supabase CLI dumps can omit project-specific public helper functions.
+          # Export their exact definitions so Storage policies can resolve them on restore.
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > public_functions.sql
+          SELECT pg_get_functiondef(p.oid) || E'\\n'
+          FROM pg_proc p
+          JOIN pg_namespace n ON n.oid = p.pronamespace
+          WHERE n.nspname = 'public'
+            AND p.prokind = 'f'
+            AND NOT EXISTS (
+              SELECT 1 FROM pg_depend d
+              WHERE d.classid = 'pg_proc'::regclass
+                AND d.objid = p.oid
+                AND d.deptype = 'e'
+            )
+          ORDER BY p.proname, pg_get_function_identity_arguments(p.oid);
+          SQL
+          test -s public_functions.sql
           psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > auth_triggers.sql
           SELECT format(
             'DROP TRIGGER IF EXISTS %I ON %I.%I;%s%s;',
@@ -410,6 +427,6 @@ jobs:
       - name: Remove sensitive dump files from the runner
         if: always()
         run: |
-          rm -f roles.sql schema.sql data.sql auth_storage_data.sql auth_users.sql auth_identities.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
+          rm -f roles.sql schema.sql public_functions.sql data.sql auth_storage_data.sql auth_users.sql auth_identities.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
           rm -rf storage-transfer
           rm -f "$HOME/.config/rclone/rclone.conf"
