@@ -8212,20 +8212,38 @@ window.scopeOpenCreatorStudio=function(){
  'use strict';
  const $id=id=>document.getElementById(id);
  let timer=null,remaining=20,roundState='idle',stats={score:0,streak:0,best:0,played:0},lastPuzzleIndex=-1;
- const bank=[
-  {q:'I have keys but no locks, space but no room. What am I?',a:['keyboard','a keyboard'],hint:'You use it to type.'},
-  {q:'What number comes next: 2, 6, 12, 20, 30, __?',a:['42'],hint:'The gaps increase by two each time.'},
-  {q:'Unscramble this science word: NEOG',a:['gene'],hint:'A unit of heredity.'},
-  {q:'A lab has 3 boxes with 4 slides each. How many slides are there?',a:['12','twelve'],hint:'Multiply the boxes by the slides in each box.'},
-  {q:'What has a face and two hands but no arms or legs?',a:['clock','a clock'],hint:'It helps you keep time.'},
-  {q:'Which is heavier: 1 kg of cotton or 1 kg of iron?',a:['same','equal','they weigh the same','they are equal'],hint:'Compare the units, not the materials.'},
-  {q:'How many sides does a hexagon have?',a:['6','six'],hint:'The prefix “hexa” means six.'},
-  {q:'Which blood cells help defend the body against infection?',a:['white blood cells','wbc','leukocytes','leucocytes'],hint:'They are also called leukocytes.'},
-  {q:'What is the chemical symbol for gold?',a:['au'],hint:'It comes from the Latin word aurum.'},
-  {q:'If a train travels 60 km in one hour, how far in 2.5 hours at the same speed?',a:['150','150 km','150km'],hint:'Multiply 60 by 2.5.'},
-  {q:'What is the powerhouse of the cell?',a:['mitochondrion','mitochondria'],hint:'It produces most of the cell’s ATP.'},
-  {q:'What is 15% of 200?',a:['30'],hint:'10% is 20; 5% is 10.'}
- ];
+ function gcd(a,b){while(b){const t=a%b;a=b;b=t}return a}
+ function isPrime(n){if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true}
+ function buildPuzzleBank(){
+  const out=[];
+  const add=(id,q,a,hint,category)=>out.push({id,q,a:Array.isArray(a)?a.map(String):[String(a)],hint,category});
+  for(let a=2;a<=70;a++)for(let b=a;b<=70;b++)add('mul-'+a+'-'+b,'Calculate: '+a+' × '+b+'.',String(a*b),'Multiply '+a+' by '+b+'.','Mathematics');
+  for(let first=1;first<=120;first++)for(let step=2;step<=12;step++)add('sequence-'+first+'-'+step,'Complete the sequence: '+first+', '+(first+step)+', '+(first+2*step)+', __.',String(first+3*step),'The same amount is added each time.','Patterns & Logic');
+  const percentages=[5,10,12,15,20,25,30,40,50,60,75];
+  for(const pct of percentages)for(let base=100;base<=3000;base+=100)add('percent-'+pct+'-'+base,'What is '+pct+'% of '+base+'?',String(pct*base/100),'Convert the percentage to a fraction or decimal, then multiply.','Mathematics');
+  for(let n=101;n<=900;n++)add('prime-'+n,'Is '+n+' a prime number or a composite number?',isPrime(n)?'prime':'composite','A prime number has exactly two positive factors.','Number reasoning');
+  for(let ml=1000;ml<=50000;ml+=1000){const litres=ml/1000;add('ml-litres-'+ml,'Convert '+ml.toLocaleString('en-US')+' mL to litres.',[String(litres),litres+' L',litres+' litre',litres+' litres'],'Divide millilitres by 1,000.','Laboratory science');}
+  for(let km=1;km<=500;km++)add('km-metres-'+km,'Convert '+km+' kilometre'+(km===1?'':'s')+' to metres.',String(km*1000),'One kilometre equals 1,000 metres.','Physics');
+  for(let a=2;a<=60;a++)for(let b=2;b<=60;b++){const d=gcd(a,b);if(d>1)add('ratio-'+a+'-'+b,'Simplify the ratio '+a+':'+b+'.',(a/d)+':'+(b/d),'Divide both parts by their greatest common divisor.','Mathematics');}
+  for(let root=12;root<=150;root++)add('square-root-'+root,'What is the square root of '+(root*root)+'?',String(root),'Which whole number multiplied by itself gives that value?','Number reasoning');
+  const facts=[
+   ['What is the chemical symbol for gold?',['Au'],'It comes from the Latin word aurum.','Chemistry'],
+   ['Which blood cells help defend the body against infection?',['white blood cells','wbc','leukocytes','leucocytes'],'They are also called leukocytes.','Biology'],
+   ['What is the powerhouse of the cell?',['mitochondrion','mitochondria'],'It produces most of the cell’s ATP.','Biology'],
+   ['What organ pumps blood around the human body?',['heart','the heart'],'It contracts rhythmically to circulate blood.','Anatomy'],
+   ['What is the SI unit of force?',['newton','newtons'],'It is named after Isaac Newton.','Physics'],
+   ['Which gas do green plants absorb during photosynthesis?',['carbon dioxide','co2'],'It enters leaves through stomata.','Biology'],
+   ['What is the pH of a neutral solution at 25°C?',['7','seven'],'It is midway on the standard pH scale.','Chemistry'],
+   ['Which organ filters blood to produce urine?',['kidney','kidneys'],'Humans normally have two of these organs.','Anatomy'],
+   ['What is the basic unit of heredity?',['gene','a gene'],'It is a segment of DNA.','Genetics'],
+   ['Which vitamin is produced in skin with sunlight exposure?',['vitamin d','d'],'It supports calcium absorption.','Biology'],
+   ['What is the chemical formula for water?',['h2o'],'It contains two hydrogen atoms and one oxygen atom.','Chemistry'],
+   ['Which microscope part controls the amount of light passing through the specimen?',['diaphragm','iris diaphragm'],'It is located beneath the stage.','Laboratory science']
+  ];
+  facts.forEach((f,i)=>add('science-fact-'+i,f[0],f[1],f[2],f[3]));
+  return out;
+ }
+ const bank=buildPuzzleBank();;
  function userKey(){return 'scope_live_puzzle_stats_'+(window.currentUser&&currentUser.id?currentUser.id:'guest')}
  function loadStats(){try{const v=JSON.parse(localStorage.getItem(userKey())||'{}');stats={score:Number(v.score)||0,streak:0,best:Number(v.best)||0,played:Number(v.played)||0}}catch(_){stats={score:0,streak:0,best:0,played:0}}renderStats()}
  function saveStats(){try{localStorage.setItem(userKey(),JSON.stringify({score:stats.score,best:stats.best,played:stats.played}))}catch(_){}renderStats()}
@@ -8254,14 +8272,45 @@ window.scopeOpenCreatorStudio=function(){
  function startTimer(){stopTimer();remaining=20;clock();timer=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(remaining===0){stopTimer();roundState='timedout';stats.streak=0;renderStats();const b=studioButton('checkScopePuzzleAnswer');if(b)b.disabled=true;feedback('⏳ Time is up. Reveal the answer or start another round.','');}},1000)}
  function studioButton(fn){return $id('scopePuzzleStudio')?.querySelector('button[onclick="'+fn+'()"]')||null}
  function normalize(v){return String(v||'').toLowerCase().trim().replace(/[^a-z0-9\s]/g,'').replace(/\s+/g,' ')}
- window.generateScopePuzzle=function(){
-  stopTimer();let n=Math.floor(Math.random()*bank.length);if(bank.length>1&&n===lastPuzzleIndex)n=(n+1)%bank.length;lastPuzzleIndex=n;
-  const p=bank[n];window.scopeCurrentPuzzle=p;roundState='active';remaining=20;
-  const q=$id('scopePuzzleQuestion');if(q){q.textContent=p.q;q.classList.remove('is-changing');void q.offsetWidth;q.classList.add('is-changing')}
-  const a=$id('scopePuzzleAnswer');if(a){a.value='';a.disabled=false}
-  const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=false;
-  const reveal=$id('scopePuzzleRevealBtn');if(reveal){reveal.disabled=false;reveal.textContent='Reveal answer'}
-  feedback('The clock is running. Trust your thinking!','');startTimer();renderStats();
+ window.generateScopePuzzle=async function(){
+  stopTimer();roundState='loading';remaining=20;
+  const answer=$id('scopePuzzleAnswer'),check=studioButton('checkScopePuzzleAnswer'),reveal=$id('scopePuzzleRevealBtn');
+  if(answer){answer.value='';answer.disabled=true}
+  if(check)check.disabled=true;
+  if(reveal){reveal.disabled=true;reveal.textContent='Reveal answer'}
+  feedback('Finding a new puzzle you have not seen before…','');
+  try{
+   const member=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
+   if(!member?.id)throw new Error('Sign in to save your personal no-repeat puzzle history.');
+   const history=await db.rpc('scope_get_seen_puzzle_ids');
+   if(history.error)throw history.error;
+   const seen=new Set(Array.isArray(history.data)?history.data:[]);
+   const available=bank.filter(p=>!seen.has(p.id));
+   if(!available.length){
+    roundState='exhausted';
+    feedback('You have completed all '+bank.length.toLocaleString()+' available puzzles. SCOPE will not repeat one for this account.','');
+    if(answer)answer.disabled=true;
+    return;
+   }
+   while(available.length){
+    const index=Math.floor(Math.random()*available.length),p=available.splice(index,1)[0];
+    const marked=await db.rpc('scope_mark_puzzle_seen',{p_puzzle_id:p.id,p_question:p.q,p_category:p.category});
+    if(marked.error)throw marked.error;
+    if(marked.data===true){
+     window.scopeCurrentPuzzle=p;roundState='active';remaining=20;
+     const q=$id('scopePuzzleQuestion');if(q){q.textContent=p.q;q.classList.remove('is-changing');void q.offsetWidth;q.classList.add('is-changing')}
+     if(answer){answer.value='';answer.disabled=false}
+     if(check)check.disabled=false;
+     if(reveal){reveal.disabled=false;reveal.textContent='Reveal answer'}
+     feedback('New puzzle loaded. It has been reserved in your account history and will not be shown again.','');
+     startTimer();renderStats();return;
+    }
+   }
+   roundState='exhausted';feedback('Another device has already reserved the remaining questions. Please start another round.','');
+  }catch(error){
+   roundState='idle';feedback('Could not load a new puzzle safely: '+(error?.message||String(error)),'');
+   if(typeof notify==='function')notify('Puzzle history could not be saved. No question was issued, so repeats are prevented.',true);
+  }
  };
  window.checkScopePuzzleAnswer=function(){
   const p=window.scopeCurrentPuzzle;if(!p||roundState!=='active'){feedback('Start a new round to answer this puzzle.','');return}
