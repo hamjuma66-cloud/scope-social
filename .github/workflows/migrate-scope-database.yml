@@ -91,15 +91,20 @@ jobs:
           # Use the matching PostgreSQL 17 client to export only their records,
           # leaving the destination project's managed schema definitions intact.
           docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
-            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --schema=auth --schema=storage --exclude-table-data=auth.schema_migrations --exclude-table-data=auth.users --exclude-table-data=storage.migrations --no-owner --no-acl' \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --schema=auth --schema=storage --exclude-table-data=auth.schema_migrations --exclude-table-data=auth.users --exclude-table-data=auth.identities --exclude-table-data=storage.migrations --no-owner --no-acl' \
             > auth_storage_data.sql
           test -s auth_storage_data.sql
-          # Export auth.users separately so it can be staged and safely merged by primary key.
+          # Stage users and identities separately because Supabase may create destination identities on user insert.
           docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
             bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=auth.users --no-owner --no-acl' \
             | sed 's/^COPY auth\.users /COPY pg_temp.auth_users_stage /' > auth_users.sql
           test -s auth_users.sql
           grep -q '^COPY pg_temp.auth_users_stage ' auth_users.sql
+          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=auth.identities --no-owner --no-acl' \
+            | sed 's/^COPY auth\.identities /COPY pg_temp.auth_identities_stage /' > auth_identities.sql
+          test -s auth_identities.sql
+          grep -q '^COPY pg_temp.auth_identities_stage ' auth_identities.sql
 
       - name: Export custom Auth triggers and Storage policies
         shell: bash
@@ -257,8 +262,10 @@ jobs:
           # Import source history rows only; do not recreate its existing constraints.
           auth_user_columns=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I', column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='users'")
           auth_user_updates=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I = EXCLUDED.%I', column_name, column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='users' AND column_name <> 'id'")
-          if [[ -z "$auth_user_columns" || -z "$auth_user_updates" ]]; then
-            echo "Could not determine the destination auth.users columns for a safe merge."
+          auth_identity_columns=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I', column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='identities'")
+          auth_identity_updates=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I = EXCLUDED.%I', column_name, column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='identities' AND column_name NOT IN ('id','provider_id','provider')")
+          if [[ -z "$auth_user_columns" || -z "$auth_user_updates" || -z "$auth_identity_columns" || -z "$auth_identity_updates" ]]; then
+            echo "Could not determine destination Auth columns for safe user and identity merges."
             exit 1
           fi
           psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
@@ -271,6 +278,9 @@ jobs:
             --command 'CREATE TEMP TABLE auth_users_stage AS SELECT * FROM auth.users WITH NO DATA' \
             --file auth_users.sql \
             --command "INSERT INTO auth.users ($auth_user_columns) SELECT $auth_user_columns FROM pg_temp.auth_users_stage ON CONFLICT (id) DO UPDATE SET $auth_user_updates" \
+            --command 'CREATE TEMP TABLE auth_identities_stage AS SELECT * FROM auth.identities WITH NO DATA' \
+            --file auth_identities.sql \
+            --command "INSERT INTO auth.identities ($auth_identity_columns) SELECT $auth_identity_columns FROM pg_temp.auth_identities_stage ON CONFLICT (provider_id, provider) DO UPDATE SET $auth_identity_updates" \
             --command 'SET session_replication_role = origin' \
             --file storage_policies.sql \
             --file auth_triggers.sql \
@@ -351,6 +361,6 @@ jobs:
       - name: Remove sensitive dump files from the runner
         if: always()
         run: |
-          rm -f roles.sql schema.sql data.sql auth_storage_data.sql auth_users.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
+          rm -f roles.sql schema.sql data.sql auth_storage_data.sql auth_users.sql auth_identities.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
           rm -rf storage-transfer
           rm -f "$HOME/.config/rclone/rclone.conf"
