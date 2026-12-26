@@ -6675,9 +6675,9 @@ async function scopeCreatorPublishDraft(id){
  const draft=(window.scopeCreatorDrafts||[]).find(x=>x.id===id);if(!draft)return;
  let image_url=null,video_url=null,audio_url=null,audio_title=null,post_type='post';
  const asset=draft.draft_data?.media_asset_id?(window.scopeCreatorAssets||[]).find(x=>x.id===draft.draft_data.media_asset_id):null;
- if(asset){if(asset.asset_type==='video'){video_url=asset.file_url;image_url=asset.file_url;post_type='reel'}else if(asset.asset_type==='image')image_url=asset.file_url;else if(asset.asset_type==='audio'){audio_url=asset.file_url;audio_title=asset.asset_name}}
+ if(asset){if(asset.asset_type==='video'){video_url=asset.file_url;image_url=null;post_type='reel'}else if(asset.asset_type==='image')image_url=asset.file_url;else if(asset.asset_type==='audio'){audio_url=asset.file_url;audio_title=asset.asset_name}}
  if(['reel','video'].includes(draft.content_type)&&!video_url)return notify('Choose a video asset before publishing this Reel.',true);
- const payload={user_id:currentUser.id,content:draft.content,image_url,video_url,audio_url,audio_title,post_type,category:'professional',content_origin:'human_created'};
+ const payload={user_id:currentUser.id,content:draft.content,image_url,video_url,audio_url,audio_title,post_type,category:'professional',content_origin:asset?.asset_name?.startsWith('SCOPE AI ')?'ai_generated':'human_created'};
  const {data:post,error}=await db.from('posts').insert(payload).select('id').single();if(error)return notify(error.message,true);
  let frames=[],forceReview=false;try{if(asset){const res=await fetch(asset.file_url),blob=await res.blob();if(asset.asset_type==='video'||asset.asset_type==='image')frames=await scopeBuildMediaFrames(new File([blob],asset.asset_name,{type:blob.type||asset.mime_type}));if(!frames.length)forceReview=true}}catch(_){forceReview=true}
  const moderation=await scopeModerateContent('post',post.id,draft.content,frames,'',forceReview,'creator-draft');
