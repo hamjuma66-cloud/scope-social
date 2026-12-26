@@ -9008,7 +9008,7 @@ window.scopeAiEditUploadedImage=async function(){
  finally{if(button){button.disabled=!editImageData;button.textContent='Edit image with SCOPE AI'}}
 };
 /* SCOPE Live Voice: hands-free turn detection, spoken replies, and an always-visible stop control. */
-let voiceActive=false,voiceStream=null,voiceRecorder=null,voiceChunks=[],voiceBusy=false;
+let voiceActive=false,voiceStream=null,voiceRecorder=null,voiceChunks=[],voiceBusy=false,voiceReplyAudio=null,voiceReplyResolve=null;
 let voiceVadContext=null,voiceVadSource=null,voiceVadAnalyser=null,voiceVadFrame=0;
 let voiceSpeechStartedAt=0,voiceLastSoundAt=0,voiceSpeechDetected=false,voiceTurnToken=0;
 function voiceButton(){return document.getElementById('scopeAiLiveVoiceButton')}
@@ -9036,17 +9036,38 @@ function stopVoice(){
  try{voiceStream?.getTracks().forEach(t=>t.stop())}catch(_){}
  voiceStream=null;
  try{window.speechSynthesis?.cancel()}catch(_){}
+ try{if(voiceReplyAudio){voiceReplyAudio.pause();voiceReplyAudio.removeAttribute('src');voiceReplyAudio.load();voiceReplyAudio=null}}catch(_){}
+ if(voiceReplyResolve){const done=voiceReplyResolve;voiceReplyResolve=null;done()}
  setVoiceButton('');
 }
-function speakReply(text,turnToken){
- return new Promise(resolve=>{
-  if(!voiceActive||turnToken!==voiceTurnToken){resolve();return}
-  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){resolve();return}
-  const utterance=new SpeechSynthesisUtterance(String(text||''));
-  utterance.lang='en-KE';utterance.rate=1;utterance.pitch=1;
-  utterance.onend=resolve;utterance.onerror=resolve;
-  window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
- });
+async function speakReply(text,turnToken){
+ if(!voiceActive||turnToken!==voiceTurnToken)return;
+ const spoken=String(text||'').trim().slice(0,1800);
+ if(!spoken)return;
+ setVoiceButton('Preparing SCOPE AI voice reply…');
+ try{
+  const result=await scopeAiRequest('/api/ai/speech',{text:spoken});
+  if(!voiceActive||turnToken!==voiceTurnToken)return;
+  const url=scopeSafeUrl(result.audio);if(!url)throw new Error('The speech service returned an invalid audio URL.');
+  await new Promise((resolve,reject)=>{
+   let settled=false,audio=null;
+   const finish=()=>{if(settled)return;settled=true;if(voiceReplyAudio===audio)voiceReplyAudio=null;if(voiceReplyResolve===finish)voiceReplyResolve=null;resolve()};
+   audio=new Audio(url);voiceReplyAudio=audio;voiceReplyResolve=finish;
+   audio.preload='auto';audio.onended=finish;audio.onerror=()=>reject(new Error('The generated voice audio could not be played.'));
+   audio.play().catch(reject);
+  });
+ }catch(error){
+  if(voiceReplyAudio){try{voiceReplyAudio.pause();voiceReplyAudio.removeAttribute('src');voiceReplyAudio.load()}catch(_){}voiceReplyAudio=null}
+  if(!voiceActive||turnToken!==voiceTurnToken)return;
+  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
+   notify('SCOPE AI generated a reply, but this device could not play spoken audio: '+error.message,true);return;
+  }
+  await new Promise(resolve=>{
+   const utterance=new SpeechSynthesisUtterance(spoken);utterance.lang='en-KE';utterance.rate=1;utterance.pitch=1;
+   utterance.onend=resolve;utterance.onerror=resolve;
+   try{window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance)}catch(_){resolve()}
+  });
+ }
 }
 function startVoiceVad(){
  stopVoiceVad();
