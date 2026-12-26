@@ -119,7 +119,7 @@ jobs:
           header_index = next((i for i, line in enumerate(lines) if line.startswith("COPY pg_temp.auth_users_stage ")), None)
           if header_index is None:
               raise SystemExit("Could not find staged Auth users COPY header.")
-          header = lines[header_index].rstrip("\\r\\n")
+          header = lines[header_index].rstrip("\r\n")
           prefix = "COPY pg_temp.auth_users_stage ("
           suffix = ") FROM stdin;"
           if not header.startswith(prefix) or not header.endswith(suffix):
@@ -129,18 +129,18 @@ jobs:
           index = columns.index("confirmed_at") if has_confirmed_at else None
           if has_confirmed_at:
               columns.pop(index)
-              lines[header_index] = prefix + ", ".join('"' + c + '"' for c in columns) + suffix + "\\n"
+              lines[header_index] = prefix + ", ".join('"' + c + '"' for c in columns) + suffix + "\n"
           row_count = 0
           for i in range(header_index + 1, len(lines)):
-              if lines[i].strip() == r"\\.":
+              if lines[i].strip() == r"\.":
                   break
-              fields = lines[i].rstrip("\\r\\n").split("\\t")
+              fields = lines[i].rstrip("\r\n").split("\t")
               expected_fields = len(columns) + (1 if has_confirmed_at else 0)
               if len(fields) != expected_fields:
                   raise SystemExit(f"Auth users row {row_count + 1} has {len(fields)} fields; expected {expected_fields}.")
               if has_confirmed_at:
                   fields.pop(index)
-                  lines[i] = "\\t".join(fields) + "\\n"
+                  lines[i] = "\t".join(fields) + "\n"
               row_count += 1
           else:
               raise SystemExit("Auth users COPY terminator was not found.")
