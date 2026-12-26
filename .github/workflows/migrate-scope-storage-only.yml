@@ -54,7 +54,7 @@ jobs:
           provider = Other
           access_key_id = $SOURCE_STORAGE_KEY
           secret_access_key = $SOURCE_STORAGE_SECRET
-          endpoint = https://djhatdgbqfxtzwposail.supabase.co/storage/v1/s3
+          endpoint = https://djhatdgbqfxtzwposail.storage.supabase.co/storage/v1/s3
           region = eu-west-2
           force_path_style = true
 
@@ -63,7 +63,7 @@ jobs:
           provider = Other
           access_key_id = $TARGET_STORAGE_KEY
           secret_access_key = $TARGET_STORAGE_SECRET
-          endpoint = https://ngkuopgaikdbcaooqotq.supabase.co/storage/v1/s3
+          endpoint = https://ngkuopgaikdbcaooqotq.storage.supabase.co/storage/v1/s3
           region = eu-west-1
           force_path_style = true
           EOF
