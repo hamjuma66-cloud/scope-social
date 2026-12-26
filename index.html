@@ -9042,7 +9042,7 @@ function stopVoice(){
 }
 async function speakReply(text,turnToken){
  if(!voiceActive||turnToken!==voiceTurnToken)return;
- const spoken=String(text||'').replace(/[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u{1F3FB}-\\u{1F3FF}\\uFE0E\\uFE0F\\u200D\\u20E3]/gu,' ').replace(/\\s+/g,' ').trim().slice(0,1800);
+ const spoken=String(text||'').replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F3FB}-\u{1F3FF}\uFE0E\uFE0F\u200D\u20E3]/gu,' ').replace(/\s+/g,' ').trim().slice(0,1800);
  if(!spoken)return;
  setVoiceButton('Preparing SCOPE AI voice reply…');
  try{
