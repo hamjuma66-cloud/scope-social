@@ -8040,9 +8040,9 @@ window.scopeOpenCreatorStudio=function(){
  const baseNavigate=window.navigateScope;
  if(typeof baseNavigate==='function')window.navigateScope=function(id,fromHistory){
   const result=baseNavigate.call(this,id,fromHistory);
-  try{if(currentUser)sessionStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){}
+  
   if(id==='feed'&&!fromHistory){
-   activeFeedTab='posts';try{if(currentUser)sessionStorage.setItem('scope_active_feed_tab_'+currentUser.id,'posts')}catch(_){}
+   activeFeedTab='posts';
    if(typeof window.switchFeedView==='function')window.switchFeedView('posts');
   }else if(id==='reelsSection'){
    const section=document.getElementById(id);section?.classList.remove('hidden');
