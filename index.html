@@ -4772,7 +4772,7 @@ async function sendAiChatMessage(){
 " src="${
   esc(safe)
 }
-" preload="metadata" style="width:100%;margin-top:4px" controls></audio> <div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.muted=!a.muted">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" oninput="$('aud-${id}').volume=this.value"></div></div>`; } function renderPostMedia(rawUrl,posterRawUrl=''){if(!rawUrl)return "";const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return "";const low=safe.toLowerCase().split("?")[0];if(/\.(mp4|webm|mov|m4v)$/.test(low)){const poster=posterRawUrl?scopeSafeUrl(publicProfileImage(posterRawUrl)):'';return '<div class="scope-download-wrap"><video class="post-video" data-src="'+esc(safe)+'"'+(poster?' poster="'+esc(poster)+'"':'')+' controls playsinline webkit-playsinline preload="none"></video><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>'}if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,"Audio","SCOPE",Math.random().toString(36).slice(2,8));return '<div class="scope-download-wrap"><img class="post-image" src="'+esc(safe)+'" alt="Post media" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display=\'none\';"><a class="btn secondary small" href="'+esc(safe)+'" download>⬇</a></div>'}
+" preload="metadata" style="width:100%;margin-top:4px" controls></audio> <div class="audio-controls-row"><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.paused?a.play():a.pause()">▶/⏸</button><button type="button" class="btn secondary small" onclick="const a=$('aud-${id}');a.muted=!a.muted">🔇/🔊</button><span class="scope-mini">Vol</span><input type="range" min="0" max="1" step="0.05" value="1" oninput="$('aud-${id}').volume=this.value"></div></div>`; } function renderPostMedia(rawUrl,posterRawUrl=''){if(!rawUrl)return "";const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return "";const low=safe.toLowerCase().split("?")[0];if(/\.(mp4|webm|mov|m4v)$/.test(low)){const poster=posterRawUrl?scopeSafeUrl(publicProfileImage(posterRawUrl)):'';return '<div class="scope-download-wrap"><video class="post-video" data-src="'+esc(safe)+'"'+(poster?' poster="'+esc(poster)+'"':'')+' controls playsinline webkit-playsinline preload="none"></video><a class="btn secondary small" href="'+esc(safe)+'" download>⬇ Download</a></div>'}if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,"Audio","SCOPE",Math.random().toString(36).slice(2,8));return '<div class="scope-download-wrap"><img class="post-image" src="'+esc(safe)+'" alt="Post media" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display=\'none\';"><a class="btn secondary small" href="'+esc(safe)+'" download>⬇ Download</a></div>'}
 /* BADGES HELPER */ function getScopeRaceBadgesForUser(userId,displayName){ const row=raceLeaderboardCache.find(r=>r.user_id===userId||(displayName&&String(r.display_name||'').toLowerCase()===String(displayName).toLowerCase())); if(!row)return []; const out=[]; if(Number(row.race_rank)===1)out.push({badge_key:'race_champ',badge_label:'👑 SCOPE Race Champion',cls:'race'}); else if(Number(row.race_rank)<=3)out.push({badge_key:'race_top3',badge_label:'🏆 Top Connector',cls:'race'}); if(Number(row.verified_referrals)>=1)out.push({badge_key:'race_builder',badge_label:`🚀 Race Builder (${row.verified_referrals})`,cls:'race'}); return out; } function getAllBadgesForUser(userId){ const prof=memberMap.get(userId),manual=[...(userBadgesMap.get(userId)||[])]; const localExtra=JSON.parse(localStorage.getItem('scope_local_badges_'+userId)||'[]'); localExtra.forEach(lb=>{if(!manual.some(m=>m.badge_key===lb.badge_key))manual.push(lb)}); if(scopeOwnerAccess&&userId===currentUser?.id&&!manual.some(b=>b.badge_key==='founder'))manual.unshift({badge_key:'founder',badge_label:'👑 Founder'}); if(prof?.creator_badge&&!manual.some(b=>b.badge_key==='creator'))manual.push({badge_key:'creator',badge_label:'SCOPE Creator'}); return [...manual,...getScopeRaceBadgesForUser(userId,prof?memberDisplayName(prof):'')]; } function renderBadgeChipsHtml(userId,limit=4){ return getAllBadgesForUser(userId).slice(0,limit).map(b=>{ const isOrg=['verified_org','verified_employer','top_partner'].includes(b.badge_key); return `<span class="recognition ${
   b.cls||(isOrg?'org':'')
 }
@@ -9521,23 +9521,90 @@ body.scope-app .feed-card .post-image{display:block;width:100%!important;height:
 })();
 </script>
 
-<style id="scope-more-shortcut-access-fix">
-.scope-header .scope-top-shortcuts{display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
-.scope-header .scope-top-shortcuts::-webkit-scrollbar{display:none!important}
-.scope-header .scope-top-shortcuts [data-scope-shortcut="more"]{flex:0 0 auto!important;min-width:58px!important;background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;border:1px solid #ffe29a!important;font-weight:850!important}
+
+
+<style id="scope-final-user-request-repair">
+body.scope-app .scope-header{position:sticky!important;top:0!important;z-index:1000!important;width:100%!important;max-width:100vw!important;isolation:isolate!important;background:rgba(7,14,27,.985)!important;backdrop-filter:blur(14px);border-bottom:1px solid #b88b37!important;box-shadow:0 5px 18px #0006!important}
+body.scope-app .scope-header .brand-wrap{display:flex!important;align-items:center!important;gap:9px!important;min-height:40px}
+body.scope-app .scope-header #headerLogoImg{display:inline-block!important;width:38px!important;height:38px!important;min-width:38px!important;max-width:38px!important;object-fit:contain!important;border:1px solid var(--gold)!important;border-radius:9px!important;background:#101b32!important}
+body.scope-app .scope-header .logo{display:inline-block!important;font-size:21px!important;letter-spacing:2.5px!important}
+body.scope-app .scope-header .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important;width:100%!important;min-width:0!important;overflow:visible!important;padding:7px 2px 3px!important;border:0!important;background:transparent!important}
+body.scope-app .scope-header .scope-top-shortcuts button{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;width:100%!important;min-height:44px!important;padding:7px 2px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;border:1px solid #405d7e!important;border-radius:11px!important;background:linear-gradient(145deg,#183657,#10233b)!important;color:#eaf3ff!important;font-size:clamp(10px,2.8vw,13px)!important;font-weight:800!important;line-height:1.1!important}
+body.scope-app .scope-header .scope-top-shortcuts button.active{color:#ffe29a!important;border-color:#e9b94e!important;background:linear-gradient(145deg,#4a3a1c,#253047)!important;box-shadow:inset 0 0 0 1px #e9b94e55,0 3px 10px #0005!important}
+body.scope-app .scope-header .scope-top-shortcuts [data-scope-shortcut="more"]{display:none!important}
+body.scope-app .mobile-dock{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:1100!important;display:flex!important;align-items:stretch!important;justify-content:space-around!important;width:100%!important;min-height:66px!important;gap:4px!important;padding:7px 5px max(8px,env(safe-area-inset-bottom))!important;background:rgba(8,20,37,.985)!important;border-top:1px solid #b88b37!important;box-shadow:0 -5px 18px #0005!important;backdrop-filter:blur(14px)}
+body.scope-app .mobile-dock>button{display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:48px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 2px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#d9e5f4!important;font-size:clamp(9px,2.7vw,12px)!important;font-weight:750!important;white-space:nowrap!important}
+body.scope-app .mobile-dock>button.active{color:#ffe29a!important;background:#1b3553!important;border-color:#b88b37!important}
+body.scope-app .mobile-dock>button:last-child{display:flex!important;border:1px solid #657f9f!important;background:linear-gradient(145deg,#1c3b5c,#122943)!important}
+body.scope-app main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+body.scope-app .app-sidebar{z-index:1150!important;top:0!important;padding-top:max(16px,env(safe-area-inset-top))!important}
+body.scope-app .sidebar-backdrop{z-index:1140!important}
+body.scope-app .feed-card .more-menu-wrap{z-index:30!important}
+body.scope-app .feed-card .more-menu-wrap>button[aria-label="Post options"]{min-width:42px!important;min-height:42px!important;padding:7px 10px!important;font-size:21px!important}
+body.scope-app .feed-card .more-menu-wrap>.dropdown-menu{z-index:1200!important;min-width:210px!important;max-width:min(88vw,320px)!important;max-height:65dvh!important;overflow-y:auto!important;border:1px solid #6785a7!important;box-shadow:0 12px 30px #0009!important;border-radius:12px!important}
+body.scope-app .scope-download-wrap{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%!important;max-width:100%!important;overflow:visible!important;margin-top:8px!important}
+body.scope-app .scope-download-wrap .post-image,body.scope-app .scope-download-wrap .post-video{width:100%!important;max-width:100%!important}
+body.scope-app .scope-download-wrap a[download]{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:100%!important;min-height:48px!important;padding:11px 16px!important;border:2px solid #e9b94e!important;border-radius:12px!important;background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;font-size:15px!important;font-weight:900!important;letter-spacing:.2px!important;box-shadow:0 3px 10px #0004!important}
+@media(max-width:390px){body.scope-app .scope-header{padding-left:8px!important;padding-right:8px!important}body.scope-app .scope-header .scope-top-shortcuts{gap:4px!important}body.scope-app .scope-header .scope-top-shortcuts button{font-size:10px!important;padding-left:1px!important;padding-right:1px!important}body.scope-app .mobile-dock{gap:2px!important;padding-left:2px!important;padding-right:2px!important}body.scope-app .mobile-dock>button{font-size:9px!important}}
 </style>
-<script id="scope-more-shortcut-access-fix-js">
+<script id="scope-final-user-request-repair-js">
 (function(){
- const nav=document.querySelector('.scope-top-shortcuts');
- if(!nav)return;
- if(!nav.querySelector('[data-scope-shortcut="more"]')){
-  const button=document.createElement('button');
-  button.type='button';button.dataset.scopeShortcut='more';button.textContent='More';
-  button.setAttribute('aria-label','Open More destinations');button.setAttribute('aria-controls','appSidebar');button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
-  button.addEventListener('click',function(){if(typeof window.scopeTopGo==='function')window.scopeTopGo('more')});
-  nav.appendChild(button);
+ 'use strict';
+ const $=id=>document.getElementById(id),top=document.querySelector('.scope-header .scope-top-shortcuts'),dock=$('mobileDock');
+ if(top){
+  const wanted=['reels','live','community','profile','market'];
+  top.querySelectorAll('[data-scope-shortcut]').forEach(b=>{if(!wanted.includes(b.dataset.scopeShortcut))b.remove()});
+  wanted.forEach(key=>{
+   let b=top.querySelector('[data-scope-shortcut="'+key+'"]');
+   if(!b){b=document.createElement('button');b.type='button';b.dataset.scopeShortcut=key;b.textContent=key==='community'?'Community':key.charAt(0).toUpperCase()+key.slice(1);top.appendChild(b)}
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.scopeShortcutNavigate==='function')window.scopeShortcutNavigate(key);else if(typeof window.scopeTopGo==='function')window.scopeTopGo(key)};
+   b.setAttribute('aria-label','Open '+(key==='profile'?'your Profile':key==='community'?'Community':key.charAt(0).toUpperCase()+key.slice(1)));
+  });
+  wanted.forEach(key=>{const b=top.querySelector('[data-scope-shortcut="'+key+'"]');if(b)top.appendChild(b)});
+  top.querySelectorAll('[data-scope-shortcut="more"]').forEach(b=>b.remove());
  }
- nav.style.gridTemplateColumns='none';
+ if(dock){
+  ['feed','members','messages','notifications'].forEach(key=>{const b=dock.querySelector('button[data-view="'+key+'"]');if(b)dock.appendChild(b)});
+  const more=dock.querySelector('button[onclick*="toggleMoreMenu"]')||dock.querySelector('button:last-child');
+  if(more){dock.appendChild(more);more.setAttribute('aria-label','Open More destinations');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true');if(!more.querySelector('span')){const label=document.createElement('span');label.textContent='More';more.appendChild(label)}more.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.toggleMoreMenu==='function')window.toggleMoreMenu()}}
+  const chats=dock.querySelector('button[data-view="messages"] span:last-child');if(chats)chats.textContent='Chats';
+ }
+ // Restore the saved brand image, with the built-in SCOPE mark as a reliable fallback.
+ try{
+  if(typeof window.loadSavedLogo==='function')window.loadSavedLogo();
+  const logo=$('headerLogoImg'),favicon=$('scopeFavicon');
+  if(logo&&!logo.getAttribute('src')){
+   const mark=document.querySelector('#authCard .scope-mark');
+   if(mark){const svg=new XMLSerializer().serializeToString(mark);logo.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+   else if(favicon&&favicon.href)logo.src=favicon.href;
+  }
+  if(logo){logo.style.display='inline-block';logo.onerror=function(){const fallback=$('scopeFavicon');if(fallback&&fallback.href&&logo.src!==fallback.href)logo.src=fallback.href}}
+ }catch(error){console.warn('SCOPE logo fallback:',error)}
+ // Retain the existing database records and media; hide legacy feed items from the visible feed.
+ // Posts created after this reset point continue to appear.
+ const resetAt=Date.parse('2026-12-26T15:39:00+03:00'),originalRenderFeed=window.renderFeed;
+ if(typeof originalRenderFeed==='function')window.renderFeed=function(){
+  if(Array.isArray(scopeFeedCache))scopeFeedCache=scopeFeedCache.filter(p=>{const t=Date.parse(p.created_at||'');return Number.isFinite(t)&&t>=resetAt});
+  return originalRenderFeed.apply(this,arguments);
+ };
+ if(typeof window.scopeTogglePostMenu==='function'){
+  const originalToggle=window.scopeTogglePostMenu;
+  window.scopeTogglePostMenu=function(id){
+   document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>{if(m.id!==id)m.classList.add('hidden')});
+   const menu=$(id);if(!menu){if(typeof window.notify==='function')window.notify('Post options are unavailable for this item. Refresh and try again.',true);return}
+   menu.classList.toggle('hidden');const button=menu.parentElement?.querySelector('button[aria-label="Post options"]');if(button)button.setAttribute('aria-expanded',String(!menu.classList.contains('hidden')));
+  };
+ }
+ document.addEventListener('click',function(e){if(e.target.closest('.feed-card .more-menu-wrap'))return;document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>m.classList.add('hidden'));document.querySelectorAll('.feed-card button[aria-label="Post options"]').forEach(b=>b.setAttribute('aria-expanded','false'))});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>m.classList.add('hidden'))});
+ // Render AI replies as clean conversational text, without Markdown star markers.
+ const originalAI=window.renderAiChatMessages;
+ if(typeof originalAI==='function')window.renderAiChatMessages=function(){
+  if(Array.isArray(aiChatHistory))aiChatHistory.forEach(m=>{if(m&&m.role==='ai'&&typeof m.text==='string')m.text=m.text.replace(/\\*/g,'')});
+  return originalAI.apply(this,arguments);
+ };
 })();
 </script>
-</body> </html>
+
+</body>
+</html>
