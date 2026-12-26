@@ -27,7 +27,7 @@ on:
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
   push:
-    branches: [main, scope/ui-repair-cutover-2026-12-26]
+    branches: [main]
     paths:
       - "index.html"
       - "src/**"
