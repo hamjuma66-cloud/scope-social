@@ -137,22 +137,6 @@ jobs:
             exit 0
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("android/build.gradle")
-          root_text = root.read_text()
-          if "com.google.gms:google-services" not in root_text:
-              root_text = root_text.replace(
-                  "dependencies {",
-                  "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",
-                  1,
-              )
-              root.write_text(root_text)
-          app = Path("android/app/build.gradle")
-          app_text = app.read_text()
-          if "com.google.gms.google-services" not in app_text:
-              app.write_text(app_text + "\napply plugin: 'com.google.gms.google-services'\n")
-          PY
 
       - name: Add SCOPE runtime media permission bridge
         run: |
