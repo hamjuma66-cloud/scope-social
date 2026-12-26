@@ -74,7 +74,8 @@ jobs:
           set -euo pipefail
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f roles.sql --role-only
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f schema.sql
-          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
+          # Auth and Storage are exported separately below; exclude them here to prevent duplicate managed rows.
+          npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f data.sql --use-copy --data-only -x "auth.*" -x "storage.*"
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_schema.sql --schema supabase_migrations
           npx --yes supabase@latest db dump --remote="$SOURCE_DB_URL" -f history_data.sql --use-copy --data-only --schema supabase_migrations
           test -s roles.sql
