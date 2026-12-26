@@ -78,7 +78,7 @@ jobs:
         run: npm ci
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+        run: npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/push-notifications@^7
 
       - name: Validate application JavaScript and compile Worker
         run: |
@@ -128,6 +128,31 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Configure Firebase for Android push notifications
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "GOOGLE_SERVICES_JSON is not configured; Android push registration will remain unavailable in this APK."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle")
+          root_text = root.read_text()
+          if "com.google.gms:google-services" not in root_text:
+              root_text = root_text.replace(
+                  "dependencies {",
+                  "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  1,
+              )
+              root.write_text(root_text)
+          app = Path("android/app/build.gradle")
+          app_text = app.read_text()
+          if "com.google.gms.google-services" not in app_text:
+              app.write_text(app_text + "\\napply plugin: 'com.google.gms.google-services'\\n")
+          PY
 
       - name: Add SCOPE runtime media permission bridge
         run: |
@@ -192,7 +217,7 @@ jobs:
 
       - name: Declare Android microphone and camera permissions
         run: |
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' android/app/src/main/AndroidManifest.xml
 
       - name: Build installable debug APK
         working-directory: android
