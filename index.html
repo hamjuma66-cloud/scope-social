@@ -9058,6 +9058,7 @@ async function speakReply(text,turnToken){
   });
  }catch(error){
   if(voiceReplyAudio){try{voiceReplyAudio.pause();voiceReplyAudio.removeAttribute('src');voiceReplyAudio.load()}catch(_){}voiceReplyAudio=null}
+  if(voiceReplyResolve){const done=voiceReplyResolve;voiceReplyResolve=null;done()}
   if(!voiceActive||turnToken!==voiceTurnToken)return;
   if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
    notify('SCOPE AI generated a reply, but this device could not play spoken audio: '+error.message,true);return;
