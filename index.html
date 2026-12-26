@@ -3643,7 +3643,7 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <div class="setting-row">
 <div>
 <b>Enable on this device</b>
-<div class="scope-mini">Allow this browser or installed SCOPE app to show notifications outside the app.
+<div class="scope-mini">Allow this browser or installed SCOPE PWA to show notifications outside the app.
 </div>
 </div>
 <button class="btn small" type="button" onclick="enableScopeNotifications()">Enable notifications</button>
@@ -7031,7 +7031,7 @@ async function enableScopeNotifications() {
   try {
     const permission=await Notification.requestPermission();
     if(permission!=='granted'){notify('Notifications were not enabled. Allow them in your browser or device settings.',true);return}
-    if(!('serviceWorker' in navigator)||!('PushManager' in window)){notify('This browser does not support background push notifications. Use an installed SCOPE app or supported browser.',true);return}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){notify('This browser does not support background push notifications. Use SCOPE in Chrome or install it as a PWA. Native APK push notifications require Firebase setup.',true);return}
     if(!window.SCOPE_VAPID_PUBLIC_KEY)throw new Error('SCOPE background push is not configured.');
     const registration=await navigator.serviceWorker.register('/scope-sw.js',{scope:'/'});
     await navigator.serviceWorker.ready;
@@ -7091,7 +7091,7 @@ async function scopeInitNotifications() {
       
         try {
         navigator.serviceWorker?.ready.then(reg=>reg.showNotification(n.title||'SCOPE', {
-          body:n.message||'You have a new update.',icon:'/icon-192.png',badge:'/icon-192.png',tag:n.id||('scope-'+Date.now()),data: {
+          body:n.message||'You have a new update.',icon:'/launchericon-192x192.png',badge:'/launchericon-192x192.png',tag:n.id||('scope-'+Date.now()),data: {
             url:location.origin+location.pathname
           }
         }))
