@@ -5378,11 +5378,12 @@ function clearDmReply() {
   }
    let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUser.id})`).order('created_at', {
     ascending:true
-  }); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
+  }); if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions((res.data||[]).map(m=>m.id)); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
     const isAudio=/^https?:\/\/.+\.(webm|mp3|wav|ogg|m4a)/i.test(String(m.content||'').trim()); const rxEntry=dmUserReacts[m.id]|| {
       
     },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();
+  if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions((res.data||[]).map(m=>m.id));
 }
  function closeChatThread() {
   activeChatUserId=null;$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('inboxView').classList.remove('hidden');loadMessages()
@@ -9658,6 +9659,53 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
  if(typeof originalAI==='function')window.renderAiChatMessages=function(){
   if(Array.isArray(aiChatHistory))aiChatHistory.forEach(m=>{if(m&&m.role==='ai'&&typeof m.text==='string')m.text=m.text.replace(/\*/g,'')});
   return originalAI.apply(this,arguments);
+ };
+})();
+</script>
+
+
+<script id="scope-persistent-dm-reactions">
+(function(){
+ 'use strict';
+ let dmReactionChannel=null;
+ const missingTable=e=>/does not exist|could not find the table|schema cache|relation .* not found/i.test(String(e?.message||e||''));
+ window.scopeLoadDmReactions=async function(messageIds){
+  const ids=[...new Set((messageIds||[]).filter(Boolean))];
+  if(!ids.length){dmUserReacts={};return true}
+  try{
+   const {data,error}=await db.from('direct_message_reactions').select('message_id,user_id,reaction').in('message_id',ids);
+   if(error)throw error;
+   const map={};(data||[]).forEach(r=>{if(!map[r.message_id])map[r.message_id]={};map[r.message_id][r.user_id]=r.reaction});
+   dmUserReacts=map;try{localStorage.setItem('scope_dm_user_reacts',JSON.stringify(map))}catch(_){}
+   return true;
+  }catch(e){if(!missingTable(e))notify('Message reactions could not load: '+e.message,true);return false}
+ };
+ window.toggleDmReact=async function(messageId,emoji){
+  if(!currentUser||!messageId)return;
+  try{
+   const {data,error}=await db.from('direct_message_reactions').select('id,reaction').eq('message_id',messageId).eq('user_id',currentUser.id).maybeSingle();
+   if(error)throw error;
+   if(data&&data.reaction===emoji){const result=await db.from('direct_message_reactions').delete().eq('id',data.id);if(result.error)throw result.error}
+   else{const result=await db.from('direct_message_reactions').upsert({message_id:messageId,user_id:currentUser.id,reaction:emoji},{onConflict:'message_id,user_id'});if(result.error)throw result.error}
+   if(activeChatUserId)await openChatWith(activeChatUserId);
+  }catch(e){
+   if(missingTable(e)){toggleSingleUserReact(dmUserReacts,'scope_dm_user_reacts',messageId,emoji);if(activeChatUserId)await openChatWith(activeChatUserId);notify('Message reactions are saved on this device until the direct-message reactions migration is installed.',true)}
+   else notify('Message reaction failed: '+e.message,true);
+  }
+ };
+ const oldInitPresence=window.initPresence;
+ if(typeof oldInitPresence==='function')window.initPresence=function(){
+  oldInitPresence.apply(this,arguments);
+  if(!currentUser||dmReactionChannel)return;
+  dmReactionChannel=db.channel('scope-dm-reactions-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'direct_message_reactions'},function(payload){
+   const row=payload.new||payload.old,msg=row&&(allMessagesCache||[]).find(m=>m.id===row.message_id);
+   if(activeChatUserId&&msg&&(msg.sender_id===activeChatUserId||msg.recipient_id===activeChatUserId))openChatWith(activeChatUserId);
+  }).subscribe();
+ };
+ const oldLogout=window.logout;
+ if(typeof oldLogout==='function')window.logout=async function(){
+  if(dmReactionChannel){try{await db.removeChannel(dmReactionChannel)}catch(_){}dmReactionChannel=null}
+  return oldLogout.apply(this,arguments);
  };
 })();
 </script>
