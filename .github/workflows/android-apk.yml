@@ -144,14 +144,14 @@ jobs:
           if "com.google.gms:google-services" not in root_text:
               root_text = root_text.replace(
                   "dependencies {",
-                  "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",
                   1,
               )
               root.write_text(root_text)
           app = Path("android/app/build.gradle")
           app_text = app.read_text()
           if "com.google.gms.google-services" not in app_text:
-              app.write_text(app_text + "\\napply plugin: 'com.google.gms.google-services'\\n")
+              app.write_text(app_text + "\napply plugin: 'com.google.gms.google-services'\n")
           PY
 
       - name: Add SCOPE runtime media permission bridge
