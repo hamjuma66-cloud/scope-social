@@ -9945,7 +9945,7 @@ body.scope-app{
 body.scope-app header.scope-header{z-index:1200!important}
 body.scope-app main{
  position:fixed!important;top:var(--scope-header-bottom,150px)!important;
- left:0!important;right:0!important;bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;
+ left:0!important;right:0!important;bottom:var(--scope-dock-height,80px)!important;
  height:auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
  scrollbar-gutter:auto!important;scrollbar-width:none!important;
  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
@@ -9980,7 +9980,7 @@ body.scope-app #messageSettingsPanel{margin:14px 0!important;padding:16px!import
 body.scope-app #messages.scope-view.active{
  position:fixed!important;top:var(--scope-header-bottom,150px)!important;
  left:10px!important;right:10px!important;
- bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;
+ bottom:var(--scope-dock-height,80px)!important;
  width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;
  margin:0!important;padding:14px 14px 18px!important;overflow:hidden!important;
  display:flex!important;flex-direction:column!important;gap:10px!important;
