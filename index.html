@@ -2083,6 +2083,35 @@ body.scope-app button[aria-label*="Download"],body.scope-app a[download]{
 }
 @media(prefers-reduced-motion:reduce){body.scope-app *,body.scope-app *::before,body.scope-app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<style id="scope-white-surfaces-and-template-preview">
+/* Light surfaces break up the navy canvas and keep text editors easy to read. */
+body.scope-app .post-template-picker{
+ background:#f7f9fc!important;color:#152238!important;border:1px solid #d8e0ea!important;
+ border-radius:14px!important;padding:12px!important;margin:10px 0!important
+}
+body.scope-app .post-template-picker label{color:#152238!important;font-weight:800}
+body.scope-app .post-template-picker .btn.secondary{background:#fff!important;color:#26364c!important;border:1px solid #cbd5e1!important}
+body.scope-app .post-template-picker .btn.active{background:#f0c45b!important;color:#152238!important;border-color:#d6a93c!important}
+body.scope-app .post-template-preview{
+ background:#fff!important;color:#152238!important;border:1px solid #d8e0ea!important;
+ border-radius:12px!important;padding:16px!important;min-height:76px!important;
+ white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px!important
+}
+body.scope-app .post-template-preview.post-template-sunset{background:linear-gradient(135deg,#f97316,#be185d)!important;color:#fff!important;border-color:#d95b61!important}
+body.scope-app .post-template-preview.post-template-ocean{background:linear-gradient(135deg,#0369a1,#0e7490)!important;color:#fff!important;border-color:#0e7490!important}
+body.scope-app .post-template-preview.post-template-lavender{background:linear-gradient(135deg,#7c3aed,#c084fc)!important;color:#fff!important;border-color:#a78bfa!important}
+body.scope-app .post-template-preview.post-template-forest{background:linear-gradient(135deg,#166534,#4d7c0f)!important;color:#fff!important;border-color:#4d7c0f!important}
+body.scope-app .post-template-preview.post-template-midnight{background:linear-gradient(135deg,#111827,#334155)!important;color:#fff!important;border-color:#475569!important}
+body.scope-app .feed-pref-bar{background:#f7f9fc!important;color:#152238!important;border:1px solid #d8e0ea!important;border-radius:12px!important;padding:8px!important}
+body.scope-app .feed-pref-bar .feed-pref-pill{color:#26364c!important;border-color:#cbd5e1!important}
+body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!important;color:#152238!important;border-color:#d6a93c!important}
+@media(max-width:850px){
+ body.scope-app header.scope-header{min-height:0!important;max-height:none!important}
+ body.scope-app header.scope-header .scope-top-shortcuts{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+ body.scope-app header.scope-header .scope-top-shortcuts::-webkit-scrollbar{display:none}
+ body.scope-app main{padding-left:12px!important;padding-right:12px!important}
+}
+</style>
 </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
 <nav class="scope-top-shortcuts" aria-label="Main sections">
@@ -2322,6 +2351,7 @@ body.scope-app button[aria-label*="Download"],body.scope-app a[download]{
   <button type="button" class="btn secondary small" data-post-template="midnight" onclick="scopeChoosePostTemplate('midnight')">🌙 Midnight</button>
  </div>
  <select id="postTemplate" class="hidden" aria-hidden="true"><option value="plain">Plain</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="lavender">Lavender</option><option value="forest">Forest</option><option value="midnight">Midnight</option></select>
+ <div id="postTemplatePreview" class="post-template-preview post-template post-template-plain" aria-live="polite">Your written post preview will appear here.</div>
 </div> 
 </div> 
 <div class="quick-tags"> 
@@ -5186,12 +5216,23 @@ async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follow
  function scorePostForFeed(p) {
   if(ownerFeedRanking==='newest')return new Date(p.created_at).getTime(); const rx=(window._reactions||[]).filter(r=>r.post_id===p.id).length,cm=(window._comments||[]).filter(c=>c.post_id===p.id).length,rp=scopeFeedCache.filter(x=>x.repost_of===p.id).length; const ageHours=Math.max(1,(Date.now()-new Date(p.created_at).getTime())/3600000),recency=24/Math.sqrt(ageHours); const badgeBoost=getAllBadgesForUser(p.user_id).length*(ownerFeedRanking==='badged'?20:4); const deterministicRand=Math.sin(feedShuffleSeed*999+String(p.id).charCodeAt(0))*6; return (rx*3)+(cm*4)+(rp*5)+recency+badgeBoost+deterministicRand;
 }
- function scopeChoosePostTemplate(name){
+ function scopeUpdatePostTemplatePreview(){
+ const name=$('postTemplate')?.value||'plain';
+ const input=$('postContent');
+ const preview=$('postTemplatePreview');
+ if(!preview)return;
+ preview.className='post-template-preview post-template post-template-'+name;
+ preview.textContent=input?.value?.trim()||'Your written post preview will appear here.';
+}
+function scopeChoosePostTemplate(name){
  const allowed=['plain','sunset','ocean','lavender','forest','midnight'];
  if(!allowed.includes(name))name='plain';
  $('postTemplate').value=name;
  document.querySelectorAll('[data-post-template]').forEach(b=>b.classList.toggle('active',b.dataset.postTemplate===name));
+ scopeUpdatePostTemplatePreview();
 }
+$('postContent')?.addEventListener('input',scopeUpdatePostTemplatePreview,{passive:true});
+scopeUpdatePostTemplatePreview();
 async function searchOnlineMusic(){
  const query=$('musicSearchInput')?.value.trim(),box=$('musicSearchResults');
  if(!query||query.length<2){notify('Enter at least two letters to search songs.',true);return}
@@ -9630,6 +9671,75 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
 /* Navigation correctness: keep all five primary destinations visible, including Profile on narrow phones. */
 #mobileDock>button:last-child{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 @media(max-width:390px){body.scope-app .scope-header .scope-top-shortcuts button:nth-child(4){display:flex!important;visibility:visible!important}}
+
+/* SCOPE mobile framing: keep the brand and upper shortcuts visible while scrolling. */
+@media (max-width:850px){
+  body.scope-app header.scope-header{
+    position:fixed!important;
+    top:calc(env(safe-area-inset-top, 0px) + 8px)!important;
+    left:10px!important;
+    right:10px!important;
+    width:auto!important;
+    margin:0!important;
+    padding:10px 12px!important;
+    border:1px solid var(--line)!important;
+    border-radius:16px!important;
+    background:#101b32f5!important;
+    box-shadow:0 8px 24px #0006;
+    z-index:60!important;
+  }
+  body.scope-app header.scope-header .brand-wrap{
+    align-self:flex-start;
+    padding-right:0!important;
+    margin:0 0 2px!important;
+  }
+  body.scope-app header.scope-header .scope-top-shortcuts{
+    display:flex!important;
+    width:100%!important;
+    min-width:0;
+    margin:0!important;
+    padding:5px!important;
+    gap:5px!important;
+    overflow-x:auto!important;
+    overscroll-behavior-x:contain;
+  }
+  body.scope-app header.scope-header .scope-top-shortcuts button{
+    flex:0 0 auto!important;
+    min-height:36px;
+    padding:8px 10px!important;
+    white-space:nowrap;
+  }
+  body.scope-app main{
+    padding:126px 12px 96px!important;
+  }
+}
+/* Login brand: one logo at a time, with breathing room around the wordmark. */
+body:not(.scope-app) #authCard .auth-brand{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  margin-bottom:22px!important;
+}
+body:not(.scope-app) #authCard .auth-brand .scope-mark{
+  width:72px;
+  height:72px;
+  margin:0 auto 2px;
+}
+body:not(.scope-app) #authCard .auth-brand #authLogoImg{margin:0 auto}
+body:not(.scope-app) #authCard .auth-brand:not(:has(#authLogoImg[style*="inline-block"])) .scope-mark{display:block!important}
+body:not(.scope-app) #authCard .auth-brand:not(:has(#authLogoImg[style*="inline-block"])) #authLogoImg{display:none!important}
+body:not(.scope-app) #authCard .auth-brand:has(#authLogoImg[style*="inline-block"]) .scope-mark{display:none!important}
+body:not(.scope-app) #authCard .auth-brand:has(#authLogoImg[style*="inline-block"]) #authLogoImg{display:block!important}
+body:not(.scope-app) #authCard .auth-brand .gold{
+  line-height:1.25;
+  margin-top:3px;
+}
+body:not(.scope-app) #authCard .auth-brand .scope-mini{
+  line-height:1.6;
+  margin-top:2px;
+}
+
 </style>
 <script id="scope-final-user-request-repair-js">
 (function(){
@@ -9734,9 +9844,9 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
   const ids=[...new Set((messageIds||[]).filter(Boolean))];
   if(!ids.length){dmUserReacts={};return true}
   try{
-   const {data,error}=await db.from('direct_message_reactions').select('message_id,user_id,reaction').in('message_id',ids);
+   const {data,error}=await db.from('scope_message_reactions').select('message_id,user_id,emoji').eq('message_type','direct').in('message_id',ids);
    if(error)throw error;
-   const map={};(data||[]).forEach(r=>{if(!map[r.message_id])map[r.message_id]={};map[r.message_id][r.user_id]=r.reaction});
+   const map={};(data||[]).forEach(r=>{if(!map[r.message_id])map[r.message_id]={};map[r.message_id][r.user_id]=r.emoji});
    dmUserReacts=map;try{localStorage.setItem('scope_dm_user_reacts',JSON.stringify(map))}catch(_){}
    return true;
   }catch(e){if(!missingTable(e))notify('Message reactions could not load: '+e.message,true);return false}
@@ -9744,13 +9854,13 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
  window.toggleDmReact=async function(messageId,emoji){
   if(!currentUser||!messageId)return;
   try{
-   const {data,error}=await db.from('direct_message_reactions').select('id,reaction').eq('message_id',messageId).eq('user_id',currentUser.id).maybeSingle();
+   const {data,error}=await db.from('scope_message_reactions').select('id,emoji').eq('message_type','direct').eq('message_id',messageId).eq('user_id',currentUser.id).maybeSingle();
    if(error)throw error;
-   if(data&&data.reaction===emoji){const result=await db.from('direct_message_reactions').delete().eq('id',data.id);if(result.error)throw result.error}
-   else{const result=await db.from('direct_message_reactions').upsert({message_id:messageId,user_id:currentUser.id,reaction:emoji},{onConflict:'message_id,user_id'});if(result.error)throw result.error}
+   if(data&&data.emoji===emoji){const result=await db.from('scope_message_reactions').delete().eq('id',data.id);if(result.error)throw result.error}
+   else{const result=await db.from('scope_message_reactions').upsert({message_type:'direct',message_id:messageId,user_id:currentUser.id,emoji},{onConflict:'message_type,message_id,user_id'});if(result.error)throw result.error}
    if(activeChatUserId)await openChatWith(activeChatUserId);
   }catch(e){
-   if(missingTable(e)){toggleSingleUserReact(dmUserReacts,'scope_dm_user_reacts',messageId,emoji);if(activeChatUserId)await openChatWith(activeChatUserId);notify('Message reactions are saved on this device until the direct-message reactions migration is installed.',true)}
+   if(missingTable(e)){toggleSingleUserReact(dmUserReacts,'scope_dm_user_reacts',messageId,emoji);if(activeChatUserId)await openChatWith(activeChatUserId);notify('Message reactions are saved on this device until message-reaction storage is available.',true)}
    else notify('Message reaction failed: '+e.message,true);
   }
  };
@@ -9758,9 +9868,9 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
  if(typeof oldInitPresence==='function')window.initPresence=function(){
   oldInitPresence.apply(this,arguments);
   if(!currentUser||dmReactionChannel)return;
-  dmReactionChannel=db.channel('scope-dm-reactions-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'direct_message_reactions'},function(payload){
+  dmReactionChannel=db.channel('scope-dm-reactions-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'scope_message_reactions',filter:'message_type=eq.direct'},function(payload){
    const row=payload.new||payload.old,msg=row&&(allMessagesCache||[]).find(m=>m.id===row.message_id);
-   if(activeChatUserId&&msg&&(msg.sender_id===activeChatUserId||msg.recipient_id===activeChatUserId))openChatWith(activeChatUserId);
+   if(row?.message_type==='direct'&&activeChatUserId&&msg&&(msg.sender_id===activeChatUserId||msg.recipient_id===activeChatUserId))openChatWith(activeChatUserId);
   }).subscribe();
  };
  const oldLogout=window.logout;
