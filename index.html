@@ -7015,6 +7015,7 @@ function scopeBase64UrlToBytes(value) {
 function scopeNotificationBanner() {
   
   if(!currentUser || !('Notification' in window) || Notification.permission==='granted' || Notification.permission==='denied')return;
+  try{if(localStorage.getItem('scope_notif_prompt_dismissed')==='1')return}catch(_){}
   if($('scopeNotificationPrompt'))return;
   const dashboard=$('dashboard');if(!dashboard)return;
   const banner=document.createElement('div');banner.id='scopeNotificationPrompt';banner.className='scope-notification-prompt';
