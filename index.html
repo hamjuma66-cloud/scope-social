@@ -4881,13 +4881,20 @@ presenceChannel.on('postgres_changes',{event:'INSERT',schema:'public',table:'sco
 presenceChannel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'scope_live_duels'},({new:row})=>{if(!row)return;if((row.status==='accepted'||row.status==='live')&&row.host_id===currentUser.id&&!activeScopeDuelId)scopeJoinDuel(row.id,true);if(row.status==='ended'&&row.id===activeScopeDuelId){scopeCloseDuelMedia();activeScopeDuelId=null;scopeDuelRole=null;$('scopeDuelStage').classList.add('hidden');notify('The Live Duel has ended.')}scopeLoadDuels()});
 presenceChannel.on('postgres_changes',{event:'INSERT',schema:'public',table:'scope_live_duels'},({new:row})=>{if(row&&row.guest_id===currentUser.id){notify('⚔️ You have a new SCOPE Live Duel invitation.');scopeLoadDuels()}});
 presenceChannel.on('broadcast',{event:'live_start'},({payload})=>{if(!payload||payload.hostId===currentUser.id)return;activeLiveStreams.set(payload.liveId,payload);renderActiveLivesList();notify(`🔴 ${payload.hostName} is LIVE: ${payload.title||'Live Session'}`)}); presenceChannel.on('broadcast',{event:'live_end'},({payload})=>{if(!payload)return;activeLiveStreams.delete(payload.liveId);if(watchingLiveId===payload.liveId){endLiveBroadcast();notify('Live broadcast ended.')}renderActiveLivesList()}); presenceChannel.on('broadcast',{event:'live_watch'},async({payload})=>{ if(!payload||!myLiveId||payload.liveId!==myLiveId||!liveStream)return; const viewerId=payload.viewerId; try{ const pc=new RTCPeerConnection(await scopeBuildRtcConfig());liveHostPeers.set(viewerId,pc); liveStream.getTracks().forEach(t=>pc.addTrack(t,liveStream)); pc.onicecandidate=e=>{if(e.candidate)presenceChannel?.send({type:'broadcast',event:'live_ice',payload:{liveId:myLiveId,to:viewerId,from:currentUser.id,candidate:e.candidate}})}; const offer=await pc.createOffer();await pc.setLocalDescription(offer); presenceChannel?.send({type:'broadcast',event:'live_offer',payload:{liveId:myLiveId,to:viewerId,from:currentUser.id,sdp:offer}}); $('liveViewerCount').textContent=`${liveHostPeers.size} watching`; }catch(e){console.warn('live_watch err',e)} }); presenceChannel.on('broadcast',{event:'live_offer'},async({payload})=>{ if(!payload||payload.to!==currentUser.id||payload.liveId!==watchingLiveId)return; try{ if(liveViewerPc)liveViewerPc.close(); liveViewerPc=new RTCPeerConnection(await scopeBuildRtcConfig()); liveViewerPc.onicecandidate=e=>{if(e.candidate)presenceChannel?.send({type:'broadcast',event:'live_ice',payload:{liveId:watchingLiveId,to:payload.from,from:currentUser.id,candidate:e.candidate}})}; liveViewerPc.ontrack=e=>{const stream=e.streams[0];if(!stream)return;const info=activeLiveStreams.get(watchingLiveId);if(info?.kind==='audio'){const aud=$('liveRemoteAudio');if(aud){aud.srcObject=stream;aud.muted=liveViewerMuted;aud.volume=1;aud.play().catch(()=>{})}}else{const vid=$('liveVideoEl');if(vid){vid.srcObject=stream;vid.muted=liveViewerMuted;vid.volume=1;vid.play().catch(()=>{})}}}; await liveViewerPc.setRemoteDescription(new RTCSessionDescription(payload.sdp)); const answer=await liveViewerPc.createAnswer();await liveViewerPc.setLocalDescription(answer); presenceChannel?.send({type:'broadcast',event:'live_answer',payload:{liveId:watchingLiveId,to:payload.from,from:currentUser.id,sdp:answer}}); }catch(e){console.warn('live_offer err',e)} }); presenceChannel.on('broadcast',{event:'live_answer'},async({payload})=>{if(!payload||payload.to!==currentUser.id)return;const pc=liveHostPeers.get(payload.from);if(pc)try{await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp))}catch(_){}}); presenceChannel.on('broadcast',{event:'live_ice'},async({payload})=>{if(!payload||payload.to!==currentUser.id||!payload.candidate)return;const pc=myLiveId?liveHostPeers.get(payload.from):liveViewerPc;if(pc)try{await pc.addIceCandidate(new RTCIceCandidate(payload.candidate))}catch(_){}}); presenceChannel.on('broadcast',{event:'live_chat'},({payload})=>{if(!payload)return;if(payload.liveId===(myLiveId||watchingLiveId))appendLiveComment(payload.sender,payload.text)}); presenceChannel.on('broadcast',{event:'live_react'},({payload})=>{if(!payload)return;if(payload.liveId===(myLiveId||watchingLiveId))appendLiveComment(payload.sender,`reacted ${payload.emoji}`)}); presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},({new:row,old})=>{const m=row||old;if(!m)return;loadMessages();if(activeChatUserId&&(m.sender_id===activeChatUserId||m.recipient_id===activeChatUserId))openChatWith(activeChatUserId)});
-presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_messages'},({new:row,old})=>{const m=row||old;if(m&&m.community_id===$('activeCommunityId')?.value)loadCommunityChat(m.community_id)});
+presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'join_requests'},({new:row,old})=>{const req=row||old,cid=req?.community_id;if(cid&&cid===$('activeCommunityId')?.value)renderCommunityJoinRequests(cid)}); presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_messages'},({new:row,old})=>{const m=row||old;if(m&&m.community_id===$('activeCommunityId')?.value)loadCommunityChat(m.community_id)});
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_discussions'},({new:row,old})=>{const m=row||old;if(m&&m.community_id===$('activeCommunityId')?.value&&activeCommTab==='discussions')renderCommunityDiscussions(m.community_id)});
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_discussion_replies'},({new:row,old})=>{if(!row&&!old)return;const cid=$('activeCommunityId')?.value;if(cid&&activeCommTab==='discussions')renderCommunityDiscussions(cid)});
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_discussion_reactions'},({new:row})=>{if(!row)return;const cid=$('activeCommunityId')?.value;if(cid&&activeCommTab==='discussions')renderCommunityDiscussions(cid)});
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_message_reactions'},({new:row,old})=>{if(!row&&!old)return;const cid=$('activeCommunityId')?.value;if(cid&&activeCommTab==='chats')loadCommunityChat(cid)});
 presenceChannel.on('postgres_changes',{event:'*',schema:'public',table:'community_invites',filter:'invited_user_id=eq.'+currentUser.id},()=>loadCommunityInvites());
-presenceChannel.subscribe(async(s)=>{if(s==='SUBSCRIBED'){await presenceChannel.track({online_at:new Date().toISOString()});touchLastSeen()}}); if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=setInterval(touchLastSeen,60000); } async function touchLastSeen(){if(!currentUser)return;const now=new Date().toISOString();try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}} function emitTyping(){if(!activeChatUserId||!presenceChannel||!currentUser)return;presenceChannel.send({type:'broadcast',event:'typing',payload:{from:currentUser.id,to:activeChatUserId}})} async function createNotification(recipientId,title,message,type='activity'){ if(!recipientId||recipientId===currentUser?.id)return; try{ const {error}=await db.from('notifications').insert({recipient_id:recipientId,title,message,type}); if(error)await db.from('notifications').insert({recipient_id:recipientId,title,message}); presenceChannel?.send({type:'broadcast',event:'notif_ping',payload:{to:recipientId}}); }catch(_){} } /* GO LIVE */ function appendLiveComment(sender,text){const box=$('liveCommentsBox');if(!box)return;const div=document.createElement('div');div.style.marginTop='4px';div.innerHTML=`<b class="gold">${esc(sender)}:</b> ${esc(text)}`;box.appendChild(div);box.scrollTop=box.scrollHeight} 
+presenceChannel.subscribe(async(s)=>{if(s==='SUBSCRIBED'){await presenceChannel.track({online_at:new Date().toISOString()});touchLastSeen()}}); if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=setInterval(touchLastSeen,60000); } async function touchLastSeen(){if(!currentUser)return;const now=new Date().toISOString();try{await db.from('profiles').update({last_seen:now}).eq('id',currentUser.id)}catch(_){}} function emitTyping(){if(!activeChatUserId||!presenceChannel||!currentUser)return;presenceChannel.send({type:'broadcast',event:'typing',payload:{from:currentUser.id,to:activeChatUserId}})} async function createNotification(recipientId,title,message,type='activity'){
+ if(!recipientId||!currentUser||recipientId===currentUser.id)return false;
+ const {error}=await db.from('notifications').insert({recipient_id:recipientId,actor_id:currentUser.id,title,message,type});
+ if(error){console.warn('SCOPE notification insert failed:',error.message);return false}
+ presenceChannel?.send({type:'broadcast',event:'notif_ping',payload:{to:recipientId}});
+ return true;
+}
+/* GO LIVE */ function appendLiveComment(sender,text){const box=$('liveCommentsBox');if(!box)return;const div=document.createElement('div');div.style.marginTop='4px';div.innerHTML=`<b class="gold">${esc(sender)}:</b> ${esc(text)}`;box.appendChild(div);box.scrollTop=box.scrollHeight} 
 let activeScopeDuelId=null,scopeDuelPeer=null,scopeDuelLocalStream=null,scopeDuelRole=null,scopeDuelPendingIce=[],scopeDuelJoiningId=null,scopeDuelHandledSignalIds=new Set();
 let scopeDuelQueuePollTimer=null;
 let scopeDuelQueueMatchedSeen=null;
@@ -5870,17 +5877,20 @@ function checkScopePuzzleAnswer(){
   }
 }
  async function joinCommunity(id) {
-  const comm=commCache.find(c=>c.id===id); if(comm&&comm.created_by!==currentUser.id) {
-    const reqs=commJoinRequestsMap[id]||[]; if(!reqs.includes(currentUser.id)) {
-      reqs.push(currentUser.id);commJoinRequestsMap[id]=reqs;localStorage.setItem('scope_comm_join_reqs',JSON.stringify(commJoinRequestsMap));createNotification(comm.created_by,'Join Request',`${memberDisplayName(currentProfile)} requested to join ${comm.name}.`,'community')
-    }
-     notify('Join request sent! Waiting for approval.');return;
-  }
-   await db.from('community_members').insert( {
-    community_id:id,user_id:currentUser.id,role:'member'
-  });notify('Joined community!');await loadCommunities();openCommunity(id);
+ const comm=commCache.find(c=>c.id===id);if(!comm||!currentUser)return;
+ const isMember=comm.created_by===currentUser.id||commMembersCache.some(m=>m.community_id===id&&m.user_id===currentUser.id);
+ if(isMember){openCommunity(id);return}
+ try{
+  const {data:existing,error:lookupError}=await db.from('join_requests').select('id,status').eq('community_id',id).eq('user_id',currentUser.id).maybeSingle();if(lookupError)throw lookupError;
+  if(existing?.status==='pending'){notify('Your join request is already waiting for review.');return}
+  if(existing?.status==='approved'){notify('Your request was approved. Refresh the community list to update your membership.');await loadCommunities();return}
+  if(existing?.status==='declined'){const {error}=await db.from('join_requests').update({status:'pending',created_at:new Date().toISOString()}).eq('id',existing.id).eq('status','declined');if(error)throw error}
+  else{const {error}=await db.from('join_requests').insert({community_id:id,user_id:currentUser.id,status:'pending'});if(error)throw error}
+  createNotification(comm.created_by,'Community join request',memberDisplayName(currentProfile)+' requested to join '+comm.name+'.','community');
+  notify('Join request sent. The community team can now review it.');
+ }catch(e){notify('Could not send join request: '+e.message,true)}
 }
- async function editCommunity(id) {
+async function editCommunity(id) {
   const c=commCache.find(x=>x.id===id);if(!c)return;const nn=prompt('Community name:',c.name);if(nn===null||!nn.trim())return;const nd=prompt('Description:',c.description||'');if(nd===null)return;const  {
     error
   }
@@ -5907,7 +5917,7 @@ function checkScopePuzzleAnswer(){
   activeCommTab=tab; $('commTabChats').classList.toggle('active',tab==='chats');$('commTabDiscussions').classList.toggle('active',tab==='discussions');$('commTabPosts').classList.toggle('active',tab==='posts'); $('commPaneChats').classList.toggle('hidden',tab!=='chats');$('commPaneDiscussions').classList.toggle('hidden',tab!=='discussions');$('commPanePosts').classList.toggle('hidden',tab!=='posts'); const cid=$('activeCommunityId').value;if(!cid)return; if(tab==='chats')loadCommunityChat(cid);else if(tab==='discussions')renderCommunityDiscussions(cid);else renderCommunityFeedPosts(cid);
 }
  async function openCommunity(id) {
-  const comm=commCache.find(c=>c.id===id);if(!comm)return; $('communitiesListView').classList.add('hidden');$('activeCommunityPanel').classList.remove('hidden'); $('activeCommunityId').value=id;$('activeCommunityTitle').textContent=comm.name;$('activeCommunityMeta').textContent=comm.description||'Community room'; const myMem=commMembersCache.find(m=>m.community_id===id&&m.user_id===currentUser.id); activeCommIsAdmin=(comm.created_by===currentUser.id||myMem?.role==='admin'||scopeOwnerAccess); activeCommMuted=!!comm.is_muted;activeCommAllApprove=!!commAllApproveMap[id];activeCommAllInvite=commAllInviteMap[id]!==false; $('commAdminPanelBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commEditBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commDeleteBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commAdminBox').classList.add('hidden'); $('commInviteBtn').classList.toggle('hidden',!(activeCommIsAdmin||activeCommAllInvite)); $('commMuteToggle').checked=activeCommMuted;$('commAllApproveToggle').checked=activeCommAllApprove;$('commAllInviteToggle').checked=activeCommAllInvite; $('commMuteLabel').textContent=activeCommMuted?'Admins only can chat':'Members can chat'; $('commMutedNotice').classList.toggle('hidden',!(activeCommMuted&&!activeCommIsAdmin));$('commChatComposer').classList.toggle('hidden',activeCommMuted&&!activeCommIsAdmin); renderCommunityMembersPanel(id);renderCommunityJoinRequests(id);switchCommunityTab(activeCommTab||'chats');
+  const comm=commCache.find(c=>c.id===id);if(!comm)return; $('communitiesListView').classList.add('hidden');$('activeCommunityPanel').classList.remove('hidden'); $('activeCommunityId').value=id;$('activeCommunityTitle').textContent=comm.name;$('activeCommunityMeta').textContent=comm.description||'Community room'; const myMem=commMembersCache.find(m=>m.community_id===id&&m.user_id===currentUser.id); activeCommIsAdmin=(comm.created_by===currentUser.id||myMem?.role==='admin'||scopeOwnerAccess); activeCommMuted=!!comm.is_muted;activeCommAllApprove=!!comm.members_can_approve_requests;activeCommAllInvite=commAllInviteMap[id]!==false; $('commAdminPanelBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commEditBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commDeleteBtn').classList.toggle('hidden',!activeCommIsAdmin);$('commAdminBox').classList.add('hidden'); $('commInviteBtn').classList.toggle('hidden',!(activeCommIsAdmin||activeCommAllInvite)); $('commMuteToggle').checked=activeCommMuted;$('commAllApproveToggle').checked=activeCommAllApprove;$('commAllInviteToggle').checked=activeCommAllInvite; $('commMuteLabel').textContent=activeCommMuted?'Admins only can chat':'Members can chat'; $('commMutedNotice').classList.toggle('hidden',!(activeCommMuted&&!activeCommIsAdmin));$('commChatComposer').classList.toggle('hidden',activeCommMuted&&!activeCommIsAdmin); renderCommunityMembersPanel(id);renderCommunityJoinRequests(id);switchCommunityTab(activeCommTab||'chats');
 }
  function renderCommunityMembersPanel(commId) {
   const box=$('commMembersList'),comm=commCache.find(c=>c.id===commId),mems=commMembersCache.filter(m=>m.community_id===commId); box.innerHTML=mems.map(m=> {
@@ -5919,28 +5929,42 @@ function checkScopePuzzleAnswer(){
     </button><button class="btn danger small" onclick="removeCommunityMember('${commId}','${m.user_id}')">Remove</button></div>`:''}</div>`;
   }).join('')||'<div class="scope-mini">No members listed yet.</div>';
 }
- function renderCommunityJoinRequests(commId) {
-  const reqs=commJoinRequestsMap[commId]||[],canApprove=activeCommIsAdmin||activeCommAllApprove,box=$('commJoinRequestsBox'),list=$('commJoinRequestsList'); if(!reqs.length||!canApprove) {
-    box.classList.add('hidden');return
-  }
-   box.classList.remove('hidden'); list.innerHTML=reqs.map(uid=> {
-    const prof=memberMap.get(uid)|| {
-      display_name:'Member'
-    }; return `<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(memberDisplayName(prof))}</span><div class="inline" style="gap:4px"><button class="btn green small" onclick="approveJoinRequest('${commId}','${uid}')">Approve</button><button class="btn danger small" onclick="rejectJoinRequest('${commId}','${uid}')">Reject</button></div></div>`;
-  }).join('');
+ async function renderCommunityJoinRequests(commId) {
+ const box=$('commJoinRequestsBox'),list=$('commJoinRequestsList');
+ const canApprove=activeCommIsAdmin||activeCommAllApprove;
+ if(!canApprove){box.classList.add('hidden');return}
+ box.classList.remove('hidden');list.innerHTML='<div class="scope-mini">Loading requests…</div>';
+ const {data,error}=await db.from('join_requests').select('id,user_id,created_at').eq('community_id',commId).eq('status','pending').order('created_at',{ascending:true});
+ if(error){list.innerHTML='<div class="scope-mini">Requests could not load: '+esc(error.message)+'</div>';return}
+ const requests=data||[];if(!requests.length){box.classList.add('hidden');return}
+ list.innerHTML=requests.map(r=>{const prof=memberMap.get(r.user_id)||{display_name:'Member'};return '<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>'+esc(memberDisplayName(prof))+'</span><div class="inline" style="gap:4px"><button class="btn green small" onclick="approveJoinRequest(\''+commId+'\',\''+r.id+'\',\''+r.user_id+'\')">Approve</button><button class="btn danger small" onclick="rejectJoinRequest(\''+commId+'\',\''+r.id+'\',\''+r.user_id+'\')">Reject</button></div></div>'}).join('');
 }
- async function approveJoinRequest(commId,uid) {
-  await db.from('community_members').insert( {
-    community_id:commId,user_id:uid,role:'member'
-  }); commJoinRequestsMap[commId]=(commJoinRequestsMap[commId]||[]).filter(x=>x!==uid);localStorage.setItem('scope_comm_join_reqs',JSON.stringify(commJoinRequestsMap)); notify('Member approved!');await loadCommunities();renderCommunityJoinRequests(commId);renderCommunityMembersPanel(commId);
+async function approveJoinRequest(commId,requestId,uid){
+ try{
+  const {data:existing,error:lookupError}=await db.from('community_members').select('id').eq('community_id',commId).eq('user_id',uid).maybeSingle();if(lookupError)throw lookupError;
+  if(!existing){const {error}=await db.from('community_members').insert({community_id:commId,user_id:uid,role:'member'});if(error)throw error}
+  const {error:requestError}=await db.from('join_requests').update({status:'approved'}).eq('id',requestId).eq('community_id',commId).eq('status','pending');if(requestError)throw requestError;
+  const comm=commCache.find(c=>c.id===commId);createNotification(uid,'Community request approved','Your request to join '+(comm?.name||'a SCOPE community')+' was approved.','community');
+  notify('Member approved!');await loadCommunities();await renderCommunityJoinRequests(commId);renderCommunityMembersPanel(commId);
+ }catch(e){notify('Could not approve request: '+e.message,true)}
 }
- function rejectJoinRequest(commId,uid) {
-  commJoinRequestsMap[commId]=(commJoinRequestsMap[commId]||[]).filter(x=>x!==uid);localStorage.setItem('scope_comm_join_reqs',JSON.stringify(commJoinRequestsMap));renderCommunityJoinRequests(commId)
+async function rejectJoinRequest(commId,requestId,uid){
+ try{
+  const {error}=await db.from('join_requests').update({status:'declined'}).eq('id',requestId).eq('community_id',commId).eq('status','pending');if(error)throw error;
+  const comm=commCache.find(c=>c.id===commId);createNotification(uid,'Community request declined','Your request to join '+(comm?.name||'a SCOPE community')+' was declined.','community');
+  notify('Request declined.');await renderCommunityJoinRequests(commId);
+ }catch(e){notify('Could not decline request: '+e.message,true)}
 }
- function toggleCommunityAllApprove(val) {
-  const id=$('activeCommunityId').value;activeCommAllApprove=!!val;commAllApproveMap[id]=activeCommAllApprove;localStorage.setItem('scope_comm_all_approve',JSON.stringify(commAllApproveMap));notify(val?'All members can approve join requests.':'Only admins can approve join requests.');renderCommunityJoinRequests(id)
+async function toggleCommunityAllApprove(val) {
+ const id=$('activeCommunityId').value;if(!id||!activeCommIsAdmin)return;
+ const next=!!val,control=$('commAllApproveToggle');
+ const {error}=await db.from('communities').update({members_can_approve_requests:next}).eq('id',id);
+ if(error){if(control)control.checked=activeCommAllApprove;notify('Could not update join approval setting: '+error.message,true);return}
+ activeCommAllApprove=next;const comm=commCache.find(c=>c.id===id);if(comm)comm.members_can_approve_requests=next;
+ notify(next?'Community members can now approve join requests.':'Only admins can approve join requests.');
+ await renderCommunityJoinRequests(id);
 }
- function toggleCommunityAllInvite(val) {
+function toggleCommunityAllInvite(val) {
   const id=$('activeCommunityId').value;activeCommAllInvite=!!val;commAllInviteMap[id]=activeCommAllInvite;localStorage.setItem('scope_comm_all_invite',JSON.stringify(commAllInviteMap));notify(val?'All members can invite.':'Only admins can invite.')
 }
  async function toggleCommunityMute(muted) {
