@@ -109,6 +109,307 @@ jobs:
             | sed 's/^COPY auth\.users /COPY pg_temp.auth_users_stage /' > auth_users.sql
           test -s auth_users.sql
           grep -q '^COPY pg_temp.auth_users_stage ' auth_users.sql
+          # The destination Auth schema defines confirmed_at as a GENERATED ALWAYS
+          # column derived from email_confirmed_at and phone_confirmed_at. Remove
+          # that source-only COPY field so PostgreSQL computes it on import.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("auth_users.sql")
+          lines = path.read_text().splitlines(keepends=True)
+          header_index = next((i for i, line in enumerate(lines) if line.startswith("COPY pg_temp.auth_users_stage ")), None)
+          if header_index is None:
+              raise SystemExit("Could not find staged Auth users COPY header.")
+          match = re.match(r'^COPY pg_temp\\.auth_users_stage \\((.*)\\) FROM stdin;\\r?\\n?          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=auth.identities --no-owner --no-acl' \
+            | sed 's/^COPY auth\.identities /COPY pg_temp.auth_identities_stage /' > auth_identities.sql
+          test -s auth_identities.sql
+          grep -q '^COPY pg_temp.auth_identities_stage ' auth_identities.sql
+
+      - name: Export custom Auth triggers and Storage policies
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
+        run: |
+          set -euo pipefail
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > auth_triggers.sql
+          SELECT format(
+            'DROP TRIGGER IF EXISTS %I ON %I.%I;%s%s;',
+            t.tgname, n.nspname, c.relname, E'\n', pg_get_triggerdef(t.oid, true)
+          )
+          FROM pg_trigger t
+          JOIN pg_class c ON c.oid = t.tgrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          JOIN pg_proc p ON p.oid = t.tgfoid
+          JOIN pg_namespace pn ON pn.oid = p.pronamespace
+          WHERE NOT t.tgisinternal
+            AND n.nspname = 'auth'
+            AND pn.nspname NOT IN ('auth', 'storage')
+          ORDER BY n.nspname, c.relname, t.tgname;
+          SQL
+
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > storage_policies.sql
+          WITH commands AS (
+            SELECT 1 AS phase,
+              format('DROP POLICY IF EXISTS %I ON %I.%I;', policyname, schemaname, tablename) AS command
+            FROM pg_policies
+            WHERE schemaname = 'storage'
+            UNION ALL
+            SELECT 2 AS phase,
+              format(
+                'CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s;',
+                policyname, schemaname, tablename, permissive, cmd,
+                (SELECT string_agg(
+                  CASE WHEN lower(role_name) = 'public' THEN 'PUBLIC' ELSE quote_ident(role_name) END,
+                  ', '
+                ) FROM unnest(roles) AS role_name),
+                CASE WHEN qual IS NULL THEN '' ELSE format(' USING (%s)', qual) END,
+                CASE WHEN with_check IS NULL THEN '' ELSE format(' WITH CHECK (%s)', with_check) END
+              ) AS command
+            FROM pg_policies
+            WHERE schemaname = 'storage'
+          )
+          SELECT command FROM commands ORDER BY phase, command;
+          SQL
+          test -s auth_triggers.sql
+          test -s storage_policies.sql
+
+      - name: Export Vault, cron and Realtime configuration
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
+            bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=vault.secrets --no-owner --no-acl' \
+            > vault_secrets.sql
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > cron.sql
+          SELECT CASE
+            WHEN active THEN format('SELECT cron.schedule(%L, %L, %L);', jobname, schedule, command)
+            ELSE format('SELECT cron.alter_job(cron.schedule(%L, %L, %L), active := false);', jobname, schedule, command)
+          END
+          FROM cron.job
+          ORDER BY jobid;
+          SQL
+          psql "$SOURCE_DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > realtime.sql
+          SELECT format('ALTER PUBLICATION supabase_realtime ADD TABLE %I.%I;', schemaname, tablename)
+          FROM pg_publication_tables
+          WHERE pubname = 'supabase_realtime'
+          ORDER BY schemaname, tablename;
+          SQL
+          test -s vault_secrets.sql
+
+      - name: Enable source database extensions used by SCOPE
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
+        run: |
+          set -euo pipefail
+          psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 \
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;' \
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;'
+
+      - name: Confirm the new project is still empty
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
+        run: |
+          set -euo pipefail
+          public_tables=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")
+          auth_users=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM auth.users;")
+          if [[ "$public_tables" != "0" || "$auth_users" != "0" ]]; then
+            echo "The destination is not empty. Stopping to avoid overwriting or duplicating data."
+            exit 1
+          fi
+          echo "Destination is empty and safe to initialize."
+
+      - name: Copy the old project's Vault encryption root key
+        shell: bash
+        env:
+          SOURCE_PAT: ${{ secrets.SCOPE_SOURCE_PAT }}
+          TARGET_PAT: ${{ secrets.SCOPE_TARGET_PAT }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $SOURCE_PAT" \
+            "https://api.supabase.com/v1/projects/djhatdgbqfxtzwposail/pgsodium" \
+          | curl --fail --silent --show-error --max-time 60 \
+            -X PUT \
+            -H "Authorization: Bearer $TARGET_PAT" \
+            --json @- \
+            "https://api.supabase.com/v1/projects/ngkuopgaikdbcaooqotq/pgsodium" \
+            > /dev/null
+          echo "Vault root key copied without displaying it."
+
+      - name: Wait for destination database connections to stabilize after Vault key update
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
+          TARGET_PAT: ${{ secrets.SCOPE_TARGET_PAT }}
+        run: |
+          set -euo pipefail
+          echo "Allowing time for the Vault key update to settle before testing real PostgreSQL connections."
+          sleep 30
+          consecutive_successes=0
+          for attempt in $(seq 1 60); do
+            status=$(curl --fail --silent --show-error --max-time 30 \
+              -H "Authorization: Bearer $TARGET_PAT" \
+              "https://api.supabase.com/v1/projects/ngkuopgaikdbcaooqotq" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", "UNKNOWN"))')
+            if [[ "$status" == "ACTIVE_HEALTHY" ]] && PGCONNECT_TIMEOUT=10 psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc 'SELECT 1' >/dev/null 2>&1; then
+              consecutive_successes=$((consecutive_successes + 1))
+              echo "Database connection probe succeeded ($consecutive_successes/3; check $attempt/60)."
+              if [[ "$consecutive_successes" -ge 3 ]]; then
+                echo "Three consecutive live PostgreSQL probes succeeded. Destination is ready for restore."
+                exit 0
+              fi
+            else
+              consecutive_successes=0
+              echo "Destination is not yet accepting stable PostgreSQL connections (project status: $status; check $attempt/60)."
+            fi
+            sleep 10
+          done
+          echo "Destination did not provide three consecutive successful PostgreSQL connections within 10 minutes. Stopping before restore."
+          exit 1
+
+      - name: Restore database, Auth, Storage metadata and configuration
+        shell: bash
+        env:
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
+        run: |
+          set -euo pipefail
+          # The destination already has the matching Supabase migration-history table.
+          # Import source history rows only; do not recreate its existing constraints.
+          auth_user_columns=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I', column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='users'")
+          auth_user_updates=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I = EXCLUDED.%I', column_name, column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='users' AND column_name <> 'id'")
+          auth_identity_columns=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I', column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='identities'")
+          auth_identity_updates=$(psql "$TARGET_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT string_agg(format('%I = EXCLUDED.%I', column_name, column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='auth' AND table_name='identities' AND column_name NOT IN ('id','provider_id','provider')")
+          if [[ -z "$auth_user_columns" || -z "$auth_user_updates" || -z "$auth_identity_columns" || -z "$auth_identity_updates" ]]; then
+            echo "Could not determine destination Auth columns for safe user and identity merges."
+            exit 1
+          fi
+          psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
+            --file roles.sql \
+            --file schema.sql \
+            --command 'SET session_replication_role = replica' \
+            --file data.sql \
+            --file history_data.sql \
+            --file auth_storage_data.sql \
+            --command 'CREATE TEMP TABLE auth_users_stage AS SELECT * FROM auth.users WITH NO DATA' \
+            --file auth_users.sql \
+            --command "INSERT INTO auth.users ($auth_user_columns) SELECT $auth_user_columns FROM pg_temp.auth_users_stage ON CONFLICT (id) DO UPDATE SET $auth_user_updates" \
+            --command 'CREATE TEMP TABLE auth_identities_stage AS SELECT * FROM auth.identities WITH NO DATA' \
+            --file auth_identities.sql \
+            --command "INSERT INTO auth.identities ($auth_identity_columns) SELECT $auth_identity_columns FROM pg_temp.auth_identities_stage ON CONFLICT (provider_id, provider) DO UPDATE SET $auth_identity_updates" \
+            --command 'SET session_replication_role = origin' \
+            --file storage_policies.sql \
+            --file auth_triggers.sql \
+            --file cron.sql \
+            --file realtime.sql \
+            --file vault_secrets.sql
+
+      - name: Install rclone for Supabase Storage transfer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rclone
+
+      - name: Copy and verify all SCOPE Storage object files
+        shell: bash
+        env:
+          SOURCE_STORAGE_KEY: ${{ secrets.SCOPE_SOURCE_STORAGE_ACCESS_KEY_ID }}
+          SOURCE_STORAGE_SECRET: ${{ secrets.SCOPE_SOURCE_STORAGE_SECRET_ACCESS_KEY }}
+          TARGET_STORAGE_KEY: ${{ secrets.SCOPE_TARGET_STORAGE_ACCESS_KEY_ID }}
+          TARGET_STORAGE_SECRET: ${{ secrets.SCOPE_TARGET_STORAGE_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          cat > "$HOME/.config/rclone/rclone.conf" <<EOF
+          [scope-source]
+          type = s3
+          provider = Other
+          access_key_id = $SOURCE_STORAGE_KEY
+          secret_access_key = $SOURCE_STORAGE_SECRET
+          endpoint = https://djhatdgbqfxtzwposail.supabase.co/storage/v1/s3
+          region = eu-west-2
+          force_path_style = true
+
+          [scope-target]
+          type = s3
+          provider = Other
+          access_key_id = $TARGET_STORAGE_KEY
+          secret_access_key = $TARGET_STORAGE_SECRET
+          endpoint = https://ngkuopgaikdbcaooqotq.supabase.co/storage/v1/s3
+          region = eu-west-1
+          force_path_style = true
+          EOF
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          buckets=(scope-media scope-portal-files scope-portal-verification scope-private-messages scope-private-statuses scope-professional-documents)
+          for bucket in "${buckets[@]}"; do
+            echo "Copying Storage bucket: $bucket"
+            # The database restore already creates object metadata rows.
+            # --ignore-times forces the actual bytes to be uploaded anyway.
+            rclone copy "scope-source:$bucket" "scope-target:$bucket" --ignore-times --metadata --transfers 4 --checkers 8
+            echo "Verifying object contents in $bucket"
+            rclone check "scope-source:$bucket" "scope-target:$bucket" --download --retries 1 --low-level-retries 1
+          done
+          echo "All six SCOPE Storage buckets have been copied and content-checked."
+
+      - name: Verify migrated table, account and Storage metadata counts
+        shell: bash
+        env:
+          SOURCE_DB_URL: ${{ secrets.SCOPE_SOURCE_DB_URL_OLD }}
+          TARGET_DB_URL: ${{ secrets.SCOPE_TARGET_DB_URL_NEW }}
+        run: |
+          set -euo pipefail
+          for side in source target; do
+            if [[ "$side" == "source" ]]; then DB_URL="$SOURCE_DB_URL"; else DB_URL="$TARGET_DB_URL"; fi
+            psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At <<'SQL' > "${side}_counts.txt"
+          SELECT format('SELECT %L, count(*) FROM %I.%I;', table_schema || '.' || table_name, table_schema, table_name)
+          FROM information_schema.tables
+          WHERE table_schema IN ('public', 'private', 'auth', 'storage', 'vault')
+            AND table_type = 'BASE TABLE'
+            AND NOT (table_schema = 'auth' AND table_name = 'schema_migrations')
+            AND NOT (table_schema = 'storage' AND table_name = 'migrations')
+          ORDER BY table_schema, table_name
+          \gexec
+          SQL
+          done
+          diff -u source_counts.txt target_counts.txt
+          echo "Database table and row counts match the source."
+
+      - name: Remove sensitive dump files from the runner
+        if: always()
+        run: |
+          rm -f roles.sql schema.sql data.sql auth_storage_data.sql auth_users.sql auth_identities.sql auth_triggers.sql storage_policies.sql history_schema.sql history_data.sql cron.sql realtime.sql vault_secrets.sql source_counts.txt target_counts.txt
+          rm -rf storage-transfer
+          rm -f "$HOME/.config/rclone/rclone.conf"
+, lines[header_index])
+          if not match:
+              raise SystemExit("Could not parse staged Auth users COPY columns.")
+          columns = [item.strip().strip('"') for item in match.group(1).split(",")]
+          if "confirmed_at" not in columns:
+              raise SystemExit("Expected source confirmed_at column was not found; refusing an unverified transformation.")
+          index = columns.index("confirmed_at")
+          columns.pop(index)
+          lines[header_index] = "COPY pg_temp.auth_users_stage (" + ", ".join('"' + c + '"' for c in columns) + ") FROM stdin;\\n"
+          row_count = 0
+          for i in range(header_index + 1, len(lines)):
+              if lines[i].strip() == r"\\.":
+                  break
+              fields = lines[i].rstrip("\\r\\n").split("\\t")
+              if len(fields) != len(columns) + 1:
+                  raise SystemExit(f"Auth users row {row_count + 1} has an unexpected field count.")
+              fields.pop(index)
+              lines[i] = "\\t".join(fields) + "\\n"
+              row_count += 1
+          else:
+              raise SystemExit("Auth users COPY terminator was not found.")
+          if row_count != 36:
+              raise SystemExit(f"Expected 36 staged Auth users, found {row_count}; refusing import.")
+          path.write_text("".join(lines))
+          print(f"Prepared {row_count} Auth users; generated confirmed_at will be computed by destination.")
+          PY
           docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
             bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=auth.identities --no-owner --no-acl' \
             | sed 's/^COPY auth\.identities /COPY pg_temp.auth_identities_stage /' > auth_identities.sql
