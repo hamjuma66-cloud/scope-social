@@ -9546,6 +9546,10 @@ body.scope-app .scope-download-wrap{display:flex!important;flex-direction:column
 body.scope-app .scope-download-wrap .post-image,body.scope-app .scope-download-wrap .post-video{width:100%!important;max-width:100%!important}
 body.scope-app .scope-download-wrap a[download]{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:100%!important;min-height:48px!important;padding:11px 16px!important;border:2px solid #e9b94e!important;border-radius:12px!important;background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;font-size:15px!important;font-weight:900!important;letter-spacing:.2px!important;box-shadow:0 3px 10px #0004!important}
 @media(max-width:390px){body.scope-app .scope-header{padding-left:8px!important;padding-right:8px!important}body.scope-app .scope-header .scope-top-shortcuts{gap:4px!important}body.scope-app .scope-header .scope-top-shortcuts button{font-size:10px!important;padding-left:1px!important;padding-right:1px!important}body.scope-app .mobile-dock{gap:2px!important;padding-left:2px!important;padding-right:2px!important}body.scope-app .mobile-dock>button{font-size:9px!important}}
+
+/* Navigation correctness: keep all five primary destinations visible, including Profile on narrow phones. */
+#mobileDock>button:last-child{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+@media(max-width:390px){body.scope-app .scope-header .scope-top-shortcuts button:nth-child(4){display:flex!important;visibility:visible!important}}
 </style>
 <script id="scope-final-user-request-repair-js">
 (function(){
@@ -9575,6 +9579,28 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
    if(typeof previousClose==='function'&&!previousClose.__scopeDockState){window.closeMoreMenu=function(){const result=previousClose.apply(this,arguments);syncMoreState();return result};window.closeMoreMenu.__scopeDockState=true}
   }
   const chats=dock.querySelector('button[data-view="messages"] span:last-child');if(chats)chats.textContent='Chats';
+ }
+ // Keep the selected destination unique across both navigation rows.
+ const originalTopNavigation=window.scopeTopGo;
+ if(typeof originalTopNavigation==='function'&&!originalTopNavigation.__scopeUnifiedActive){
+  window.scopeTopGo=function(key){
+   const result=originalTopNavigation.apply(this,arguments);
+   document.querySelectorAll('.scope-header .scope-top-shortcuts [data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));
+   document.querySelectorAll('#mobileDock button[data-view]').forEach(b=>b.classList.remove('active'));
+   return result;
+  };
+  window.scopeTopGo.__scopeUnifiedActive=true;
+ }
+ const originalMoreNavigation=window.scopeMoreGo;
+ if(typeof originalMoreNavigation==='function'&&!originalMoreNavigation.__scopeUnifiedActive){
+  window.scopeMoreGo=function(view){
+   document.querySelectorAll('.scope-header .scope-top-shortcuts [data-scope-shortcut]').forEach(b=>b.classList.remove('active'));
+   const result=originalMoreNavigation.apply(this,arguments);
+   if(view==='feed')document.querySelectorAll('#mobileDock button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='feed'));
+   if(view==='myProfile')document.querySelectorAll('.scope-header .scope-top-shortcuts [data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut==='profile'));
+   return result;
+  };
+  window.scopeMoreGo.__scopeUnifiedActive=true;
  }
  // Restore the saved brand image, with a fallback independent of the saved URL.
  try{
