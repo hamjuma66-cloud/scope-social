@@ -337,6 +337,7 @@ jobs:
           psql "$TARGET_DB_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
             --file roles.sql \
             --file schema.sql \
+            --file public_functions.sql \
             --command 'SET session_replication_role = replica' \
             --file data.sql \
             --file history_data.sql \
