@@ -109,9 +109,9 @@ jobs:
             | sed 's/^COPY auth\.users /COPY pg_temp.auth_users_stage /' > auth_users.sql
           test -s auth_users.sql
           grep -q '^COPY pg_temp.auth_users_stage ' auth_users.sql
-          # The destination Auth schema defines confirmed_at as a GENERATED ALWAYS
-          # column derived from email_confirmed_at and phone_confirmed_at. Remove
-          # that source-only COPY field so PostgreSQL computes it on import.
+          # Source and destination Supabase Auth schemas may differ: confirmed_at
+          # is GENERATED ALWAYS on some destination versions and absent on others.
+          # Preserve the source COPY shape; remove confirmed_at only when present.
           python3 - <<'PY'
           from pathlib import Path
           path = Path("auth_users.sql")
@@ -119,33 +119,35 @@ jobs:
           header_index = next((i for i, line in enumerate(lines) if line.startswith("COPY pg_temp.auth_users_stage ")), None)
           if header_index is None:
               raise SystemExit("Could not find staged Auth users COPY header.")
-          header = lines[header_index].rstrip("\r\n")
+          header = lines[header_index].rstrip("\\r\\n")
           prefix = "COPY pg_temp.auth_users_stage ("
           suffix = ") FROM stdin;"
           if not header.startswith(prefix) or not header.endswith(suffix):
               raise SystemExit("Could not parse staged Auth users COPY columns.")
           columns = [item.strip().strip('"') for item in header[len(prefix):-len(suffix)].split(",")]
-          if "confirmed_at" not in columns:
-              raise SystemExit("Expected source confirmed_at column was not found; refusing an unverified transformation.")
-          index = columns.index("confirmed_at")
-          columns.pop(index)
-          lines[header_index] = prefix + ", ".join('"' + c + '"' for c in columns) + suffix + "\n"
+          has_confirmed_at = "confirmed_at" in columns
+          index = columns.index("confirmed_at") if has_confirmed_at else None
+          if has_confirmed_at:
+              columns.pop(index)
+              lines[header_index] = prefix + ", ".join('"' + c + '"' for c in columns) + suffix + "\\n"
           row_count = 0
           for i in range(header_index + 1, len(lines)):
-              if lines[i].strip() == r"\.":
+              if lines[i].strip() == r"\\.":
                   break
-              fields = lines[i].rstrip("\r\n").split("\t")
-              if len(fields) != len(columns) + 1:
-                  raise SystemExit(f"Auth users row {row_count + 1} has an unexpected field count.")
-              fields.pop(index)
-              lines[i] = "\t".join(fields) + "\n"
+              fields = lines[i].rstrip("\\r\\n").split("\\t")
+              expected_fields = len(columns) + (1 if has_confirmed_at else 0)
+              if len(fields) != expected_fields:
+                  raise SystemExit(f"Auth users row {row_count + 1} has {len(fields)} fields; expected {expected_fields}.")
+              if has_confirmed_at:
+                  fields.pop(index)
+                  lines[i] = "\\t".join(fields) + "\\n"
               row_count += 1
           else:
               raise SystemExit("Auth users COPY terminator was not found.")
           if row_count != 36:
               raise SystemExit(f"Expected 36 staged Auth users, found {row_count}; refusing import.")
           path.write_text("".join(lines))
-          print(f"Prepared {row_count} Auth users; generated confirmed_at will be computed by destination.")
+          print(f"Prepared {row_count} Auth users; source confirmed_at present: {has_confirmed_at}.")
           PY
           docker run --rm -e SOURCE_DB_URL="$SOURCE_DB_URL" postgres:17 \
             bash -lc 'pg_dump --dbname="$SOURCE_DB_URL" --data-only --table=auth.identities --no-owner --no-acl' \
