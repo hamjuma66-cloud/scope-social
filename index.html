@@ -2544,8 +2544,8 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <section class="section scope-view" id="creatorStudio">
 <div class="split"><div><h2 class="section-title">✦ Creator Studio</h2><p class="sub">Optional tools for members who create consistently. You remain a regular member unless you choose to enable Creator Mode.</p></div><button class="btn secondary small" onclick="loadCreatorStudio()">↻ Refresh</button></div>
 <div class="metric-grid"><div class="metric"><span class="sub">Verified followers</span><strong id="creatorFollowerCount">—</strong></div><div class="metric"><span class="sub">Creator Mode</span><strong id="creatorModeState">Off</strong></div><div class="metric"><span class="sub">Monetization threshold</span><strong id="creatorMonetizationState">5,000</strong></div></div>
-<div class="card" style="margin-top:12px"><h3>Creator Mode</h3><p class="sub">Creator Mode is voluntary. It becomes available when your account has at least 500 followers with confirmed email addresses. It will never turn on automatically.</p><div id="creatorModeMessage" class="notice">Checking eligibility…</div><button class="btn" id="enableCreatorModeBtn" onclick="enableCreatorMode()" disabled>Enable Creator Mode</button></div>
-<div class="card" style="margin-top:12px"><h3>Creator tools</h3><p class="sub">Explore every creator feature. Publishing and management actions unlock only after you reach 500 verified followers and voluntarily enable Creator Mode.</p><div class="actions"><button class="btn secondary" onclick="navigateScope('feed')">Create a post / Reel</button><button class="btn secondary" onclick="navigateScope('insights')">Open private insights</button><button class="btn secondary" onclick="openScopeProfile(currentUser.id,'professional')">View professional profile</button></div></div>
+<div class="card" style="margin-top:12px"><h3>Creator Mode</h3><p class="sub">Creator Mode is voluntary. At 500 genuine followers with confirmed email addresses, the Enable button becomes available. It turns on only when you choose to enable it.</p><div id="creatorModeMessage" class="notice">Checking eligibility…</div><button class="btn" id="enableCreatorModeBtn" onclick="enableCreatorMode()" disabled>Enable Creator Mode</button></div>
+<div class="card" style="margin-top:12px"><h3>Creator tools</h3><p class="sub">Explore every creator feature. Publishing and management actions unlock after you reach 500 genuine followers and voluntarily enable Creator Mode.</p><div class="actions"><button class="btn secondary" onclick="navigateScope('feed')">Create a post / Reel</button><button class="btn secondary" onclick="navigateScope('insights')">Open private insights</button><button class="btn secondary" onclick="openScopeProfile(currentUser.id,'professional')">View professional profile</button></div></div>
 <div class="card" id="creatorWorkspace" style="margin-top:12px">
  <div class="split"><h3>Creator Workspace</h3><span class="badge" id="creatorWorkspaceBadge">Preview</span></div>
  <p id="creatorWorkspaceGate" class="scope-mini">Creator tools are visible for exploration. Enable Creator Mode at 500 verified followers to use them.</p>
@@ -3631,14 +3631,22 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 </div> 
 <div class="setting-row">
 <div>
-<b>Push notifications</b>
-<div class="scope-mini">In-app real-time alerts.
+<b>Background notifications</b>
+<div class="scope-mini">Receive device alerts for SCOPE messages, replies and updates even when the app is closed. You can turn them off at any time.
 </div>
 </div>
 <label class="switch">
 <input type="checkbox" id="setPushNotifs">
 <span class="slider"></span>
 </label>
+</div>
+<div class="setting-row">
+<div>
+<b>Enable on this device</b>
+<div class="scope-mini">Allow this browser or installed SCOPE app to show notifications outside the app.
+</div>
+</div>
+<button class="btn small" type="button" onclick="enableScopeNotifications()">Enable notifications</button>
 </div> 
 <div class="setting-row">
 <div>
@@ -6573,22 +6581,26 @@ async function loadOpportunities() {
   }
 }
  async function savePrivacy() {
-  const b=$('saveSettingsBtn');b.disabled=true; const payload= {
-    user_id:currentUser.id,profile_visibility:$('privacyVisibility').value,posts_visibility:$('privacyPosts').value,bio_cv_visibility:$('privacyBioCv').value,who_can_call:$('privacyCalls').value,who_can_invite:$('privacyCommInvites').value,language:$('setLanguage').value,login_alerts:$('setLoginAlerts').checked,email_notifications:$('setEmailNotifs').checked,push_notifications:$('setPushNotifs').checked,online_status_visible:$('setOnlineStatus').checked,search_visible:$('setSearchVisible').checked,message_requests:$('setMessageRequests').checked,personalized_recommendations:$('setRecommendations').checked
-  }; try {
-    const  {
-      error
-    }
-    =await db.from('scope_account_settings').upsert(payload, {
-      onConflict:'user_id'
-    });if(error)throw error;notify('Privacy & settings saved!')
-  }
-  catch(e) {
-    notify('Settings error: '+e.message,true)
-  }
-  finally {
-    b.disabled=false
-  }
+  const b=$('saveSettingsBtn');b.disabled=true;
+  const payload={
+    user_id:currentUser.id,profile_visibility:$('privacyVisibility').value,posts_visibility:$('privacyPosts').value,
+    bio_cv_visibility:$('privacyBioCv').value,who_can_call:$('privacyCalls').value,who_can_invite:$('privacyCommInvites').value,
+    language:$('setLanguage').value,login_alerts:$('setLoginAlerts').checked,email_notifications:$('setEmailNotifs').checked,
+    push_notifications:$('setPushNotifs').checked,online_status_visible:$('setOnlineStatus').checked,
+    search_visible:$('setSearchVisible').checked,message_requests:$('setMessageRequests').checked,
+    personalized_recommendations:$('setRecommendations').checked
+  };
+  try{
+    const {error}=await db.from('scope_account_settings').upsert(payload,{onConflict:'user_id'});
+    if(error)throw error;
+    const {error:pushPreferenceError}=await db.from('scope_notification_preferences').upsert({
+      user_id:currentUser.id,push_enabled:$('setPushNotifs').checked,updated_at:new Date().toISOString()
+    },{onConflict:'user_id'});
+    if(pushPreferenceError)throw pushPreferenceError;
+    notify('Privacy & settings saved!');
+    if($('setPushNotifs').checked)await enableScopeNotifications();
+  }catch(e){notify('Settings error: '+e.message,true)}
+  finally{b.disabled=false}
 }
  async function updateUserPassword() {
   const oldPw=$('currentPasswordInput').value,pw=$('newPasswordInput').value,cf=$('confirmPasswordInput').value; if(!oldPw) {
@@ -6755,13 +6767,19 @@ async function loadOwnerCentre() {
  }catch(e){box.textContent='Creator eligibility is unavailable until the SCOPE Creator Studio SQL migration is installed: '+e.message;mon.textContent='Not verified';btn.disabled=true;}
 }
 async function enableCreatorMode(){
- if(!currentUser)return;const b=$('enableCreatorModeBtn');b.disabled=true;
- try{const {data,error}=await db.rpc('scope_enable_creator_mode');if(error)throw error;notify(data?'Creator Mode enabled.':'Creator Mode could not be enabled.');await loadCreatorStudio();}
- catch(e){notify('Creator Mode: '+e.message,true);b.disabled=false;}
+ if(!currentUser)return;
+ const b=$('enableCreatorModeBtn');if(b)b.disabled=true;
+ try{
+  const {data,error}=await db.rpc('scope_enable_creator_mode');
+  if(error)throw error;
+  if(data===true)notify('Creator Mode is now enabled. Your creator tools are unlocked.');
+  else notify('Creator Mode needs at least 500 genuine followers with confirmed email addresses. You can enable it once you reach 500.',true);
+  await loadCreatorStudio();
+ }catch(e){notify('Creator Mode could not be enabled: '+e.message,true);if(b)b.disabled=false}
 }
 
 window.scopeCreatorModeEnabled=false;
-function scopeCreatorRequireMode(){if(!window.scopeCreatorModeEnabled){notify('Creator Mode is optional and unlocks at 500 verified followers. Enable it first to use creator tools.',true);return false}return true}
+function scopeCreatorRequireMode(){if(!window.scopeCreatorModeEnabled){notify('Creator Mode is optional and unlocks at 500 genuine followers. Enable it first to use creator tools.',true);return false}return true}
 function scopeCreatorClearDraft(){$('creatorDraftId').value='';$('creatorDraftTitle').value='';$('creatorDraftContent').value='';$('creatorDraftType').value='post';$('creatorDraftMedia').value=''}
 async function scopeCreatorSaveDraft(){
  if(!scopeCreatorRequireMode())return;
@@ -6855,7 +6873,7 @@ async function scopeCreatorRequestPayout(){
 }
 async function scopeLoadCreatorTools(){
  if(!currentUser)return;const uid=currentUser.id,enabled=!!window.scopeCreatorModeEnabled;
- const gate=$('creatorWorkspaceGate'),badge=$('creatorWorkspaceBadge');if(gate)gate.textContent=enabled?'Creator Mode is enabled. Your creator tools are active.':'Preview mode: you can explore these tools, but creating, editing and publishing unlock only after 500 verified followers and voluntary activation.';if(badge)badge.textContent=enabled?'Active':'Preview';
+ const gate=$('creatorWorkspaceGate'),badge=$('creatorWorkspaceBadge');if(gate)gate.textContent=enabled?'Creator Mode is enabled. Your creator tools are active.':'Preview mode: explore these tools. Creating, editing and publishing unlock when you reach 500 genuine followers and choose to enable Creator Mode.';if(badge)badge.textContent=enabled?'Active':'Preview';
  const actionIds=['creatorSaveDraftBtn','creatorUploadMediaBtn'];actionIds.forEach(id=>{const b=$(id);if(b)b.disabled=!enabled});
  try{
   const [drafts,assets,collections,series,collabs,challenges,posts,analytics,earnings,payouts]=await Promise.all([
@@ -6987,7 +7005,7 @@ function previewOnlineSong(i){const t=window.scopeMusicResults&&window.scopeMusi
 function selectOnlineSong(i){const t=window.scopeMusicResults&&window.scopeMusicResults[i];if(!t)return;const sel=$("postOnlineSong"),o=document.createElement("option");sel.innerHTML="";o.value=t.previewUrl+"|"+t.trackName+" — "+t.artistName;o.textContent=t.trackName+" — "+t.artistName;o.selected=true;sel.appendChild(o);$("musicSearchResults").classList.add("hidden");notify("Song preview selected for your post.")}
 /* SCOPE PUSH NOTIFICATIONS + SAFETY MODERATION */
 
-window.SCOPE_VAPID_PUBLIC_KEY = window.SCOPE_VAPID_PUBLIC_KEY || '';
+window.SCOPE_VAPID_PUBLIC_KEY = 'BMJu86FS8Cyk62Bw_lcwA2laefbq4adEX_T4fnUWyEojid3Pl2cKQyxuPtgXayo3rFMg9qg9QvR4_3LYIKUyBzk';
 function scopeBase64UrlToBytes(value) {
   
   const pad='='.repeat((4-value.length%4)%4);
@@ -7007,49 +7025,40 @@ function dismissScopeNotificationPrompt() {
   const el=$('scopeNotificationPrompt');if(el)el.remove();localStorage.setItem('scope_notif_prompt_dismissed','1')
 }
 async function enableScopeNotifications() {
-  
-  if(!('Notification' in window)) {
-    notify('This browser does not support notifications.',true);return
-  }
+  if(!currentUser){notify('Sign in to enable SCOPE notifications.',true);return}
+  if(!('Notification' in window)){notify('This browser does not support notifications.',true);return}
   try {
-    
     const permission=await Notification.requestPermission();
-    if(permission!=='granted') {
-      notify('Notifications were not enabled. You can change this in your browser settings.',true);return
-    }
-    if(!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      notify('This browser does not support background push notifications.',true);return
-    }
-    const registration=await navigator.serviceWorker.register('/scope-sw.js');
+    if(permission!=='granted'){notify('Notifications were not enabled. Allow them in your browser or device settings.',true);return}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){notify('This browser does not support background push notifications. Use an installed SCOPE app or supported browser.',true);return}
+    if(!window.SCOPE_VAPID_PUBLIC_KEY)throw new Error('SCOPE background push is not configured.');
+    const registration=await navigator.serviceWorker.register('/scope-sw.js',{scope:'/'});
     await navigator.serviceWorker.ready;
-    if(!window.SCOPE_VAPID_PUBLIC_KEY) {
-      
-      notify('Notifications are allowed. Background delivery needs the SCOPE push-server key and database setup.',true);
-      const b=$('scopeNotificationPrompt');if(b)b.remove();
-      return;
+    let subscription=await registration.pushManager.getSubscription();
+    if(subscription){
+      const existingKey=subscription.options?.applicationServerKey;
+      if(existingKey){
+        const current=Array.from(new Uint8Array(existingKey)).join(',');
+        const expected=Array.from(scopeBase64UrlToBytes(window.SCOPE_VAPID_PUBLIC_KEY)).join(',');
+        if(current!==expected){await subscription.unsubscribe();subscription=null}
+      }
     }
-    const subscription=await registration.pushManager.subscribe( {
-      userVisibleOnly:true,applicationServerKey:scopeBase64UrlToBytes(window.SCOPE_VAPID_PUBLIC_KEY)
-    });
-    const  {
-      error
-    }
-    =await db.from('scope_push_subscriptions').upsert( {
-      
-      user_id:currentUser.id,
-      subscription:subscription.toJSON(),
-      endpoint:subscription.endpoint,
-      updated_at:new Date().toISOString()
-    }, {
-      onConflict:'endpoint'
-    });
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:scopeBase64UrlToBytes(window.SCOPE_VAPID_PUBLIC_KEY)});
+    const subscriptionData=subscription.toJSON(),keys=subscriptionData.keys||{};
+    if(!subscription.endpoint||!keys.p256dh||!keys.auth)throw new Error('The browser did not return a complete push subscription.');
+    const {error}=await db.from('scope_push_subscriptions').upsert({
+      user_id:currentUser.id,endpoint:subscription.endpoint,p256dh_key:keys.p256dh,auth_key:keys.auth,
+      device_name:(navigator.userAgent||'SCOPE device').slice(0,180),is_active:true,updated_at:new Date().toISOString()
+    },{onConflict:'endpoint'});
     if(error)throw error;
-    $('scopeNotificationPrompt')?.remove();
-    notify('SCOPE notifications enabled on this device.');
-  }
-  catch(e) {
-    notify('Could not enable notifications: '+(e.message||e),true)
-  }
+    const {error:preferenceError}=await db.from('scope_notification_preferences').upsert({
+      user_id:currentUser.id,push_enabled:true,updated_at:new Date().toISOString()
+    },{onConflict:'user_id'});
+    if(preferenceError)throw preferenceError;
+    if($('scopeNotificationPrompt'))$('scopeNotificationPrompt').remove();
+    if($('setPushNotifs'))$('setPushNotifs').checked=true;
+    notify('Background notifications are enabled on this device. SCOPE can now alert you when the app is closed.');
+  }catch(e){notify('Could not enable background notifications: '+(e.message||e),true)}
 }
 async function scopeInitNotifications() {
   
@@ -10390,6 +10399,14 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
  const $=function(id){return document.getElementById(id)};
  const dashboard=$('dashboard');
  if(!dashboard)return;
+
+ // Promote the standalone Support and Owner Centre panels into the
+ // dashboard's direct page list so the router can consistently find them.
+ ['support','ownerCentre'].forEach(function(id){
+  const page=$(id);if(!page)return;
+  page.classList.add('section','scope-view');
+  if(page.parentElement!==dashboard)dashboard.appendChild(page);
+ });
 
  // Ensure Reels and Live are genuine sibling pages, not hidden children of Feed.
  ['reelsSection','liveSection'].forEach(function(id){
