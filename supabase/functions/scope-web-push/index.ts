@@ -64,8 +64,8 @@ Deno.serve(async (request) => {
     const message = {
       title: String(record.title).slice(0, 120),
       body: String(record.message ?? "You have a new SCOPE update.").slice(0, 240),
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      icon: "/launchericon-192x192.png",
+      badge: "/launchericon-192x192.png",
       tag: String(record.id ?? "scope-" + eventType),
       url: link,
     };
