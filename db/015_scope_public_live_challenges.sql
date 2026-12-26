@@ -4,6 +4,7 @@ create table if not exists public.scope_public_live_challenges (
   host_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 3 and 100),
   description text not null check (char_length(description) between 1 and 700),
+  topic text not null default 'General' check (char_length(topic) between 1 and 60),
   activity_type text not null check (activity_type in ('task','question_answer','debate','challenge')),
   country text not null default 'KE',
   profession text not null default 'Other',
@@ -38,7 +39,8 @@ create or replace function public.scope_publish_public_live_challenge(
   p_description text,
   p_activity_type text,
   p_country text default 'KE',
-  p_profession text default 'Other'
+  p_profession text default 'Other',
+  p_topic text default 'General'
 )
 returns jsonb
 language plpgsql
@@ -52,6 +54,7 @@ declare
   v_activity text := lower(trim(coalesce(p_activity_type,'')));
   v_country text := upper(left(trim(coalesce(p_country,'KE')),60));
   v_profession text := left(trim(coalesce(p_profession,'Other')),80);
+  v_topic text := left(trim(coalesce(p_topic,'General')),60);
   v_id uuid;
   v_text text;
 begin
@@ -71,8 +74,8 @@ begin
     raise exception 'SCOPE debates must avoid religion, tribal or ethnic identity, race, and divisive political topics. Choose a respectful educational or skills-based topic.';
   end if;
 
-  insert into public.scope_public_live_challenges(host_id,title,description,activity_type,country,profession)
-  values(v_uid,v_title,v_description,v_activity,v_country,v_profession)
+  insert into public.scope_public_live_challenges(host_id,title,description,topic,activity_type,country,profession)
+  values(v_uid,v_title,v_description,v_topic,v_activity,v_country,v_profession)
   returning id into v_id;
 
   return jsonb_build_object('status','open','challenge_id',v_id,'activity_type',v_activity);
@@ -133,7 +136,7 @@ begin
 end;
 $$;
 
-revoke all on function public.scope_publish_public_live_challenge(text,text,text,text,text) from public, anon;
+revoke all on function public.scope_publish_public_live_challenge(text,text,text,text,text,text) from public, anon;
 revoke all on function public.scope_join_public_live_challenge(uuid,text,text) from public, anon;
 grant execute on function public.scope_publish_public_live_challenge(text,text,text,text,text) to authenticated;
 grant execute on function public.scope_join_public_live_challenge(uuid,text,text) to authenticated;
