@@ -9900,7 +9900,7 @@ body:not(.scope-app) #authCard .auth-brand .scope-mini{
  body.scope-app header.scope-header .scope-top-shortcuts{order:2!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;gap:5px!important;width:100%!important;min-width:0!important;margin:0!important;padding:7px 0 0!important;overflow:visible!important;border:0!important;border-top:1px solid #53657b!important;border-radius:0!important;background:transparent!important}
  body.scope-app header.scope-header .scope-top-shortcuts button,body.scope-app header.scope-header .scope-top-shortcuts button:nth-child(n){display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:100%!important;min-width:0!important;min-height:40px!important;flex:initial!important;align-items:center!important;justify-content:center!important;padding:5px 1px!important;border:1px solid #536d8a!important;border-radius:9px!important;background:linear-gradient(145deg,#1a3b5d,#10263e)!important;color:#f2f6fc!important;font-size:clamp(9px,2.65vw,12px)!important;font-weight:800!important;line-height:1.1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
  body.scope-app header.scope-header .scope-top-shortcuts button.active{border-color:#e9b94e!important;background:#4a3a1c!important;color:#ffe29a!important}
- body.scope-app main{position:fixed!important;top:var(--scope-header-bottom,150px)!important;left:0!important;right:0!important;bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:14px 12px 24px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;scrollbar-gutter:stable!important;z-index:1!important}
+ body.scope-app main{position:fixed!important;top:var(--scope-header-bottom,150px)!important;left:0!important;right:0!important;bottom:var(--scope-dock-height,80px)!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:14px 12px 24px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;scrollbar-gutter:stable!important;z-index:1!important}
  body.scope-app .mobile-dock{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:1100!important;min-height:66px!important;height:auto!important;padding:6px 5px max(7px,env(safe-area-inset-bottom,0px))!important;background:#08182b!important;border-top:1.5px solid #e9b94e!important}
  body.scope-app .mobile-dock>button{min-width:0!important;flex:1 1 0!important}
  body.scope-app main .feed-card{width:100%!important;max-width:780px!important;margin:0 auto 14px!important;padding:13px!important;box-sizing:border-box!important}
@@ -10041,6 +10041,10 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
+ const dock=document.querySelector('.mobile-dock');
+ const updateDockFrame=()=>{const el=document.querySelector('.mobile-dock');if(el)document.documentElement.style.setProperty('--scope-dock-height',Math.ceil(el.getBoundingClientRect().height)+'px')};
+ updateDockFrame();if(dock&&'ResizeObserver'in window)new ResizeObserver(updateDockFrame).observe(dock);
+ window.addEventListener('resize',updateDockFrame,{passive:true});window.addEventListener('orientationchange',updateDockFrame,{passive:true});
 
  /* A post reaction is only shown as saved after Supabase confirms the write. */
  window.setPostReaction=async function(postId,reaction,domId){
