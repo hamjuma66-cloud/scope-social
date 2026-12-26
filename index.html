@@ -7290,11 +7290,23 @@ async function scopeBuildMediaFrames(file){
  return [];
 }
 async function scopeModerateContent(contentType,contentId,text='',imageFrames=[],audioData='',forceReview=false,context=contentType){
- try{const {data,error}=await db.functions.invoke('scope-moderate-content',{body:{contentType,contentId,context,text,imageFrames,audioData,forceReview}});if(error)return {decision:'review',reason:error.message||'AI moderation could not complete.'};return data||{decision:'review',reason:'AI moderation returned no decision.'}}
- catch(e){return {decision:'review',reason:e.message||'AI moderation could not complete.'}}
+ try{
+  if(contentType==='live'||context==='live'||context==='duo-live'){
+   let {data:{session}}=await db.auth.getSession();
+   if(!session){const refreshed=await db.auth.refreshSession();session=refreshed.data?.session||null}
+   if(!session)throw new Error('Your session expired. Sign in again.');
+   const response=await fetch(window.scopeApiUrl('/api/moderation/scan'),{method:'POST',headers:{'Authorization':'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({context:String(context||'live'),text:String(text||''),imageFrames:Array.isArray(imageFrames)?imageFrames:[],audioData:String(audioData||'')})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'SCOPE Live safety scanning is unavailable.');
+   return result;
+  }
+  const {data,error}=await db.functions.invoke('scope-moderate-content',{body:{contentType,contentId,context,text,imageFrames,audioData,forceReview}});
+  if(error)return {decision:'review',reason:error.message||'AI moderation could not complete.'};
+  return data||{decision:'review',reason:'AI moderation returned no decision.'};
+ }catch(e){return {decision:'review',reason:e.message||'AI moderation could not complete.'}}
 }
 async function scopeCaptureLiveFrame(){const video=$('liveVideoEl');if(!video||video.style.display==='none'||!video.videoWidth||!video.videoHeight)return [];const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));const ctx=canvas.getContext('2d');if(!ctx)return [];ctx.drawImage(video,0,0,canvas.width,canvas.height);return [canvas.toDataURL('image/jpeg',0.68)]}
-async function scopeScanLiveAudioChunk(blob){if(scopeLiveModerationBusy||scopeLiveModerationStopping||!myLiveId)return;scopeLiveModerationBusy=true;try{const audioData=await scopeBlobToDataUri(blob),frames=await scopeCaptureLiveFrame();const result=await scopeModerateContent('live',myLiveId,'',frames,audioData,false,'live');if(result.decision!=='allow'){scopeLiveModerationBlocked=true;notify('Your live stream has been paused and sent to the SCOPE safety review queue.');endLiveBroadcast()}else if(!scopeLiveAnnounced&&scopePendingLiveInfo){const {error:publishError}=await db.from('scope_live_sessions').update({status:'live',started_at:new Date().toISOString()}).eq('live_key',myLiveId).eq('host_id',currentUser.id);if(publishError)throw publishError;presenceChannel?.send({type:'broadcast',event:'live_start',payload:scopePendingLiveInfo});scopeLiveAnnounced=true;notify('Your live stream has passed its first safety check and is now visible.')}}catch(e){scopeLiveModerationBlocked=true;notify('Live safety scanning failed. The stream has been paused for review.',true);endLiveBroadcast()}finally{scopeLiveModerationBusy=false}}
+async function scopeScanLiveAudioChunk(blob){if(scopeLiveModerationBusy||scopeLiveModerationStopping||!myLiveId)return;scopeLiveModerationBusy=true;try{const audioData=await scopeBlobToDataUri(blob),frames=await scopeCaptureLiveFrame();if(liveStream?.getVideoTracks().length&&!frames.length)throw new Error('Camera frame unavailable for Live safety scanning.');const result=await scopeModerateContent('live',myLiveId,'',frames,audioData,false,'live');if(result.decision!=='allow'){scopeLiveModerationBlocked=true;notify('Your live stream has been paused and sent to the SCOPE safety review queue.');endLiveBroadcast()}else if(!scopeLiveAnnounced&&scopePendingLiveInfo){const {error:publishError}=await db.from('scope_live_sessions').update({status:'live',started_at:new Date().toISOString()}).eq('live_key',myLiveId).eq('host_id',currentUser.id);if(publishError)throw publishError;presenceChannel?.send({type:'broadcast',event:'live_start',payload:scopePendingLiveInfo});scopeLiveAnnounced=true;notify('Your live stream has passed its first safety check and is now visible.')}}catch(e){scopeLiveModerationBlocked=true;notify('Live safety scanning failed. The stream has been paused for review.',true);endLiveBroadcast()}finally{scopeLiveModerationBusy=false}}
 function scopeStartLiveModeration(){scopeStopLiveModeration();scopeLiveModerationStopping=false;scopeLiveModerationBlocked=false;if(!liveStream)return false;const tracks=liveStream.getAudioTracks();if(tracks.length&&window.MediaRecorder){try{const audioOnly=new MediaStream(tracks);scopeLiveAudioRecorder=new MediaRecorder(audioOnly);scopeLiveAudioRecorder.ondataavailable=e=>{if(e.data&&e.data.size)scopeScanLiveAudioChunk(e.data)};scopeLiveAudioRecorder.onerror=()=>{scopeLiveModerationBlocked=true;notify('Live audio safety scanner stopped. Your stream has been paused.',true);endLiveBroadcast()};scopeLiveAudioRecorder.start(12000);return true}catch(e){scopeLiveModerationBlocked=true;notify('Live safety scanning is unavailable. The stream has been paused.',true);endLiveBroadcast();return false}}else{scopeLiveModerationBlocked=true;notify('This browser cannot scan live audio safely. The stream has been paused.',true);endLiveBroadcast();return false}}
 function scopeStopLiveModeration(){scopeLiveModerationStopping=true;if(scopeLiveAudioRecorder){try{if(scopeLiveAudioRecorder.state!=='inactive')scopeLiveAudioRecorder.stop()}catch(_){}scopeLiveAudioRecorder=null}}
 
@@ -7321,7 +7333,7 @@ function scopeToggleDuoPuzzleArena(){
 
 let scopeDuoAudioRecorder=null,scopeDuoModerationBusy=false,scopeDuoModerationBlocked=false,scopeDuoModerationStopping=false,scopeDuoModerationKey=null;
 async function scopeCaptureDuoFrame(){const video=$('scopeDuelLocalVideo');if(!video||!video.videoWidth||!video.videoHeight)return [];const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));const ctx=canvas.getContext('2d');if(!ctx)return [];ctx.drawImage(video,0,0,canvas.width,canvas.height);return [canvas.toDataURL('image/jpeg',0.68)]}
-async function scopeScanDuoAudioChunk(blob){if(scopeDuoModerationBusy||scopeDuoModerationStopping||!scopeDuoModerationKey||!activeScopeDuelId)return;scopeDuoModerationBusy=true;try{const audioData=await scopeBlobToDataUri(blob),frames=await scopeCaptureDuoFrame(),result=await scopeModerateContent('live',scopeDuoModerationKey,'',frames,audioData,false,'duo-live');if(result.decision!=='allow'){scopeDuoModerationBlocked=true;await db.from('scope_live_duels').update({status:'ended',updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);notify('Duo Live was paused and sent to the SCOPE safety review queue.');scopeEndDuel();return}
+async function scopeScanDuoAudioChunk(blob){if(scopeDuoModerationBusy||scopeDuoModerationStopping||!scopeDuoModerationKey||!activeScopeDuelId)return;scopeDuoModerationBusy=true;try{const audioData=await scopeBlobToDataUri(blob),frames=await scopeCaptureDuoFrame();if(scopeDuelLocalStream?.getVideoTracks().length&&!frames.length)throw new Error('Camera frame unavailable for Duo safety scanning.');const result=await scopeModerateContent('live',scopeDuoModerationKey,'',frames,audioData,false,'duo-live');if(result.decision!=='allow'){scopeDuoModerationBlocked=true;await db.from('scope_live_duels').update({status:'ended',updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);notify('Duo Live was paused and sent to the SCOPE safety review queue.');scopeEndDuel();return}
  const {data:currentDuel}=await db.from('scope_live_duels').select('status').eq('id',activeScopeDuelId).maybeSingle();if(!currentDuel||currentDuel.status==='ended'){scopeStopDuoModeration();return}
  await db.from('scope_live_sessions').update({status:'live'}).eq('live_key',scopeDuoModerationKey);
  const readyPatch=scopeDuelRole==='host'?{host_ready:true}:{guest_ready:true};await db.from('scope_live_duels').update({...readyPatch,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);
@@ -10449,9 +10461,15 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   try{if(navigator.vibrate)navigator.vibrate(8)}catch(_){}
  },true);
 
- const validIds=new Set(Array.from(dashboard.querySelectorAll(':scope > .scope-view')).map(function(v){return v.id}));
+ const directViews=()=>{
+  const views=Array.from(dashboard.querySelectorAll(':scope > .scope-view'));
+  const main=document.querySelector('body.scope-app main');
+  if(main)main.querySelectorAll(':scope > section.scope-view').forEach(function(view){if(!views.includes(view))views.push(view)});
+  return views;
+ };
+ const validIds=new Set(directViews().map(function(v){return v.id}));
  function syncActive(id){
-  dashboard.querySelectorAll(':scope > .scope-view').forEach(function(view){
+  directViews().forEach(function(view){
    const active=view.id===id;
    view.classList.toggle('active',active);
    view.classList.toggle('scope-route-active',active);
@@ -10481,7 +10499,9 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
    if(typeof previousNavigate==='function')return previousNavigate.call(this,id,fromHistory);
    return;
   }
-  if(typeof previousNavigate==='function')previousNavigate.call(this,id,fromHistory);
+  if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return false;}
+  const managedHere=['creatorStudio','support','ownerCentre'].includes(id);
+  if(typeof previousNavigate==='function'&&!managedHere)previousNavigate.call(this,id,fromHistory);
   syncActive(id);
   try{if(currentUser)localStorage.setItem('scope_active_view_'+currentUser.id,id)}catch(_){}
   if(id==='feed'){
@@ -10505,6 +10525,8 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
    $('aiChatThreadView')?.classList.add('hidden');
   }
   const main=document.querySelector('body.scope-app main');if(main)main.scrollTop=0;
+  if(id==='creatorStudio'&&typeof window.loadCreatorStudio==='function')Promise.resolve().then(()=>window.loadCreatorStudio()).catch(e=>notify('Creator Studio could not load: '+e.message,true));
+  if(id==='ownerCentre'&&typeof window.loadOwnerCentre==='function')Promise.resolve().then(()=>window.loadOwnerCentre()).catch(e=>notify('Owner Centre could not load: '+e.message,true));
   return true;
  };
  window.scopeMoreGo=function(id){
@@ -10514,6 +10536,14 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   if(!validIds.has(id)){if(typeof notify==='function')notify('This SCOPE section is not available yet.',true);return}
   return window.navigateScope(id);
  };
+ document.addEventListener('click',function(event){
+  const button=event.target&&event.target.closest?event.target.closest('[data-view="creatorStudio"],[data-view="support"],[data-view="ownerCentre"]'):null;
+  if(!button)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const id=button.dataset.view;
+  try{if(!window.navigateScope(id))notify(id==='creatorStudio'?'Creator Studio could not open.':id==='ownerCentre'?'Owner Centre could not open.':'Support could not open.',true)}
+  catch(error){notify((id==='creatorStudio'?'Creator Studio':id==='ownerCentre'?'Owner Centre':'Support')+' could not open: '+error.message,true)}
+ },true);
  window.scopeTopGo=function(key){
   if(!currentUser)return;
   if(key==='reels')return window.navigateScope('reelsSection');
