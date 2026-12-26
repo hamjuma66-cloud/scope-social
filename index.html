@@ -4781,7 +4781,7 @@ function askAiQuick(q){$('aiChatInput').value=q;sendAiChatMessage()} function ge
 function scopeSpeakAiReply(index){
  const item=aiChatHistory[index];if(!item||item.role!=='ai'||item.text==='Thinking…')return;
  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){notify('Audio reading is not supported by this browser.',true);return}
- window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(item.text);utterance.lang='en-KE';utterance.rate=1;window.speechSynthesis.speak(utterance);
+ const spoken=String(item.text||'').replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F3FB}-\u{1F3FF}\uFE0E\uFE0F\u200D\u20E3]/gu,' ').replace(/\s+/g,' ').trim();if(!spoken)return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(spoken);utterance.lang='en-KE';utterance.rate=1;window.speechSynthesis.speak(utterance);
 }
 function scopeToggleAiStudio(){const p=$('scopeAiStudioPanel');if(!p)return;p.classList.toggle('hidden');if(!p.classList.contains('hidden'))p.scrollIntoView({behavior:'smooth',block:'nearest'})}
 async function scopeAiRequest(path,payload){
