@@ -267,6 +267,7 @@ export default {
           const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: audioBytes, task: "translate" });
           const transcript = String(transcription?.text || "").trim();
           if (transcript) textContent = (textContent + "\n" + transcript).trim().slice(0, 6000);
+          else if (context === "live" || context === "duo-live") results.push({ decision: "review", reason: "The live audio could not be transcribed clearly; the stream must be held for review.", categories: ["audio_uncertain"] });
         }
         if (textContent) {
           const guard = await env.AI.run("@cf/meta/llama-guard-3-8b", {
