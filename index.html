@@ -9600,7 +9600,7 @@ body.scope-app .scope-download-wrap a[download]{display:flex!important;align-ite
  // Render AI replies as clean conversational text, without Markdown star markers.
  const originalAI=window.renderAiChatMessages;
  if(typeof originalAI==='function')window.renderAiChatMessages=function(){
-  if(Array.isArray(aiChatHistory))aiChatHistory.forEach(m=>{if(m&&m.role==='ai'&&typeof m.text==='string')m.text=m.text.replace(/\\*/g,'')});
+  if(Array.isArray(aiChatHistory))aiChatHistory.forEach(m=>{if(m&&m.role==='ai'&&typeof m.text==='string')m.text=m.text.replace(/\*/g,'')});
   return originalAI.apply(this,arguments);
  };
 })();
