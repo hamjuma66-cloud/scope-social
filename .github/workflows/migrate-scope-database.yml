@@ -349,8 +349,6 @@ jobs:
             --file auth_identities.sql \
             --command "INSERT INTO auth.identities ($auth_identity_columns) SELECT $auth_identity_columns FROM pg_temp.auth_identities_stage ON CONFLICT (provider_id, provider) DO UPDATE SET $auth_identity_updates" \
             --command 'SET session_replication_role = origin' \
-            # pg_dump can leave search_path empty; Storage policy expressions may
-            # reference project helper functions without an explicit schema prefix.
             --command 'SET search_path = public, extensions, auth' \
             --file storage_policies.sql \
             --file auth_triggers.sql \
