@@ -11376,6 +11376,7 @@ function bindAdTracking(root){const scope=root||document;scope.querySelectorAll(
 if(!window.__scopeAdClickTracking){window.__scopeAdClickTracking=true;document.addEventListener('click',e=>{const link=e.target.closest('[data-scope-ad-click]'),card=link?.closest('[data-scope-ad-id]');if(card)trackAd(card.dataset.scopeAdId,'click')},true)}
 window.renderFeed=function(){if(typeof feedRenderBase==='function')feedRenderBase();bindAdTracking($('feedList'))};
 window.renderReels=async function(){
+ await loadActiveAds();
  if(typeof reelsRenderBase==='function')reelsRenderBase();
  const box=$('reelsList'),ads=window.scopeReelAds||[];if(!box||!adSettings.ads_enabled||!adSettings.reels_ads_enabled||!ads.length)return;
  const cards=Array.from(box.querySelectorAll('.reel-card'));if(!cards.length)return;const frequency=Math.max(3,Number(adSettings.reels_frequency)||5);let offset=0;
@@ -11392,8 +11393,23 @@ const style=document.createElement('style');style.textContent='#scopeOwnerAdCont
 document.head.appendChild(style);
 window.scopeLoadAdPlatformSettings=async function(){
  if(!ownerOnly())return;
- try{const x=await loadAdSettings();$('scopeOwnerAdsEnabled').checked=!!x.ads_enabled;$('scopeOwnerFeedAdsEnabled').checked=!!x.feed_ads_enabled;$('scopeOwnerReelsAdsEnabled').checked=!!x.reels_ads_enabled;$('scopeOwnerFeedFrequency').value=String(x.feed_frequency||6);$('scopeOwnerReelsFrequency').value=String(x.reels_frequency||5);$('scopeOwnerAdControlStatus').textContent='Saved platform-wide. '+(x.ads_enabled?'Sponsored placements are enabled.':'All sponsored placements are paused.')}
+ try{const x=await loadAdSettings();$('scopeOwnerAdsEnabled').checked=!!x.ads_enabled;$('scopeOwnerFeedAdsEnabled').checked=!!x.feed_ads_enabled;$('scopeOwnerReelsAdsEnabled').checked=!!x.reels_ads_enabled;$('scopeOwnerFeedFrequency').value=String(x.feed_frequency||6);$('scopeOwnerReelsFrequency').value=String(x.reels_frequency||5);if($('ownerAdFrequency'))$('ownerAdFrequency').value=String(x.feed_frequency||6);$('scopeOwnerAdControlStatus').textContent='Saved platform-wide. '+(x.ads_enabled?'Sponsored placements are enabled.':'All sponsored placements are paused.')}
  catch(e){$('scopeOwnerAdControlStatus').textContent='Could not load settings: '+e.message}
+};
+
+const saveOwnerAppControlsBase=window.saveOwnerAppControls;
+window.saveOwnerAppControls=async function(){
+ if(!ownerOnly())return notify('Owner access only.',true);
+ ownerFeedRanking=$('ownerFeedRanking')?.value||ownerFeedRanking;
+ const selected=Number($('ownerAdFrequency')?.value||6);
+ if(selected===0){adSettings.ads_enabled=false}else{adSettings.feed_frequency=selected}
+ if($('scopeOwnerAdsEnabled'))$('scopeOwnerAdsEnabled').checked=!!adSettings.ads_enabled;
+ if($('scopeOwnerFeedFrequency'))$('scopeOwnerFeedFrequency').value=String(adSettings.feed_frequency||6);
+ localStorage.setItem('scope_owner_feed_ranking',ownerFeedRanking);
+ try{
+  const payload={id:1,ads_enabled:!!adSettings.ads_enabled,feed_ads_enabled:$('scopeOwnerFeedAdsEnabled')?.checked??true,reels_ads_enabled:$('scopeOwnerReelsAdsEnabled')?.checked??true,feed_frequency:Number(adSettings.feed_frequency||6),reels_frequency:Number(adSettings.reels_frequency||5),updated_by:signedUser()?.id,updated_at:new Date().toISOString()};
+  const {error}=await retryNetwork(()=>db.from('scope_ad_platform_settings').upsert(payload,{onConflict:'id'}));if(error)throw error;adSettings=payload;window.scopeAdSettings=adSettings;ownerAdFrequency=payload.feed_frequency;await loadActiveAds();if(typeof feedRenderBase==='function')feedRenderBase();notify(selected===0?'Advertising paused platform-wide.':'Feed controls saved platform-wide.');
+ }catch(e){notify('Feed controls could not be saved: '+e.message,true)}
 };
 window.scopeSaveAdControls=async function(){
  if(!ownerOnly())return notify('Owner access only.',true);
@@ -11490,8 +11506,8 @@ window.loadCommunityInvites=async function(){
 };
 window.respondCommunityInvite=async function(inviteId,commId,status){
  const user=signedUser();if(!user?.id)return;
- try{const {data:invite,error:readError}=await retryNetwork(()=>db.from('community_invites').select('id,status').eq('id',inviteId).eq('invited_user_id',user.id).eq('status','pending').maybeSingle());if(readError)throw readError;if(!invite)throw new Error('This invitation is no longer pending.');
-  if(status==='accepted'){const {error:memberError}=await retryNetwork(()=>db.from('community_members').insert({community_id:commId,user_id:user.id,role:'member'}));if(memberError){const {data:existing,error:existingError}=await retryNetwork(()=>db.from('community_members').select('id').eq('community_id',commId).eq('user_id',user.id).maybeSingle());if(existingError||!existing)throw memberError}}
+ try{const {data:invite,error:readError}=await retryNetwork(()=>db.from('community_invites').select('id,community_id,status').eq('id',inviteId).eq('invited_user_id',user.id).eq('status','pending').maybeSingle());if(readError)throw readError;if(!invite)throw new Error('This invitation is no longer pending.');commId=invite.community_id;
+  if(status==='accepted'){const {error:memberError}=await retryNetwork(()=>db.from('community_members').insert({community_id:commId,user_id:user.id,role:'member'}));if(memberError){const {data:existing,error:existingError}=await retryNetwork(()=>db.from('community_members').select('id').eq('community_id',commId).eq('user_id',user.id).limit(1).maybeSingle());if(existingError||!existing)throw memberError}}
   const {data:updated,error:updateError}=await retryNetwork(()=>db.from('community_invites').update({status}).eq('id',inviteId).eq('invited_user_id',user.id).eq('status','pending').select('id').maybeSingle());if(updateError)throw updateError;if(!updated)throw new Error('Invitation status could not be updated.');
   notify(status==='accepted'?'Invitation accepted. You joined the community.':'Invitation declined.');await Promise.all([window.loadCommunityInvites(),loadCommunities()]);if(status==='accepted')openCommunity(commId);
  }catch(e){notify('Invitation response failed: '+e.message,true)}
