@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"> <!-- SCOPE APP INSTALLATION --> 
 <link rel="manifest" href="/manifest.json"> 
-<meta name="theme-color" content="#101827"> 
+<meta name="theme-color" content="#ffffff"> 
 <meta name="apple-mobile-web-app-capable" content="yes"> 
 <meta name="apple-mobile-web-app-title" content="SCOPE"> 
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"> 
@@ -2203,6 +2203,47 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 }
 </style>
 
+<style id="scope-white-blue-theme">
+:root{--bg:#fff;--panel:#f7faff;--panel2:#eaf2ff;--gold:#174f91;--white:#174f91;--muted:#536b89;--line:#d4e1f1}
+html,body{background:#fff!important;color:#174f91!important}
+body.scope-app{background:#fff!important;color:#174f91!important}
+header,header.scope-header,body.scope-app header.scope-header{background:#fff!important;color:#174f91!important;border-bottom:1px solid #d4e1f1!important;box-shadow:0 2px 10px #174f9110}
+.logo,header .brand-wrap,header .top-actions,h1,h2,h3,h4,.section-title{color:#174f91!important}
+main,body.scope-app main,#dashboard{background:#fff!important;color:#174f91!important}
+.hero,.card,.member-card,.feed-card,.composer-card,.profile-detail,.scope-editbox,.scope-modal-inner,.settings-nav-card,.community-card,.metric,.empty,.notice,.profile-detail-grid,.reel-body{background:#f7faff!important;color:#174f91!important;border-color:#d4e1f1!important}
+.feed-card.sponsored-card{background:#eff7ff!important;border-color:#174f91!important}
+.member-card h3,.member-card .member-name,.comm-title-link,.gold,.eyebrow,.badge{color:#174f91!important}
+input,textarea,select{background:#fff!important;color:#174f91!important;border-color:#c8d8ed!important}
+input::placeholder,textarea::placeholder{color:#7890ad!important}
+.sub,.muted,.scope-mini,.stats,.pill,label{color:#536b89!important}
+.btn{background:#174f91!important;color:#fff!important;border-color:#174f91!important}
+.btn.secondary,.tab,.feed-pref-pill,.tag-btn{background:#eaf2ff!important;color:#174f91!important;border-color:#c8d8ed!important}
+.btn.green{background:#d8f5e9!important;color:#155b42!important;border-color:#8ed7b9!important}
+.btn.danger{background:#fff0f1!important;color:#a51f32!important;border-color:#e5aab2!important}
+.btn.live{background:#c82d40!important;color:#fff!important}
+.app-sidebar,.mobile-dock{background:#fff!important;color:#174f91!important;border-color:#d4e1f1!important}
+.app-sidebar button,.mobile-dock button{color:#174f91!important}
+.app-sidebar button.active,.app-sidebar button:hover,.mobile-dock button.active{background:#eaf2ff!important;color:#174f91!important}
+.dropdown-menu{background:#fff!important;color:#174f91!important;border-color:#d4e1f1!important}
+.dropdown-menu button{color:#174f91!important}
+.scope-modal{background:#174f9122!important}
+.scope-modal .scope-modal-inner{background:#fff!important;color:#174f91!important}
+.bubble.mine{background:#174f91!important;color:#fff!important}
+.bubble.theirs{background:#eaf2ff!important;color:#174f91!important}
+.chat-thread,.scope-comment,.convo-item,.reactor-item,.profile-detail,.scope-chip{background:#f2f7ff!important;color:#174f91!important;border-color:#d4e1f1!important}
+.reel-card{background:#fff!important;color:#174f91!important;border-color:#d4e1f1!important}
+.reel-video-wrap,.live-stage,.call-videos{background:#0b1220!important}
+.scope-ai-studio-card,.scope-puzzle-card{color:#174f91!important}
+body.scope-app #commInviteModal{position:fixed!important;inset:var(--scope-header-bottom,130px) 0 var(--scope-dock-height,72px)!important;height:auto!important;max-height:none!important;overflow:hidden!important;padding:8px!important;z-index:1190!important;align-items:stretch!important;justify-content:stretch!important}
+body.scope-app #commInviteModal .scope-modal-inner{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:12px!important;overflow:hidden!important;border-radius:14px!important;box-sizing:border-box!important}
+body.scope-app #commInviteModal .scope-modal-inner>.split{position:sticky!important;top:0!important;z-index:5!important;flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:8px 0!important;background:#fff!important;border-bottom:1px solid #d4e1f1!important}
+body.scope-app #commInviteModal #commInviteSearch{flex:0 0 auto!important;width:100%!important;margin:0!important}
+body.scope-app #commInviteModal #commInviteList{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;padding-bottom:12px!important}
+body.scope-app #commInviteModal #commInviteList>.split{min-width:0!important;gap:10px!important;align-items:center!important}
+body.scope-app #commInviteModal #commInviteList .inline{min-width:0!important;overflow-wrap:anywhere}
+body.scope-app #commInviteModal #commInviteList .btn{flex:0 0 auto!important}
+@media(max-width:600px){body.scope-app #commInviteModal{padding:5px!important}body.scope-app #commInviteModal .scope-modal-inner{padding:10px!important;border-radius:12px!important}}
+</style>
 </head> <body class="auth-pending"> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
 <nav class="scope-top-shortcuts" aria-label="Main sections">
