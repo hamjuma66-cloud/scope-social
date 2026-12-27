@@ -11510,10 +11510,18 @@ window.scopeRenderOwnerAdReports=async function(){
 window.scopeVerifyAdPayment=async function(id){
  if(!ownerOnly())return notify('Owner access only.',true);
  const row=(ownerActiveAdsCache||[]).find(x=>x.id===id);if(!row)return notify('Campaign not found. Refresh the Owner Centre.',true);
- const reference=$('scopeAdPaymentRef-'+id)?.value.trim()||'';if(!reference&&!confirm('No bank/M-Pesa transaction reference entered. Verify payment anyway?'))return;
- const days=Math.max(1,Math.min(90,Number(row.campaign_days)||7)),now=new Date(),end=new Date(now.getTime()+days*86400000);
- try{const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({payment_status:'paid_verified',payment_reference:reference||null,is_active_ad:row.status==='approved',campaign_start_at:now.toISOString(),campaign_end_at:end.toISOString()}).eq('id',id));if(error)throw error;notify('Payment marked verified. Campaign dates saved.');await loadActiveAds();await window.loadOwnerCentre()}
- catch(e){notify('Payment verification failed: '+e.message,true)}
+ let reference=$('scopeAdPaymentRef-'+id)?.value.trim()||'',submissionId=null;
+ try{
+  if(!reference){const {data,error}=await retryNetwork(()=>db.from('scope_ad_payment_submissions').select('id,transaction_reference').eq('ad_id',id).order('submitted_at',{ascending:false}).limit(1).maybeSingle());if(error)throw error;reference=data?.transaction_reference||'';submissionId=data?.id||null}
+  if(!reference&&!confirm('No bank/M-Pesa transaction reference found. Verify payment manually anyway?'))return;
+  const amount=Number($('scopeAdPaidAmount-'+id)?.value||row.requested_budget||0);if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter the actual amount received in KES.');
+  const days=Math.max(1,Math.min(90,Number(row.campaign_days)||7)),now=new Date(),end=new Date(now.getTime()+days*86400000);
+  const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({payment_status:'paid_verified',payment_reference:reference||null,is_active_ad:row.status==='approved',campaign_start_at:now.toISOString(),campaign_end_at:end.toISOString()}).eq('id',id));if(error)throw error;
+  if(submissionId){const {error:subError}=await retryNetwork(()=>db.from('scope_ad_payment_submissions').update({status:'verified',verified_by:signedUser()?.id,verified_at:now.toISOString()}).eq('id',submissionId));if(subError)throw subError}
+  const {error:ledgerError}=await retryNetwork(()=>db.from('scope_finance_ledger').upsert({entry_type:'income',amount,currency:'KES',description:'SCOPE advertising campaign payment: '+(row.organization||'Advertiser')+(reference?' · Ref '+reference:''),reference_id:id},{onConflict:'reference_id'}));
+  if(ledgerError)notify('Payment verified and campaign scheduled, but Finance ledger recording failed: '+ledgerError.message,true);else notify('Payment verified, campaign scheduled and income recorded in Owner Finance.');
+  await loadActiveAds();await window.loadOwnerCentre();
+ }catch(e){notify('Payment verification failed: '+e.message,true)}
 };
 window.reviewAd=async function(id,status){
  if(!ownerOnly())return notify('Owner access only.',true);
@@ -11596,7 +11604,7 @@ if(typeof feedLoadBase==='function')window.loadFeed=async function(){await loadA
 document.addEventListener('DOMContentLoaded',()=>{if(ownerOnly()){window.scopeLoadAdPlatformSettings();window.scopeLoadOwnerPayoutSettings()}});window.scopeSubmitAdPaymentReference=async function(id){
  const user=signedUser(),reference=$('scopeAdvertiserPaymentRef-'+id)?.value.trim()||'';
  if(!user?.id||!reference)return notify('Enter the bank or M-Pesa transaction reference first.',true);
- try{const {data,error}=await retryNetwork(()=>db.from('scope_ad_payment_instructions').update({submitted_reference:reference,submitted_at:new Date().toISOString(),submission_status:'submitted',updated_at:new Date().toISOString()}).eq('ad_id',id).eq('advertiser_id',user.id).select('id').maybeSingle());if(error)throw error;if(!data)throw new Error('No payment instructions were found for this campaign.');notify('Payment reference sent to SCOPE for verification.');await window.loadMyAdProposals()}
+ try{const {data,error}=await retryNetwork(()=>db.from('scope_ad_payment_submissions').upsert({ad_id:id,advertiser_id:user.id,transaction_reference:reference,submitted_at:new Date().toISOString(),status:'submitted'},{onConflict:'ad_id,advertiser_id'}).select('id').maybeSingle());if(error)throw error;if(!data)throw new Error('No payment instructions were found for this campaign.');notify('Payment reference sent to SCOPE for verification.');await window.loadMyAdProposals()}
  catch(e){notify('Payment reference could not be submitted: '+e.message,true)}
 };
 window.scopeVerifyAdPayment=async function(id){
@@ -11621,7 +11629,7 @@ window.loadMyAdProposals=async function(){
  const {data,error}=await retryNetwork(()=>db.from('scope_advertising_proposals').select('*').eq('user_id',user.id).order('created_at',{ascending:false}));
  if(error){$('myAdProposals').textContent='Campaigns could not load: '+error.message;return}
  const rows=data||[],ids=rows.map(a=>a.id);let instructionMap=new Map();
- if(ids.length){const result=await retryNetwork(()=>db.from('scope_ad_payment_instructions').select('ad_id,instructions,payment_method,submitted_reference,submission_status').eq('advertiser_id',user.id).in('ad_id',ids));if(!result.error)instructionMap=new Map((result.data||[]).map(x=>[x.ad_id,x]))}
+ if(ids.length){const result=await retryNetwork(()=>db.from('scope_ad_payment_instructions').select('ad_id,instructions,payment_method').eq('advertiser_id',user.id).in('ad_id',ids));if(!result.error)instructionMap=new Map((result.data||[]).map(x=>[x.ad_id,x]));const submissions=await retryNetwork(()=>db.from('scope_ad_payment_submissions').select('ad_id,transaction_reference,status').eq('advertiser_id',user.id).in('ad_id',ids));if(!submissions.error)for(const item of submissions.data||[]){const prior=instructionMap.get(item.ad_id)||{};instructionMap.set(item.ad_id,{...prior,submitted_reference:item.transaction_reference,submission_status:item.status})}}
  $('myAdProposals').innerHTML=rows.map(a=>{
   const instruction=instructionMap.get(a.id),needsPayment=a.status==='approved'&&a.payment_status!=='paid_verified'&&instruction;
   return '<div class="card" style="margin-top:8px"><div class="split"><b>'+esc(a.organization)+'</b><span class="badge">'+esc(a.status||'pending')+'</span></div><div class="scope-mini">KES '+Number(a.requested_budget||0).toLocaleString()+' · '+Number(a.campaign_days||0)+' days · '+esc(a.placement||'feed')+'</div><p>'+esc(a.details||'')+'</p><div class="scope-mini">Payment: '+esc(a.payment_status||'not requested')+(a.is_active_ad?' · Running':'')+'</div>'+(instruction?'<div class="card" style="margin-top:8px;border-color:var(--gold)"><b>Payment instructions · '+esc(instruction.payment_method)+'</b><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(instruction.instructions)+'</div>'+(needsPayment?'<label>Bank / M-Pesa transaction reference</label><input id="scopeAdvertiserPaymentRef-'+a.id+'" value="'+esc(instruction.submitted_reference||'')+'" placeholder="Paste the transaction reference"><button class="btn small" data-ad-id="'+a.id+'" onclick="scopeSubmitAdPaymentReference(this.dataset.adId)">Submit payment reference</button><div class="scope-mini">'+(instruction.submission_status==='submitted'?'Reference submitted — waiting for SCOPE verification.':'After paying, submit your transaction reference here.')+'</div>':'')+'</div>':'')+'</div>';
