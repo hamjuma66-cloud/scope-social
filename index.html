@@ -5432,6 +5432,15 @@ async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim
    gate.innerHTML='<div style="width:min(100%,440px);padding:22px;border:1px solid #344761;border-radius:16px;background:#142139"><h2 style="margin:0 0 8px;color:#e9b94e">Complete your name</h2><p class="scope-mini"> </p><label>First name</label><input id="scopeRequiredFirstName" autocomplete="given-name" maxlength="80"><label>Last name</label><input id="scopeRequiredLastName" autocomplete="family-name" maxlength="80"><button id="scopeRequiredNamesSave" class="btn" style="width:100%">Continue</button><div id="scopeRequiredNamesError" class="scope-mini" role="alert"></div></div>';
    document.body.appendChild(gate);
    const first=gate.querySelector('#scopeRequiredFirstName'),last=gate.querySelector('#scopeRequiredLastName');
+   // Explicitly keep BOTH name controls editable in mobile browsers and Android WebView.
+   // A prefilled first name must never become a read-only/autofill-only field.
+   [first,last].forEach((field)=>{
+    field.type='text';field.disabled=false;field.readOnly=false;
+    field.removeAttribute('readonly');field.removeAttribute('disabled');
+    field.setAttribute('inputmode','text');field.setAttribute('autocapitalize','words');
+    field.setAttribute('autocomplete','off');field.setAttribute('spellcheck','false');
+    field.style.cssText='display:block;position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;width:100%;min-height:48px;box-sizing:border-box;margin:6px 0 14px;padding:12px 14px;border:1px solid #60758f;border-radius:10px;background:#091628;color:#fff;font:16px/1.4 system-ui,sans-serif;opacity:1';
+   });
    first.value=currentProfile.first_name||String(currentProfile.display_name||'').trim().split(/\s+/)[0]||'';
    last.value=currentProfile.last_name||'';
    gate.querySelector('#scopeRequiredNamesSave').onclick=async()=>{
