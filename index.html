@@ -2718,7 +2718,7 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div><video id="scopeDuelLocalVideo" autoplay muted playsinline style="width:100%;background:#050a12;border-radius:10px;max-height:260px;object-fit:cover"></video><div class="scope-mini">You</div></div><div><video id="scopeDuelRemoteVideo" autoplay playsinline style="width:100%;background:#050a12;border-radius:10px;max-height:260px;object-fit:cover"></video><div class="scope-mini" id="scopeDuelOpponentName">Opponent</div></div></div>
  <div id="scopeDuelEvents" class="live-comments" style="max-height:220px;overflow:auto;margin-top:10px"><div class="scope-mini">Duel chat will appear here.</div></div>
  <div class="inline" style="margin-top:8px"><input id="scopeDuelChatInput" placeholder="Comment on this duel…" style="margin:0" onkeydown="if(event.key==='Enter')scopeSendDuelEvent('comment')"><button class="btn small" onclick="scopeSendDuelEvent('comment')">Send</button></div>
- <div class="actions"><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','❤️')">❤️</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','😂')">😂</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','🔥')">🔥</button><button class="btn secondary small" onclick="scopeSendDuelEvent('vote','HOST')">Vote host</button><button class="btn secondary small" onclick="scopeSendDuelEvent('vote','GUEST')">Vote guest</button></div>
+ <div class="actions"><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','❤️')">❤️</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','😂')">😂</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','🔥')">🔥</button></div>
  <div class="scope-editbox" id="scopeDuelPollControls" style="margin-top:10px"><div class="split"><b>Optional winner poll</b><label class="switch"><input id="scopeDuelPollEnable" type="checkbox" onchange="scopeToggleDuelPoll(this.checked)"><span class="slider"></span></label></div><p class="scope-mini">Viewers choose between the two participants by name. Only two choices are allowed. Participants cannot vote in their own Duo.</p><button class="btn secondary small" type="button" onclick="scopeCreateDuelPoll()">Open winner poll for viewers</button><div id="scopeDuelPollList" class="scope-mini" style="margin-top:8px"></div></div>
 </div><div id="liveStageWrap" class="live-stage hidden"> <video id="liveVideoEl" autoplay playsinline></video><div id="liveAudioOnlyStage" class="live-audio-placeholder hidden"><div style="font-size:42px">🎙</div><b>Audio-only Live</b><div class="scope-mini">Your audience can listen and join the live chat.</div></div> <audio id="liveRemoteAudio" autoplay playsinline></audio> 
 <div class="live-bar"> 
@@ -5383,7 +5383,7 @@ async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim
     );
     if(error&&!/duplicate|unique/i.test(error.message))console.warn('SCOPE Terms acceptance record:',error.message);
   }
-  const {data:ageRecord,error:ageError}=await db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle();if(ageError){notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24-14plus').maybeSingle();if(termsError){notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.remove('auth-pending');document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle(); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'}; $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); try{localStorage.removeItem('scope_active_view_'+user.id);localStorage.removeItem('scope_active_feed_tab_'+user.id);sessionStorage.removeItem('scope_active_view_'+user.id);sessionStorage.removeItem('scope_active_feed_tab_'+user.id)}catch(_){} navigateScope('feed',true);switchFeedView('posts'); if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;scopeCloseMessageActions();closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed';  const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications,portals:()=>window.scopeLoadPortals?.(), communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
+  const {data:ageRecord,error:ageError}=await db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle();if(ageError){notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24-14plus').maybeSingle();if(termsError){notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.remove('auth-pending');document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle(); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'}; if(!(await window.scopeEnsureTwoNames(user,currentProfile)))return; $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); try{localStorage.removeItem('scope_active_view_'+user.id);localStorage.removeItem('scope_active_feed_tab_'+user.id);sessionStorage.removeItem('scope_active_view_'+user.id);sessionStorage.removeItem('scope_active_feed_tab_'+user.id)}catch(_){} navigateScope('feed',true);switchFeedView('posts'); if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;scopeCloseMessageActions();closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed';  const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications,portals:()=>window.scopeLoadPortals?.(), communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
 function switchFeedView(tab){if(!['posts','reels','live'].includes(tab))tab='posts';activeFeedTab=tab;if(history.state?.scopeView==='feed')history.replaceState({...history.state,feedTab:tab},'',location.pathname+location.search+'#scope=feed');['postsSection','reelsSection','liveSection'].forEach((id,i)=>$(id)?.classList.toggle('hidden',['posts','reels','live'][i]!==tab));$('statusStrip')?.classList.toggle('hidden',tab!=='posts');if(tab==='reels'){loadFeed().then(()=>renderReels()).catch(e=>notify('Reels could not refresh: '+e.message,true))}else if(tab==='live'){renderActiveLivesList();scopeLoadDuels();window.scopeLoadActiveLiveSessions?.()}else renderFeed();} function scopeTopGo(key){document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));if(key==='home'){navigateScope('feed');switchFeedView('posts')}else if(key==='reels'){navigateScope('feed');switchFeedView('reels');document.querySelectorAll('#mobileDock [data-view]').forEach(b=>b.classList.remove('active'))}else if(key==='live'){navigateScope('feed');switchFeedView('live');document.querySelectorAll('#mobileDock [data-view]').forEach(b=>b.classList.remove('active'))}else if(key==='community')navigateScope('communities');else if(key==='market')navigateScope('trade');else if(key==='profile')openScopeProfile(currentUser.id)} function setFeedPreference(mode){activeFeedPref=mode;document.querySelectorAll('.feed-pref-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));renderFeed()} function refreshSmartFeed(){feedShuffleSeed=Math.random();loadActiveAdsForFeed();loadFeed();notify('Feed refreshed!')} /* ACTIVE ADS FOR FEED */ async function loadActiveAdsForFeed(){ try{ const {data}=await db.from('scope_advertising_proposals').select('*').eq('status','approved').order('created_at',{ascending:false}); activeFeedAdsCache=(data||[]).filter(a=>a.is_active_ad!==false); }catch(_){activeFeedAdsCache=[]} } function renderSponsoredAdCardHtml(ad){ return `<article class="feed-card sponsored-card"> <div class="split"><b>${esc(ad.organization)}</b><span class="badge sponsored">📢 Sponsored</span></div> <div class="scope-mini">${esc(ad.proposal_type||'Advertisement')} · Contact: ${esc(ad.contact_name||'')}</div> <div class="post-text">${esc(ad.details||'')}</div> ${ad.contact_email?`<div class="actions"><a class="btn green small" href="mailto:${
   esc(ad.contact_email)
 }
@@ -7747,7 +7747,7 @@ async function scopeJoinDuoActivityQueue(){
  try{
   const profession=$('duelProfession').value,custom=$('duelCustomProfession').value.trim(),activity=$('duelActivityType').value,topic=$('duelTopic')?.value||'General knowledge';
   const hostCountry=$('duelHostCountry').value==='OTHER'?($('duelHostCountryCustom').value.trim()||'OTHER'):$('duelHostCountry').value;
-  const guestCountry=$('duelGuestCountry').value==='OTHER'?($('duelGuestCountryCustom').value.trim()||'OTHER'):$('duelGuestCountry').value;
+  const guestCountry='ANY';
   const {data,error}=await db.rpc('scope_join_live_duo_activity_queue',{p_country:hostCountry,p_opponent_country:guestCountry,p_profession:profession,p_custom_profession:custom,p_activity_type:activity,p_topic:topic});
   if(error)throw error;
   if(data?.status==='matched'){scopeDuelQueueMatchedSeen=data.duel_id;status.textContent='A partner was found for '+activity+' · '+topic+'. Check your Duo invitations.';$('scopeDuelQueueCancel').classList.add('hidden');await scopeLoadDuels();notify('Duo partner found!');return}
@@ -7770,9 +7770,9 @@ async function scopeCreateDuelPoll(){
   if(error||!duel)throw error||new Error('Duo could not be found.');
   if(duel.status!=='live')throw new Error('Wait until both participants are live and pass the safety checks.');
   const {error:enableError}=await db.from('scope_live_duels').update({viewer_poll_enabled:true,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);if(enableError)throw enableError;const toggle=$('scopeDuelPollEnable');if(toggle)toggle.checked=true;
-  const {data:existing,error:pe}=await db.from('scope_live_duel_polls').select('id').eq('duel_id',activeScopeDuelId).eq('is_active',true).limit(1);
-  if(pe)throw pe;if(existing?.length){await scopeLoadDuelPolls(activeScopeDuelId);return notify('The winner poll is already open.')}
   const options=await scopeDuoParticipantNames(duel);
+  const {data:existing,error:pe}=await db.from('scope_live_duel_polls').select('id').eq('duel_id',activeScopeDuelId).eq('is_active',true).limit(1);
+  if(pe)throw pe;if(existing?.length){const {error:updateError}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options,allow_viewer_votes:true}).eq('id',existing[0].id);if(updateError)throw updateError;await scopeLoadDuelPolls(activeScopeDuelId);await scopeLoadDuelPollsForViewer(activeScopeDuelId);return notify('The two-name winner poll is ready for viewers.')}
   const {error:insertError}=await db.from('scope_live_duel_polls').insert({duel_id:activeScopeDuelId,created_by:currentUser.id,question:'Who should win this Live Duo?',options,allow_viewer_votes:true});
   if(insertError)throw insertError;
   await scopeLoadDuelPolls(activeScopeDuelId);await scopeLoadDuelPollsForViewer(activeScopeDuelId);notify('Winner poll is live. Viewers can vote for either participant.');
@@ -7790,6 +7790,7 @@ async function scopeRenderDuelPolls(duelId,box){
   if(!duel.viewer_poll_enabled){box.textContent='The participants have not enabled the viewer winner poll.';return}
   const poll=polls?.[0];if(!poll){box.textContent='The two-player winner poll has not opened yet.';return}
   const options=await scopeDuoParticipantNames(duel);
+  if(JSON.stringify(poll.options||[])!==JSON.stringify(options)){const {error:fixError}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options,allow_viewer_votes:true}).eq('id',poll.id);if(fixError)throw fixError}
   const {data:votes,error:ve}=await db.from('scope_live_duel_poll_votes').select('poll_id,option_index,voter_id').eq('poll_id',poll.id);
   if(ve)throw ve;
   const mine=(votes||[]).some(v=>v.voter_id===currentUser.id),isPlayer=currentUser.id===duel.host_id||currentUser.id===duel.guest_id;
@@ -11641,7 +11642,8 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
   const basic=document.createElement('section');basic.className='scope-edit-section';
   const h=document.createElement('h3');h.textContent='Basic information';basic.appendChild(h);
   const two=document.createElement('div');two.className='scope-edit-two';
-  two.appendChild(field('Display name','scopeEditDisplayName',p.display_name,'Your name'));
+  const nameParts=String(p.display_name||'').trim().split(/\\s+/);\n  two.appendChild(field('First name','scopeEditFirstName',p.first_name||nameParts[0]||'','At least 4 letters'));
+  two.appendChild(field('Second name','scopeEditLastName',p.last_name||nameParts.slice(1).join(' ')||'','At least 4 letters'));
   two.appendChild(field('Username','scopeEditUsername',p.username,'Choose a username'));
   basic.appendChild(two);
   basic.appendChild(field('Location','scopeEditLocation',p.location,'City, country'));
@@ -11666,8 +11668,10 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
  window.scopeSaveProfileEditPage=async function(){
   const save=$id('scopeProfileEditSave');if(save.disabled)return;
   const value=id=>$id(id)?.value.trim()||'';
-  const display_name=value('scopeEditDisplayName'),username=value('scopeEditUsername').replace(/^@/,'');
-  if(!display_name||!username){notify('Display name and username are required.',true);return}
+  const first_name=value('scopeEditFirstName'),last_name=value('scopeEditLastName'),display_name=[first_name,last_name].filter(Boolean).join(' '),username=value('scopeEditUsername').replace(/^@/,'');
+  const letters=v=>(String(v||'').match(/\\p{L}/gu)||[]).length;
+  if(letters(first_name)<4||letters(last_name)<4){notify('Enter both names. Each name must contain at least four letters.',true);return}
+  if(!username){notify('Username is required.',true);return}
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
   try{
@@ -13120,7 +13124,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
   const old=activeP();
-  const patch={id:me().id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:splitTags(value('scopeEditInterests')),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
+  const patch={id:me().id,first_name,last_name,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:splitTags(value('scopeEditInterests')),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
   try{
    const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});if(error)throw error;
    let moderation={decision:'allow'};
@@ -13296,4 +13300,75 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
 .feed-card .more-menu-wrap>.dropdown-menu{top:calc(100% + 4px)!important;right:0!important;left:auto!important;transform:none!important}
 .scope-post-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 5px 7px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:12px}
 .scope-post-menu-close{width:26px!important;height:26px!important;padding:0!important;border-radius:7px!important;text-align:center!important;font-size:19px!important;line-height:1!important}
+</style>
+
+<script id="scope-two-names-mandatory-live-duo-fixes">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const letters=v=>(String(v||'').match(/\p{L}/gu)||[]).length;
+ const valid=(a,b)=>letters(a)>=4&&letters(b)>=4;
+ window.scopeEnsureTwoNames=async function(user,profile){
+  if(!user?.id)return false;
+  let first=String(profile?.first_name||'').trim(),last=String(profile?.last_name||'').trim();
+  const pieces=String(profile?.display_name||'').trim().split(/\s+/).filter(Boolean);
+  if(!first&&pieces.length>1){first=pieces[0];last=pieces.slice(1).join(' ')}
+  if(valid(first,last)){
+   const display_name=first+' '+last;
+   if(profile.first_name!==first||profile.last_name!==last||profile.display_name!==display_name){
+    const {error}=await db.from('profiles').upsert({id:user.id,first_name:first,last_name:last,display_name},{onConflict:'id'});
+    if(error){console.warn('Name profile sync:',error.message);return false}
+    window.currentProfile={...(window.currentProfile||profile),first_name:first,last_name:last,display_name};
+    try{currentProfile=window.currentProfile;scopeActiveProfile=window.currentProfile}catch(_){}
+   }
+   return true;
+  }
+  $('dashboard')?.classList.add('hidden');
+  let gate=$('scopeRequiredNamesGate');
+  if(!gate){
+   gate=document.createElement('div');gate.id='scopeRequiredNamesGate';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');
+   gate.innerHTML='<div class="scope-required-name-card"><div class="scope-required-name-mark">SCOPE</div><h2>Complete your name</h2><p>Enter your first and second name to continue.</p><label for="scopeRequiredFirstName">First name</label><input id="scopeRequiredFirstName" autocomplete="given-name" maxlength="60" placeholder="First name"><label for="scopeRequiredLastName">Second name</label><input id="scopeRequiredLastName" autocomplete="family-name" maxlength="60" placeholder="Second name"><div id="scopeRequiredNameError" role="alert"></div><button type="button" id="scopeRequiredNameSave">Continue</button></div>';
+   document.body.appendChild(gate);
+   gate.querySelector('#scopeRequiredNameSave').addEventListener('click',async()=>{
+    const a=$('scopeRequiredFirstName').value.trim(),b=$('scopeRequiredLastName').value.trim(),err=$('scopeRequiredNameError'),btn=$('scopeRequiredNameSave');
+    if(!valid(a,b)){err.textContent='Both names are required. Each must contain at least four letters.';return}
+    btn.disabled=true;btn.textContent='Saving…';err.textContent='';
+    try{
+     const display_name=a+' '+b,{error}=await db.from('profiles').upsert({id:user.id,first_name:a,last_name:b,display_name},{onConflict:'id'});
+     if(error)throw error;
+     window.currentProfile={...(window.currentProfile||profile||{}),id:user.id,first_name:a,last_name:b,display_name};
+     try{currentProfile=window.currentProfile;scopeActiveProfile=window.currentProfile}catch(_){}
+     gate.remove();$('dashboard')?.classList.remove('hidden');
+     window.dispatchEvent(new CustomEvent('scope:required-names-saved'));
+    }catch(e){err.textContent='Could not save your names: '+(e.message||e)}
+    finally{btn.disabled=false;btn.textContent='Continue'}
+   });
+  }
+  $('scopeRequiredFirstName').value=first;$('scopeRequiredLastName').value=last;
+  gate.classList.add('open');
+  return await new Promise(resolve=>{
+   const done=()=>{window.removeEventListener('scope:required-names-saved',done);resolve(true)};
+   window.addEventListener('scope:required-names-saved',done,{once:true});
+  });
+ };
+})();
+</script>
+<style id="scope-required-names-and-post-menu">
+#scopeRequiredNamesGate{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,22,.96);backdrop-filter:blur(10px)}
+#scopeRequiredNamesGate .scope-required-name-card{width:min(100%,420px);padding:24px;border:1px solid #477fc0;border-radius:20px;background:#101e34;color:#f5f8ff;box-shadow:0 18px 60px #0009}
+.scope-required-name-mark{font-weight:1000;letter-spacing:.2em;color:#e8ba53;font-size:13px}
+#scopeRequiredNamesGate h2{margin:10px 0 5px}
+#scopeRequiredNamesGate p{color:#b7c5d8;margin:0 0 18px}
+#scopeRequiredNamesGate label{display:block;margin:12px 0 5px;font-weight:700}
+#scopeRequiredNamesGate input{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid #50627c;background:#091426;color:#fff}
+#scopeRequiredNameError{min-height:22px;margin-top:8px;color:#ff9a9a;font-size:13px}
+#scopeRequiredNameSave{width:100%;min-height:46px;margin-top:8px;border:0;border-radius:10px;background:#e6b84e;color:#152033;font-weight:900}
+#scopeRequiredNameSave:disabled{opacity:.6}
+.feed-card{overflow:visible}
+.more-menu-wrap{position:relative;z-index:30}
+.feed-card .dropdown-menu{position:absolute;right:0;left:auto;top:calc(100% + 7px);width:min(290px,calc(100vw - 38px));min-width:0;max-height:min(62vh,440px);overflow-y:auto;overscroll-behavior:contain;z-index:2000;padding:7px;background:var(--panel,#101d31);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 34px #0009}
+.scope-post-menu-head{position:sticky;top:-7px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 9px;margin:-7px -7px 5px;background:#172740;border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
+.scope-post-menu-head b{font-size:13px}
+.scope-post-menu-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border:0;border-radius:8px;background:#263a58;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.scope-post-menu-head~button{display:block;min-height:38px;padding:9px 10px;border-radius:8px;text-align:left}
 </style>
