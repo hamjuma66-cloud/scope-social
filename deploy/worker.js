@@ -185,6 +185,7 @@ export default {
                 hasOrganizationWorkspace: html.includes("orgWorkspaceManager"),
                 hasOnlineMusicSearch: html.includes("searchOnlineMusic"),
                 hasWhiteBlueTheme: html.includes("scope-white-blue-theme") || html.includes("SCOPE light palette"),
+                hasWhitePuzzleArena: html.includes("linear-gradient(145deg,#ffffff,#f3f8ff"),
                 hasCommunityInviteBlockFilter: html.includes("scopeCommunityInviteBlockedIds"),
                 hasPuzzleCelebrationEffects: html.includes("scopePuzzleSoundOn") && html.includes("puzzleFloaties"),
                 hasOwnerAdPayoutCentre: html.includes("scopePayoutAccountNumber") && html.includes("scopeOwnerAdsEnabled"),
