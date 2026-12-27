@@ -5275,13 +5275,16 @@ function scopePreviewSelectedMusic(){
  if(!audio||!value){notify('Select an online song first.',true);return}
  const url=value.split('|')[0];
  if(!/^https:\/\//i.test(url)){notify('This song preview link is unavailable.',true);return}
- if(typeof window.scopeRestoreAudioSource==='function')window.scopeRestoreAudioSource(audio);
- if(audio.src!==url)audio.src=url;
+ const currentUrl=audio.dataset.scopeHardStopped?(audio.dataset.scopeOriginalSrc||''):(audio.currentSrc||audio.src||'');
+ if(currentUrl!==url){delete audio.dataset.scopeOriginalSrc;delete audio.dataset.scopeHardStopped;audio.src=url}
+ else if(typeof window.scopeRestoreAudioSource==='function')window.scopeRestoreAudioSource(audio);
  if(!audio.paused){audio.pause();return}
  audio.muted=false;
  audio.play().catch(()=>notify('Tap Play again to start this preview. Your browser may require a direct tap.',true));
 }
 function scopeClearPostMusic(){
+ const audio=$('scopeSelectedMusicPreview');
+ if(audio){try{audio.pause();audio.currentTime=0;audio.removeAttribute('src');audio.load()}catch(_){}delete audio.dataset.scopeOriginalSrc;delete audio.dataset.scopeHardStopped;}
  const select=$('postOnlineSong');select.innerHTML='<option value="">No online preview</option>';select.value='';
  $('musicSelectedLabel').textContent='';$('musicSelectedWrap').classList.add('hidden');$('musicSearchResults').classList.add('hidden');
 }
