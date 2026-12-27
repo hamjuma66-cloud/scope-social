@@ -69,8 +69,8 @@ jobs:
         run: |
           set -e
           URL="https://scope-social.hamjuma66.workers.dev"
-          for attempt in $(seq 1 36); do
-            if curl -fsS "$URL/" -o /tmp/scope-live.html && grep -q "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
+          for attempt in $(seq 1 12); do
+            if curl -fsSL --compressed --connect-timeout 5 --max-time 10 "$URL/" -o /tmp/scope-live.html && grep -Fq "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
               echo "Latest startup repair is live."
               break
             fi
@@ -80,11 +80,11 @@ jobs:
             fi
             sleep 5
           done
-          curl -fsS --connect-timeout 10 --max-time 30 "$URL/supabase-global.js" -o /tmp/scope-sdk.js
+          curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$URL/supabase-global.js" -o /tmp/scope-sdk.js
           SDK_BYTES=$(wc -c < /tmp/scope-sdk.js)
           echo "Local Supabase SDK bytes: $SDK_BYTES"
           test "$SDK_BYTES" -gt 700000
-          curl -fsS --connect-timeout 10 --max-time 30 "$URL/api/health" -o /tmp/scope-health.json
+          curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$URL/api/health" -o /tmp/scope-health.json
           cat /tmp/scope-health.json
           npm install --no-save playwright@1.56.1
           google-chrome --version
