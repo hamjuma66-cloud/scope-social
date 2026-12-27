@@ -3014,7 +3014,7 @@ body.scope-app #commInviteModal #commInviteList .btn{flex:0 0 auto!important}
 <button class="btn secondary small" onclick="toggleMessageSettings()">⚙ Message settings</button><button class="btn secondary small" onclick="loadMessages()">Refresh
 </button> 
 </div> 
-<div class="convo-item ai-pin" onclick="openAiChat()"> <span class="avatar" style="background:#1c4738;color:var(--green);border:2px solid var(--green)">🤖</span> 
+<div class="convo-item ai-pin" onclick="openAiChat()"> <span class="avatar scope-ai-brand-avatar" aria-label="SCOPE AI logo"><span>S</span></span> 
 <div class="convo-meta"> 
 <div class="convo-name">
 <span>SCOPE AI Help <span class="badge sponsored">AI Assistant</span></span><span class="scope-mini">Always Online</span>
@@ -3092,13 +3092,17 @@ body.scope-app #commInviteModal #commInviteList .btn{flex:0 0 auto!important}
 <button type="button" class="tag-btn" onclick="askAiQuick('How do ads and trade work?')">Ads & Trade
 </button> 
 </div> 
-<div class="inline" style="margin-top:8px;flex-wrap:wrap">
- <input id="aiChatInput" placeholder="Ask SCOPE AI anything…" onkeydown="if(event.key==='Enter')sendAiChatMessage()" style="flex:1;min-width:150px">
- <button type="button" class="btn secondary small" onclick="$('scopeAiImageInput').click()" title="Send an image to SCOPE AI">🖼️</button>
- <input id="scopeAiImageInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="scopeAiReadAttachment(this,'image')">
- <button type="button" class="btn secondary small" onclick="$('scopeAiAudioInput').click()" title="Send audio to SCOPE AI">🎧</button>
- <input id="scopeAiAudioInput" type="file" accept="audio/*" class="hidden" onchange="scopeAiReadAttachment(this,'audio')">
- <button class="btn green" onclick="sendAiChatMessage()">Send</button>
+<div class="scope-ai-compose">
+ <div class="scope-ai-compose-row">
+  <input id="aiChatInput" placeholder="Ask SCOPE AI anything…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiChatMessage()}" aria-label="Write a message to SCOPE AI">
+  <button type="button" class="scope-ai-send-icon" onclick="sendAiChatMessage()" title="Send message" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Zm8 1 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ </div>
+ <div class="scope-ai-attach-row">
+  <button type="button" class="btn secondary small" onclick="$('scopeAiImageInput').click()" title="Attach image" aria-label="Attach image">🖼️</button>
+  <input id="scopeAiImageInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="scopeAiReadAttachment(this,'image')">
+  <button type="button" class="btn secondary small" onclick="$('scopeAiAudioInput').click()" title="Attach audio" aria-label="Attach audio">🎧</button>
+  <input id="scopeAiAudioInput" type="file" accept="audio/*" class="hidden" onchange="scopeAiReadAttachment(this,'audio')">
+ </div>
 </div>
 <div id="scopeAiAttachmentStatus" class="scope-mini" style="margin-top:5px">You can attach an image or audio recording. SCOPE AI can analyze images and transcribe audio.</div>
 <div class="card" style="margin-top:10px">
@@ -12163,4 +12167,161 @@ body.scope-app main .feed-card .comment-actions button{color:#1769aa!important}
 body.scope-app main .feed-card .btn.live{background:#c93649!important;color:#fff!important}
 body.scope-app main .feed-card .btn.danger{background:#fff0f1!important;color:#a51f32!important;border-color:#f0c4ca!important}
 </style>
+<style id="scope-ai-saved-chat-branding">
+.scope-ai-brand-avatar{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:linear-gradient(135deg,#087e8b,#1769aa)!important;color:#fff!important;border:2px solid #9ddfe4!important;font-weight:1000!important;font-size:23px!important;letter-spacing:-2px!important}
+.scope-ai-brand-avatar img{width:100%;height:100%;object-fit:contain;border-radius:50%;padding:4px;background:#fff}
+.scope-ai-compose{display:flex;flex-direction:column;gap:7px;width:100%;flex:0 0 auto}
+.scope-ai-compose-row{display:flex;align-items:center;gap:7px;width:100%;padding:5px 6px 5px 12px;border:1px solid #cbd8e6;border-radius:16px;background:#fff}
+.scope-ai-compose-row #aiChatInput{flex:1 1 auto;min-width:0;width:100%;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;font-size:16px!important;padding:9px 3px!important}
+.scope-ai-send-icon{flex:0 0 44px;width:44px;height:44px;border:0;border-radius:13px;background:#087e8b;color:#fff;display:grid;place-items:center;cursor:pointer}
+.scope-ai-send-icon svg{width:23px;height:23px}
+.scope-ai-attach-row{display:flex;align-items:center;gap:8px}
+.scope-ai-media{display:block;max-width:min(100%,300px);max-height:260px;border-radius:12px;margin:8px 0 2px;border:1px solid #d7e1eb}
+.scope-ai-media-audio{width:min(100%,300px);margin:8px 0 2px}
+.scope-confirm-backdrop{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;background:#071321a8;padding:18px}
+.scope-confirm-card{width:min(100%,420px);background:#fff;color:#172033;border:1px solid #d7e1eb;border-radius:18px;padding:20px;box-shadow:0 22px 70px #0005}
+.scope-confirm-card h3{margin:0 0 9px;font-size:19px;color:#172033}
+.scope-confirm-card p{margin:0;line-height:1.55;color:#475569;overflow-wrap:anywhere}
+.scope-confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+.scope-confirm-actions button{min-height:42px;padding:9px 16px;border-radius:10px;font-weight:800}
+.scope-confirm-cancel{background:#eef2f7;color:#243247;border:1px solid #d5dee8}
+.scope-confirm-accept{background:#b92f43;color:#fff;border:1px solid #a52538}
+.scope-video-download{display:inline-flex;align-items:center;gap:7px;margin:8px 0;padding:9px 13px;border:1px solid #bfd3e7;border-radius:10px;background:#eef5fc;color:#17517e;font-weight:800;cursor:pointer}
+.reel-video-wrap{position:relative}
+.reel-video-wrap .scope-reel-download{position:absolute;right:10px;bottom:10px;z-index:3}
+@media(max-width:850px){.scope-ai-compose-row #aiChatInput{font-size:16px!important}.scope-confirm-card{padding:17px}}
+</style>
+<script id="scope-ai-save-confirm-download">
+(function(){
+'use strict';
+let currentAiConversationId=null,aiChatLoadToken=0;
+const aiWelcome={role:'ai',text:"Hi! I'm **SCOPE AI Help** 🤖. I know everything about this app—ask me how to post with music, earn badges, create communities, run organizations, upload your CV, change your password, or submit Trade & Ads requests!"};
+function scopeAiLogoUrl(){const im=document.getElementById('headerLogoImg');return (im&&im.getAttribute('src'))||localStorage.getItem('scope_official_logo')||''}
+function scopeSetAiLogo(){const url=scopeAiLogoUrl();document.querySelectorAll('.scope-ai-brand-avatar').forEach(el=>{if(url&&!el.querySelector('img')){const im=document.createElement('img');im.alt='SCOPE';im.src=url;im.onerror=()=>im.remove();el.replaceChildren(im)}})}
+async function scopeAiLoadSavedChat(){
+ if(!currentUser)return;const token=++aiChatLoadToken;currentAiConversationId=null;
+ try{
+  const {data:conv,error}=await db.from('scope_ai_conversations').select('id,title').eq('user_id',currentUser.id).order('updated_at',{ascending:false}).limit(1).maybeSingle();
+  if(error)throw error;if(!conv){aiChatHistory=[{...aiWelcome}];renderAiChatMessages();return}
+  currentAiConversationId=conv.id;
+  const {data:rows,error:msgErr}=await db.from('scope_ai_messages').select('id,role,content,media_url,media_type,created_at').eq('conversation_id',conv.id).eq('user_id',currentUser.id).order('created_at',{ascending:true}).limit(300);
+  if(msgErr)throw msgErr;if(token!==aiChatLoadToken)return;
+  aiChatHistory=(rows||[]).map(x=>({role:x.role==='assistant'?'ai':'user',text:x.content||'',media_url:x.media_url||null,media_type:x.media_type||null,created_at:x.created_at}));
+  if(!aiChatHistory.length)aiChatHistory=[{...aiWelcome}];renderAiChatMessages();
+ }catch(e){console.warn('SCOPE AI saved chat could not load:',e);if(token===aiChatLoadToken){aiChatHistory=[{...aiWelcome}];renderAiChatMessages();notify('Saved AI chat could not be loaded: '+e.message,true)}}
+}
+async function scopeAiEnsureConversation(firstText){
+ if(currentAiConversationId)return currentAiConversationId;
+ const title=String(firstText||'New conversation').replace(/\s+/g,' ').trim().slice(0,72)||'New conversation';
+ const {data,error}=await db.from('scope_ai_conversations').insert({user_id:currentUser.id,title}).select('id').single();
+ if(error)throw error;currentAiConversationId=data.id;return data.id;
+}
+async function scopeAiPersistMessage(m){
+ const id=await scopeAiEnsureConversation(m.text);
+ const {error}=await db.from('scope_ai_messages').insert({conversation_id:id,user_id:currentUser.id,role:m.role==='ai'?'assistant':'user',content:String(m.text||''),media_url:m.media_url||null,media_type:m.media_type||null});
+ if(error)throw error;await db.from('scope_ai_conversations').update({updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);
+}
+function scopeDataUriBlob(uri){const parts=String(uri||'').split(',');const mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'application/octet-stream';const bin=atob(parts[1]||'');const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Blob([bytes],{type:mime})}
+async function scopeAiUploadAttachment(data,kind){
+ const blob=scopeDataUriBlob(data),ext=kind==='image'?(blob.type.split('/')[1]||'jpg'):(blob.type.split('/')[1]||'webm'),path=currentUser.id+'/ai-chat/'+crypto.randomUUID()+'.'+ext;
+ const {error}=await scopeModeratedStorageUpload(path,blob,{contentType:blob.type||'application/octet-stream'});if(error)throw error;
+ return db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+}
+window.openAiChat=async function(){
+ document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages'));
+ $('inboxView').classList.add('hidden');$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.remove('hidden');scopeSetAiLogo();
+ $('aiChatMessages').innerHTML='<div class="empty">Loading your saved SCOPE AI conversation…</div>';await scopeAiLoadSavedChat();
+};
+window.renderAiChatMessages=function(){
+ const box=$('aiChatMessages');if(!box)return;box.replaceChildren();
+ aiChatHistory.forEach((m,i)=>{
+  const bubble=document.createElement('div');bubble.className='bubble '+(m.role==='user'?'mine':'ai-msg');
+  const text=document.createElement('div');
+  String(m.text??'').split(/(\*\*.*?\*\*)/g).forEach(part=>{if(part.startsWith('**')&&part.endsWith('**')&&part.length>=4){const strong=document.createElement('strong');strong.textContent=part.slice(2,-2);text.appendChild(strong)}else text.appendChild(document.createTextNode(part))});
+  bubble.appendChild(text);
+  if(m.media_url&&m.media_type==='image'){const im=document.createElement('img');im.src=scopeSafeUrl(m.media_url);im.alt='Image sent to SCOPE AI';im.className='scope-ai-media';im.loading='lazy';bubble.appendChild(im)}
+  if(m.media_url&&m.media_type==='audio'){const au=document.createElement('audio');au.src=scopeSafeUrl(m.media_url);au.controls=true;au.className='scope-ai-media-audio';bubble.appendChild(au)}
+  if(m.role==='ai'&&m.text!=='Thinking…'){const b=document.createElement('button');b.type='button';b.className='btn secondary small';b.style.marginTop='6px';b.textContent='🔊 Read aloud';b.addEventListener('click',()=>scopeSpeakAiReply(i));bubble.appendChild(b)}
+  box.appendChild(bubble);
+ });box.scrollTop=box.scrollHeight;scopeSetAiLogo();
+};
+window.scopeAiReadAttachment=function(input,kind){
+ const file=input.files?.[0];if(!file)return;const limit=kind==='image'?5*1024*1024:6*1024*1024;
+ if(file.size>limit){notify(kind==='image'?'Images must be 5 MB or smaller.':'Audio files must be 6 MB or smaller.',true);input.value='';return}
+ if(kind==='image'&&!['image/png','image/jpeg','image/webp'].includes(file.type)){notify('Use a PNG, JPEG or WebP image.',true);input.value='';return}
+ const reader=new FileReader();reader.onload=()=>{if(kind==='image')window.scopeAiPendingImage=String(reader.result);else window.scopeAiPendingAudio=String(reader.result);const st=$('scopeAiAttachmentStatus');if(st)st.textContent=(window.scopeAiPendingImage?'Image attached · ':'')+(window.scopeAiPendingAudio?'Audio attached · ':'')+'Send when ready.'};reader.onerror=()=>notify('Could not read the attachment.',true);reader.readAsDataURL(file);
+};
+window.sendAiChatMessage=async function(){
+ const inp=$('aiChatInput'),q=inp.value.trim(),imageData=window.scopeAiPendingImage||null,audioData=window.scopeAiPendingAudio||null;if(!q&&!imageData&&!audioData)return;
+ if(!currentUser){notify('Sign in to save your SCOPE AI chats.',true);return}
+ const prompt=q||(imageData?'Please analyze the attached image.':'Please transcribe and respond to the attached audio.');inp.value='';
+ const userMsg={role:'user',text:prompt,media_url:null,media_type:null};
+ try{if(imageData){userMsg.media_url=await scopeAiUploadAttachment(imageData,'image');userMsg.media_type='image'}if(audioData){userMsg.media_url=await scopeAiUploadAttachment(audioData,'audio');userMsg.media_type='audio'}aiChatHistory.push(userMsg);await scopeAiPersistMessage(userMsg)}
+ catch(e){notify('Your attachment or message could not be saved: '+e.message,true);return}
+ aiChatHistory.push({role:'ai',text:'Thinking…'});renderAiChatMessages();
+ try{
+  const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Sign in to use SCOPE AI.');
+  const messages=aiChatHistory.filter(m=>m.text!=='Thinking…').slice(-14).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}));
+  const send=token=>fetch(window.scopeApiUrl('/api/ai/assistant'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({messages,imageData,audioData})});
+  let response=await send(session.access_token);if(response.status===401){const refreshed=await db.auth.refreshSession();const next=refreshed.data?.session;if(next)response=await send(next.access_token)}
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'SCOPE AI is temporarily unavailable.');
+  const answer={role:'ai',text:(result.reply||getScopeAiAnswer(prompt))+(result.transcript?'\n\nI heard: '+result.transcript:'')};aiChatHistory[aiChatHistory.length-1]=answer;await scopeAiPersistMessage(answer);
+  window.scopeAiPendingImage=null;window.scopeAiPendingAudio=null;if($('scopeAiImageInput'))$('scopeAiImageInput').value='';if($('scopeAiAudioInput'))$('scopeAiAudioInput').value='';if($('scopeAiAttachmentStatus'))$('scopeAiAttachmentStatus').textContent='You can attach an image or audio recording.';
+ }catch(e){const answer={role:'ai',text:getScopeAiAnswer(prompt)+'\n\nSCOPE AI service is temporarily unavailable: '+e.message};aiChatHistory[aiChatHistory.length-1]=answer;try{await scopeAiPersistMessage(answer)}catch(saveErr){notify('Reply could not be saved: '+saveErr.message,true)}}
+ renderAiChatMessages();
+};
+// Branded confirmation modal replaces browser "website says" dialogs for destructive actions.
+window.scopeConfirmAction=function(message,opts={}){
+ return new Promise(resolve=>{
+  const backdrop=document.createElement('div');backdrop.className='scope-confirm-backdrop';
+  const card=document.createElement('section');card.className='scope-confirm-card';card.setAttribute('role','alertdialog');card.setAttribute('aria-modal','true');
+  const title=document.createElement('h3');title.textContent='SCOPE says';const body=document.createElement('p');body.textContent=message;
+  const actions=document.createElement('div');actions.className='scope-confirm-actions';const cancel=document.createElement('button');cancel.className='scope-confirm-cancel';cancel.textContent=opts.cancelText||'Cancel';
+  const accept=document.createElement('button');accept.className='scope-confirm-accept';accept.textContent=opts.acceptText||'Delete';
+  const finish=value=>{backdrop.remove();document.removeEventListener('keydown',key);resolve(value)};
+  const key=e=>{if(e.key==='Escape')finish(false);if(e.key==='Enter')finish(true)};
+  cancel.onclick=()=>finish(false);accept.onclick=()=>finish(true);backdrop.addEventListener('click',e=>{if(e.target===backdrop)finish(false)});
+  actions.append(cancel,accept);card.append(title,body,actions);backdrop.append(card);document.body.append(backdrop);document.addEventListener('keydown',key);accept.focus();
+ });
+};
+window.deletePost=async function(id){if(!await scopeConfirmAction('Are you sure you want to delete this post? This action cannot be undone.'))return;try{let q=db.from('posts').delete().eq('id',id);if(!scopeOwnerAccess)q=q.eq('user_id',currentUser.id);const {error}=await q;if(error)throw error;scopeFeedCache=scopeFeedCache.filter(p=>p.id!==id);if(activeFeedTab==='reels')renderReels();else renderFeed();document.querySelectorAll('[id$="-'+id+'"]').forEach(el=>{if(el.classList.contains('feed-card')||el.classList.contains('reel-card'))el.remove()});notify('Post deleted.')}catch(e){notify('Could not delete post: '+e.message,true)}};
+window.deleteComment=async function(id){if(!currentUser||!id||!await scopeConfirmAction('Are you sure you want to delete this comment? This action cannot be undone.'))return;try{let q=db.from('post_comments').delete().eq('id',id);if(!scopeOwnerAccess)q=q.eq('user_id',currentUser.id);const {error}=await q;if(error)throw error;await loadFeed();notify('Comment deleted.')}catch(e){notify('Could not delete comment: '+e.message,true)}};
+window.scopeDeleteChat=async function(id){if(!await scopeConfirmAction('Are you sure you want to delete this conversation from your account? This action cannot be undone.'))return;try{const result=await db.from('direct_messages').delete().or('and(sender_id.eq.'+currentUser.id+',recipient_id.eq.'+id+'),and(sender_id.eq.'+id+',recipient_id.eq.'+currentUser.id+')');if(result.error)throw result.error;if(activeChatUserId===id)closeChatThread();await loadMessages();notify('Conversation deleted.')}catch(e){notify('Could not delete chat: '+e.message,true)}};
+window.scopeDeleteHeldMessage=async function(kind,id){if(!await scopeConfirmAction('Are you sure you want to delete this message? This action cannot be undone.'))return;try{if(kind==='dm'){const {error}=await db.from('direct_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await openChatWith(activeChatUserId)}else if(kind==='community'){const {error}=await db.from('community_messages').delete().eq('id',id).eq('sender_id',currentUser.id);if(error)throw error;await loadCommunityChat($('activeCommunityId').value)}else{const cid=$('activeCommunityId').value;let r=await db.from('community_discussion_replies').delete().eq('id',id).eq('user_id',currentUser.id);if(r.error)throw r.error;const check=await db.from('community_discussions').select('id').eq('id',id).maybeSingle();if(check.data){r=await db.from('community_discussions').delete().eq('id',id).eq('user_id',currentUser.id);if(r.error)throw r.error}await renderCommunityDiscussions(cid)}notify('Message deleted.')}catch(e){notify('Could not delete message: '+e.message,true)}};
+window.deleteCommunity=async function(id){if(!await scopeConfirmAction('Are you sure you want to delete this community permanently? This action cannot be undone.'))return;const {error}=await db.from('communities').delete().eq('id',id);if(error){notify(error.message,true);return}notify('Community deleted.');closeCommunityView();loadCommunities()};
+window.removeCommunityMember=async function(cid,uid){if(!await scopeConfirmAction('Are you sure you want to remove this member from the community?'))return;const {error}=await db.from('community_members').delete().eq('community_id',cid).eq('user_id',uid);if(error){notify(error.message,true);return}notify('Member removed.');await loadCommunities();renderCommunityMembersPanel(cid)};
+window.deactivateAccount=async function(){if(!await scopeConfirmAction('Are you sure you want to deactivate your SCOPE account?',{acceptText:'Deactivate'}))return;await db.from('profiles').update({is_active:false}).eq('id',currentUser.id);notify('Account deactivated.');await logout()};
+window.logout=async function(){if(!await scopeConfirmAction('Are you sure you want to log out of SCOPE?',{acceptText:'Log out'}))return;try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){}await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu();if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null}if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null}if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null}await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear();document.body.classList.remove('scope-app','auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none';$('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'})};
+// Direct download + SCOPE outro. Uses a local blob and never navigates to the raw video URL.
+window.scopeDownloadVideo=async function(url,name='SCOPE-video'){
+ const safe=scopeSafeUrl(publicProfileImage(url));if(!safe){notify('This video link is unavailable.',true);return}
+ const btn=document.activeElement?.closest('button');if(btn){btn.disabled=true;btn.textContent='Preparing…'}
+ let sourceUrl=null,video=null,raf=0;
+ try{
+  const response=await fetch(safe,{mode:'cors',credentials:'omit'});if(!response.ok)throw new Error('The video could not be fetched for download.');const original=await response.blob();
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){const u=URL.createObjectURL(original),a=document.createElement('a');a.href=u;a.download=name+'.'+(original.type.includes('mp4')?'mp4':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);notify('Video downloaded. SCOPE end branding is not supported by this browser.');return}
+  sourceUrl=URL.createObjectURL(original);video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';
+  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('This video format cannot be prepared for a branded download.'))});
+  const canvas=document.createElement('canvas');canvas.width=Math.min(1280,video.videoWidth||1280);canvas.height=Math.round(canvas.width*(video.videoHeight||720)/(video.videoWidth||1280));const ctx=canvas.getContext('2d');
+  const stream=canvas.captureStream(30);if(video.captureStream){try{video.captureStream().getAudioTracks().forEach(t=>stream.addTrack(t))}catch(_){}}
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'',recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const draw=()=>{if(!video.paused&&!video.ended){ctx.drawImage(video,0,0,canvas.width,canvas.height);raf=requestAnimationFrame(draw)}};
+  const ended=new Promise(resolve=>{video.onended=()=>{cancelAnimationFrame(raf);const logoUrl=scopeAiLogoUrl(),logo=new Image();if(logoUrl){logo.crossOrigin='anonymous';logo.src=logoUrl}const start=performance.now();const slate=()=>{const t=(performance.now()-start)/1000;ctx.fillStyle='#071b2b';ctx.fillRect(0,0,canvas.width,canvas.height);if(logo.complete&&logo.naturalWidth){const size=Math.min(canvas.width,canvas.height)*.22;ctx.drawImage(logo,(canvas.width-size)/2,canvas.height*.22,size,size)}ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold '+Math.max(30,canvas.width*.065)+'px Arial';ctx.fillText('SCOPE',canvas.width/2,canvas.height*.68);ctx.font=Math.max(16,canvas.width*.026)+'px Arial';ctx.fillText('Discover Beyond the Ordinary',canvas.width/2,canvas.height*.75);if(t<2.8)requestAnimationFrame(slate);else resolve()};slate()}});
+  recorder.start(250);await video.play();draw();await ended;const stopped=new Promise(resolve=>{recorder.onstop=resolve;recorder.stop()});await stopped;stream.getTracks().forEach(t=>t.stop());
+  const out=new Blob(chunks,{type:recorder.mimeType||'video/webm'}),u=URL.createObjectURL(out),a=document.createElement('a');a.href=u;a.download=name+'.webm';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);notify('SCOPE-branded video downloaded.');
+ }catch(e){notify('Could not download video directly: '+e.message,true)}
+ finally{cancelAnimationFrame(raf);if(video){video.pause();video.removeAttribute('src');video.load()}if(sourceUrl)URL.revokeObjectURL(sourceUrl);if(btn){btn.disabled=false;btn.textContent='⬇ Download'}}
+};
+window.renderPostMedia=function(rawUrl,posterRawUrl=''){
+ if(!rawUrl)return '';const safe=scopeSafeUrl(publicProfileImage(rawUrl));if(!safe)return '';const low=safe.toLowerCase().split('?')[0];
+ if(/\.(mp4|webm|mov|m4v)$/.test(low)){const poster=posterRawUrl?scopeSafeUrl(publicProfileImage(posterRawUrl)):'';return '<div class="scope-download-wrap"><video class="post-video" data-src="'+esc(safe)+'"'+(poster?' poster="'+esc(poster)+'"':'')+' controls playsinline webkit-playsinline preload="none"></video><button type="button" class="scope-video-download" onclick="scopeDownloadVideo(\''+esc(safe)+'\',\'SCOPE-video\')">⬇ Download</button></div>'}
+ if(/\.(mp3|wav|ogg|m4a|aac)$/.test(low))return renderAudioPlayer(safe,'Audio','SCOPE',Math.random().toString(36).slice(2,8));
+ return '<div class="scope-download-wrap"><img class="post-image" src="'+esc(safe)+'" alt="Post media" loading="lazy" decoding="async"><a class="btn secondary small" href="'+esc(safe)+'" download>⬇ Download</a></div>';
+};
+function scopeAddReelDownloadButtons(){document.querySelectorAll('.reel-video-wrap video').forEach(v=>{const wrap=v.closest('.reel-video-wrap');if(!wrap||wrap.querySelector('.scope-reel-download'))return;const b=document.createElement('button');b.type='button';b.className='scope-video-download scope-reel-download';b.textContent='⬇ Download';b.onclick=()=>scopeDownloadVideo(v.dataset.src||v.currentSrc||v.src,'SCOPE-reel');wrap.append(b)})}
+new MutationObserver(scopeAddReelDownloadButtons).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('DOMContentLoaded',scopeSetAiLogo);
+})();
+</script>
 </html>
