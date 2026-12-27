@@ -5184,6 +5184,13 @@ async function scopeBuildRtcConfig(){
  }catch(e){console.warn('Secure TURN credentials unavailable; using STUN-only fallback.',e)}
  return RTC_CONFIG;
 }
+async function scopeBuildDuoRtcConfig(){
+ const config=await scopeBuildRtcConfig();
+ const servers=Array.isArray(config?.iceServers)?config.iceServers:[];
+ const hasRelay=servers.some(server=>[].concat(server.urls||[]).some(url=>/^turns?:/i.test(String(url))));
+ if(!hasRelay)throw new Error('Secure global relay is unavailable right now. SCOPE could not obtain TURN servers, so this Duo will not start with a limited STUN-only connection. Please try again shortly.');
+ return config;
+}
 async function scopeJoinDuelQueue(){return scopeJoinDuoActivityQueue()}
 async function scopePollDuelQueue(silent=false){
  try{
@@ -5244,7 +5251,7 @@ async function scopeJoinDuel(id,isHost){
   activeScopeDuelId=id;scopeDuelRole=isHost?'host':'guest';scopeDuelPendingIce=[];$('scopeDuelStage').classList.remove('hidden');scopeLoadDuelPolls(id);$('scopeDuelTitle').textContent=duel.title;$('scopeDuelStatus').textContent='Opening camera and microphone…';
   const otherId=isHost?duel.guest_id:duel.host_id;$('scopeDuelOpponentName').textContent=memberDisplayName(memberMap.get(otherId)||{});
   await window.scopeEnsureMediaPermissions({audio:true,video:false});if(!scopeDuelLocalStream){const media=await scopeAcquireDuelMedia();scopeDuelLocalStream=media.stream;if(!media.cameraAvailable)$('scopeDuelStatus').textContent='Microphone connected · camera unavailable; continuing with audio.'} $('scopeDuelLocalVideo').srcObject=scopeDuelLocalStream;$('scopeDuelLocalVideo').play().catch(()=>{});$('scopeDuelSearchOverlay')?.remove();
-  scopeDuelPeer=new RTCPeerConnection(await scopeBuildRtcConfig());scopeDuelLocalStream.getTracks().forEach(t=>scopeDuelPeer.addTrack(t,scopeDuelLocalStream));
+  scopeDuelPeer=new RTCPeerConnection(await scopeBuildDuoRtcConfig());scopeDuelLocalStream.getTracks().forEach(t=>scopeDuelPeer.addTrack(t,scopeDuelLocalStream));
   scopeDuelPeer.ontrack=e=>{if(e.streams&&e.streams[0]){$('scopeDuelRemoteVideo').srcObject=e.streams[0];$('scopeDuelStatus').textContent='Connected · AI safety check in progress…'}};
   scopeDuelPeer.onicecandidate=e=>{if(e.candidate)scopeSendDuelSignal(otherId,'ice',e.candidate.toJSON())};
   scopeDuelPeer.onconnectionstatechange=()=>{$('scopeDuelStatus').textContent='Connection: '+scopeDuelPeer.connectionState};
