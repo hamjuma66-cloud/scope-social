@@ -10438,5 +10438,100 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
 })();
 </script>
 
+
+<script id="scope-global-media-lifecycle">
+(function(){
+ 'use strict';
+ if(window.__scopeGlobalMediaLifecycle)return;
+ window.__scopeGlobalMediaLifecycle=true;
+ const callMediaIds=new Set(['remoteCallAudio','remoteCallVideo','localCallVideo','liveVideoEl','liveRemoteAudio']);
+ const isCallMedia=function(el){return !!(el&&callMediaIds.has(el.id))};
+ const stopSpokenAudio=function(){
+  try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(_){}
+  try{if(typeof window.scopeStopAiLiveVoice==='function')window.scopeStopAiLiveVoice()}catch(_){}
+ };
+ const pauseMedia=function(el){
+  if(!el||isCallMedia(el))return;
+  try{if(!el.paused)el.pause()}catch(_){}
+ };
+ const pauseAll=function(){
+  document.querySelectorAll('audio,video').forEach(pauseMedia);
+  stopSpokenAudio();
+ };
+ const pauseOthers=function(active){
+  document.querySelectorAll('audio,video').forEach(function(el){if(el!==active)pauseMedia(el)});
+ };
+ document.addEventListener('play',function(event){
+  const el=event.target;
+  if(!el||!el.matches||!el.matches('audio,video')||isCallMedia(el))return;
+  pauseOthers(el);
+ },true);
+ let observer=null;
+ if('IntersectionObserver' in window){
+  observer=new IntersectionObserver(function(entries){
+   entries.forEach(function(entry){
+    const el=entry.target;
+    if(isCallMedia(el))return;
+    const visible=entry.isIntersecting&&entry.intersectionRatio>=0.12;
+    if(!visible)pauseMedia(el);
+   });
+  },{threshold:[0,0.12,0.35]});
+ }
+ const bind=function(root){
+  if(!root)return;
+  const media=[];
+  if(root.matches&&root.matches('audio,video'))media.push(root);
+  if(root.querySelectorAll)media.push.apply(media,root.querySelectorAll('audio,video'));
+  media.forEach(function(el){
+   if(el.dataset.scopeLifecycleBound)return;
+   el.dataset.scopeLifecycleBound='1';
+   if(observer&&!isCallMedia(el))observer.observe(el);
+  });
+ };
+ bind(document);
+ const mutations=new MutationObserver(function(records){
+  records.forEach(function(record){
+   record.addedNodes.forEach(function(node){if(node.nodeType===1)bind(node)});
+  });
+ });
+ mutations.observe(document.documentElement,{childList:true,subtree:true});
+ const stopForNavigation=function(){
+  pauseAll();
+ };
+ const originalNavigate=window.navigateScope;
+ if(typeof originalNavigate==='function'&&!originalNavigate.__scopeMediaWrapped){
+  const wrapped=function(){
+   stopForNavigation();
+   return originalNavigate.apply(this,arguments);
+  };
+  wrapped.__scopeMediaWrapped=true;
+  window.navigateScope=wrapped;
+ }
+ document.addEventListener('click',function(event){
+  const target=event.target&&event.target.closest?event.target.closest('[data-view],[data-scope-shortcut],#mobileDock button,.scope-top-shortcuts button'):null;
+  if(target)stopForNavigation();
+ },true);
+ window.addEventListener('popstate',stopForNavigation,true);
+ window.addEventListener('hashchange',stopForNavigation,true);
+ window.addEventListener('pagehide',pauseAll);
+ document.addEventListener('visibilitychange',function(){if(document.hidden)pauseAll()});
+ window.addEventListener('beforeunload',pauseAll);
+ // If a route is hidden by the app's class/style toggles, stop its media too.
+ const routeObserver=new MutationObserver(function(records){
+  records.forEach(function(record){
+   const node=record.target.nodeType===1?record.target:record.target.parentElement;
+   if(!node)return;
+   const route=node.closest&&node.closest('.scope-view,.section,[data-scope-page]');
+   if(route&&(route.classList.contains('hidden')||route.classList.contains('scope-route-hidden')||route.getAttribute('aria-hidden')==='true'||getComputedStyle(route).display==='none')){
+    route.querySelectorAll('audio,video').forEach(pauseMedia);
+    stopSpokenAudio();
+   }
+  });
+ });
+ routeObserver.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class','style','aria-hidden']});
+ window.scopeStopAllBackgroundMedia=pauseAll;
+})();
+</script>
+
 </body>
 </html>
