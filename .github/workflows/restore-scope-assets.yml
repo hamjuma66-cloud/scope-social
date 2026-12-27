@@ -53,7 +53,7 @@ jobs:
             for (const hash of bucket) {
               const entry = Object.entries(manifest).find(([, value]) => value.hash === hash);
               if (!entry) throw new Error('Missing manifest entry for ' + hash);
-              const relative = entry[0].replace(/^\\/+/, '');
+              const relative = entry[0].slice(1);
               const bytes = await fs.readFile('build-artifact/dist/' + relative);
               form.append(hash, new Blob([bytes.toString('base64')], {type:mime(relative)}), hash);
             }
