@@ -308,9 +308,14 @@ export default {
                         categories: Array.isArray(parsed?.categories) ? parsed.categories.slice(0, 6).map((x) => String(x).slice(0, 40)) : []
                     });
                 }
-                const decision = results.some(r => r.decision === "block")
+                const rawDecision = results.some(r => r.decision === "block")
                     ? "block"
                     : results.some(r => r.decision === "review") ? "review" : "allow";
+                // Live remains active on an inconclusive sample; only a confirmed unsafe flag stops it.
+                // Non-Live content keeps the stricter review-first publication gate.
+                const decision = (context === "live" || context === "duo-live") && rawDecision === "review"
+                    ? "allow"
+                    : rawDecision;
                 return json({
                     decision,
                     context,
