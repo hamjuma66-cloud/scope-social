@@ -12930,6 +12930,8 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
+ const me=()=>window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
+ const activeP=()=>typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?scopeActiveProfile:(activeP());
  const splitTags=v=>Array.isArray(v)?v.map(x=>String(x).trim()).filter(Boolean):String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
  const profileScroll=()=>({panel:$('scopeProfileModal')?.querySelector('.scope-modal-inner')?.scrollTop||0,content:$('scopeProfileContent')?.scrollTop||0});
  let savedProfileScroll={panel:0,content:0};
@@ -12939,29 +12941,29 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   wrapped.__scopeKeepScroll=true;window.scopeOpenProfileEditPage=wrapped;
  }
  window.saveProfileInterests=async function(kind){
-  if(!window.currentUser?.id)return notify('Sign in to save your interests.',true);
+  if(!me()?.id)return notify('Sign in to save your interests.',true);
   const pro=kind==='pro',el=$(pro?'profInterestsInput':'casualInterestsInput');
   if(!el)return notify('The interests field is not available. Reopen your profile and try again.',true);
   const values=splitTags(el.value);
-  const old=window.scopeActiveProfile||window.currentProfile||{};
+  const old=activeP();
   const patch=pro?{interests:values,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true}:{casual_interests:values.join(', ')};
   try{
-   const {error}=await db.from('profiles').update(patch).eq('id',window.currentUser.id);
+   const {error}=await db.from('profiles').update(patch).eq('id',me().id);
    if(error)throw error;
    window.scopeActiveProfile={...old,...patch};window.currentProfile={...(window.currentProfile||{}),...patch};
-   window.memberMap?.set?.(window.currentUser.id,window.scopeActiveProfile);
-   if(!pro)localStorage.setItem('scope_casual_interests_'+window.currentUser.id,values.join(', '));
+   
+   if(!pro)localStorage.setItem('scope_casual_interests_'+me().id,values.join(', '));
    notify((pro?'Professional':'Casual')+' interests saved.');
   }catch(e){notify('Interests could not be saved: '+(e.message||e),true)}
  };
  window.toggleAutoApplyJobs=async function(checked){
-  if(!window.currentUser?.id)return notify('Sign in first.',true);
+  if(!me()?.id)return notify('Sign in first.',true);
   const input=document.querySelector('#scopeProfileContent input[type="checkbox"][onchange*="toggleAutoApplyJobs"]');
-  const old=window.scopeActiveProfile||window.currentProfile||{};
+  const old=activeP();
   const next=!!checked;
   if(input)input.disabled=true;
   try{
-   const {error}=await db.from('profiles').update({auto_job_match:next}).eq('id',window.currentUser.id);
+   const {error}=await db.from('profiles').update({auto_job_match:next}).eq('id',me().id);
    if(error)throw error;
    window.scopeActiveProfile={...old,auto_job_match:next};window.currentProfile={...(window.currentProfile||{}),auto_job_match:next};
    window.autoApplyEnabled=next;
@@ -12976,17 +12978,17 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   if(!display_name||!username){notify('Display name and username are required.',true);return}
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
-  const old=window.scopeActiveProfile||window.currentProfile||{};
-  const patch={id:window.currentUser.id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:splitTags(value('scopeEditInterests')),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
+  const old=activeP();
+  const patch={id:me().id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:splitTags(value('scopeEditInterests')),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
   try{
    const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});if(error)throw error;
    let moderation={decision:'allow'};
-   if(typeof window.scopeModerateContent==='function')moderation=await window.scopeModerateContent('profile',window.currentUser.id,[display_name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests.join(', '),patch.casual_interests].join('\n'),[],'',false,'profile');
-   localStorage.setItem('scope_casual_interests_'+window.currentUser.id,patch.casual_interests);
+   if(typeof window.scopeModerateContent==='function')moderation=await window.scopeModerateContent('profile',me().id,[display_name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests.join(', '),patch.casual_interests].join('\n'),[],'',false,'profile');
+   localStorage.setItem('scope_casual_interests_'+me().id,patch.casual_interests);
    window.scopeActiveProfile={...old,...patch};window.currentProfile={...(window.currentProfile||{}),...patch};
    const page=$('scopeProfileEditPage');if(page)page.classList.remove('is-open');document.body.classList.remove('scope-profile-edit-open');
    notify(moderation?.decision==='allow'?'Profile changes saved.':'Profile changes saved privately for SCOPE safety review.');
-   await window.openScopeProfile(window.currentUser.id,window.activeProfileTab||'professional');
+   await window.openScopeProfile(me().id,(typeof activeProfileTab!=='undefined'?activeProfileTab:'professional'));
    requestAnimationFrame(()=>requestAnimationFrame(()=>{const panel=$('scopeProfileModal')?.querySelector('.scope-modal-inner');if(panel)panel.scrollTop=savedProfileScroll.panel;const body=$('scopeProfileContent');if(body)body.scrollTop=savedProfileScroll.content;}));
   }catch(e){notify('Profile changes could not be saved: '+(e.message||e),true)}
   finally{save.disabled=false;save.textContent='Save changes'}
@@ -13028,7 +13030,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  }
  function puzzleKey(){return 'scope_live_puzzle_stats_'+(window.currentUser?.id||'guest')}
  function statsNow(){try{return JSON.parse(localStorage.getItem(puzzleKey())||'{}')}catch(_){return {}}}
- function memberName(){return window.currentProfile?.display_name||window.scopeActiveProfile?.display_name||window.currentUser?.user_metadata?.display_name||window.currentUser?.email?.split('@')[0]||'SCOPE Member'}
+ function memberName(){return window.currentProfile?.display_name||window.scopeActiveProfile?.display_name||me()?.user_metadata?.display_name||me()?.email?.split('@')[0]||'SCOPE Member'}
  function badgeLabels(solved){
   const out=[];if(solved>=1)out.push('🐣 First Rescue');if(solved>=5)out.push('🧩 Puzzle Apprentice');if(solved>=20)out.push('🛡️ Puzzle Guardian');if(solved>=50)out.push('👑 SCOPE Puzzle Legend');return out;
  }
@@ -13037,16 +13039,16 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   host.innerHTML=badges.length?badges.map(x=>'<span class="scope-puzzle-earned-badge">'+x+'</span>').join(''):'<span class="scope-mini">Solve puzzles to earn your first badge.</span>';
  }
  async function saveCloudScore(){
-  if(!window.currentUser?.id)return;
+  if(!me()?.id)return;
   const v=statsNow(),solved=Number(v.played)||0,score=Number(v.score)||solved*5;
-  const {data:old}=await db.from('scope_live_puzzle_scores').select('leaderboard_opt_in').eq('user_id',window.currentUser.id).maybeSingle();
+  const {data:old}=await db.from('scope_live_puzzle_scores').select('leaderboard_opt_in').eq('user_id',me().id).maybeSingle();
   const opted=typeof window.scopePuzzleLeaderboardOptIn==='boolean'?window.scopePuzzleLeaderboardOptIn:!!old?.leaderboard_opt_in;
-  const {error}=await db.from('scope_live_puzzle_scores').upsert({user_id:window.currentUser.id,display_name:memberName(),score,solved_count:solved,best_streak:Number(v.best)||0,leaderboard_opt_in:opted,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error){console.warn('Puzzle score sync:',error.message);return}
+  const {error}=await db.from('scope_live_puzzle_scores').upsert({user_id:me().id,display_name:memberName(),score,solved_count:solved,best_streak:Number(v.best)||0,leaderboard_opt_in:opted,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)throw error;
   renderBadges(solved);if(opted)loadLeaderboard();
  }
  async function loadLeaderboard(){
-  const host=$('scopePuzzleLeaderboardRows');if(!host||!window.currentUser?.id)return;
+  const host=$('scopePuzzleLeaderboardRows');if(!host||!me()?.id)return;
   try{
    const {data,error}=await db.from('scope_live_puzzle_scores').select('user_id,display_name,score,solved_count,best_streak').eq('leaderboard_opt_in',true).order('score',{ascending:false}).order('solved_count',{ascending:false}).limit(15);
    if(error)throw error;
@@ -13056,15 +13058,15 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   }catch(e){host.textContent='Leaderboard is temporarily unavailable.';console.warn('Puzzle leaderboard:',e.message)}
  }
  window.scopeSetPuzzleLeaderboardOptIn=async function(enabled){
-  if(!window.currentUser?.id)return notify('Sign in to join the leaderboard.',true);
+  if(!me()?.id)return notify('Sign in to join the leaderboard.',true);
   window.scopePuzzleLeaderboardOptIn=!!enabled;
   try{await saveCloudScore();notify(enabled?'You joined the live puzzle leaderboard.':'You left the live puzzle leaderboard. Your personal score is still saved.');await loadLeaderboard()}
   catch(e){window.scopePuzzleLeaderboardOptIn=!enabled;const cb=$('scopePuzzleLeaderboardOptIn');if(cb)cb.checked=!enabled;notify('Leaderboard preference could not be saved: '+e.message,true)}
  };
  async function loadCloudStats(){
-  if(!window.currentUser?.id)return;
+  if(!me()?.id)return;
   try{
-   const {data,error}=await db.from('scope_live_puzzle_scores').select('score,solved_count,best_streak,leaderboard_opt_in').eq('user_id',window.currentUser.id).maybeSingle();
+   const {data,error}=await db.from('scope_live_puzzle_scores').select('score,solved_count,best_streak,leaderboard_opt_in').eq('user_id',me().id).maybeSingle();
    if(error)throw error;
    const local=statsNow();
    if(data){
@@ -13087,7 +13089,8 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    $('scopePuzzleLeaderboardOptIn').addEventListener('change',e=>window.scopeSetPuzzleLeaderboardOptIn(e.target.checked));
    renderBadges(Number(statsNow().played)||0);
    loadCloudStats();
-   if(!window.scopePuzzleLeaderboardChannel&&window.db?.channel){
+   if(me()?.id&&window.scopePuzzleCloudLoadedFor!==me().id){window.scopePuzzleCloudLoadedFor=me().id;loadCloudStats()}
+  if(!window.scopePuzzleLeaderboardChannel&&typeof db!=='undefined'&&db.channel){
     window.scopePuzzleLeaderboardChannel=db.channel('scope-live-puzzle-leaderboard').on('postgres_changes',{event:'*',schema:'public',table:'scope_live_puzzle_scores'},()=>loadLeaderboard()).subscribe();
    }
   }
