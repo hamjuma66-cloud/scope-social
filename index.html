@@ -13417,8 +13417,8 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    if(duel.status!=='live')throw new Error('Wait until both participants pass the live safety checks.');
    const names=await namesForDuo(duel);
    const {error:enableError}=await db.from('scope_live_duels').update({viewer_poll_enabled:true,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);if(enableError)throw enableError;
-   const {data:existing,error:pe}=await db.from('scope_live_duel_polls').select('id').eq('duel_id',activeScopeDuelId).eq('is_active',true).limit(1);if(pe)throw pe;
-   if(existing?.length){const {error}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true}).eq('id',existing[0].id);if(error)throw error}
+   const {data:existing,error:pe}=await db.from('scope_live_duel_polls').select('id,created_by').eq('duel_id',activeScopeDuelId).eq('is_active',true).limit(1);if(pe)throw pe;
+   if(existing?.length){if(existing[0].created_by===currentUser.id){const {error}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true}).eq('id',existing[0].id);if(error)throw error}}
    else{const {error}=await db.from('scope_live_duel_polls').insert({duel_id:activeScopeDuelId,created_by:currentUser.id,question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true});if(error)throw error}
    const cb=$('scopeDuelPollEnable');if(cb)cb.checked=true;
    await window.scopeLoadDuelPolls(activeScopeDuelId);await window.scopeRefreshDuoViewerPolls?.();notify('The two-name winner poll is live.');
