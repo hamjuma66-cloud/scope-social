@@ -1,0 +1,100 @@
+name: Restore SCOPE Cloudflare static assets
+on:
+  issues:
+    types: [opened]
+permissions:
+  actions: read
+  contents: read
+  issues: write
+jobs:
+  upload:
+    if: contains(github.event.issue.title, 'SCOPE_ASSET_RESTORE')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified SCOPE build
+        uses: actions/download-artifact@v4
+        with:
+          name: scope-build-output
+          path: build-artifact
+          run-id: 52164059885
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Mask and redact the one-time upload token
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const jwt = (process.env.ISSUE_BODY || '').trim();
+          if (!jwt.startsWith('cfwau_')) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
+          process.stdout.write('::add-mask::' + jwt + '\n');
+          const url = 'https://api.github.com/repos/' + process.env.REPOSITORY + '/issues/' + process.env.ISSUE_NUMBER;
+          const response = await fetch(url, {
+            method: 'PATCH',
+            headers: {
+              Authorization: 'Bearer ' + process.env.GH_TOKEN,
+              Accept: 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({body:'One-time SCOPE asset upload token redacted by the recovery workflow.'})
+          });
+          if (!response.ok) throw new Error('Could not redact the temporary issue body: HTTP ' + response.status);
+          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\n');
+          NODE
+      - name: Upload the changed asset while preserving the full manifest
+        env:
+          CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
+          CF_BUCKETS_JSON: '[["d553bdec429faf675361ec349a358abc"]]'
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const jwt = process.env.CF_UPLOAD_JWT;
+          const buckets = JSON.parse(process.env.CF_BUCKETS_JSON);
+          const manifest = {
+            "/1798011550348.png":{"hash":"341a46a11dc5c1618ab7e5b6984412bc","size":1545273},
+            "/Screenshot_20261223_110049_Chrome.png":{"hash":"13cac8cec93144ce91f37b61335089d7","size":1036630},
+            "/child-safety.html":{"hash":"eaf5ebbbe8984f6fa003b219589596a0","size":3947},
+            "/delete-account.html":{"hash":"2d92305298587e87e1f9bbcdf30947ca","size":3646},
+            "/index.html":{"hash":"d553bdec429faf675361ec349a358abc","size":1064616},
+            "/launchericon-192x192.png":{"hash":"8905f93d05bdd21df17558cb0137968f","size":52194},
+            "/install/index.html":{"hash":"5fc523788c218ecd8b758a57b05ffdbf","size":5836},
+            "/launchericon-512x512.png":{"hash":"787889f9951777b1e3153eb3bddafb23","size":275714},
+            "/manifest.json":{"hash":"ecc3aa865102035252a9204209fa4f0b","size":1198},
+            "/privacy-policy.html":{"hash":"06d2a4d9e5e7049be67db8175a9c4701","size":6557},
+            "/scope-sw.js":{"hash":"ac73d8fe765ece273b8b51839042909e","size":1299},
+            "/service-worker.js":{"hash":"27bb132668bc3dee207530f76d43adad","size":1243},
+            "/supabase-global.js":{"hash":"3b4c1f93862fa8377cf88e817c742821","size":804088},
+            "/terms.html":{"hash":"035bf0197665bcd655ef79823735bb0e","size":5124}
+          };
+          let completion = jwt;
+          for (const bucket of buckets) {
+            const form = new FormData();
+            for (const hash of bucket) {
+              const entry = Object.entries(manifest).find(([, value]) => value.hash === hash);
+              if (!entry) throw new Error('Unknown asset hash: ' + hash);
+              const relative = entry[0].slice(1);
+              const bytes = await fs.readFile('build-artifact/dist/' + relative);
+              form.append(hash, new Blob([Buffer.from(bytes).toString('base64')], {type:'text/html'}), hash);
+            }
+            const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + process.env.CF_ACCOUNT_ID + '/workers/assets/upload?base64=true', {
+              method:'POST',
+              headers:{Authorization:'Bearer ' + completion},
+              body:form
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success || !data.result?.jwt) throw new Error('Cloudflare asset upload failed: HTTP ' + response.status + ' ' + JSON.stringify(data));
+            completion = data.result.jwt;
+          }
+          process.stdout.write('::add-mask::' + completion + '\n');
+          await fs.writeFile('completion.jwt', completion, {mode:0o600});
+          console.log('SCOPE asset upload completed.');
+          NODE
+      - name: Save one-time completion token for deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: scope-assets-completion
+          path: completion.jwt
+          retention-days: 1
