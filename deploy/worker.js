@@ -186,6 +186,7 @@ export default {
                 hasOnlineMusicSearch: html.includes("searchOnlineMusic"),
                 hasWhiteBlueTheme: html.includes("scope-white-blue-theme") || html.includes("SCOPE light palette"),
                 hasWhitePuzzleArena: html.includes("linear-gradient(145deg,#ffffff,#f3f8ff"),
+                hasBlueActiveStates: html.includes("tab.active,.feed-pref-pill.active") && html.includes("scope-top-shortcuts [data-scope-shortcut].active"),
                 hasCommunityInviteBlockFilter: html.includes("scopeCommunityInviteBlockedIds"),
                 hasPuzzleCelebrationEffects: html.includes("scopePuzzleSoundOn") && html.includes("puzzleFloaties"),
                 hasOwnerAdPayoutCentre: html.includes("scopePayoutAccountNumber") && html.includes("scopeOwnerAdsEnabled"),
