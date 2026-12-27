@@ -5260,6 +5260,7 @@ function scopePreviewSelectedMusic(){
  if(!audio||!value){notify('Select an online song first.',true);return}
  const url=value.split('|')[0];
  if(!/^https:\/\//i.test(url)){notify('This song preview link is unavailable.',true);return}
+ if(typeof window.scopeRestoreAudioSource==='function')window.scopeRestoreAudioSource(audio);
  if(audio.src!==url)audio.src=url;
  if(!audio.paused){audio.pause();return}
  audio.muted=false;
@@ -10483,6 +10484,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
    }
   }catch(_){}
  };
+ window.scopeRestoreAudioSource=restoreAudioSource;
  window.scopeTogglePostAudio=function(id,button){
   const el=document.getElementById(id);if(!el)return;
   if(el.paused){
