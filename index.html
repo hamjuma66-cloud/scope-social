@@ -11340,7 +11340,67 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const transient=e=>/failed to fetch|network|timeout|temporar|502|503|504|connection/i.test(String(e?.message||e||''));
+const transient=e=>/failed to fetch|networ
+function scopeBuildAdPaymentInstructions(payout){
+ const method=payout?.payout_method||'manual',lines=[];
+ if((method==='manual'||method==='kcb')&&payout?.bank_account_number){
+  lines.push('KCB Bank: '+(payout.bank_name||'KCB'));
+  lines.push('Account name: '+(payout.bank_account_name||'Not supplied'));
+  lines.push('Account number: '+payout.bank_account_number);
+  if(payout.bank_branch)lines.push('Branch: '+payout.bank_branch);
+ }
+ if((method==='manual'||method==='mpesa')&&payout?.mpesa_number){
+  lines.push('M-Pesa number: '+payout.mpesa_number);
+  if(payout.mpesa_account_name)lines.push('Registered name: '+payout.mpesa_account_name);
+ }
+ if(!lines.length)return 'SCOPE is preparing payment instructions. The platform owner must save a KCB or M-Pesa receiving method in the Owner Centre before payment can be made.';
+ lines.push('Include your SCOPE campaign / organization name as the payment reference. After payment, contact SCOPE with the transaction reference. Your campaign will start only after the payment is verified.');
+ return lines.join('\n');
+}
+window.scopeRefreshAdPaymentInstructions=async function(){
+ if(!ownerOnly())return;
+ const [{data:campaigns,error:campaignError},{data:payout,error:payoutError}]=await Promise.all([
+  retryNetwork(()=>db.from('scope_advertising_proposals').select('id,user_id,organization').eq('status','approved').eq('payment_status','awaiting_payment')),
+  retryNetwork(()=>db.from('scope_owner_payout_settings').select('*').eq('id',1).maybeSingle())
+ ]);
+ if(campaignError)throw campaignError;if(payoutError)throw payoutError;
+ const instructions=scopeBuildAdPaymentInstructions(payout);
+ for(const campaign of campaigns||[]){
+  const {error}=await retryNetwork(()=>db.from('scope_ad_payment_instructions').upsert({ad_id:campaign.id,advertiser_id:campaign.user_id,payment_method:payout?.payout_method||'manual',instructions,created_by:signedUser()?.id,updated_at:new Date().toISOString()},{onConflict:'ad_id'}));
+  if(error)throw error;
+ }
+};
+const scopeBaseSavePayout=window.scopeSavePayoutSettings;
+window.scopeSavePayoutSettings=async function(){
+ await scopeBaseSavePayout();
+ try{await window.scopeRefreshAdPaymentInstructions();if($('scopePayoutStatus'))$('scopePayoutStatus').textContent+=' Pending advertisers have received updated instructions.'}
+ catch(e){notify('Payout details saved, but pending campaign instructions need refreshing: '+e.message,true)}
+};
+window.reviewAd=async function(id,status){
+ if(!ownerOnly())return notify('Owner access only.',true);
+ const row=(ownerAdsCache||[]).find(x=>x.id===id);if(!row)return notify('Proposal not found. Refresh the Owner Centre.',true);
+ const paid=Number(row.requested_budget||0)<=0||row.payment_status==='paid_verified',nextPayment=Number(row.requested_budget||0)>0&&!paid?'awaiting_payment':(row.payment_status||'not_requested');
+ try{
+  const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({status,is_active_ad:status==='approved'&&paid,payment_status:status==='approved'?nextPayment:row.payment_status,approved_at:status==='approved'?new Date().toISOString():null}).eq('id',id));
+  if(error)throw error;
+  if(status==='approved'&&!paid){await window.scopeRefreshAdPaymentInstructions();notify('Campaign approved. Its payment instructions are now available to that advertiser; it stays paused until payment is verified.')}
+  else if(status!=='approved'){await db.from('scope_ad_payment_instructions').delete().eq('ad_id',id);notify('Ad proposal '+status+'.')}
+  else notify('Ad proposal approved.');
+  await loadActiveAds();await window.loadOwnerCentre();
+ }catch(e){notify('Ad review failed: '+e.message,true)}
+};
+window.loadMyAdProposals=async function(){
+ const user=signedUser();if(!user?.id)return;
+ const {data,error}=await retryNetwork(()=>db.from('scope_advertising_proposals').select('*').eq('user_id',user.id).order('created_at',{ascending:false}));
+ if(error){$('myAdProposals').textContent='Campaigns could not load: '+error.message;return}
+ const rows=data||[],ids=rows.map(a=>a.id);let instructionMap=new Map();
+ if(ids.length){const result=await retryNetwork(()=>db.from('scope_ad_payment_instructions').select('ad_id,instructions,payment_method').eq('advertiser_id',user.id).in('ad_id',ids));if(!result.error)instructionMap=new Map((result.data||[]).map(x=>[x.ad_id,x]))}
+ $('myAdProposals').innerHTML=rows.map(a=>{
+  const instruction=instructionMap.get(a.id);
+  return '<div class="card" style="margin-top:8px"><div class="split"><b>'+esc(a.organization)+'</b><span class="badge">'+esc(a.status||'pending')+'</span></div><div class="scope-mini">KES '+Number(a.requested_budget||0).toLocaleString()+' · '+Number(a.campaign_days||0)+' days · '+esc(a.placement||'feed')+'</div><p>'+esc(a.details||'')+'</p><div class="scope-mini">Payment: '+esc(a.payment_status||'not requested')+(a.status==='approved'&&a.payment_status!=='paid_verified'?' · Waiting for payment verification':'')+(a.is_active_ad?' · Running':'')+'</div>'+(instruction?'<div class="card" style="margin-top:8px;border-color:var(--gold)"><b>Payment instructions · '+esc(instruction.payment_method)+'</b><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(instruction.instructions)+'</div></div>':'')+'</div>';
+ }).join('')||'<div class="empty">No campaigns yet.</div>';
+};
+k|timeout|temporar|502|503|504|connection/i.test(String(e?.message||e||''));
 async function retryNetwork(work){let last;for(let n=0;n<3;n++){try{const result=await work();if(result?.error&&transient(result.error))throw result.error;return result}catch(e){last=e;if(!transient(e)||n===2)throw e;await new Promise(r=>setTimeout(r,350*Math.pow(2,n)))}}throw last}
 let adSettings={ads_enabled:true,feed_ads_enabled:true,reels_ads_enabled:true,feed_frequency:6,reels_frequency:5};
 let adImpressions=new Set(),adSessionKey='scope-'+Date.now()+'-'+Math.random().toString(36).slice(2);
