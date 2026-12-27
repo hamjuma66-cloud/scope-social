@@ -10929,5 +10929,108 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
  window.addEventListener('pagehide',stopSearchSound,{once:true});
 })();
 </script>
+
+<style id="scope-top-block-navigation-policy">
+/* GLOBAL POLICY: app navigation stays above every detail surface.
+   All detail content begins below the top navigation block and ends above the mobile dock. */
+body.scope-app header.scope-header{z-index:1200!important}
+body.scope-app #mobileDock{z-index:1100!important}
+body.scope-app #appSidebar{top:var(--scope-header-bottom,64px)!important}
+body.scope-app #scopeProfileModal{
+  position:fixed!important;
+  inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,0px) 0!important;
+  width:auto!important;height:auto!important;max-height:none!important;
+  padding:0!important;overflow:hidden!important;z-index:480!important;
+  overscroll-behavior:contain!important;box-sizing:border-box!important;
+}
+body.scope-app #scopeProfileModal .scope-modal-inner{
+  width:100%!important;max-width:none!important;
+  height:100%!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:12px 14px max(14px,env(safe-area-inset-bottom))!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;box-sizing:border-box!important;
+}
+body.scope-app #scopeProfileContent{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+body.scope-app #activeCommunityPanel{
+  position:fixed!important;
+  inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,0px) 0!important;
+  width:auto!important;height:auto!important;max-height:none!important;
+  margin:0!important;padding:12px clamp(10px,3vw,24px) 22px!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  z-index:280!important;box-sizing:border-box!important;
+}
+body.scope-app #activeCommunityPanel>.split:first-child{
+  position:sticky!important;top:-12px!important;z-index:20!important;
+  display:flex!important;align-items:flex-start!important;flex-wrap:wrap!important;
+  gap:8px!important;padding:8px 0 10px!important;margin:0 0 10px!important;
+  background:#091426!important;border-bottom:1px solid var(--line)!important;
+}
+body.scope-app #activeCommunityPanel>.split:first-child>.inline{
+  display:flex!important;flex:1 1 100%!important;min-width:0!important;
+  flex-wrap:wrap!important;gap:6px!important;
+}
+body.scope-app #activeCommunityPanel>.split:first-child>.inline .btn{
+  max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+body.scope-app #activeCommunityPanel #activeCommunityTitle,
+body.scope-app #activeCommunityPanel #activeCommunityMeta{max-width:100%!important;overflow-wrap:anywhere!important}
+@media(max-width:850px){
+ body.scope-app #scopeProfileModal .scope-modal-inner{padding:10px 10px max(12px,env(safe-area-inset-bottom))!important}
+ body.scope-app #activeCommunityPanel{padding:8px 10px 18px!important}
+ body.scope-app #activeCommunityPanel>.split:first-child{top:-8px!important}
+ body.scope-app #activeCommunityPanel>.split:first-child>button{flex:1 1 100%!important;min-height:40px!important}
+ body.scope-app #activeCommunityPanel>.split:first-child>.inline{flex:1 1 100%!important}
+ body.scope-app #activeCommunityPanel>.split:first-child>.inline .btn{flex:1 1 calc(50% - 6px)!important;min-width:0!important;min-height:38px!important}
+}
+</style>
+<script id="scope-top-block-navigation-policy-js">
+(function(){
+ 'use strict';
+ function measureScopeFrames(){
+  if(!document.body.classList.contains('scope-app'))return;
+  const header=document.querySelector('body.scope-app header.scope-header');
+  const dock=document.querySelector('body.scope-app .mobile-dock');
+  if(header){
+   const bottom=Math.max(0,Math.ceil(header.getBoundingClientRect().bottom+8));
+   document.documentElement.style.setProperty('--scope-header-bottom',bottom+'px');
+  }
+  let dockHeight=0;
+  if(dock&&getComputedStyle(dock).display!=='none'){
+   dockHeight=Math.max(0,Math.ceil(dock.getBoundingClientRect().height));
+  }
+  document.documentElement.style.setProperty('--scope-dock-height',dockHeight+'px');
+ }
+ const closeDetailSurfaces=function(){
+  const profile=document.getElementById('scopeProfileModal');
+  if(profile?.classList.contains('open'))profile.classList.remove('open');
+  const community=document.getElementById('activeCommunityPanel');
+  if(community&&!community.classList.contains('hidden')&&typeof window.closeCommunityView==='function'){
+   window.closeCommunityView();
+  }
+  document.querySelectorAll('.scope-fullscreen-detail[data-scope-detail-open="true"]').forEach(el=>{
+   el.dataset.scopeDetailOpen='false';el.classList.add('hidden');
+  });
+ };
+ const baseNavigate=window.navigateScope;
+ if(typeof baseNavigate==='function'&&!baseNavigate.__scopeTopBlockWrapped){
+  const routed=function(id,fromHistory){
+   closeDetailSurfaces();
+   return baseNavigate.call(this,id,fromHistory);
+  };
+  routed.__scopeTopBlockWrapped=true;
+  window.navigateScope=routed;
+ }
+ /* Keep the header and dock interactive; a detail view must never trap navigation. */
+ window.addEventListener('resize',measureScopeFrames,{passive:true});
+ window.addEventListener('orientationchange',measureScopeFrames,{passive:true});
+ window.visualViewport?.addEventListener('resize',measureScopeFrames,{passive:true});
+ document.addEventListener('DOMContentLoaded',measureScopeFrames);
+ const observer=new MutationObserver(measureScopeFrames);
+ observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+ measureScopeFrames();
+})();
+</script>
+
 </body>
 </html>
