@@ -36,7 +36,7 @@ jobs:
       - name: Upload missing SCOPE assets
         env:
           CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
-          CF_BUCKETS_JSON: '[["3b4c1f93862fa8377cf88e817c742821"],["72764ddad9301e824d21e851ab38f1aa"]]'
+          CF_BUCKETS_JSON: '[["72764ddad9301e824d21e851ab38f1aa"]]'
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
@@ -61,9 +61,11 @@ jobs:
               method:'POST', headers:{Authorization:'Bearer ' + completion}, body:form
             });
             const data = await response.json();
-            if (!response.ok || !data.success || !data.result?.jwt) throw new Error('Cloudflare upload failed: ' + JSON.stringify(data.errors || data));
-            completion = data.result.jwt;
+            if (!response.ok || !data.success) throw new Error('Cloudflare upload failed (HTTP ' + response.status + '): ' + JSON.stringify(data));
+            if (data.result?.jwt) completion = data.result.jwt;
+            console.log('Uploaded bucket; HTTP ' + response.status);
           }
+          if (completion === jwt) throw new Error('Cloudflare did not return the final completion token.');
           console.log('::add-mask::' + completion);
           await fs.writeFile('completion.jwt', completion, {mode:0o600});
           console.log('SCOPE asset upload batches completed.');
