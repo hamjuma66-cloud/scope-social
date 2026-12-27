@@ -11875,7 +11875,8 @@ body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;col
   if(time){new MutationObserver(()=>{const n=Number(time.textContent);if(Number.isFinite(n)&&n!==lastSecond){if(lastSecond!==null&&n<lastSecond&&n>0&&window.scopePuzzleSoundOn)tone(880,.045,.025,'square');lastSecond=n}}).observe(time,{childList:true,characterData:true,subtree:true})}
   const feedback=$('scopePuzzleFeedback');
   if(feedback){new MutationObserver(()=>{if(feedback.classList.contains('correct')){const m=feedback.textContent.match(/\+\s*([\d,]+)/);showWin(m?'You scored '+m[1]+' points!':'Brilliant work — you solved it!');}}).observe(feedback,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true})}
-  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='scopePuzzleMusicToggle'||b.id==='scopePuzzleSoundToggle')return;if(window.scopePuzzleSoundOn)tone(660,.045,.025,'triangle')});
+  panel.addEventListener('pointerdown',()=>{ctx()},{once:true});
+  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='scopePuzzleCloseBtn'){stopMusic();return}if(b.id==='scopePuzzleMusicToggle'||b.id==='scopePuzzleSoundToggle')return;if(window.scopePuzzleSoundOn)tone(660,.045,.025,'triangle')});
   window.addEventListener('pagehide',stopMusic);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(install,0),{once:true});else install();
@@ -11889,7 +11890,7 @@ body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;col
 (function(){
  const base=window.navigateScope;
  if(typeof base==='function'&&!base.__scopeInviteGuard){
-  const guarded=function(){window.closeCommunityInviteModal?.();return base.apply(this,arguments)};
+  const guarded=function(){window.closeCommunityInviteModal?.();window.scopeClosePuzzleArena?.();return base.apply(this,arguments)};
   guarded.__scopeInviteGuard=true;window.navigateScope=guarded;
  }
 })();
