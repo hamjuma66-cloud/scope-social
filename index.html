@@ -5327,7 +5327,7 @@ async function scopeAddProfessionalConnectButton(profileId){
  actions.appendChild(wrap);
 }
 async function scopeReportProfile(profileId){const reason=prompt('Why are you reporting this profile?','Harassment, impersonation, harmful content, or other concern');if(!reason)return;await scopeReportContent('profile',profileId,reason.trim())}
-async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);followingIds.delete(id)}else{await db.from('follows').insert({follower_id:currentUser.id,following_id:id});followingIds.add(id);createNotification(id,'New follower',`${memberDisplayName(currentProfile)} started following you.`,'follow')}await openScopeProfile(id,activeProfileTab);renderSuggestedMembers();renderMembers()} async function scopeEditOwnProfile(){ const p=scopeActiveProfile||{},display_name=prompt('Display name:',p.display_name||'');if(display_name===null)return; const username=prompt('Username (no @):',p.username||'');if(username===null)return; const bio=prompt('Professional bio:',p.bio||'');if(bio===null)return; const occupation=prompt('Occupation:',p.occupation||'');if(occupation===null)return; const education=prompt('Education:',p.education||'');if(education===null)return; const locationVal=prompt('Location:',p.location||'');if(locationVal===null)return; const casualBio=prompt('About me (casual profile):',p.casual_bio||'');if(casualBio===null)return; const {error}=await db.from('profiles').upsert({id:currentUser.id,display_name:display_name.trim(),username:username.trim().replace(/^@/,''),bio:bio.trim(),occupation:occupation.trim(),education:education.trim(),location:locationVal.trim(),casual_bio:casualBio.trim(),is_temporarily_hidden:true,updated_at:new Date().toISOString()},{onConflict:'id'}); if(error){notify(error.message,true);return}const moderation=await scopeModerateContent('profile',currentUser.id,[display_name,username,bio,occupation,education,casualBio].join('\\n'),[],'',false,'profile');notify(moderation.decision==='allow'?'Profile saved.':'Profile held privately for SCOPE safety review.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab); } async function scopeUploadProfileMedia(){ const avatar=$('scopeAvatarFile')?.files[0],cover=$('scopeCoverFile')?.files[0],cv=$('scopeCvFile')?.files[0];if(!avatar&&!cover&&!cv){notify('Choose a file first.',true);return} const patch={},frames=[];for(const [file,key] of [[avatar,'avatar_url'],[cover,'cover_url'],[cv,'cv_url']]){if(file){const path=`${currentUser.id}/profile/${key}-${crypto.randomUUID()}.${file.name.split('.').pop()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:true});if(error){notify(error.message,true);return}patch[key]=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;if((key==='avatar_url'||key==='cover_url')&&file.type.startsWith('image/'))frames.push(...await scopeBuildMediaFrames(file))}}if(frames.length)patch.is_temporarily_hidden=true;const {error:updateError}=await db.from('profiles').update(patch).eq('id',currentUser.id);if(updateError){notify(updateError.message,true);return}if(frames.length){const moderation=await scopeModerateContent('profile',currentUser.id,'',frames.slice(0,3),'',false,'profile-image');notify(moderation.decision==='allow'?'Profile media updated.':'Profile media held privately for safety review.')}else notify('Files updated.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab); } /* SMART FEED RANKING + IN-APP MUSIC + SPONSORED ADS */
+async function scopeFollow(id,isFollowing){if(isFollowing){await db.from('follows').delete().eq('follower_id',currentUser.id).eq('following_id',id);followingIds.delete(id)}else{await db.from('follows').insert({follower_id:currentUser.id,following_id:id});followingIds.add(id);createNotification(id,'New follower',`${memberDisplayName(currentProfile)} started following you.`,'follow')}await openScopeProfile(id,activeProfileTab);renderSuggestedMembers();renderMembers()} async function scopeEditOwnProfile(){ if(!currentUser)return; const p=scopeActiveProfile||currentProfile||{}; const page=document.getElementById('scopeProfileEditPage'); if(page){ window.scopeEditOwnProfile(); return; } } async function scopeUploadProfileMedia(){ const avatar=$('scopeAvatarFile')?.files[0],cover=$('scopeCoverFile')?.files[0],cv=$('scopeCvFile')?.files[0];if(!avatar&&!cover&&!cv){notify('Choose a file first.',true);return} const patch={},frames=[];for(const [file,key] of [[avatar,'avatar_url'],[cover,'cover_url'],[cv,'cv_url']]){if(file){const path=`${currentUser.id}/profile/${key}-${crypto.randomUUID()}.${file.name.split('.').pop()}`;const {error}=await db.storage.from('scope-media').upload(path,file,{contentType:file.type,upsert:true});if(error){notify(error.message,true);return}patch[key]=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;if((key==='avatar_url'||key==='cover_url')&&file.type.startsWith('image/'))frames.push(...await scopeBuildMediaFrames(file))}}if(frames.length)patch.is_temporarily_hidden=true;const {error:updateError}=await db.from('profiles').update(patch).eq('id',currentUser.id);if(updateError){notify(updateError.message,true);return}if(frames.length){const moderation=await scopeModerateContent('profile',currentUser.id,'',frames.slice(0,3),'',false,'profile-image');notify(moderation.decision==='allow'?'Profile media updated.':'Profile media held privately for safety review.')}else notify('Files updated.');await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab); } /* SMART FEED RANKING + IN-APP MUSIC + SPONSORED ADS */
  function scorePostForFeed(p) {
   if(ownerFeedRanking==='newest')return new Date(p.created_at).getTime(); const rx=(window._reactions||[]).filter(r=>r.post_id===p.id).length,cm=(window._comments||[]).filter(c=>c.post_id===p.id).length,rp=scopeFeedCache.filter(x=>x.repost_of===p.id).length; const ageHours=Math.max(1,(Date.now()-new Date(p.created_at).getTime())/3600000),recency=24/Math.sqrt(ageHours); const badgeBoost=getAllBadgesForUser(p.user_id).length*(ownerFeedRanking==='badged'?20:4); const deterministicRand=Math.sin(feedShuffleSeed*999+String(p.id).charCodeAt(0))*6; return (rx*3)+(cm*4)+(rp*5)+recency+badgeBoost+deterministicRand;
 }
@@ -11246,5 +11246,128 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
 })();
 </script>
 
+
+<style id="scope-profile-editor-page-v1">
+#scopeProfileEditPage{position:fixed!important;inset:0!important;z-index:30000!important;display:none;background:var(--bg,#071321);color:var(--text,#f1f5fb);overflow:hidden;box-sizing:border-box}
+#scopeProfileEditPage.is-open{display:flex!important;flex-direction:column!important}
+#scopeProfileEditPage .scope-edit-page-head{position:relative;z-index:3;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) clamp(14px,4vw,28px) 12px;border-bottom:1px solid var(--line,#33445b);background:#0b1728}
+#scopeProfileEditPage .scope-edit-page-head h2{font-size:18px;line-height:1.2;margin:0}
+#scopeProfileEditPage .scope-edit-page-body{width:100%;max-width:760px;margin:0 auto;box-sizing:border-box;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px clamp(16px,4vw,30px) calc(28px + env(safe-area-inset-bottom))}
+#scopeProfileEditPage .scope-edit-intro{margin:0 0 18px;color:var(--muted,#aab7c8);line-height:1.55}
+#scopeProfileEditPage .scope-edit-section{margin:0 0 16px;padding:16px;border:1px solid var(--line,#33445b);border-radius:16px;background:var(--card,#101f33);display:grid;gap:12px}
+#scopeProfileEditPage .scope-edit-section h3{font-size:15px;margin:0 0 2px}
+#scopeProfileEditPage label{display:block;font-size:13px;font-weight:650;margin:0 0 6px;color:var(--text,#f1f5fb)}
+#scopeProfileEditPage input,#scopeProfileEditPage textarea{width:100%;box-sizing:border-box;display:block;margin:0;padding:12px 13px;border:1px solid var(--line,#42546b);border-radius:11px;background:#091628;color:var(--text,#f1f5fb);font:inherit;line-height:1.45;min-height:44px}
+#scopeProfileEditPage textarea{min-height:106px;resize:vertical}
+#scopeProfileEditPage .scope-edit-field{min-width:0}
+#scopeProfileEditPage .scope-edit-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#scopeProfileEditPage .scope-edit-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+#scopeProfileEditPage .scope-edit-actions button{min-height:44px}
+#scopeProfileEditPage .scope-edit-hint{font-size:12px;color:var(--muted,#aab7c8);line-height:1.5;margin:0}
+#scopeProfileModal .scope-modal-inner{box-sizing:border-box!important;padding:clamp(14px,3vw,24px)!important}
+#scopeProfileModal #scopeProfileContent{width:100%;max-width:820px;box-sizing:border-box;margin:0 auto;padding:0 clamp(2px,1.5vw,12px) 28px;overflow-wrap:anywhere;word-break:normal;line-height:1.55}
+#scopeProfileModal #scopeProfileContent .scope-profile-cover{display:block;width:100%;max-width:100%;height:clamp(145px,30vw,250px);object-fit:cover;border-radius:16px;margin:4px 0 18px}
+#scopeProfileModal #scopeProfileContent .profile-hero{display:flex;align-items:center;gap:16px;min-width:0;margin:0 0 18px;padding:0 4px;overflow-wrap:anywhere}
+#scopeProfileModal #scopeProfileContent .profile-hero>div{min-width:0;flex:1}
+#scopeProfileModal #scopeProfileContent .profile-hero h2{line-height:1.3!important;overflow-wrap:anywhere}
+#scopeProfileModal #scopeProfileContent .stats{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 18px!important;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#scopeProfileModal #scopeProfileContent .post-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:0 0 4px}
+#scopeProfileModal #scopeProfileContent .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px!important}
+#scopeProfileModal #scopeProfileContent .profile-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px}
+#scopeProfileModal #scopeProfileContent .profile-detail{min-width:0;box-sizing:border-box;padding:13px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:13px;background:rgba(12,25,42,.55);overflow-wrap:anywhere;line-height:1.55}
+#scopeProfileModal #scopeProfileContent .profile-detail strong{display:block;margin:0 0 7px;font-size:12px;color:var(--muted)}
+#scopeProfileModal #scopeProfileContent .profile-detail span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+#scopeProfileModal #scopeProfileContent .scope-editbox{box-sizing:border-box;width:100%;margin:14px 0;padding:15px;border:1px solid var(--line);border-radius:14px;line-height:1.55}
+#scopeProfileModal #scopeProfileContent .scope-editbox input{max-width:100%;min-width:0;box-sizing:border-box}
+#scopeProfileModal #scopeProfileContent .scope-editbox .inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#scopeProfileModal #scopeProfileContent .scope-editbox .inline input{flex:1 1 180px}
+#scopeProfileModal #scopeProfileContent .scope-editbox label{display:block;margin:12px 0 6px}
+#scopeProfileModal #scopeProfileContent .scope-editbox .two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:560px){
+ #scopeProfileEditPage .scope-edit-two{grid-template-columns:1fr}
+ #scopeProfileEditPage .scope-edit-section{padding:13px}
+ #scopeProfileModal #scopeProfileContent .profile-detail-grid{grid-template-columns:1fr}
+ #scopeProfileModal #scopeProfileContent .profile-hero{align-items:flex-start;gap:11px}
+ #scopeProfileModal #scopeProfileContent .scope-editbox .two-col{grid-template-columns:1fr}
+}
+</style>
+
+<script id="scope-profile-editor-page-v1-js">
+(function(){
+ const $id=id=>document.getElementById(id);
+ function field(label,id,value,placeholder,multiline){
+  const wrap=document.createElement('div');wrap.className='scope-edit-field';
+  const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=label;wrap.appendChild(lab);
+  const el=document.createElement(multiline?'textarea':'input');el.id=id;
+  if(!multiline)el.type='text';el.value=String(value||'');el.placeholder=placeholder||'';
+  if(multiline)el.rows=4;wrap.appendChild(el);return wrap;
+ }
+ window.scopeCloseProfileEditPage=function(){
+  const page=$id('scopeProfileEditPage');if(page)page.classList.remove('is-open');
+  document.body.classList.remove('scope-profile-edit-open');
+  const modal=$id('scopeProfileModal');if(modal&&window.scopeActiveProfile)modal.classList.add('open');
+ };
+ window.scopeEditOwnProfile=async function(){
+  if(!window.currentUser && typeof currentUser==='undefined')return;
+  const p=(typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile)|| (typeof currentProfile!=='undefined'&&currentProfile)||{};
+  const page=$id('scopeProfileEditPage');if(!page)return;
+  const modal=$id('scopeProfileModal');if(modal)modal.classList.remove('open');
+  page.classList.add('is-open');document.body.classList.add('scope-profile-edit-open');
+  const body=$id('scopeProfileEditBody');body.replaceChildren();
+  const intro=document.createElement('p');intro.className='scope-edit-intro';intro.textContent='Update how people see you on SCOPE. Your professional and casual profile details are kept in separate sections.';body.appendChild(intro);
+  const basic=document.createElement('section');basic.className='scope-edit-section';
+  const h=document.createElement('h3');h.textContent='Basic information';basic.appendChild(h);
+  const two=document.createElement('div');two.className='scope-edit-two';
+  two.appendChild(field('Display name','scopeEditDisplayName',p.display_name,'Your name'));
+  two.appendChild(field('Username','scopeEditUsername',p.username,'Choose a username'));
+  basic.appendChild(two);
+  basic.appendChild(field('Location','scopeEditLocation',p.location,'City, country'));
+  body.appendChild(basic);
+  const pro=document.createElement('section');pro.className='scope-edit-section';
+  const ph=document.createElement('h3');ph.textContent='Professional profile';pro.appendChild(ph);
+  pro.appendChild(field('Professional bio','scopeEditBio',p.bio,'Introduce your professional interests and experience.',true));
+  const proTwo=document.createElement('div');proTwo.className='scope-edit-two';
+  proTwo.appendChild(field('Occupation / role','scopeEditOccupation',p.occupation,'What do you do?'));
+  proTwo.appendChild(field('Education / institution','scopeEditEducation',p.education,'School, course or qualification'));
+  pro.appendChild(proTwo);
+  pro.appendChild(field('Professional interests','scopeEditInterests',p.interests,'Research, medicine, technology…'));
+  body.appendChild(pro);
+  const casual=document.createElement('section');casual.className='scope-edit-section';
+  const ch=document.createElement('h3');ch.textContent='Casual profile';casual.appendChild(ch);
+  casual.appendChild(field('About me','scopeEditCasualBio',p.casual_bio,'What would you like people to know about you?',true));
+  casual.appendChild(field('Casual interests','scopeEditCasualInterests',p.casual_interests||localStorage.getItem('scope_casual_interests_'+currentUser.id)||'','Art, music, sports, poetry…'));
+  body.appendChild(casual);
+  const note=document.createElement('p');note.className='scope-edit-hint';note.textContent='Changes are saved to your SCOPE profile. If automated safety checks cannot approve profile text, it stays private for review.';body.appendChild(note);
+  const save=$id('scopeProfileEditSave');save.disabled=false;save.textContent='Save changes';
+ };
+ window.scopeSaveProfileEditPage=async function(){
+  const save=$id('scopeProfileEditSave');if(save.disabled)return;
+  const value=id=>$id(id)?.value.trim()||'';
+  const display_name=value('scopeEditDisplayName'),username=value('scopeEditUsername').replace(/^@/,'');
+  if(!display_name||!username){notify('Display name and username are required.',true);return}
+  if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
+  save.disabled=true;save.textContent='Saving…';
+  try{
+   const patch={id:currentUser.id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:value('scopeEditInterests'),casual_interests:value('scopeEditCasualInterests'),is_temporarily_hidden:true,updated_at:new Date().toISOString()};
+   const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});if(error)throw error;
+   const moderation=await scopeModerateContent('profile',currentUser.id,[display_name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests,patch.casual_interests].join('\n'),[],'',false,'profile');
+   if(patch.casual_interests)localStorage.setItem('scope_casual_interests_'+currentUser.id,patch.casual_interests);
+   notify(moderation.decision==='allow'?'Profile changes saved.':'Profile changes saved privately for SCOPE safety review.');
+   pageClose();await loadMembers();await openScopeProfile(currentUser.id,activeProfileTab);
+  }catch(e){notify(e.message||'Could not save profile changes.',true)}
+  finally{save.disabled=false;save.textContent='Save changes'}
+  function pageClose(){const page=$id('scopeProfileEditPage');if(page)page.classList.remove('is-open');document.body.classList.remove('scope-profile-edit-open')}
+ };
+ function mount(){
+  if($id('scopeProfileEditPage'))return;
+  const page=document.createElement('section');page.id='scopeProfileEditPage';page.setAttribute('role','dialog');page.setAttribute('aria-modal','true');page.setAttribute('aria-label','Edit profile');
+  page.innerHTML='<header class="scope-edit-page-head"><button type="button" class="btn secondary small" id="scopeProfileEditBack">← Back</button><h2>Edit profile</h2><button type="button" class="btn small" id="scopeProfileEditSave">Save changes</button></header><div class="scope-edit-page-body" id="scopeProfileEditBody"></div>';
+  document.body.appendChild(page);
+  $id('scopeProfileEditBack').addEventListener('click',window.scopeCloseProfileEditPage);
+  $id('scopeProfileEditSave').addEventListener('click',window.scopeSaveProfileEditPage);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();
+</script>
 </body>
 </html>
