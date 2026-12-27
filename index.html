@@ -12931,7 +12931,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  'use strict';
  const $=id=>document.getElementById(id);
  const me=()=>window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
- const activeP=()=>typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?scopeActiveProfile:(activeP());
+ const activeP=()=>typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?scopeActiveProfile:(window.scopeActiveProfile||window.currentProfile||{});
  const splitTags=v=>Array.isArray(v)?v.map(x=>String(x).trim()).filter(Boolean):String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
  const profileScroll=()=>({panel:$('scopeProfileModal')?.querySelector('.scope-modal-inner')?.scrollTop||0,content:$('scopeProfileContent')?.scrollTop||0});
  let savedProfileScroll={panel:0,content:0};
