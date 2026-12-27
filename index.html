@@ -13088,11 +13088,10 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    const score=studio.querySelector('.scope-puzzle-scoreboard');if(score)score.insertAdjacentElement('afterend',box);else studio.prepend(box);
    $('scopePuzzleLeaderboardOptIn').addEventListener('change',e=>window.scopeSetPuzzleLeaderboardOptIn(e.target.checked));
    renderBadges(Number(statsNow().played)||0);
-   loadCloudStats();
-   if(me()?.id&&window.scopePuzzleCloudLoadedFor!==me().id){window.scopePuzzleCloudLoadedFor=me().id;loadCloudStats()}
+  }
+  const u=me();if(u?.id&&window.scopePuzzleCloudLoadedFor!==u.id){window.scopePuzzleCloudLoadedFor=u.id;loadCloudStats()}
   if(!window.scopePuzzleLeaderboardChannel&&typeof db!=='undefined'&&db.channel){
-    window.scopePuzzleLeaderboardChannel=db.channel('scope-live-puzzle-leaderboard').on('postgres_changes',{event:'*',schema:'public',table:'scope_live_puzzle_scores'},()=>loadLeaderboard()).subscribe();
-   }
+   window.scopePuzzleLeaderboardChannel=db.channel('scope-live-puzzle-leaderboard').on('postgres_changes',{event:'*',schema:'public',table:'scope_live_puzzle_scores'},()=>loadLeaderboard()).subscribe();
   }
  }
  const originalCheck=window.checkScopePuzzleAnswer;
