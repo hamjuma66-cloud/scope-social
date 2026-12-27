@@ -2400,7 +2400,7 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <button class="small" id="switchButton" onclick="toggleAuthMode()" style="background:none;border:0;color:var(--gold);font-weight:bold">Create account
 </button> 
 </p> 
-<p class="notice" id="authMessage">Your account is created securely through Supabase.
+<p class="notice" id="authMessage">Your account is created securely through Supabase.</p><button type="button" class="btn secondary small hidden" id="authResendBtn" onclick="resendSignupConfirmation()">Resend confirmation email</button>
 </p>
 <div class="scope-mini" style="text-align:center;margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px" aria-label="SCOPE legal and safety information"><a href="/terms.html">Terms & Conditions</a><a href="/privacy-policy.html">Privacy Policy</a><a href="/child-safety.html">Child Safety Standards</a></div> 
 </div> 
@@ -5119,7 +5119,25 @@ async function startLiveBroadcast(kind='video'){ ensureAudioUnlocked();if(myLive
  link.href=which==='terms'?'/terms.html':'/privacy-policy.html';link.textContent=which==='terms'?'Read full Terms online':'Read full Privacy Policy online';
  $('legalModal').classList.add('open')
 }
-function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in'; $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return} if(password.length<8){notify('Password must be at least 8 characters.',true);return} if(authMode==='signup'&&password!==$('confirmPassword').value){notify('Your passwords do not match.',true);return} if(authMode==='signup'&&!$('acceptTerms').checked){notify('Please accept the Terms & Conditions and Privacy Policy.',true);return} if(authMode==='signup'&&!$('confirmAge14').checked){notify('SCOPE is for members aged 14 and above.',true);return} if(authMode==='signup'&&!name){notify('Enter your name.',true);return} b.disabled=true;b.textContent='Please wait...'; try{ if(authMode==='signup'){ const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}; const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:$('orgWebsite').value.trim()||null,organization_country:$('orgCountry').value.trim()||null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}}}); if(error)throw error; if(data.session){await showDashboard(data.user);notify('Welcome to SCOPE!')} else{$('authMessage').textContent='Check your email to confirm your account.';notify('Check your email to confirm.')} }else{ const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error; await showDashboard(data.user);notify('Welcome back!'); } }catch(e){const authErrorCode=String(e?.code||'');const authErrorText=String(e?.message||'');const friendlyAuthError=authErrorCode==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(authErrorText)?'SCOPE has temporarily reached its confirmation-email sending limit. Check your inbox and spam folder; if no email arrived, wait before trying again. Please do not repeatedly submit the sign-up form.':(authErrorText||'Authentication failed.');$('authMessage').textContent=friendlyAuthError;notify(friendlyAuthError,true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'} } async function showDashboard(user){ currentUser=user;
+function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in'; $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } const SCOPE_PUBLIC_AUTH_URL='https://scope-social.hamjuma66.workers.dev/';
+window.scopePendingConfirmationEmail='';
+async function resendSignupConfirmation(){
+ const email=String(window.scopePendingConfirmationEmail||$('email')?.value||'').trim();
+ if(!email){notify('Enter the email address used to register.',true);return}
+ const key='scope_auth_confirmation_resend_at',last=Number(localStorage.getItem(key)||0),wait=Math.ceil((last+60000-Date.now())/1000);
+ if(wait>0){notify('Please wait '+wait+' seconds before requesting another confirmation email.',true);return}
+ const button=$('authResendBtn');if(button){button.disabled=true;button.textContent='Sending…'}
+ try{
+  const {error}=await db.auth.resend({type:'signup',email,options:{emailRedirectTo:SCOPE_PUBLIC_AUTH_URL}});
+  if(error)throw error;
+  localStorage.setItem(key,String(Date.now()));notify('Confirmation email requested. Check your inbox and spam folder.');$('authMessage').textContent='A new confirmation email has been requested.';
+ }catch(e){
+  const msg=String(e?.message||'Could not request a confirmation email.');
+  notify(/rate limit|429/i.test(msg)?'The email provider is still rate-limiting requests. Please wait before trying again.':msg,true);
+  $('authMessage').textContent=msg;
+ }finally{if(button){button.disabled=false;button.textContent='Resend confirmation email'}}
+}
+async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim(),password=$('password').value,name=$('username').value.trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify('Enter a valid email address.',true);return} if(password.length<8){notify('Password must be at least 8 characters.',true);return} if(authMode==='signup'&&password!==$('confirmPassword').value){notify('Your passwords do not match.',true);return} if(authMode==='signup'&&!$('acceptTerms').checked){notify('Please accept the Terms & Conditions and Privacy Policy.',true);return} if(authMode==='signup'&&!$('confirmAge14').checked){notify('SCOPE is for members aged 14 and above.',true);return} if(authMode==='signup'&&!name){notify('Enter your name.',true);return} b.disabled=true;b.textContent='Please wait...'; try{ if(authMode==='signup'){ const metadata={display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}; const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:SCOPE_PUBLIC_AUTH_URL,data:{display_name:name,account_type:accountType,organization_name:accountType==='organization'?name:null,organization_website:$('orgWebsite').value.trim()||null,organization_country:$('orgCountry').value.trim()||null,referral_code:$('referralCode').value.trim().toUpperCase()||null,age_eligible:true,terms_accepted:true}}}); if(error)throw error; if(data.session){window.scopePendingConfirmationEmail='';$('authResendBtn')?.classList.add('hidden');await showDashboard(data.user);notify('Welcome to SCOPE!')} else{window.scopePendingConfirmationEmail=email;$('authResendBtn')?.classList.remove('hidden');$('authMessage').textContent='Check your email to confirm your account. If it does not arrive, use Resend confirmation email.';notify('Check your email to confirm.')} }else{ const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;window.scopePendingConfirmationEmail='';$('authResendBtn')?.classList.add('hidden');await showDashboard(data.user);notify('Welcome back!'); } }catch(e){const authErrorCode=String(e?.code||'');const authErrorText=String(e?.message||'');const friendlyAuthError=authErrorCode==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(authErrorText)?'SCOPE reached its email provider limit. Check your inbox and spam folder, wait before retrying, or use Resend confirmation email after the cooldown.':(authErrorText||'Authentication failed.');if(/email_not_confirmed|over_email_send_rate_limit|email rate limit exceeded/i.test(authErrorCode+' '+authErrorText)){window.scopePendingConfirmationEmail=email;$('authResendBtn')?.classList.remove('hidden')} $('authMessage').textContent=friendlyAuthError;notify(friendlyAuthError,true)}finally{b.disabled=false;b.textContent=authMode==='signup'?'Create account':'Log in'} } async function showDashboard(user){ currentUser=user;
   // Registration already collected explicit 14+ and Terms confirmations.
   // Persist those confirmations after email-confirmation sign-in, so new members
   // are not asked to repeat the same onboarding steps.
@@ -5999,17 +6017,31 @@ function checkScopePuzzleAnswer(){
   });notify('Joined community!');await loadCommunities();openCommunity(id);
 }
  async function editCommunity(id) {
-  const c=commCache.find(x=>x.id===id);if(!c)return;const nn=prompt('Community name:',c.name);if(nn===null||!nn.trim())return;const nd=prompt('Description:',c.description||'');if(nd===null)return;const  {
-    error
-  }
-  =await db.from('communities').update( {
-    name:nn.trim(),description:nd.trim()
-  }).eq('id',id);if(error) {
-    notify(error.message,true);return
-  }
-  notify('Community updated.');await loadCommunities();openCommunity(id)
+  const c=commCache.find(x=>x.id===id);if(!c)return;
+  const member=commMembersCache.find(x=>x.community_id===id&&x.user_id===currentUser?.id);
+  if(c.created_by!==currentUser?.id&&member?.role!=='admin'&&!scopeOwnerAccess){notify('Only community admins can edit this community.',true);return}
+  window.scopeEditingCommunityId=id;
+  let modal=$('scopeCommunityEditModal');
+  if(!modal){modal=document.createElement('div');modal.id='scopeCommunityEditModal';modal.className='scope-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');document.body.appendChild(modal)}
+  modal.innerHTML='<div class="scope-modal-inner"><div class="split"><div><b class="gold">Edit community</b><div class="scope-mini">Update the community name and description.</div></div><button type="button" class="btn secondary small" onclick="scopeCloseCommunityEdit()">Close ✕</button></div><label for="scopeCommunityEditName">Community name</label><input id="scopeCommunityEditName" maxlength="80" value="'+esc(c.name||'')+'" autocomplete="off"><label for="scopeCommunityEditDescription">Description</label><textarea id="scopeCommunityEditDescription" maxlength="500" rows="4">'+esc(c.description||'')+'</textarea><div class="actions"><button type="button" class="btn" id="scopeCommunityEditSave" onclick="scopeSaveCommunityEdit()">Save changes</button><button type="button" class="btn secondary" onclick="scopeCloseCommunityEdit()">Cancel</button></div></div>';
+  modal.classList.add('open');
+  requestAnimationFrame(()=>{const field=$('scopeCommunityEditName');field?.focus();field?.select()});
 }
- async function deleteCommunity(id) {
+function scopeCloseCommunityEdit(){const modal=$('scopeCommunityEditModal');if(modal)modal.classList.remove('open');window.scopeEditingCommunityId=null}
+async function scopeSaveCommunityEdit(){
+  const id=window.scopeEditingCommunityId;if(!id)return;
+  const name=String($('scopeCommunityEditName')?.value||'').trim(),description=String($('scopeCommunityEditDescription')?.value||'').trim();
+  if(!name){notify('Enter a community name.',true);return}
+  const button=$('scopeCommunityEditSave');if(button){button.disabled=true;button.textContent='Saving…'}
+  try{
+    const {data,error}=await db.from('communities').update({name,description}).eq('id',id).select('id,name,description').single();
+    if(error)throw error;
+    if(!data)throw new Error('SCOPE could not confirm that the community was updated.');
+    scopeCloseCommunityEdit();await loadCommunities();openCommunity(id);notify('Community updated.');
+  }catch(e){notify('Community update failed: '+e.message,true)}
+  finally{if(button){button.disabled=false;button.textContent='Save changes'}}
+}
+async function deleteCommunity(id) {
   if(!confirm('Delete this community permanently?'))return;const  {
     error
   }
@@ -9856,208 +9888,24 @@ body.scope-app .reel-body{padding:15px!important}
  const apiOrigin=nativeApp?'https://scope-social.hamjuma66.workers.dev':location.origin;
  window.scopeApiUrl=function(path){return new URL(String(path||'/'),apiOrigin).toString()};
  window.scopeEnsureMediaPermissions=async function(options){
-  options=options||{};
-  if(!nativeApp)return true;
-  const plugin=window.Capacitor?.Plugins?.ScopeMediaPermissions;
-  if(!plugin||typeof plugin.requestPermissions!=='function')throw new Error('SCOPE Android microphone/camera permission support is missing. Install the latest SCOPE APK.');
-  const result=await plugin.requestPermissions({microphone:!!options.audio,camera:!!options.video});
-  if(options.audio&&result?.microphone!=='granted')throw new Error('Android microphone permission is '+(result?.microphone||'not granted')+'. Enable Microphone for SCOPE in Android Settings.');
-  if(options.video&&result?.camera!=='granted')throw new Error('Android camera permission is '+(result?.camera||'not granted')+'. Enable Camera for SCOPE in Android Settings.');
-  return true;
- };
-})();
-</script>
-
-<style id="scope-phone-scroll-media-voice-fix">
-/* Natural vertical page scrolling: keep only deliberate inner panels independently scrollable. */
-html{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-behavior:smooth}
-body.scope-app{height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y}
-body.scope-app main,body.scope-app #dashboard,body.scope-app .scope-view.active{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;overflow-x:clip!important}
-body.scope-app #dashboard>.scope-view.active,body.scope-app main>section.scope-view.active{min-height:calc(100dvh - 125px)!important}
-body.scope-app .feed-card,body.scope-app .reel-card{scroll-margin-top:90px}
-body.scope-app .feed-card .post-image{display:block;width:100%!important;height:auto!important;max-width:100%!important;max-height:min(76dvh,760px)!important;object-fit:contain!important;cursor:zoom-in!important;touch-action:pan-y}
-#imageLightbox{overflow-y:auto!important;overscroll-behavior:contain!important}
-#imageLightbox .scope-modal-inner{width:min(100%,1100px)!important;max-width:1100px!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:12px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
-#imageLightbox img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:calc(100dvh - 150px)!important;object-fit:contain!important;margin:auto!important}
-#aiChatThreadView{display:flex;flex-direction:column;min-height:0!important;max-height:none!important;overflow:visible!important}
-#aiChatMessages{flex:0 1 auto!important;min-height:180px!important;max-height:min(48dvh,480px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y}
-#scopeAiLiveVoiceButton.live{background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;border-color:#ffe29a!important}
-#scopeAiLiveVoiceStopButton{background:#9e3441!important;color:#fff!important;border-color:#ff8792!important}
-@media(max-width:600px){
- html,body.scope-app{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
- body.scope-app main{padding:10px 10px calc(100px + env(safe-area-inset-bottom))!important}
- body.scope-app #dashboard>.scope-view.active{padding-bottom:20px!important}
- body.scope-app .feed-card .post-image{max-height:78dvh!important;object-fit:contain!important}
- #imageLightbox .scope-modal-inner{padding:8px!important}
- #imageLightbox img{max-height:calc(100dvh - 130px)!important}
- #aiChatMessages{max-height:45dvh!important}
-}
-</style>
-<script id="scope-post-image-viewer-and-scroll-fix">
-(function(){
- 'use strict';
- /* The existing feed enhancer disabled image expansion. Use the existing SCOPE lightbox instead. */
- document.addEventListener('click',function(event){
-  const img=event.target&&event.target.closest?event.target.closest('.feed-card .post-image'):null;
-  if(!img)return;
-  const url=img.currentSrc||img.src;if(!url)return;
-  event.preventDefault();event.stopPropagation();
-  if(typeof window.openImageLightbox==='function')window.openImageLightbox(url,img.alt||'SCOPE post image');
- },true);
- function restoreImageAffordance(root){
-  (root||document).querySelectorAll('.feed-card .post-image').forEach(function(img){
-   img.style.cursor='zoom-in';img.setAttribute('role','button');img.setAttribute('tabindex','0');img.setAttribute('aria-label','Open image full screen');
-  });
- }
- restoreImageAffordance(document);
- const feed=document.getElementById('feedList');
- if(feed)new MutationObserver(function(){restoreImageAffordance(feed)}).observe(feed,{childList:true,subtree:true});
- const reels=document.getElementById('reelsList');
- if(reels)new MutationObserver(function(){restoreImageAffordance(reels)}).observe(reels,{childList:true,subtree:true});
- document.addEventListener('keydown',function(event){
-  if(event.key!=='Enter'&&event.key!==' ')return;
-  const img=event.target&&event.target.matches&&event.target.matches('.feed-card .post-image')?event.target:null;
-  if(!img)return;event.preventDefault();if(typeof window.openImageLightbox==='function')window.openImageLightbox(img.currentSrc||img.src,img.alt||'SCOPE post image');
- });
-})();
-</script>
-
-
-
-<style id="scope-final-user-request-repair">
-body.scope-app .scope-header{position:sticky!important;top:0!important;z-index:1000!important;width:100%!important;max-width:100vw!important;isolation:isolate!important;background:rgba(7,14,27,.985)!important;backdrop-filter:blur(14px);border-bottom:1px solid #b88b37!important;box-shadow:0 5px 18px #0006!important}
-body.scope-app .scope-header .brand-wrap{display:flex!important;align-items:center!important;gap:9px!important;min-height:40px}
-body.scope-app .scope-header #headerLogoImg{display:inline-block!important;width:38px!important;height:38px!important;min-width:38px!important;max-width:38px!important;object-fit:contain!important;border:1px solid var(--gold)!important;border-radius:9px!important;background:#101b32!important}
-body.scope-app .scope-header .logo{display:inline-block!important;font-size:21px!important;letter-spacing:2.5px!important}
-body.scope-app .scope-header .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important;width:100%!important;min-width:0!important;overflow:visible!important;padding:7px 2px 3px!important;border:0!important;background:transparent!important}
-body.scope-app .scope-header .scope-top-shortcuts button{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;width:100%!important;min-height:44px!important;padding:7px 2px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;border:1px solid #405d7e!important;border-radius:11px!important;background:linear-gradient(145deg,#183657,#10233b)!important;color:#eaf3ff!important;font-size:clamp(10px,2.8vw,13px)!important;font-weight:800!important;line-height:1.1!important}
-body.scope-app .scope-header .scope-top-shortcuts button.active{color:#ffe29a!important;border-color:#e9b94e!important;background:linear-gradient(145deg,#4a3a1c,#253047)!important;box-shadow:inset 0 0 0 1px #e9b94e55,0 3px 10px #0005!important}
-body.scope-app .scope-header .scope-top-shortcuts [data-scope-shortcut="more"]{display:none!important}
-body.scope-app .mobile-dock{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:1100!important;display:flex!important;align-items:stretch!important;justify-content:space-around!important;width:100%!important;min-height:66px!important;gap:4px!important;padding:7px 5px max(8px,env(safe-area-inset-bottom))!important;background:rgba(8,20,37,.985)!important;border-top:1px solid #b88b37!important;box-shadow:0 -5px 18px #0005!important;backdrop-filter:blur(14px)}
-body.scope-app .mobile-dock>button{display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:48px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 2px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#d9e5f4!important;font-size:clamp(9px,2.7vw,12px)!important;font-weight:750!important;white-space:nowrap!important}
-body.scope-app .mobile-dock>button.active{color:#ffe29a!important;background:#1b3553!important;border-color:#b88b37!important}
-body.scope-app .mobile-dock>button:last-child{display:flex!important;border:1px solid #657f9f!important;background:linear-gradient(145deg,#1c3b5c,#122943)!important}
-body.scope-app main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
-body.scope-app .app-sidebar{z-index:1150!important;top:0!important;padding-top:max(16px,env(safe-area-inset-top))!important}
-body.scope-app .sidebar-backdrop{z-index:1140!important}
-body.scope-app .feed-card .more-menu-wrap{z-index:30!important}
-body.scope-app .feed-card .more-menu-wrap>button[aria-label="Post options"]{min-width:42px!important;min-height:42px!important;padding:7px 10px!important;font-size:21px!important}
-body.scope-app .feed-card .more-menu-wrap>.dropdown-menu{z-index:1200!important;min-width:210px!important;max-width:min(88vw,320px)!important;max-height:65dvh!important;overflow-y:auto!important;border:1px solid #6785a7!important;box-shadow:0 12px 30px #0009!important;border-radius:12px!important}
-body.scope-app .scope-download-wrap{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%!important;max-width:100%!important;overflow:visible!important;margin-top:8px!important}
-body.scope-app .scope-download-wrap .post-image,body.scope-app .scope-download-wrap .post-video{width:100%!important;max-width:100%!important}
-body.scope-app .scope-download-wrap a[download]{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:100%!important;min-height:48px!important;padding:11px 16px!important;border:2px solid #e9b94e!important;border-radius:12px!important;background:linear-gradient(135deg,#f5d47a,#d8a632)!important;color:#172033!important;font-size:15px!important;font-weight:900!important;letter-spacing:.2px!important;box-shadow:0 3px 10px #0004!important}
-@media(max-width:390px){body.scope-app .scope-header{padding-left:8px!important;padding-right:8px!important}body.scope-app .scope-header .scope-top-shortcuts{gap:4px!important}body.scope-app .scope-header .scope-top-shortcuts button{font-size:10px!important;padding-left:1px!important;padding-right:1px!important}body.scope-app .mobile-dock{gap:2px!important;padding-left:2px!important;padding-right:2px!important}body.scope-app .mobile-dock>button{font-size:9px!important}}
-
-/* Navigation correctness: keep all five primary destinations visible, including Profile on narrow phones. */
-#mobileDock>button:last-child{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-@media(max-width:390px){body.scope-app .scope-header .scope-top-shortcuts button:nth-child(4){display:flex!important;visibility:visible!important}}
-
-/* SCOPE mobile framing: keep the brand and upper shortcuts visible while scrolling. */
-@media (max-width:850px){
-  body.scope-app header.scope-header{
-    position:fixed!important;
-    top:calc(env(safe-area-inset-top, 0px) + 8px)!important;
-    left:10px!important;
-    right:10px!important;
-    width:auto!important;
-    margin:0!important;
-    padding:10px 12px!important;
-    border:1px solid var(--line)!important;
-    border-radius:16px!important;
-    background:#101b32f5!important;
-    box-shadow:0 8px 24px #0006;
-    z-index:60!important;
-  }
-  body.scope-app header.scope-header .brand-wrap{
-    align-self:flex-start;
-    padding-right:0!important;
-    margin:0 0 2px!important;
-  }
-  body.scope-app header.scope-header .scope-top-shortcuts{
-    display:flex!important;
-    width:100%!important;
-    min-width:0;
-    margin:0!important;
-    padding:5px!important;
-    gap:5px!important;
-    overflow-x:auto!important;
-    overscroll-behavior-x:contain;
-  }
-  body.scope-app header.scope-header .scope-top-shortcuts button{
-    flex:0 0 auto!important;
-    min-height:36px;
-    padding:8px 10px!important;
-    white-space:nowrap;
-  }
-  body.scope-app main{
-    padding:126px 12px 96px!important;
-  }
-}
-/* Login brand: one logo at a time, with breathing room around the wordmark. */
-body:not(.scope-app) #authCard .auth-brand{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:8px;
-  margin-bottom:22px!important;
-}
-body:not(.scope-app) #authCard .auth-brand .scope-mark{
-  width:72px;
-  height:72px;
-  margin:0 auto 2px;
-}
-body:not(.scope-app) #authCard .auth-brand #authLogoImg{margin:0 auto}
-body:not(.scope-app) #authCard .auth-brand:not(:has(#authLogoImg[style*="inline-block"])) .scope-mark{display:block!important}
-body:not(.scope-app) #authCard .auth-brand:not(:has(#authLogoImg[style*="inline-block"])) #authLogoImg{display:none!important}
-body:not(.scope-app) #authCard .auth-brand:has(#authLogoImg[style*="inline-block"]) .scope-mark{display:none!important}
-body:not(.scope-app) #authCard .auth-brand:has(#authLogoImg[style*="inline-block"]) #authLogoImg{display:block!important}
-body:not(.scope-app) #authCard .auth-brand .gold{
-  line-height:1.25;
-  margin-top:3px;
-}
-body:not(.scope-app) #authCard .auth-brand .scope-mini{
-  line-height:1.6;
-  margin-top:2px;
-}
-
-</style>
-<script id="scope-final-user-request-repair-js">
-(function(){
- 'use strict';
- const $=id=>document.getElementById(id),top=document.querySelector('.scope-header .scope-top-shortcuts'),dock=$('mobileDock');
- if(top){
-  const wanted=['reels','live','community','profile','market'];
-  top.querySelectorAll('[data-scope-shortcut]').forEach(b=>{if(!wanted.includes(b.dataset.scopeShortcut))b.remove()});
-  wanted.forEach(key=>{
-   let b=top.querySelector('[data-scope-shortcut="'+key+'"]');
-   if(!b){b=document.createElement('button');b.type='button';b.dataset.scopeShortcut=key;b.textContent=key==='community'?'Community':key.charAt(0).toUpperCase()+key.slice(1);top.appendChild(b)}
-   b.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.scopeShortcutNavigate==='function')window.scopeShortcutNavigate(key);else if(typeof window.scopeTopGo==='function')window.scopeTopGo(key)};
-   b.setAttribute('aria-label','Open '+(key==='profile'?'your Profile':key==='community'?'Community':key.charAt(0).toUpperCase()+key.slice(1)));
-  });
-  wanted.forEach(key=>{const b=top.querySelector('[data-scope-shortcut="'+key+'"]');if(b)top.appendChild(b)});
-  top.querySelectorAll('[data-scope-shortcut="more"]').forEach(b=>b.remove());
- }
- if(dock){
-  ['feed','members','messages','notifications'].forEach(key=>{const b=dock.querySelector('button[data-view="'+key+'"]');if(b)dock.appendChild(b)});
-  const more=dock.querySelector('button[onclick*="toggleMoreMenu"]')||dock.querySelector('button:last-child');
-  if(more){
-   dock.appendChild(more);more.setAttribute('aria-label','Open More destinations');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true');
-   if(!more.querySelector('span')){const label=document.createElement('span');label.textContent='More';more.appendChild(label)}
-   const syncMoreState=function(){const opened=!!$('appSidebar')?.classList.contains('open');more.classList.toggle('active',opened);more.setAttribute('aria-expanded',String(opened))};
-   more.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.toggleMoreMenu==='function')window.toggleMoreMenu();syncMoreState()};
-   const previousClose=window.closeMoreMenu;
-   if(typeof previousClose==='function'&&!previousClose.__scopeDockState){window.closeMoreMenu=function(){const result=previousClose.apply(this,arguments);syncMoreState();return result};window.closeMoreMenu.__scopeDockState=true}
-  }
-  const chats=dock.querySelector('button[data-view="messages"] span:last-child');if(chats)chats.textContent='Chats';
- }
- // Keep the selected destination unique across both navigation rows.
- const originalTopNavigation=window.scopeTopGo;
- if(typeof originalTopNavigation==='function'&&!originalTopNavigation.__scopeUnifiedActive){
-  window.scopeTopGo=function(key){
-   const result=originalTopNavigation.apply(this,arguments);
-   document.querySelectorAll('.scope-header .scope-top-shortcuts [data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));
-   document.querySelectorAll('#mobileDock button[data-view]').forEach(b=>b.classList.remove('active'));
-   return result;
+   options=options||{};
+   if(!nativeApp){
+    if(!window.isSecureContext)throw new Error('Camera and microphone access requires the secure SCOPE HTTPS address. Open https://scope-social.hamjuma66.workers.dev in Chrome.');
+    if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function')throw new Error('This browser does not provide camera/microphone access. Open SCOPE in the latest Chrome browser.');
+    if(navigator.permissions&&typeof navigator.permissions.query==='function'){
+     for(const [enabled,name,label] of [[!!options.audio,'microphone','Microphone'],[!!options.video,'camera','Camera']]){
+      if(!enabled)continue;
+      try{const permission=await navigator.permissions.query({name});if(permission.state==='denied')throw new Error(label+' permission is blocked. Allow it for SCOPE in your browser site settings, then reload.')}catch(e){if(e instanceof Error&&/permission is blocked/.test(e.message))throw e}
+     }
+    }
+    return true;
+   }
+   const plugin=window.Capacitor?.Plugins?.ScopeMediaPermissions;
+   if(!plugin||typeof plugin.requestPermissions!=='function')throw new Error('SCOPE Android camera/microphone bridge is missing. The installed Android build needs the latest media-permission plugin.');
+   const result=await plugin.requestPermissions({microphone:!!options.audio,camera:!!options.video});
+   if(options.audio&&result?.microphone!=='granted')throw new Error('Android microphone permission is '+(result?.microphone||'not granted')+'. Enable Microphone for SCOPE in Android Settings.');
+   if(options.video&&result?.camera!=='granted')throw new Error('Android camera permission is '+(result?.camera||'not granted')+'. Enable Camera for SCOPE in Android Settings.');
+   return true;
   };
   window.scopeTopGo.__scopeUnifiedActive=true;
  }
