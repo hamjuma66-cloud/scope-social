@@ -13063,6 +13063,19 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  const splitTags=v=>Array.isArray(v)?v.map(x=>String(x).trim()).filter(Boolean):String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
  const profileScroll=()=>({panel:$('scopeProfileModal')?.querySelector('.scope-modal-inner')?.scrollTop||0,content:$('scopeProfileContent')?.scrollTop||0});
  let savedProfileScroll={panel:0,content:0};
+ const oldOpenProfile=window.openScopeProfile;
+ if(typeof oldOpenProfile==='function'&&!oldOpenProfile.__scopePreserveProfileScroll){
+  const wrapped=async function(id,tab){
+   const requestedTab=tab||(typeof activeProfileTab!=='undefined'?activeProfileTab:'professional');
+   const currentTab=typeof activeProfileTab!=='undefined'?activeProfileTab:'professional';
+   const sameProfile=$('scopeProfileModal')?.classList.contains('open')&&typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?.id===id&&currentTab===requestedTab;
+   const position=profileScroll();
+   const result=await oldOpenProfile.apply(this,arguments);
+   if(sameProfile)requestAnimationFrame(()=>requestAnimationFrame(()=>{const panel=$('scopeProfileModal')?.querySelector('.scope-modal-inner');if(panel)panel.scrollTop=position.panel;const body=$('scopeProfileContent');if(body)body.scrollTop=position.content}));
+   return result;
+  };
+  wrapped.__scopePreserveProfileScroll=true;window.openScopeProfile=wrapped;
+ }
  const oldOpenEdit=window.scopeOpenProfileEditPage;
  if(typeof oldOpenEdit==='function'&&!oldOpenEdit.__scopeKeepScroll){
   const wrapped=async function(){savedProfileScroll=profileScroll();return oldOpenEdit.apply(this,arguments)};
