@@ -11825,4 +11825,60 @@ body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;col
  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeInvite()});
 })();
 </script>
+
+<style id="scope-puzzle-celebration-music">
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen{position:fixed!important}
+#scopePuzzleArenaPanel .scope-puzzle-win-banner{position:sticky;top:8px;z-index:30;display:none;margin:8px auto 12px;width:min(100%,520px);padding:15px 18px;border-radius:18px;text-align:center;font-size:clamp(20px,5vw,30px);font-weight:1000;letter-spacing:.04em;color:#145b3d;background:linear-gradient(120deg,#e6f8ee,#fff);border:1px solid #9ddcba;box-shadow:0 14px 36px #145b3d22;animation:scopeWinBanner .45s cubic-bezier(.2,.8,.2,1) both}
+#scopePuzzleArenaPanel .scope-puzzle-win-banner small{display:block;font-size:13px;font-weight:700;letter-spacing:0;margin-top:3px;color:#367457}
+#scopePuzzleArenaPanel .scope-puzzle-win-banner.show{display:block}
+@keyframes scopeWinBanner{0%{opacity:0;transform:translateY(-12px) scale(.92)}65%{transform:translateY(2px) scale(1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
+</style>
+<script id="scope-puzzle-game-audio-celebrations">
+(function(){
+ const $=id=>document.getElementById(id);
+ let audio=null,musicTimer=null,musicOn=false,lastSecond=null,feedbackTimer=null;
+ function ctx(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;audio=audio||new A();if(audio.state==='suspended')audio.resume();return audio}
+ function tone(freq,duration=.07,volume=.035,wave='sine'){
+  const c=ctx();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
+  o.type=wave;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+duration+.02)
+ }
+ function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;musicOn=false;const b=$('scopePuzzleMusicToggle');if(b){b.textContent='♫ Music off';b.setAttribute('aria-pressed','false')}}
+ function startMusic(){
+  const c=ctx();if(!c)return;musicOn=true;let step=0;
+  const melody=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,659.25,783.99,1046.5,880,783.99,659.25,587.33];
+  const play=()=>{if(!musicOn)return;const f=melody[step++%melody.length];tone(f,.19,.018,'sine');if(step%4===0)tone(f/2,.22,.012,'triangle')};
+  play();musicTimer=setInterval(play,360);
+  const b=$('scopePuzzleMusicToggle');if(b){b.textContent='♫ Music on';b.setAttribute('aria-pressed','true')}
+ }
+ function showWin(text){
+  const panel=$('scopePuzzleArenaPanel');if(!panel)return;
+  let banner=panel.querySelector('.scope-puzzle-win-banner');
+  if(!banner){banner=document.createElement('div');banner.className='scope-puzzle-win-banner';banner.setAttribute('aria-live','polite');panel.insertBefore(banner,panel.firstChild)}
+  banner.innerHTML='🎉 CONGRATULATIONS!<small>'+text.replace(/[<>]/g,'')+'</small>';
+  banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');
+  clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>banner.classList.remove('show'),3200);
+ }
+ function install(){
+  const panel=$('scopePuzzleArenaPanel');if(!panel||panel.dataset.scopeGameEnhancements==='yes')return;
+  panel.dataset.scopeGameEnhancements='yes';
+  const tools=panel.querySelector('.scope-puzzle-tools');
+  if(tools&&!$('scopePuzzleMusicToggle')){
+   const b=document.createElement('button');b.id='scopePuzzleMusicToggle';b.type='button';b.className='btn secondary small';b.textContent='♫ Music off';b.setAttribute('aria-pressed','false');
+   b.addEventListener('click',()=>musicOn?stopMusic():startMusic());tools.appendChild(b);
+  }
+  const time=$('scopePuzzleTime');
+  if(time){new MutationObserver(()=>{const n=Number(time.textContent);if(Number.isFinite(n)&&n!==lastSecond){if(lastSecond!==null&&n<lastSecond&&n>0&&window.scopePuzzleSoundOn)tone(880,.045,.025,'square');lastSecond=n}}).observe(time,{childList:true,characterData:true,subtree:true})}
+  const feedback=$('scopePuzzleFeedback');
+  if(feedback){new MutationObserver(()=>{if(feedback.classList.contains('correct')){const m=feedback.textContent.match(/\+\s*([\d,]+)/);showWin(m?'You scored '+m[1]+' points!':'Brilliant work — you solved it!');}}).observe(feedback,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true})}
+  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='scopePuzzleMusicToggle'||b.id==='scopePuzzleSoundToggle')return;if(window.scopePuzzleSoundOn)tone(660,.045,.025,'triangle')});
+  window.addEventListener('pagehide',stopMusic);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(install,0),{once:true});else install();
+ const watcher=new MutationObserver(()=>{if($('scopePuzzleStudio')&&$('scopePuzzleArenaPanel'))install()});
+ watcher.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+
 </html>
