@@ -119,8 +119,8 @@ jobs:
             await jsPage.route(url, async route => {
               let html = fs.readFileSync('/tmp/scope-live.html', 'utf8');
               let index = 0;
-              html = html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi, (whole, attrs, code) => {
-                if (/\\bsrc\\s*=|^\\s*$/.test(attrs + code)) return whole;
+              html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (whole, attrs, code) => {
+                if (/\bsrc\s*=|^\s*$/.test(attrs + code)) return whole;
                 const n = index++;
                 return '<script' + attrs + '>console.log("SCOPE_SCRIPT_START_' + n + '");\\n' + code + '\\nconsole.log("SCOPE_SCRIPT_END_' + n + '");</script>';
               });
