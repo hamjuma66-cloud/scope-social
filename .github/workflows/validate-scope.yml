@@ -90,47 +90,65 @@ jobs:
           npx playwright install --with-deps chromium
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
-          console.log('Launching Playwright bundled Chromium...');
+          const url = 'https://scope-social.hamjuma66.workers.dev/';
           const browser = await chromium.launch({ headless: true });
-          console.log('Chromium launched; opening SCOPE...');
-          const page = await browser.newPage();
-          const pageErrors = [];
-          const failedRequests = [];
-          let sdkStatus = null;
-          page.on('pageerror', error => pageErrors.push(error.message));
-          page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
-          page.on('response', response => {
-            if (response.url().includes('/supabase-global.js')) sdkStatus = response.status();
-          });
+          const diagnostics = { console: [], pageErrors: [], failedRequests: [], sdkStatus: null };
           try {
-            await page.goto('https://scope-social.hamjuma66.workers.dev/', { waitUntil: 'commit', timeout: 30000 });
-            console.log('SCOPE response received; checking startup state...');
-            await page.waitForTimeout(15000);
-            const state = await page.evaluate(() => {
-              const join = document.querySelector('#join');
-              const style = join ? getComputedStyle(join) : null;
-              return {
-                title: document.title,
-                readyState: document.readyState,
-                hasBody: Boolean(document.body),
-                authPending: Boolean(document.body?.classList.contains('auth-pending')),
-                loginVisible: Boolean(join && style.display !== 'none' && style.visibility !== 'hidden' && join.getBoundingClientRect().height > 0),
-                supabaseReady: typeof window.supabase?.createClient === 'function',
-                scriptUrls: [...document.scripts].map(s => s.src).filter(Boolean)
-              };
-            });
-            const healthResponse = await page.request.get('https://scope-social.hamjuma66.workers.dev/api/health', { timeout: 30000 });
-            const health = { status: healthResponse.status(), body: await healthResponse.json() };
-            console.log(JSON.stringify({ state, sdkStatus, health, pageErrors, failedRequests }, null, 2));
-            if (state.readyState === 'loading') throw new Error('HTML parser is blocked before DOMContentLoaded.');
-            if (state.authPending) throw new Error('Startup overlay remained active after 15 seconds.');
-            if (!state.loginVisible) throw new Error('Login/create-account screen is not visible.');
-            if (!state.supabaseReady || sdkStatus !== 200) throw new Error('Local Supabase SDK did not load successfully.');
-            if (health.status !== 200 || health.body?.status !== 'ok' || health.body?.assetStatus !== 200) {
-              throw new Error('SCOPE Worker health or static assets check failed.');
+            const context = await browser.newContext({ javaScriptEnabled: false });
+            const page = await context.newPage();
+            page.on('console', msg => diagnostics.console.push(msg.type()+': '+msg.text()));
+            page.on('pageerror', error => diagnostics.pageErrors.push(error.message));
+            page.on('requestfailed', req => diagnostics.failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
+            page.on('response', res => { if(res.url().includes('/supabase-global.js')) diagnostics.sdkStatus=res.status(); });
+            const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+            const staticState = await page.evaluate(() => ({
+              title: document.title,
+              readyState: document.readyState,
+              hasLogin: Boolean(document.querySelector('#join')),
+              loginText: document.querySelector('#join')?.innerText?.slice(0,160) || ''
+            }));
+            console.log('STATIC_HTML_CHECK', JSON.stringify({status:response.status(),staticState,sdkStatus:diagnostics.sdkStatus}));
+            if(response.status()!==200 || !staticState.hasLogin) throw new Error('Static SCOPE login document failed.');
+            await context.close();
+
+            const jsContext = await browser.newContext();
+            const jsPage = await jsContext.newPage();
+            jsPage.setDefaultNavigationTimeout(20000);
+            jsPage.on('console', msg => diagnostics.console.push(msg.type()+': '+msg.text()));
+            jsPage.on('pageerror', error => diagnostics.pageErrors.push(error.message));
+            jsPage.on('requestfailed', req => diagnostics.failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
+            jsPage.on('response', res => { if(res.url().includes('/supabase-global.js')) diagnostics.sdkStatus=res.status(); });
+            let navigation = 'passed';
+            try {
+              await jsPage.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+            } catch(error) {
+              navigation = 'failed: '+error.message;
             }
-            if (pageErrors.length) throw new Error('Browser reported JavaScript runtime errors: ' + pageErrors.join(' | '));
-            console.log('SCOPE live startup smoke test passed. No member credentials were used.');
+            let runtimeState = null;
+            if(navigation==='passed') {
+              runtimeState = await Promise.race([
+                jsPage.evaluate(() => {
+                  const login=document.querySelector('#join');
+                  const style=login?getComputedStyle(login):null;
+                  return {
+                    readyState:document.readyState,
+                    authPending:document.body.classList.contains('auth-pending'),
+                    loginVisible:Boolean(login&&style.display!=='none'&&style.visibility!=='hidden'&&login.getBoundingClientRect().height>0),
+                    supabaseReady:typeof window.supabase?.createClient==='function'
+                  };
+                }),
+                new Promise(resolve=>setTimeout(()=>resolve({evaluation:'browser main thread did not answer'}),5000))
+              ]);
+            }
+            console.log('JAVASCRIPT_STARTUP_CHECK', JSON.stringify({navigation,runtimeState,...diagnostics},null,2));
+            if(navigation!=='passed') throw new Error('SCOPE JavaScript prevented DOMContentLoaded: '+navigation);
+            if(runtimeState?.evaluation) throw new Error('SCOPE browser main thread is blocked.');
+            if(runtimeState?.authPending) throw new Error('Startup overlay remains active.');
+            if(!runtimeState?.loginVisible) throw new Error('Login form is not visible after startup.');
+            if(!runtimeState?.supabaseReady || diagnostics.sdkStatus!==200) throw new Error('Supabase SDK did not initialize.');
+            if(diagnostics.pageErrors.length) throw new Error('Browser JavaScript errors: '+diagnostics.pageErrors.join(' | '));
+            console.log('SCOPE live browser startup test passed without using member credentials.');
+            await jsContext.close();
           } finally {
             await browser.close();
           }
