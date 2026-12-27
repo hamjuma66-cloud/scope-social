@@ -11642,8 +11642,9 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
   const basic=document.createElement('section');basic.className='scope-edit-section';
   const h=document.createElement('h3');h.textContent='Basic information';basic.appendChild(h);
   const two=document.createElement('div');two.className='scope-edit-two';
-  const nameParts=String(p.display_name||'').trim().split(/\\s+/);\n  two.appendChild(field('First name','scopeEditFirstName',p.first_name||nameParts[0]||'','At least 4 letters'));
-  two.appendChild(field('Second name','scopeEditLastName',p.last_name||nameParts.slice(1).join(' ')||'','At least 4 letters'));
+  const nameParts=String(p.display_name||'').trim().split(/\\s+/);
+  two.appendChild(field('First name','scopeEditFirstName',p.first_name||nameParts[0]||'','First name'));
+  two.appendChild(field('Second name','scopeEditLastName',p.last_name||nameParts.slice(1).join(' ')||'','First name'));
   two.appendChild(field('Username','scopeEditUsername',p.username,'Choose a username'));
   basic.appendChild(two);
   basic.appendChild(field('Location','scopeEditLocation',p.location,'City, country'));
