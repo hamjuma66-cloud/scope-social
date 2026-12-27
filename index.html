@@ -11521,8 +11521,8 @@ window.openCommunityInviteModal=async function(commId){
  catch(e){$('commInviteList').innerHTML='<div class="empty">Invites could not load: '+esc(e.message)+' <button class="btn secondary small" onclick="openCommunityInviteModal(\''+commId+'\')">Retry</button></div>'}
 };
 window.sendCommunityInvite=async function(commId,userId,btn){
- if(!signedUser()?.id||userId===signedUser().id)return notify('Choose another SCOPE member.',true);if(btn)btn.disabled=true;
- try{const {data:existing,error:checkError}=await retryNetwork(()=>db.from('community_invites').select('id').eq('community_id',commId).eq('inviter_id',signedUser().id).eq('invited_user_id',userId).eq('status','pending').limit(1).maybeSingle());if(checkError)throw checkError;
+ if(!signedUser()?.id||userId===signedUser().id)return notify('Choose another SCOPE member.',true);if((window.scopeCommunityInviteBlockedIds||new Set()).has(userId))return notify('This member cannot be invited because one of you has blocked the other.',true);if(btn)btn.disabled=true;
+ try{const uid=signedUser().id;const {data:blocks,error:blockError}=await retryNetwork(()=>db.from('scope_user_blocks').select('blocker_id,blocked_user_id').or('blocker_id.eq.'+uid+',blocked_user_id.eq.'+uid));if(blockError)throw blockError;if((blocks||[]).some(x=>(x.blocker_id===uid?x.blocked_user_id:x.blocker_id)===userId))throw new Error('This member cannot be invited because one of you has blocked the other.');const {data:existing,error:checkError}=await retryNetwork(()=>db.from('community_invites').select('id').eq('community_id',commId).eq('inviter_id',uid).eq('invited_user_id',userId).eq('status','pending').limit(1).maybeSingle());if(checkError)throw checkError;
   if(existing){commInvitedIds.add(userId);if(btn){btn.textContent='Invited';btn.classList.add('secondary')}return notify('This member already has your pending invitation.')}
   const {error}=await retryNetwork(()=>db.from('community_invites').insert({community_id:commId,inviter_id:signedUser().id,invited_user_id:userId,status:'pending'}));if(error)throw error;commInvitedIds.add(userId);if(btn){btn.textContent='Invited';btn.classList.add('secondary')}
   const c=commCache.find(x=>x.id===commId);try{await createNotification(userId,'Community Invite',(memberDisplayName(currentProfile)||'A member')+' invited you to join '+(c?.name||'a community')+'.','invite')}catch(_){}notify('Invitation sent!');
@@ -11550,7 +11550,7 @@ window.scopeToggleDuoPuzzleArena=function(){
  if(typeof window.scopeLoadPuzzleArena==='function')window.scopeLoadPuzzleArena();
 };
 window.scopeClosePuzzleArena=function(){const panel=$('scopePuzzleArenaPanel');if(!panel)return;panel.classList.remove('scope-puzzle-fullscreen');panel.classList.add('hidden');document.body.style.overflow=''};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scopePuzzleArenaPanel')?.classList.contains('scope-puzzle-fullscreen'))window.scopeClosePuzzleArena()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scopePuzzleArenaPanel')?.classList.contains('scope-puzzle-fullscreen'))window.scopeClosePuzzleArena();if(e.key==='Escape'&&$('commInviteModal')?.classList.contains('open'))window.closeCommunityInviteModal()});
 if(typeof feedLoadBase==='function')window.loadFeed=async function(){await loadActiveAds();return feedLoadBase()};
 document.addEventListener('DOMContentLoaded',()=>{if(ownerOnly()){window.scopeLoadAdPlatformSettings();window.scopeLoadOwnerPayoutSettings()}});window.scopeSubmitAdPaymentReference=async function(id){
  const user=signedUser(),reference=$('scopeAdvertiserPaymentRef-'+id)?.value.trim()||'';
