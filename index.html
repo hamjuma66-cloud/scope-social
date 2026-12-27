@@ -11723,4 +11723,106 @@ window.loadMyAdProposals=async function(){
 };
 
 })();
+
+/* SCOPE white-first content palette. Header and mobile bottom dock intentionally untouched. */
+:root{--bg:#ffffff;--panel:#ffffff;--panel2:#f1f5f9;--white:#172033;--muted:#64748b;--line:#e2e8f0;--gold:#1769aa;--green:#16845b;--red:#c93649}
+body,body.scope-app,body.scope-app main,#dashboard{background:#fff!important;color:#172033!important}
+body.scope-app main{background:#fff!important}
+body.scope-app main .scope-view,
+body.scope-app main .section,
+body.scope-app main .card,
+body.scope-app main .feed-card,
+body.scope-app main .composer-card,
+body.scope-app main .member-card,
+body.scope-app main .profile-detail,
+body.scope-app main .scope-editbox,
+body.scope-app main .community-card,
+body.scope-app main .empty,
+body.scope-app main .notice,
+body.scope-app main .reel-card,
+body.scope-app main .reel-body,
+body.scope-app main .chat-thread,
+body.scope-app main .convo-item,
+body.scope-app main .reactor-item,
+body.scope-app main .scope-comment,
+body.scope-app main .scope-discussion-thread>.bubble,
+.scope-modal .scope-modal-inner{background:#fff!important;color:#172033!important;border-color:#e2e8f0!important}
+body.scope-app main h1,body.scope-app main h2,body.scope-app main h3,body.scope-app main h4,
+body.scope-app main p,body.scope-app main .post-text,body.scope-app main .section-title,
+.scope-modal .scope-modal-inner h1,.scope-modal .scope-modal-inner h2,.scope-modal .scope-modal-inner h3,
+.scope-modal .scope-modal-inner p{color:#172033}
+body.scope-app main .sub,body.scope-app main .muted,body.scope-app main .scope-mini,
+body.scope-app main label,body.scope-app main .stats{color:#64748b!important}
+body.scope-app main input,body.scope-app main textarea,body.scope-app main select,
+.scope-modal .scope-modal-inner input,.scope-modal .scope-modal-inner textarea,.scope-modal .scope-modal-inner select{
+ background:#fff!important;color:#172033!important;border:1px solid #cbd5e1!important}
+body.scope-app main input::placeholder,body.scope-app main textarea::placeholder{color:#94a3b8!important}
+body.scope-app main .btn:not(.secondary):not(.danger):not(.green):not(.live),
+body.scope-app main .tab.active,body.scope-app main .feed-pref-pill.active,
+body.scope-app main .tag-btn.active{background:#1769aa!important;color:#fff!important;border-color:#1769aa!important}
+body.scope-app main .btn.secondary,body.scope-app main .tab,body.scope-app main .feed-pref-pill,
+body.scope-app main .tag-btn,body.scope-app main .react-btn{
+ background:#f1f5f9!important;color:#26364a!important;border:1px solid #dbe3ec!important}
+body.scope-app main .btn.green{background:#e6f6ee!important;color:#176443!important;border-color:#b8e3cc!important}
+body.scope-app main .btn.danger{background:#fff0f1!important;color:#a51f32!important;border-color:#f0c4ca!important}
+body.scope-app main .btn.live{background:#c93649!important;color:#fff!important}
+body.scope-app main .gold,body.scope-app main .eyebrow,body.scope-app main .member-card h3,
+body.scope-app main .member-card .member-name,body.scope-app main .comm-title-link,
+body.scope-app main .mention-link{color:#1769aa!important}
+body.scope-app main .badge{background:#edf4fb!important;color:#285477!important;border-color:#cbdceb!important}
+body.scope-app main .badge.live{background:#fff0f1!important;color:#a51f32!important;border-color:#f0c4ca!important}
+body.scope-app main .badge.sponsored{background:#e8f7ef!important;color:#176443!important;border-color:#b8e3cc!important}
+.scope-modal{background:#17203355!important}
+.scope-modal .scope-modal-inner{box-shadow:0 16px 48px #17203320!important}
+body.scope-app #commInviteModal{z-index:40000!important}
+body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;color:#172033!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen{
+ background:radial-gradient(ellipse at top,#f0f7ff 0%,#fff 56%,#f8fafc 100%)!important;
+ color:#172033!important;border:0!important;box-shadow:none!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-card,
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen #scopePuzzleStudio{
+ background:transparent!important;color:#172033!important;border:0!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-stat{
+ background:#fff!important;border:1px solid #dbe7f2!important;box-shadow:0 5px 18px #1720330b}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-stat strong{color:#1769aa!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-stat span,
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-mini{color:#64748b!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-question{
+ background:linear-gradient(135deg,#edf6ff,#fff)!important;color:#172033!important;
+ border:1px solid #c9dff3!important;box-shadow:0 12px 30px #1769aa12}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-question *{color:#172033!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-clock{background:#e2e8f0!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-clock>span{background:linear-gradient(90deg,#1769aa,#38a4d9)!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-feedback{
+ background:#f1f5f9!important;color:#334155!important;border-color:#dbe3ec!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-feedback.correct{
+ background:#e8f7ef!important;color:#176443!important;border-color:#9dd4b6!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-feedback.reveal{
+ background:#fff7df!important;color:#805b08!important;border-color:#f0d58c!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-feedback.wrong,
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-feedback.timeout{
+ background:#fff0f1!important;color:#a51f32!important;border-color:#f0c4ca!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-answer-reveal{color:#1769aa!important;text-shadow:none!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-tools{color:#1769aa!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-live-bubbles i{background:#1769aa55!important;box-shadow:0 0 12px #1769aa33!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-floaty{filter:drop-shadow(0 5px 8px #17203322)}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .btn.secondary{background:#eef4fa!important;color:#23415e!important;border-color:#d5e2ef!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .btn:not(.secondary){background:#1769aa!important;color:#fff!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen #scopePuzzleCloseBtn{position:sticky;top:0;z-index:20}
+@media(max-width:600px){#scopePuzzleArenaPanel.scope-puzzle-fullscreen{padding-left:14px!important;padding-right:14px!important}}
+
+<script id="scope-white-first-interaction-repair">
+/* Navigation and invite-modal lifecycle repair. */
+(function(){
+ const closeInvite=()=>{const m=document.getElementById('commInviteModal');if(!m)return;m.classList.remove('open');m.setAttribute('aria-hidden','true');const list=document.getElementById('commInviteList');if(list)list.innerHTML='';};
+ window.closeCommunityInviteModal=closeInvite;
+ document.addEventListener('click',function(e){
+  const nav=e.target.closest('[data-view],[data-scope-shortcut]');
+  if(nav)closeInvite();
+  const modal=document.getElementById('commInviteModal');
+  if(modal&&e.target===modal)closeInvite();
+ },true);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeInvite()});
+})();
+</script>
 </html>
