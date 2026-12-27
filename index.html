@@ -13323,8 +13323,18 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
     finally{btn.disabled=false;btn.textContent='Continue'}
    });
   }
-  $('scopeRequiredFirstName').value=first;$('scopeRequiredLastName').value=last;
+  const firstInput=$('scopeRequiredFirstName'),lastInput=$('scopeRequiredLastName');
+  [firstInput,lastInput].forEach(field=>{
+   field.type='text';field.disabled=false;field.readOnly=false;
+   field.removeAttribute('readonly');field.removeAttribute('disabled');
+   field.setAttribute('inputmode','text');field.setAttribute('autocapitalize','words');
+   field.setAttribute('autocomplete','off');field.setAttribute('spellcheck','false');
+   field.style.cssText='display:block;position:relative;z-index:30001;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;width:100%;min-height:48px;box-sizing:border-box;margin:6px 0 14px;padding:12px 14px;border:1px solid #60758f;border-radius:10px;background:#091628;color:#fff;font:16px/1.4 system-ui,sans-serif;opacity:1';
+  });
+  firstInput.value=first;lastInput.value=last;
   gate.classList.add('open');
+  // Put the first field in the active input path on Android WebView as well.
+  requestAnimationFrame(()=>{try{firstInput.focus({preventScroll:true})}catch(_){firstInput.focus()}});
   return await new Promise(resolve=>{
    const done=()=>{window.removeEventListener('scope:required-names-saved',done);resolve(true)};
    window.addEventListener('scope:required-names-saved',done,{once:true});
@@ -13347,7 +13357,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
 #scopeRequiredNamesGate h2{margin:10px 0 5px}
 #scopeRequiredNamesGate p{color:#b7c5d8;margin:0 0 18px}
 #scopeRequiredNamesGate label{display:block;margin:12px 0 5px;font-weight:700}
-#scopeRequiredNamesGate input{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid #50627c;background:#091426;color:#fff}
+#scopeRequiredNamesGate input{display:block!important;position:relative!important;z-index:30001!important;pointer-events:auto!important;touch-action:manipulation!important;user-select:text!important;-webkit-user-select:text!important;width:100%!important;min-height:48px!important;box-sizing:border-box!important;padding:12px 14px!important;margin:6px 0 14px!important;border-radius:10px!important;border:1px solid #60758f!important;background:#091628!important;color:#fff!important;font:16px/1.4 system-ui,sans-serif!important;opacity:1!important}
 #scopeRequiredNameError{min-height:22px;margin-top:8px;color:#ff9a9a;font-size:13px}
 #scopeRequiredNameSave{width:100%;min-height:46px;margin-top:8px;border:0;border-radius:10px;background:#e6b84e;color:#152033;font-weight:900}
 #scopeRequiredNameSave:disabled{opacity:.6}
