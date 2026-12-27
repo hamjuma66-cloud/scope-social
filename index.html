@@ -3102,7 +3102,11 @@ body.scope-app #commInviteModal #commInviteList .btn{flex:0 0 auto!important}
   <input id="scopeAiImageInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="scopeAiReadAttachment(this,'image')">
   <button type="button" class="btn secondary small" onclick="$('scopeAiAudioInput').click()" title="Attach audio" aria-label="Attach audio">🎧</button>
   <input id="scopeAiAudioInput" type="file" accept="audio/*" class="hidden" onchange="scopeAiReadAttachment(this,'audio')">
+  <button type="button" class="btn secondary small" id="scopeAiSpeakButton" onclick="scopeStartAiSpeechInput()" title="Speak to SCOPE AI" aria-label="Speak to SCOPE AI">🎙</button>
+  <button type="button" class="btn secondary small" id="scopeAiLiveVoiceButton" onclick="scopeToggleAiLiveVoice()" title="Start hands-free voice chat" aria-label="Talk live" aria-pressed="false">☎ Talk live</button>
+  <button type="button" class="btn danger small" id="scopeAiLiveVoiceStopButton" onclick="scopeStopAiLiveVoice()" title="Stop voice chat" style="display:none">■ Stop</button>
  </div>
+ <div id="scopeAiLiveVoiceStatus" class="scope-mini" aria-live="polite" style="display:none"></div>
 </div>
 <div id="scopeAiAttachmentStatus" class="scope-mini" style="margin-top:5px">You can attach an image or audio recording. SCOPE AI can analyze images and transcribe audio.</div>
 <div class="card" style="margin-top:10px">
@@ -12175,7 +12179,7 @@ body.scope-app main .feed-card .btn.danger{background:#fff0f1!important;color:#a
 .scope-ai-compose-row #aiChatInput{flex:1 1 auto;min-width:0;width:100%;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;font-size:16px!important;padding:9px 3px!important}
 .scope-ai-send-icon{flex:0 0 44px;width:44px;height:44px;border:0;border-radius:13px;background:#087e8b;color:#fff;display:grid;place-items:center;cursor:pointer}
 .scope-ai-send-icon svg{width:23px;height:23px}
-.scope-ai-attach-row{display:flex;align-items:center;gap:8px}
+.scope-ai-attach-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.scope-ai-attach-row button{min-height:40px}
 .scope-ai-media{display:block;max-width:min(100%,300px);max-height:260px;border-radius:12px;margin:8px 0 2px;border:1px solid #d7e1eb}
 .scope-ai-media-audio{width:min(100%,300px);margin:8px 0 2px}
 .scope-confirm-backdrop{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;background:#071321a8;padding:18px}
