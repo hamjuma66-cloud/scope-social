@@ -7753,7 +7753,7 @@ async function scopeLoadPublicDuoChallenges(){
   if(error)throw error;
   box.innerHTML=(data||[]).map(c=>{
    const host=memberMap.get(c.host_id)||allMembers.find(m=>m.id===c.host_id)||{};
-   const activity=c.activity_type==='task'?'Puzzle challenge':c.activity_type==='question_answer'?'Quick quiz':c.activity_type==='debate'?'Respectful debate':'Personal challenge';
+   const activity=c.activity_type==='task'?'Puzzle challenge':c.activity_type==='question_answer'?'Quick quiz':c.activity_type==='debate'?'Respectful debate':c.activity_type==='tongue_twister'?'Tongue-twister competition':'Personal challenge';
    const own=c.host_id===currentUser.id;
    return '<div class="card" style="margin-top:8px"><div class="split"><b>'+esc(c.title)+'</b><span class="badge">'+esc(activity)+'</span></div><div class="scope-mini">'+esc(c.topic||'General')+' · by '+esc(memberDisplayName(host))+' · '+esc(c.country||'')+'</div><div style="margin-top:6px;white-space:pre-wrap">'+esc(c.description)+'</div><button class="btn '+(own?'secondary':'green')+' small" style="margin-top:8px" '+(own?'disabled':'onclick="scopeJoinPublicDuoChallenge(\''+c.id+'\')"')+'>'+(own?'Your challenge':'Join this challenge')+'</button></div>';
   }).join('')||'<div class="empty">No open public challenges yet. Post the first one.</div>';
@@ -13092,8 +13092,8 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   try{
    const {error}=await db.from('profiles').update({auto_job_match:next}).eq('id',me().id);
    if(error)throw error;
-   window.scopeActiveProfile={...old,auto_job_match:next};window.currentProfile={...(window.currentProfile||{}),auto_job_match:next};
-   window.autoApplyEnabled=next;
+   updateProfileCache({...old,auto_job_match:next});
+   try{autoApplyEnabled=next}catch(_){}
    notify(next?'AI Job Auto-Match enabled.':'AI Job Auto-Match paused.');
   }catch(e){if(input)input.checked=!!old.auto_job_match;notify('Auto-Match setting could not be saved: '+(e.message||e),true)}
   finally{if(input)input.disabled=false}
@@ -13390,7 +13390,8 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    const poll=polls?.[0];if(!poll){box.textContent='Winner poll will appear when the participants open it.';return}
    const names=await namesForDuo(duel);
    if(!Array.isArray(poll.options)||poll.options.length!==2){box.textContent='Winner poll is being repaired.';return}
-   if(JSON.stringify(poll.options)!==JSON.stringify(names)){const {error}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true}).eq('id',poll.id);if(error)throw error}
+   const isPlayer=currentUser.id===duel.host_id||currentUser.id===duel.guest_id;
+   if(isPlayer&&JSON.stringify(poll.options)!==JSON.stringify(names)){const {error}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true}).eq('id',poll.id);if(error)throw error}
    const {data:votes,error:ve}=await db.from('scope_live_duel_poll_votes').select('option_index,voter_id').eq('poll_id',poll.id);if(ve)throw ve;
    const isPlayer=currentUser.id===duel.host_id||currentUser.id===duel.guest_id,mine=(votes||[]).some(v=>v.voter_id===currentUser.id),counts=[0,1].map(i=>(votes||[]).filter(v=>v.option_index===i).length);
    const wrap=document.createElement('div');wrap.className='scope-duo-winner-poll';
@@ -13415,6 +13416,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    const {data:duel,error}=await db.from('scope_live_duels').select('id,host_id,guest_id,status').eq('id',activeScopeDuelId).single();if(error)throw error;
    if(duel.status!=='live')throw new Error('Wait until both participants pass the live safety checks.');
    const names=await namesForDuo(duel);
+   const {error:enableError}=await db.from('scope_live_duels').update({viewer_poll_enabled:true,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);if(enableError)throw enableError;
    const {data:existing,error:pe}=await db.from('scope_live_duel_polls').select('id').eq('duel_id',activeScopeDuelId).eq('is_active',true).limit(1);if(pe)throw pe;
    if(existing?.length){const {error}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true}).eq('id',existing[0].id);if(error)throw error}
    else{const {error}=await db.from('scope_live_duel_polls').insert({duel_id:activeScopeDuelId,created_by:currentUser.id,question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true});if(error)throw error}
