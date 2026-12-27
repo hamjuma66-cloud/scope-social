@@ -12932,6 +12932,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  const $=id=>document.getElementById(id);
  const me=()=>window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
  const activeP=()=>typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?scopeActiveProfile:(window.scopeActiveProfile||window.currentProfile||{});
+ const updateProfileCache=p=>{try{scopeActiveProfile=p}catch(_){}try{currentProfile=p}catch(_){}window.scopeActiveProfile=p;window.currentProfile=p};
  const splitTags=v=>Array.isArray(v)?v.map(x=>String(x).trim()).filter(Boolean):String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
  const profileScroll=()=>({panel:$('scopeProfileModal')?.querySelector('.scope-modal-inner')?.scrollTop||0,content:$('scopeProfileContent')?.scrollTop||0});
  let savedProfileScroll={panel:0,content:0};
@@ -12950,7 +12951,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   try{
    const {error}=await db.from('profiles').update(patch).eq('id',me().id);
    if(error)throw error;
-   window.scopeActiveProfile={...old,...patch};window.currentProfile={...(window.currentProfile||{}),...patch};
+   updateProfileCache({...old,...patch});
    
    if(!pro)localStorage.setItem('scope_casual_interests_'+me().id,values.join(', '));
    notify((pro?'Professional':'Casual')+' interests saved.');
@@ -12985,7 +12986,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    let moderation={decision:'allow'};
    if(typeof window.scopeModerateContent==='function')moderation=await window.scopeModerateContent('profile',me().id,[display_name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests.join(', '),patch.casual_interests].join('\n'),[],'',false,'profile');
    localStorage.setItem('scope_casual_interests_'+me().id,patch.casual_interests);
-   window.scopeActiveProfile={...old,...patch};window.currentProfile={...(window.currentProfile||{}),...patch};
+   updateProfileCache({...old,...patch});
    const page=$('scopeProfileEditPage');if(page)page.classList.remove('is-open');document.body.classList.remove('scope-profile-edit-open');
    notify(moderation?.decision==='allow'?'Profile changes saved.':'Profile changes saved privately for SCOPE safety review.');
    await window.openScopeProfile(me().id,(typeof activeProfileTab!=='undefined'?activeProfileTab:'professional'));
@@ -13030,7 +13031,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  }
  function puzzleKey(){return 'scope_live_puzzle_stats_'+(window.currentUser?.id||'guest')}
  function statsNow(){try{return JSON.parse(localStorage.getItem(puzzleKey())||'{}')}catch(_){return {}}}
- function memberName(){return window.currentProfile?.display_name||window.scopeActiveProfile?.display_name||me()?.user_metadata?.display_name||me()?.email?.split('@')[0]||'SCOPE Member'}
+ function memberName(){return activeP().display_name||me()?.user_metadata?.display_name||me()?.email?.split('@')[0]||'SCOPE Member'}
  function badgeLabels(solved){
   const out=[];if(solved>=1)out.push('🐣 First Rescue');if(solved>=5)out.push('🧩 Puzzle Apprentice');if(solved>=20)out.push('🛡️ Puzzle Guardian');if(solved>=50)out.push('👑 SCOPE Puzzle Legend');return out;
  }
