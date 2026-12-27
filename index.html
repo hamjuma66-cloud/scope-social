@@ -9227,14 +9227,14 @@ window.scopeAddPortalComment=async function(postId){
 };
 window.scopeOwnerRemovePortalPost=async function(id){
  if(!scopeOwnerAccess)return notify('Owner access only.',true);
- if(!await window.scopeConfirmAction('Remove this portal post from SCOPE?',{acceptText:'Remove post'}))return;
+ if(!window.confirm('Remove this portal post from SCOPE?'))return;
  const {error}=await db.from('scope_portal_posts').delete().eq('id',id);
  if(error)return notify('Post could not be removed: '+error.message,true);
  notify('Portal post removed.');await scopeLoadPortalRoom();
 };
 window.scopeOwnerRemovePortalComment=async function(id){
  if(!scopeOwnerAccess)return notify('Owner access only.',true);
- if(!await window.scopeConfirmAction('Remove this portal comment from SCOPE?',{acceptText:'Remove comment'}))return;
+ if(!window.confirm('Remove this portal comment from SCOPE?'))return;
  const {error}=await db.from('scope_portal_post_comments').delete().eq('id',id);
  if(error)return notify('Comment could not be removed: '+error.message,true);
  notify('Portal comment removed.');await scopeLoadPortalRoom();
