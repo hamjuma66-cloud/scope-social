@@ -63,5 +63,63 @@ jobs:
             dist/
             build/worker/index.js
           retention-days: 1
+      - name: Smoke-test the deployed SCOPE startup in Chromium
+        if: github.event_name == 'push'
+        run: |
+          set -e
+          URL="https://scope-social.hamjuma66.workers.dev"
+          for attempt in $(seq 1 36); do
+            if curl -fsS "$URL/" -o /tmp/scope-live.html && grep -q "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
+              echo "Latest startup repair is live."
+              break
+            fi
+            if [ "$attempt" -eq 36 ]; then
+              echo "Timed out waiting for the deployed startup repair."
+              exit 1
+            fi
+            sleep 5
+          done
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage();
+          const pageErrors = [];
+          let sdkStatus = null;
+          page.on('pageerror', error => pageErrors.push(error.message));
+          page.on('response', response => {
+            if (response.url().includes('/supabase-global.js')) sdkStatus = response.status();
+          });
+          try {
+            await page.goto('https://scope-social.hamjuma66.workers.dev/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+            await page.waitForTimeout(14000);
+            const state = await page.evaluate(() => {
+              const join = document.querySelector('#join');
+              const style = join ? getComputedStyle(join) : null;
+              return {
+                title: document.title,
+                authPending: document.body.classList.contains('auth-pending'),
+                loginVisible: Boolean(join && style.display !== 'none' && style.visibility !== 'hidden' && join.getBoundingClientRect().height > 0),
+                supabaseReady: typeof window.supabase?.createClient === 'function'
+              };
+            });
+            const health = await page.evaluate(async () => {
+              const response = await fetch('/api/health', { cache: 'no-store' });
+              return { status: response.status, body: await response.json() };
+            });
+            console.log(JSON.stringify({ state, sdkStatus, health, pageErrors }, null, 2));
+            if (state.authPending) throw new Error('Startup overlay remained active after 14 seconds.');
+            if (!state.loginVisible) throw new Error('Login/create-account screen is not visible.');
+            if (!state.supabaseReady || sdkStatus !== 200) throw new Error('Local Supabase SDK did not load successfully.');
+            if (health.status !== 200 || health.body?.status !== 'ok' || health.body?.assetStatus !== 200) {
+              throw new Error('SCOPE Worker health or static assets check failed.');
+            }
+            if (pageErrors.length) throw new Error('Browser reported JavaScript runtime errors: ' + pageErrors.join(' | '));
+            console.log('SCOPE live startup smoke test passed. No member credentials were used.');
+          } finally {
+            await browser.close();
+          }
+          NODE
       - name: Check whitespace errors
         run: git diff --check
