@@ -10508,7 +10508,15 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
  document.addEventListener('play',function(event){
   const el=event.target;
   if(!el||!el.matches||!el.matches('audio,video')||isCallMedia(el))return;
-  pauseOthers(el);
+  pauseOthers(el);clearSystemMediaSession();
+  const row=el.parentElement&&el.parentElement.querySelector('.scope-auto-audio-controls');
+  if(row){const b=row.querySelector('[data-audio-play]');if(b)b.textContent='⏸ Pause'}
+ },true);
+ document.addEventListener('pause',function(event){
+  const el=event.target;
+  if(!el||!el.matches||el.tagName!=='AUDIO'||isCallMedia(el))return;
+  const row=el.parentElement&&el.parentElement.querySelector('.scope-auto-audio-controls');
+  if(row){const b=row.querySelector('[data-audio-play]');if(b)b.textContent='▶ Play'}
  },true);
  let observer=null;
  if('IntersectionObserver' in window){
@@ -10528,6 +10536,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
    });
   },{threshold:[0,0.12,0.35]});
  }
+ let audioControlId=0;
  const bind=function(root){
   if(!root)return;
   const media=[];
@@ -10536,6 +10545,16 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
   media.forEach(function(el){
    if(el.dataset.scopeLifecycleBound)return;
    el.dataset.scopeLifecycleBound='1';
+   if(el.tagName==='AUDIO'&&!isCallMedia(el)&&!el.dataset.scopeCustomUi){
+    el.removeAttribute('controls');
+    const id=el.id||(el.id='scope-auto-audio-'+(++audioControlId));
+    const row=document.createElement('div');row.className='scope-auto-audio-controls audio-controls-row';
+    row.innerHTML='<button type="button" class="btn secondary small" data-audio-play>▶ Play</button><button type="button" class="btn secondary small" data-audio-mute>🔊 Sound on</button>';
+    row.querySelector('[data-audio-play]').addEventListener('click',function(){window.scopeTogglePostAudio(id,this)});
+    row.querySelector('[data-audio-mute]').addEventListener('click',function(){window.scopeTogglePostMute(id,this)});
+    el.insertAdjacentElement('afterend',row);
+    el.dataset.scopeCustomUi='1';
+   }
    if(observer&&!isCallMedia(el))observer.observe(el);
   });
  };
