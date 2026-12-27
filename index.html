@@ -2724,8 +2724,8 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div><video id="scopeDuelLocalVideo" autoplay muted playsinline style="width:100%;background:#050a12;border-radius:10px;max-height:260px;object-fit:cover"></video><div class="scope-mini">You</div></div><div><video id="scopeDuelRemoteVideo" autoplay playsinline style="width:100%;background:#050a12;border-radius:10px;max-height:260px;object-fit:cover"></video><div class="scope-mini" id="scopeDuelOpponentName">Opponent</div></div></div>
  <div id="scopeDuelEvents" class="live-comments" style="max-height:220px;overflow:auto;margin-top:10px"><div class="scope-mini">Duel chat will appear here.</div></div>
  <div class="inline" style="margin-top:8px"><input id="scopeDuelChatInput" placeholder="Comment on this duel…" style="margin:0" onkeydown="if(event.key==='Enter')scopeSendDuelEvent('comment')"><button class="btn small" onclick="scopeSendDuelEvent('comment')">Send</button></div>
- <div class="actions"><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','❤️')">❤️</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','😂')">😂</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','🔥')">🔥</button><button class="btn secondary small" onclick="scopeSendDuelEvent('vote','HOST')">Vote host</button><button class="btn secondary small" onclick="scopeSendDuelEvent('vote','GUEST')">Vote guest</button></div>
- <div class="scope-editbox" id="scopeDuelPollControls" style="margin-top:10px"><div class="split"><b>Optional viewer poll</b><label class="switch"><input id="scopeDuelPollEnable" type="checkbox"><span class="slider"></span></label></div><p class="scope-mini">Only create a poll when the activity needs the audience to judge or vote.</p><input id="scopeDuelPollQuestion" maxlength="180" placeholder="Poll question"><div class="two-col"><input id="scopeDuelPollOptionA" maxlength="80" placeholder="Option A"><input id="scopeDuelPollOptionB" maxlength="80" placeholder="Option B"></div><div class="actions"><button class="btn secondary small" id="scopeDuelAiPollBtn" onclick="scopeDraftDuelPollWithAI()">✦ Suggest poll with SCOPE AI</button><button class="btn secondary small" onclick="scopeCreateDuelPoll()">Create viewer poll</button></div><div id="scopeDuelPollList" class="scope-mini" style="margin-top:8px"></div></div>
+ <div class="actions"><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','❤️')">❤️</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','😂')">😂</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','🔥')">🔥</button></div>
+ <div class="scope-editbox" id="scopeDuelPollControls" style="margin-top:10px"><div class="split"><b>Optional viewer poll</b><label class="switch"><input id="scopeDuelPollEnable" type="checkbox" onchange="scopeToggleDuelPoll(this.checked)"><span class="slider"></span></label></div><p class="scope-mini">Viewers vote for the winner using only the two participants’ names. Participants cannot vote in their own Duo.</p><input id="scopeDuelPollQuestion" maxlength="180" placeholder="Poll question"><div class="two-col"></div><div class="actions"><button class="btn secondary small" id="scopeDuelAiPollBtn" onclick="scopeDraftDuelPollWithAI()">✦ Suggest poll with SCOPE AI</button><button class="btn secondary small" onclick="scopeCreateDuelPoll()">Create viewer poll</button></div><div id="scopeDuelPollList" class="scope-mini" style="margin-top:8px"></div></div>
 </div><div id="liveStageWrap" class="live-stage hidden"> <video id="liveVideoEl" autoplay playsinline></video><div id="liveAudioOnlyStage" class="live-audio-placeholder hidden"><div style="font-size:42px">🎙</div><b>Audio-only Live</b><div class="scope-mini">Your audience can listen and join the live chat.</div></div> <audio id="liveRemoteAudio" autoplay playsinline></audio> 
 <div class="live-bar"> 
 <div>
@@ -5223,6 +5223,10 @@ async function scopeLoadDuels(){
  const rows=r.data||[],incoming=rows.filter(d=>d.guest_id===currentUser.id&&d.status==='invited'),own=rows.filter(d=>d.host_id===currentUser.id&&['invited','accepted','live'].includes(d.status)),live=rows.filter(d=>d.status==='live');
  $('scopeDuelInvites').innerHTML=incoming.length?'<b>Incoming challenges</b>'+incoming.map(d=>'<div class="card"><b>'+esc(d.title)+'</b><div class="scope-mini">'+esc(d.host_country)+' → '+esc(d.guest_country)+'</div><button class="btn green small" onclick="scopeAcceptDuel(\''+d.id+'\')">Accept & join</button> <button class="btn danger small" onclick="scopeDeclineDuel(\''+d.id+'\')">Decline</button></div>').join(''):'<div class="empty">No incoming duel invitations.</div>';
  $('scopeDuelLiveList').innerHTML=(own.length?'<b>Your duels</b>'+own.map(d=>'<div class="card"><b>'+esc(d.title)+'</b><div class="scope-mini">'+esc(d.status.toUpperCase())+'</div>'+(d.status==='invited'?'Waiting for opponent to accept.':'<button class="btn small" onclick="scopeOpenDuelComments(\''+d.id+'\')">Open duel comments</button>')+'</div>').join(''):'')+(live.length?'<b>Live duels</b>'+live.map(d=>'<div class="card"><b>'+esc(d.title)+'</b><div class="scope-mini">'+esc(d.host_country)+' vs '+esc(d.guest_country)+'</div><button class="btn secondary small" onclick="scopeOpenDuelComments(\''+d.id+'\')">View comments</button></div>').join(''):'');
+ const liveCards=$('scopeDuelLiveList')?.querySelectorAll('.card')||[];
+ const viewerCards=Array.from(liveCards).slice(-live.length);
+ live.forEach((duel,index)=>{const card=viewerCards[index];if(!card)return;let box=card.querySelector('.scope-duo-viewer-polls');if(!box){box=document.createElement('div');box.className='scope-duo-viewer-polls';box.id='scopeDuoViewerPoll-'+duel.id;card.appendChild(box)}scopeLoadDuelPollsForViewer(duel.id)});
+ if(!window.scopeDuoPollRealtimeChannel&&db?.channel){window.scopeDuoPollRealtimeChannel=db.channel('scope-duo-viewer-polls').on('postgres_changes',{event:'*',schema:'public',table:'scope_live_duel_polls'},()=>{document.querySelectorAll('[id^="scopeDuoViewerPoll-"]').forEach(box=>scopeLoadDuelPollsForViewer(box.id.slice('scopeDuoViewerPoll-'.length)));if(activeScopeDuelId)scopeLoadDuelPolls(activeScopeDuelId)}).on('postgres_changes',{event:'*',schema:'public',table:'scope_live_duel_poll_votes'},()=>{document.querySelectorAll('[id^="scopeDuoViewerPoll-"]').forEach(box=>scopeLoadDuelPollsForViewer(box.id.slice('scopeDuoViewerPoll-'.length)));if(activeScopeDuelId)scopeLoadDuelPolls(activeScopeDuelId)}).subscribe()}
  await scopePollDuelQueue(true);
  await scopeLoadPublicDuoChallenges();
 }
@@ -7821,31 +7825,113 @@ async function scopeJoinPublicDuoChallenge(challengeId){
  }catch(e){notify(e.message||'Could not join this public challenge.',true)}
 }
 async function scopeJoinDuoActivityQueue(){if(!currentUser)return notify('Sign in first.',true);const status=$('scopeDuelQueueStatus');status.textContent='Finding a Duo partner for your selected activity…';try{const profession=$('duelProfession').value,custom=$('duelCustomProfession').value.trim(),activity=$('duelActivityType').value,hostCountry=$('duelHostCountry').value==='OTHER'?($('duelHostCountryCustom').value.trim()||'OTHER'):$('duelHostCountry').value,guestCountry='ANY',topic=$('duelTopic').value,activityTitle=$('duelActivityTitle').value.trim()||null,activityDescription=$('duelActivityDescription').value.trim()||null;const {data,error}=await db.rpc('scope_join_live_duo_activity_queue',{p_country:hostCountry,p_opponent_country:guestCountry,p_profession:profession,p_custom_profession:custom,p_activity_type:activity,p_topic:topic,p_activity_title:activityTitle,p_activity_description:activityDescription});if(error)throw error;if(data?.status==='matched'){scopeDuelQueueMatchedSeen=data.duel_id;status.textContent='A partner was found for '+activity+'. Check your Duo invitations.';$('scopeDuelQueueCancel').classList.add('hidden');await scopeLoadDuels();notify('Duo partner found!');return}status.textContent='You are in the worldwide queue for '+activity+' · '+topic+'. Matching members can be in any country.';$('scopeDuelQueueCancel').classList.remove('hidden');clearInterval(scopeDuelQueuePollTimer);scopeDuelQueuePollTimer=setInterval(scopePollDuelQueue,5000);notify('You joined the Duo activity queue.')}catch(e){status.textContent='Duo queue error: '+e.message;notify(e.message,true)}}
+
+async function scopeDuoGetNames(duel){
+ const ids=[duel.host_id,duel.guest_id];
+ const {data,error}=await db.from('profiles').select('id,first_name,last_name,display_name,username').in('id',ids);
+ if(error)throw error;
+ const byId=new Map((data||[]).map(p=>[p.id,p]));
+ const name=id=>{const p=byId.get(id)||{};return [p.first_name,p.last_name].map(x=>String(x||'').trim()).filter(Boolean).join(' ')||String(p.display_name||'').trim()||String(p.username||'').trim()};
+ return [name(duel.host_id),name(duel.guest_id)];
+}
+async function scopeToggleDuelPoll(enabled){
+ if(!activeScopeDuelId||!scopeDuelRole)return notify('Only the two Duo participants can change the viewer poll.',true);
+ try{
+  const {error}=await db.from('scope_live_duels').update({viewer_poll_enabled:!!enabled,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);
+  if(error)throw error;
+  await scopeLoadDuelPolls(activeScopeDuelId);
+  await scopeLoadDuelPollsForViewer(activeScopeDuelId);
+  notify(enabled?'The optional winner poll is on.':'The optional winner poll is off.');
+ }catch(e){const cb=$('scopeDuelPollEnable');if(cb)cb.checked=!enabled;notify('Could not update the viewer poll: '+e.message,true)}
+}
 async function scopeCreateDuelPoll(){
  if(!activeScopeDuelId||!scopeDuelRole)return notify('Only the two Duo participants can create a viewer poll.',true);
- if(!$('scopeDuelPollEnable').checked)return notify('Enable the viewer poll first.',true);
- const {data:duel,error}=await db.from('scope_live_duels').select('host_id,guest_id,status,activity_type').eq('id',activeScopeDuelId).maybeSingle();
- if(error||!duel)return notify('Could not verify this Duo activity.',true);
- if(duel.status!=='live')return notify('Wait until both participants pass the AI safety checks.',true);
- const [{data:host},{data:guest}]=await Promise.all([
-  db.from('profiles').select('first_name,last_name,display_name').eq('id',duel.host_id).maybeSingle(),
-  db.from('profiles').select('first_name,last_name,display_name').eq('id',duel.guest_id).maybeSingle()
- ]);
- const fullName=p=>[p?.first_name,p?.last_name].map(x=>String(x||'').trim()).filter(Boolean).join(' ')||String(p?.display_name||'').trim();
- const options=[fullName(host),fullName(guest)];
- if(options.some(x=>!x))return notify('Both participants must complete their names before a viewer vote can be opened.',true);
- const question=$('scopeDuelPollQuestion').value.trim()||'Who should win this Live Duo?';
+ if(!$('scopeDuelPollEnable')?.checked)return notify('Turn on the optional viewer poll first.',true);
  try{
-  const {error:insertError}=await db.from('scope_live_duel_polls').insert({duel_id:activeScopeDuelId,created_by:currentUser.id,question,options,allow_viewer_votes:true});
-  if(insertError)throw insertError;
-  $('scopeDuelPollQuestion').value='';
-  await scopeLoadDuelPolls(activeScopeDuelId);
-  notify('Two-person viewer poll created.');
- }catch(e){notify('Could not create poll: '+e.message,true)}
+  const {data:duel,error}=await db.from('scope_live_duels').select('id,host_id,guest_id,status,activity_type,viewer_poll_enabled').eq('id',activeScopeDuelId).single();
+  if(error)throw error;
+  if(duel.status!=='live')throw new Error('Wait until both participants pass the AI safety checks.');
+  if(!['challenge','poll','tongue_twister'].includes(String(duel.activity_type||'').toLowerCase()))throw new Error('This activity does not need a winner poll.');
+  const options=await scopeDuoGetNames(duel);
+  if(options.length!==2||options.some(x=>!x))throw new Error('Both participants must complete their names before a viewer vote can be opened.');
+  const question=$('scopeDuelPollQuestion')?.value.trim()||'Who should win this Live Duo?';
+  const {error:enableError}=await db.from('scope_live_duels').update({viewer_poll_enabled:true,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);
+  if(enableError)throw enableError;
+  const {data:existing,error:existingError}=await db.from('scope_live_duel_polls').select('id,created_by').eq('duel_id',activeScopeDuelId).eq('is_active',true).order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(existingError)throw existingError;
+  if(existing){
+   if(existing.created_by!==currentUser.id)throw new Error('A viewer winner poll is already open for this Duo.');
+   const {error:updateError}=await db.from('scope_live_duel_polls').update({question,options,allow_viewer_votes:true,updated_at:new Date().toISOString()}).eq('id',existing.id);
+   if(updateError)throw updateError;
+  }else{
+   const {error:insertError}=await db.from('scope_live_duel_polls').insert({duel_id:activeScopeDuelId,created_by:currentUser.id,question,options,allow_viewer_votes:true});
+   if(insertError)throw insertError;
+  }
+  if($('scopeDuelPollQuestion'))$('scopeDuelPollQuestion').value='';
+  await scopeLoadDuelPolls(activeScopeDuelId);await scopeLoadDuelPollsForViewer(activeScopeDuelId);
+  notify('Winner poll opened with the two participants’ names only.');
+ }catch(e){notify('Could not create the winner poll: '+e.message,true)}
 }
-async function scopeLoadDuelPolls(duelId){const box=$('scopeDuelPollList');if(!box||!duelId)return;try{const [{data,error},{data:duel,error:duelError}]=await Promise.all([db.from('scope_live_duel_polls').select('*').eq('duel_id',duelId).eq('is_active',true).order('created_at',{ascending:false}),db.from('scope_live_duels').select('status,activity_type').eq('id',duelId).maybeSingle()]);if(error)throw error;if(duelError)throw duelError;const eligible=['challenge','poll','tongue_twister'].includes(String(duel?.activity_type||'').toLowerCase());const controls=$('scopeDuelPollControls');if(controls)controls.classList.toggle('hidden',!eligible||!scopeDuelRole);const polls=eligible?(data||[]):[];const canVote=duel?.status==='live';const ids=polls.filter(p=>p.allow_viewer_votes===true).map(p=>p.id);const {data:votes,error:ve}=ids.length?await db.from('scope_live_duel_poll_votes').select('poll_id,option_index,voter_id').in('poll_id',ids):{data:[],error:null};if(ve)throw ve;box.innerHTML=polls.filter(p=>scopeDuelRole||p.allow_viewer_votes===true).map(p=>{const mine=(votes||[]).find(v=>v.poll_id===p.id&&v.voter_id===currentUser.id);const counts=p.options.map((_,i)=>(votes||[]).filter(v=>v.poll_id===p.id&&v.option_index===i).length);return '<div class="scope-report-row"><b>'+esc(p.question)+'</b>'+p.options.map((o,i)=>'<button class="btn secondary small" style="display:block;width:100%;margin-top:5px;text-align:left" '+(mine||!canVote||p.allow_viewer_votes!==true?'disabled':'')+' onclick="scopeVoteDuelPoll(&quot;'+p.id+'&quot;,'+i+')">'+esc(o)+' · '+counts[i]+'</button>').join('')+(mine?'<div class="scope-mini">Your vote is recorded.</div>':!canVote?'<div class="scope-mini">Voting opens when both participants pass the safety checks.</div>':'<div class="scope-mini">Audience votes: '+counts.reduce((a,b)=>a+b,0)+'</div>')+'</div>'}).join('')||(eligible?'No viewer poll has been created.':'This activity does not need an audience poll.')}catch(e){box.textContent='Polls unavailable: '+e.message}}
-async function scopeVoteDuelPoll(pollId,index){try{const {error}=await db.from('scope_live_duel_poll_votes').upsert({poll_id:pollId,voter_id:currentUser.id,option_index:index},{onConflict:'poll_id,voter_id'});if(error)throw error;await scopeLoadDuelPolls(activeScopeDuelId);notify('Your vote was counted.')}catch(e){notify('Vote failed: '+e.message,true)}}
-
+async function scopeRenderDuoPoll(duelId,box){
+ if(!box||!duelId||!currentUser)return;
+ try{
+  const {data:duel,error:duelError}=await db.from('scope_live_duels').select('id,host_id,guest_id,status,activity_type,viewer_poll_enabled').eq('id',duelId).maybeSingle();
+  if(duelError)throw duelError;
+  if(!duel||duel.status!=='live'||!duel.viewer_poll_enabled){box.textContent='No viewer winner poll is open.';return}
+  const {data:poll,error:pollError}=await db.from('scope_live_duel_polls').select('id,question,is_active,allow_viewer_votes,created_by').eq('duel_id',duelId).eq('is_active',true).order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(pollError)throw pollError;
+  if(!poll||!poll.allow_viewer_votes){box.textContent='The participants have not opened a winner poll yet.';return}
+  const names=await scopeDuoGetNames(duel);
+  if(names.length!==2||names.some(x=>!x)){box.textContent='Participant names are being completed.';return}
+  const {data:votes,error:votesError}=await db.from('scope_live_duel_poll_votes').select('option_index,voter_id').eq('poll_id',poll.id);
+  if(votesError)throw votesError;
+  const mine=(votes||[]).find(v=>v.voter_id===currentUser.id);
+  const counts=[0,1].map(i=>(votes||[]).filter(v=>Number(v.option_index)===i).length);
+  const isPlayer=currentUser.id===duel.host_id||currentUser.id===duel.guest_id;
+  const disabled=isPlayer||!!mine||duel.status!=='live';
+  box.replaceChildren();
+  const q=document.createElement('b');q.textContent=poll.question||'Who should win this Live Duo?';box.appendChild(q);
+  names.forEach((name,index)=>{
+   const btn=document.createElement('button');btn.type='button';btn.className='btn secondary small';btn.style.cssText='display:block;width:100%;margin-top:6px;text-align:left';btn.disabled=disabled;btn.textContent=name+' · '+counts[index];btn.addEventListener('click',()=>scopeVoteDuelPoll(poll.id,index));box.appendChild(btn);
+  });
+  const note=document.createElement('div');note.className='scope-mini';note.style.marginTop='6px';
+  note.textContent=isPlayer?'Participants cannot vote in their own Duo.':mine?'Your vote has been counted.':'Vote for the winner.';
+  box.appendChild(note);
+ }catch(e){box.textContent='Winner poll unavailable: '+e.message}
+}
+async function scopeLoadDuelPollsForViewer(duelId){
+ const box=$('scopeDuoViewerPoll-'+duelId);if(!box)return;
+ await scopeRenderDuoPoll(duelId,box);
+}
+async function scopeLoadDuelPolls(duelId){
+ const box=$('scopeDuelPollList');if(!box||!duelId)return;
+ const controls=$('scopeDuelPollControls');
+ try{
+  const {data:duel,error}=await db.from('scope_live_duels').select('host_id,guest_id,status,activity_type,viewer_poll_enabled').eq('id',duelId).maybeSingle();
+  if(error)throw error;
+  const eligible=['challenge','poll','tongue_twister'].includes(String(duel?.activity_type||'').toLowerCase());
+  if(controls)controls.classList.toggle('hidden',!eligible||!scopeDuelRole);
+  if($('scopeDuelPollEnable'))$('scopeDuelPollEnable').checked=!!duel?.viewer_poll_enabled;
+  await scopeRenderDuoPoll(duelId,box);
+ }catch(e){box.textContent='Winner poll unavailable: '+e.message}
+}
+async function scopeVoteDuelPoll(pollId,index){
+ if(!currentUser||!Number.isInteger(index)||index<0||index>1)return;
+ try{
+  const {data:poll,error:pollError}=await db.from('scope_live_duel_polls').select('duel_id,allow_viewer_votes,is_active').eq('id',pollId).single();
+  if(pollError)throw pollError;
+  if(!poll.is_active||!poll.allow_viewer_votes)throw new Error('This winner poll is closed.');
+  const {data:duel,error:duelError}=await db.from('scope_live_duels').select('host_id,guest_id,status').eq('id',poll.duel_id).single();
+  if(duelError)throw duelError;
+  if(duel.status!=='live')throw new Error('Voting is closed.');
+  if(currentUser.id===duel.host_id||currentUser.id===duel.guest_id)throw new Error('Participants cannot vote in their own Duo.');
+  const {error}=await db.from('scope_live_duel_poll_votes').upsert({poll_id:pollId,voter_id:currentUser.id,option_index:index},{onConflict:'poll_id,voter_id'});
+  if(error)throw error;
+  await scopeLoadDuelPollsForViewer(poll.duel_id);
+  if(activeScopeDuelId===poll.duel_id)await scopeLoadDuelPolls(poll.duel_id);
+  notify('Your vote was counted.');
+ }catch(e){notify('Vote failed: '+e.message,true)}
+}
 
 function scopeOpenPostAuthor(pageId,userId){if(pageId)scopeOpenPageProfile(pageId);else openScopeProfile(userId)}
 async function scopeOpenPageProfile(pageId){const page=scopePagesById.get(pageId);if(!page)return notify('This page is not available.',true);const modal=$('scopeProfileModal'),box=$('scopeProfileContent');modal.classList.add('open');box.innerHTML='<div class="empty">Loading page…</div>';try{const [{count},{data:posts,error}]=await Promise.all([db.from('scope_page_followers').select('id',{count:'exact',head:true}).eq('page_id',pageId),db.from('posts').select('*').eq('page_id',pageId).eq('moderation_status','visible').order('created_at',{ascending:false}).limit(30)]);if(error)throw error;const ids=(posts||[]).map(p=>p.id);const [{data:comments,error:ce},{data:reactions,error:re}]=await Promise.all([ids.length?db.from('post_comments').select('*').in('post_id',ids).eq('moderation_status','visible').order('created_at',{ascending:true}):Promise.resolve({data:[],error:null}),ids.length?db.from('post_reactions').select('*').in('post_id',ids):Promise.resolve({data:[],error:null})]);if(ce)throw ce;if(re)throw re;window._comments=[...(window._comments||[]).filter(c=>!ids.includes(c.post_id)),...(comments||[])];window._reactions=[...(window._reactions||[]).filter(x=>!ids.includes(x.post_id)),...(reactions||[])];scopeFeedCache=[...(scopeFeedCache||[]).filter(p=>!ids.includes(p.id)),...(posts||[])];const sorted=[...(posts||[])].sort((a,b)=>(b.id===page.pinned_post_id?1:0)-(a.id===page.pinned_post_id?1:0)||new Date(b.created_at)-new Date(a.created_at));box.innerHTML='<div class="profile-hero">'+avatarHtml(page.avatar_url,page.name||'SCOPE','scope-avatar',null,true)+'<div><h2>'+esc(page.name||page.page_name||'SCOPE')+'</h2><div class="scope-mini">@'+esc(page.username||'page')+' · '+esc(page.category||'Official page')+'</div><div class="scope-mini">'+Number(count||0)+' followers</div></div></div><p>'+esc(page.description||'')+'</p><div class="post-actions"><button class="btn" onclick="scopeTogglePageFollow(&quot;'+pageId+'&quot;)">'+(scopeFollowedPages.has(pageId)?'Following':'Follow page')+'</button><button class="btn secondary" onclick="openAiChat()">Message SCOPE AI</button></div><hr class="hr"><h3>Page posts</h3><div class="scope-page-posts">'+(sorted.map(p=>renderPostCardHtml(p,'scopepage')).join('')||'<div class="empty">No posts yet.</div>')+'</div>'}catch(e){box.innerHTML='<div class="empty">Page could not be loaded: '+esc(e.message)+'</div>'}}
