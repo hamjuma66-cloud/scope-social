@@ -11896,4 +11896,98 @@ body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;col
 })();
 </script>
 
+
+<style id="scope-own-profile-shortcut-and-fullscreen-live">
+/* The top Profile shortcut is a dedicated page between the persistent header and dock. */
+body.scope-own-profile-shortcut #scopeProfileModal{
+ position:fixed!important;
+ inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,0px)!important;
+ width:100%!important;height:auto!important;max-height:none!important;
+ padding:0!important;margin:0!important;overflow:hidden!important;
+ z-index:1170!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+ background:#fff!important;
+}
+body.scope-own-profile-shortcut #scopeProfileModal .scope-modal-inner{
+ width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;
+ max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;
+ padding:14px 14px max(18px,env(safe-area-inset-bottom))!important;
+ overflow:hidden!important;display:flex!important;flex-direction:column!important;
+}
+body.scope-own-profile-shortcut #scopeProfileModal .scope-modal-inner>.split{
+ flex:0 0 auto!important;position:sticky!important;top:0!important;background:#fff!important;
+}
+body.scope-own-profile-shortcut #scopeProfileModal .scope-modal-inner>.split .inline>button[onclick*="closeScopeProfile"]{
+ display:none!important;
+}
+body.scope-own-profile-shortcut #scopeProfileModal #scopeProfileContent{
+ flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+body.scope-own-profile-shortcut #scopeProfileModal{cursor:default}
+body.scope-own-profile-shortcut #scopeProfileModal .scope-modal-inner{cursor:auto}
+/* Starting or watching a Live session becomes a true full-screen workspace. */
+#scopeLiveActionPage{
+ inset:0!important;width:100vw!important;height:100dvh!important;
+ max-height:100dvh!important;border:0!important;border-radius:0!important;
+ padding-top:env(safe-area-inset-top)!important;
+ padding-bottom:env(safe-area-inset-bottom)!important;
+ background:#091426!important;
+}
+#scopeLiveActionPage .scope-live-action-head{
+ padding-top:max(10px,env(safe-area-inset-top))!important;
+}
+#scopeLiveActionPage .scope-live-action-body{
+ padding-bottom:max(20px,env(safe-area-inset-bottom))!important;
+}
+</style>
+<script id="scope-profile-shortcut-live-fullscreen-behaviour">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function clearOwnProfileShortcut(){
+  if(!document.body.classList.contains('scope-own-profile-shortcut'))return;
+  document.body.classList.remove('scope-own-profile-shortcut');
+  const modal=$('scopeProfileModal');if(modal)modal.classList.remove('open');
+ }
+ const baseTop=window.scopeTopGo;
+ if(typeof baseTop==='function'&&!baseTop.__scopeOwnProfilePage){
+  const top=function(key){
+   if(key==='profile'){
+    document.body.classList.add('scope-own-profile-shortcut');
+    const result=baseTop.apply(this,arguments);
+    return result;
+   }
+   clearOwnProfileShortcut();
+   return baseTop.apply(this,arguments);
+  };
+  top.__scopeOwnProfilePage=true;window.scopeTopGo=top;
+ }
+ const baseNavigate=window.navigateScope;
+ if(typeof baseNavigate==='function'&&!baseNavigate.__scopeOwnProfileExit){
+  const nav=function(){
+   clearOwnProfileShortcut();
+   return baseNavigate.apply(this,arguments);
+  };
+  nav.__scopeOwnProfileExit=true;window.navigateScope=nav;
+ }
+ document.addEventListener('click',function(e){
+  const modal=$('scopeProfileModal');
+  if(document.body.classList.contains('scope-own-profile-shortcut')&&modal&&e.target===modal){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+  const top=e.target.closest('[data-scope-shortcut]');
+  if(top&&top.dataset.scopeShortcut!=='profile')clearOwnProfileShortcut();
+  const section=e.target.closest('[data-view],#mobileDock button');
+  if(section)clearOwnProfileShortcut();
+ },true);
+ const modal=$('scopeProfileModal');
+ if(modal)modal.addEventListener('click',function(e){
+  if(document.body.classList.contains('scope-own-profile-shortcut')&&e.target===modal){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ },true);
+ window.scopeCloseOwnProfileShortcut=clearOwnProfileShortcut;
+})();
+</script>
+
 </html>
