@@ -12642,3 +12642,48 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
  window.scopeLoadOwnCvProfile=loadOwnCvProfile;db.auth.onAuthStateChange(()=>{setTimeout(loadOwnCvProfile,0)});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadOwnCvProfile,{once:true});else loadOwnCvProfile();
 })();
 </script>
+
+<style id="scope-identity-review-centre">
+#scopeIdentityReviewPanel{margin:12px 0;border:1px solid #4a8dd8;border-radius:14px;padding:14px;background:#f4f8ff;color:#14243b}
+#scopeIdentityReviewPanel h3{margin:0 0 6px;color:#075db5}
+.scope-id-review-item{padding:12px 0;border-top:1px solid #d5e1f0}
+.scope-id-review-item .scope-mini{color:#526174}
+</style>
+<script id="scope-identity-owner-review-v1">
+(function(){
+ const $=id=>document.getElementById(id);
+ const methodLabels={passport:'Passport',national_id:'National identity card',drivers_license:'Driving licence',residence_permit:'Residence / immigration permit',government_digital_id:'Government digital ID / eID',bank_identity:'Bank-backed identity',other_government_document:'Other official government document',assisted_review:'Assisted review / local proof'};
+ async function scopeLoadIdentityReviews(){
+  const box=$('scopeIdentityReviewRows');if(!box)return;
+  if(!scopeOwnerAccess){box.textContent='Owner access is required.';return}
+  box.textContent='Loading identity requests…';
+  const {data:rows,error}=await db.from('scope_identity_verifications').select('id,user_id,country,method,document_type,document_path,selfie_path,status,created_at').in('status',['pending','needs_resubmission']).order('created_at',{ascending:true}).limit(50);
+  if(error){box.textContent='Could not load verification requests: '+error.message;return}
+  if(!rows?.length){box.textContent='No identity requests are waiting for review.';return}
+  const ids=[...new Set(rows.map(x=>x.user_id))],{data:profiles}=await db.from('profiles').select('id,display_name,username').in('id',ids),names=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||'SCOPE member']));
+  const links={};
+  for(const row of rows){const {data:doc}=await db.storage.from('scope-identity-private').createSignedUrl(row.document_path,180);let selfie=null;if(row.selfie_path){const {data}=await db.storage.from('scope-identity-private').createSignedUrl(row.selfie_path,180);selfie=data?.signedUrl||null}links[row.id]={doc:doc?.signedUrl||null,selfie}}
+  box.innerHTML=rows.map(r=>{const l=links[r.id]||{};return '<article class="scope-id-review-item"><b>'+esc(names.get(r.user_id)||'SCOPE member')+'</b><div class="scope-mini">'+esc(r.country)+' · '+esc(methodLabels[r.method]||r.method)+' · '+new Date(r.created_at).toLocaleString()+'</div><div class="post-actions" style="margin-top:7px">'+(l.doc?'<a class="btn secondary small" target="_blank" rel="noopener" href="'+esc(l.doc)+'">Open document ↗</a>':'<span class="scope-mini">Document unavailable</span>')+(l.selfie?'<a class="btn secondary small" target="_blank" rel="noopener" href="'+esc(l.selfie)+'">Open selfie ↗</a>':'')+'</div><div class="post-actions" style="margin-top:8px"><button class="btn green small" onclick="scopeReviewIdentityRequest(\''+r.id+'\',\'approved\')">Approve & award blue tick</button><button class="btn secondary small" onclick="scopeReviewIdentityRequest(\''+r.id+'\',\'needs_resubmission\')">Request another document</button><button class="btn danger small" onclick="scopeReviewIdentityRequest(\''+r.id+'\',\'rejected\')">Reject</button></div></article>'}).join('');
+ }
+ window.scopeLoadIdentityReviews=scopeLoadIdentityReviews;
+ window.scopeReviewIdentityRequest=async function(id,status){
+  if(!scopeOwnerAccess||!currentUser)return;
+  if(!['approved','rejected','needs_resubmission'].includes(status))return;
+  const note=status==='approved'?'Identity evidence approved by SCOPE.':status==='needs_resubmission'?'Please submit another supported identity document or contact SCOPE support.':'Identity verification was not approved.';
+  const {error}=await db.from('scope_identity_verifications').update({status,reviewer_note:note,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq('id',id);
+  if(error){notify('Could not update verification: '+error.message,true);return}
+  notify(status==='approved'?'Identity approved. The blue tick has been awarded automatically.':'Verification request updated.');
+  await scopeLoadIdentityReviews();
+  if(scopeActiveProfile?.id===id)openScopeProfile(id,activeProfileTab);
+ };
+ function mount(){
+  const dashboard=$('ownerDashboard');if(!dashboard||!scopeOwnerAccess||$('scopeIdentityReviewPanel'))return;
+  const panel=document.createElement('section');panel.id='scopeIdentityReviewPanel';
+  panel.innerHTML='<div class="split"><div><h3>✓ Identity verification requests</h3><div class="scope-mini">Review submitted identity evidence. Approving a request automatically awards the member the blue Verified tick.</div></div><button class="btn secondary small" type="button" id="scopeIdentityReviewRefresh">Refresh</button></div><div id="scopeIdentityReviewRows" class="scope-mini" style="margin-top:8px">Loading…</div>';
+  dashboard.insertBefore(panel,dashboard.firstElementChild);$('scopeIdentityReviewRefresh').onclick=scopeLoadIdentityReviews;scopeLoadIdentityReviews();
+ }
+ const observer=new MutationObserver(mount);
+ function init(){const dashboard=$('ownerDashboard');if(dashboard)observer.observe(dashboard,{attributes:true,attributeFilter:['class','style']});mount()}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
