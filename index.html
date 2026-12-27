@@ -3601,7 +3601,7 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <div><label>Proposed campaign budget (KES) *</label><input id="adBudget" type="number" min="1" step="0.01" required placeholder="Your proposed budget"></div>
 <div><label>Campaign duration (days) *</label><input id="adDuration" type="number" min="1" max="90" step="1" required value="7"></div>
 <div><label>Where should it appear?</label><select id="adPlacement"><option value="both">Feed + Reels</option><option value="feed">Feed only</option><option value="reels">Reels only</option></select></div>
-<div><label>Creative image / video (optional)</label><input id="adCreativeFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"></div>
+<div><label>Creative image / video (optional)</label><input id="adCreativeFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"></div>
 </div>
 <label>Details *
 </label>
@@ -11464,7 +11464,7 @@ window.submitAdProposal=async function(){
  if(!org||!contact||!email||!details||!Number.isFinite(budget)||budget<=0||!Number.isInteger(days)||days<1||days>90)return notify('Complete the required fields and enter a budget and campaign duration (1–90 days).',true);
  const b=$('submitAdBtn');b.disabled=true;
  try{
-  let media_url=null;const file=$('adCreativeFile')?.files?.[0];if(file){if(file.size>25*1024*1024)throw new Error('Creative file must be 25 MB or smaller.');const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase(),path=signedUser().id+'/ads/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await scopeModeratedStorageUpload(path,file,{contentType:file.type});if(uploadError)throw uploadError;media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
+  let media_url=null;const file=$('adCreativeFile')?.files?.[0];if(file){const maxSize=file.type.startsWith('video/')?24*1024*1024:8*1024*1024;if(file.size>maxSize)throw new Error(file.type.startsWith('video/')?'Video creative must be 24 MB or smaller.':'Image creative must be 8 MB or smaller.');const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase(),path=signedUser().id+'/ads/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await scopeModeratedStorageUpload(path,file,{contentType:file.type});if(uploadError)throw uploadError;media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
   const payload={user_id:signedUser().id,organization:org,contact_name:contact,contact_email:email,proposal_type:$('adType').value,details,business_location,requested_budget:budget,currency:'KES',campaign_days:days,placement,payment_status:'awaiting_payment',media_url};
   const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').insert(payload));if(error)throw error;
   ['adOrganization','adContact','adEmail','adBusinessLocation','adDetails','adBudget','adCreativeFile'].forEach(id=>{if($(id))$(id).value=''});$('adDuration').value='7';$('adPlacement').value='both';$('adProposalFormCard').classList.add('hidden');notify('Campaign proposal submitted. SCOPE will review it and confirm payment instructions.');await window.loadMyAdProposals();
@@ -11526,7 +11526,7 @@ if(typeof feedLoadBase==='function')window.loadFeed=async function(){await loadA
 document.addEventListener('DOMContentLoaded',()=>{if(ownerOnly()){window.scopeLoadAdPlatformSettings();window.scopeLoadOwnerPayoutSettings()}});window.scopeSubmitAdPaymentReference=async function(id){
  const user=signedUser(),reference=$('scopeAdvertiserPaymentRef-'+id)?.value.trim()||'';
  if(!user?.id||!reference)return notify('Enter the bank or M-Pesa transaction reference first.',true);
- try{const {error}=await retryNetwork(()=>db.from('scope_ad_payment_instructions').update({submitted_reference:reference,submitted_at:new Date().toISOString(),submission_status:'submitted',updated_at:new Date().toISOString()}).eq('ad_id',id).eq('advertiser_id',user.id));if(error)throw error;notify('Payment reference sent to SCOPE for verification.');await window.loadMyAdProposals()}
+ try{const {data,error}=await retryNetwork(()=>db.from('scope_ad_payment_instructions').update({submitted_reference:reference,submitted_at:new Date().toISOString(),submission_status:'submitted',updated_at:new Date().toISOString()}).eq('ad_id',id).eq('advertiser_id',user.id).select('id').maybeSingle());if(error)throw error;if(!data)throw new Error('No payment instructions were found for this campaign.');notify('Payment reference sent to SCOPE for verification.');await window.loadMyAdProposals()}
  catch(e){notify('Payment reference could not be submitted: '+e.message,true)}
 };
 window.scopeVerifyAdPayment=async function(id){
@@ -11587,6 +11587,7 @@ window.scopeRefreshAdPaymentInstructions=async function(){
 const scopeBaseSavePayout=window.scopeSavePayoutSettings;
 window.scopeSavePayoutSettings=async function(){
  await scopeBaseSavePayout();
+ const saved=$('scopePayoutStatus')?.textContent.startsWith('Receiving details saved privately');if(!saved)return;
  try{await window.scopeRefreshAdPaymentInstructions();if($('scopePayoutStatus'))$('scopePayoutStatus').textContent+=' Pending advertisers have received updated instructions.'}
  catch(e){notify('Payout details saved, but pending campaign instructions need refreshing: '+e.message,true)}
 };
