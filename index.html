@@ -7737,7 +7737,7 @@ window.scopeChatHoldFired=false;document.addEventListener("pointerdown",function
         session
       }
     }
-    =await db.auth.getSession();if(session?.user) {
+    =await scopeStartupWithTimeout(db.auth.getSession(),'Session restore',10000);if(session?.user) {
       await showDashboard(session.user)
     }
     else {
