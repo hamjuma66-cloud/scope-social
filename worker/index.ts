@@ -198,7 +198,11 @@ export default {
         hasColorPostTemplates: html.includes("data-post-template"),
         hasCreatorWorkspace: html.includes("creatorWorkspace"),
         hasOrganizationWorkspace: html.includes("orgWorkspaceManager"),
-        hasOnlineMusicSearch: html.includes("searchOnlineMusic")
+        hasOnlineMusicSearch: html.includes("searchOnlineMusic"),
+        hasWhiteBlueTheme: html.includes("scope-white-blue-theme") || html.includes("SCOPE light palette"),
+        hasCommunityInviteBlockFilter: html.includes("scopeCommunityInviteBlockedIds"),
+        hasPuzzleCelebrationEffects: html.includes("scopePuzzleSoundOn") && html.includes("puzzleFloaties"),
+        hasOwnerAdPayoutCentre: html.includes("scopePayoutAccountNumber") && html.includes("scopeOwnerAdsEnabled")
       });
     }
 
