@@ -12488,13 +12488,13 @@ function scopeMountProfilePrompt(){
 let profilePromptCheckBusy=false;
 async function scopeMaybePromptProfile(){
  if(profilePromptCheckBusy||!currentUser||$id('dashboard')?.classList.contains('hidden'))return;
- const key='scope_profile_prompt_shown_'+currentUser.id;if(localStorage.getItem(key))return;
+ const key='scope_profile_prompt_shown_'+currentUser.id;if(localStorage.getItem(key)||currentUser.user_metadata?.scope_profile_prompted===true)return;
  profilePromptCheckBusy=true;
  try{
   const {data,error}=await db.from('profiles').select('profile_completed').eq('id',currentUser.id).maybeSingle();
   if(error)throw error;
   if(data?.profile_completed===true){localStorage.setItem(key,'1');return}
-  localStorage.setItem(key,'1');scopeMountProfilePrompt();const prompt=$id('scopeProfileSetupPrompt');if(prompt)prompt.hidden=false;
+  localStorage.setItem(key,'1');try{const {data:updated,error:metaError}=await db.auth.updateUser({data:{...(currentUser.user_metadata||{}),scope_profile_prompted:true}});if(!metaError&&updated?.user)currentUser=updated.user}catch(metaError){console.warn('SCOPE profile prompt flag:',metaError.message)}scopeMountProfilePrompt();const prompt=$id('scopeProfileSetupPrompt');if(prompt)prompt.hidden=false;
  }catch(e){console.warn('SCOPE profile prompt check:',e.message)}
  finally{profilePromptCheckBusy=false}
 }
