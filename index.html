@@ -11881,4 +11881,15 @@ body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;col
 })();
 </script>
 
+
+<script id="scope-community-route-guard">
+(function(){
+ const base=window.navigateScope;
+ if(typeof base==='function'&&!base.__scopeInviteGuard){
+  const guarded=function(){window.closeCommunityInviteModal?.();return base.apply(this,arguments)};
+  guarded.__scopeInviteGuard=true;window.navigateScope=guarded;
+ }
+})();
+</script>
+
 </html>
