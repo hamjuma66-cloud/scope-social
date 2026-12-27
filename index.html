@@ -13302,3 +13302,52 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
 .scope-puzzle-lb-row{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border-radius:8px;background:#fff;color:#174f91;font-size:12px}
 .scope-puzzle-lb-row span{font-weight:900;color:#b07b13}
 </style>
+
+
+<script id="scope-live-duo-ai-and-turn-v1">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const member=()=>typeof currentUser!=='undefined'?currentUser:window.currentUser;
+ window.scopeBuildDuoRtcConfig=async function(){
+  const config=await scopeBuildRtcConfig();
+  const servers=Array.isArray(config?.iceServers)?config.iceServers:[];
+  const hasRelay=servers.some(server=>[].concat(server.urls||[]).some(url=>/^turns?:/i.test(String(url))));
+  if(!hasRelay)throw new Error('Secure global relay is unavailable right now. SCOPE could not obtain TURN servers, so this Duo will not start with a limited STUN-only connection. Please try again shortly.');
+  return config;
+ };
+ async function aiDraft(activity,topic,seed){
+  const rules={
+   task:'Create one original, solvable logic puzzle or riddle for two competitors, with clear instructions and one unambiguous answer.',
+   question_answer:'Create one original short quiz round with one clear question and fair scoring.',
+   debate:'Create one balanced, respectful debate motion with neutral context. Exclude religion, ethnicity, race and partisan politics.',
+   challenge:'Create one measurable two-person skill challenge with clear rules, a fair time limit and a scoring method.',
+   tongue_twister:'Create a fun original tongue-twister competition with three lines of increasing difficulty and clear scoring for accuracy and speed.',
+   poll:'Create a two-person contest activity. The optional audience winner poll will contain only the two participant names.',
+   other:'Create an original, safe, engaging two-person creative activity with simple rules and a clear way to compare performance.'
+  };
+  const prompt='Draft a SCOPE Live Duo activity for members aged 14+. Activity selected: '+activity+'. Topic selected: '+topic+'. '+(rules[activity]||rules.other)+' '+(seed||'')+' It must work for two people joining remotely from any country. No dangerous stunts, personal-data requests, sexual content, violence, hate, harassment, humiliation or divisive political/religious/ethnic topics. Return ONLY valid JSON with keys title and description. title under 100 characters; description under 1100 characters.';
+  const result=await scopeAiRequest('/api/ai/assistant',{messages:[{role:'user',content:prompt}]});
+  const raw=String(result.reply||'').trim().replace(/^\x60\x60\x60(?:json)?/i,'').replace(/\x60\x60\x60$/,'').trim();
+  const match=raw.match(/\{[\s\S]*\}/);if(!match)throw new Error('SCOPE AI did not return a valid activity draft.');
+  const draft=JSON.parse(match[0]);if(!draft.title||!draft.description)throw new Error('The AI activity draft was incomplete.');
+  return {title:String(draft.title).slice(0,100),description:String(draft.description).slice(0,1200)};
+ }
+ window.scopeDraftPrivateDuoActivityWithAI=async function(){
+  if(!member()?.id)return notify('Sign in to use SCOPE AI.',true);
+  const activity=$('duelActivityType')?.value||'challenge',topic=$('duelTopic')?.value||'General knowledge',btn=$('scopeDuoAiActivityDraft');
+  if(btn){btn.disabled=true;btn.textContent='SCOPE AI is drafting…'}
+  try{const draft=await aiDraft(activity,topic,'Create the challenge instructions only; keep the solution hidden from participants.');$('duelActivityTitle').value=draft.title;$('duelActivityDescription').value=draft.description;notify('SCOPE AI drafted your '+activity.replace('_',' ')+' for '+topic+'. Review it before inviting or matching.')}
+  catch(e){notify('AI activity draft failed: '+(e.message||e),true)}
+  finally{if(btn){btn.disabled=false;btn.textContent='✦ Draft with SCOPE AI'}}
+ };
+ window.scopeDraftPublicDuoChallengeWithAI=async function(){
+  if(!member()?.id)return notify('Sign in to use SCOPE AI.',true);
+  const activity=$('scopePublicDuoActivityType')?.value||'challenge',topic=$('scopePublicDuoTopic')?.value||'General knowledge',btn=$('scopePublicDuoAiDraft');
+  if(btn){btn.disabled=true;btn.textContent='SCOPE AI is drafting…'}
+  try{const draft=await aiDraft(activity,topic,'Make the description ready to publish as a public challenge.');$('scopePublicDuoTitle').value=draft.title;$('scopePublicDuoDescription').value=draft.description;notify('SCOPE AI drafted your public '+activity.replace('_',' ')+' challenge. Review it before posting.')}
+  catch(e){notify('AI challenge draft failed: '+(e.message||e),true)}
+  finally{if(btn){btn.disabled=false;btn.textContent='✦ Draft with SCOPE AI'}}
+ };
+})();
+</script>
