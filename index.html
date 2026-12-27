@@ -5275,7 +5275,7 @@ async function startLiveBroadcast(kind='video'){ ensureAudioUnlocked();if(myLive
  link.href=which==='terms'?'/terms.html':'/privacy-policy.html';link.textContent=which==='terms'?'Read full Terms online':'Read full Privacy Policy online';
  $('legalModal').classList.add('open')
 }
-function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in'; $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } const SCOPE_PUBLIC_AUTH_URL='https://scope-social.hamjuma66.workers.dev/';
+function setAccountType(type){accountType='member';$('memberType')?.classList.add('active');$('orgType')?.classList.remove('active');$('nameLabel').textContent='Your name';$('orgExtra')?.classList.add('hidden')} function toggleAuthMode(){ authMode=authMode==='signup'?'login':'signup';$('authButton').textContent=authMode==='signup'?'Create account':'Log in';$('username').required=authMode==='signup';$('username').setAttribute('aria-required',authMode==='signup'?'true':'false'); $('nameField').classList.toggle('hidden',authMode==='login');$('orgExtra').classList.toggle('hidden',authMode==='login'||accountType!=='organization');$('confirmPasswordField').classList.toggle('hidden',authMode==='login');$('termsAcceptField').classList.toggle('hidden',authMode==='login');$('ageConfirmField').classList.toggle('hidden',authMode==='login');$('referralField').classList.toggle('hidden',authMode==='login');$('memberType').style.display='none';$('orgType').style.display='none';$('passwordLabel').textContent=authMode==='signup'?'Password (minimum 8 characters)':'Password';$('password').setAttribute('autocomplete',authMode==='signup'?'new-password':'current-password'); $('switchText').textContent=authMode==='signup'?'Already have an account?':'New to SCOPE?';$('switchButton').textContent=authMode==='signup'?'Log in':'Create account'; } const SCOPE_PUBLIC_AUTH_URL='https://scope-social.hamjuma66.workers.dev/';
 window.scopePendingConfirmationEmail='';
 async function resendSignupConfirmation(){
  const email=String(window.scopePendingConfirmationEmail||$('email')?.value||'').trim();
@@ -11433,7 +11433,7 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
   try{
-   const patch={id:currentUser.id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:value('scopeEditInterests'),casual_interests:value('scopeEditCasualInterests'),is_temporarily_hidden:true,updated_at:new Date().toISOString()};
+   const patch={id:currentUser.id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:value('scopeEditInterests'),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,updated_at:new Date().toISOString()};
    const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});if(error)throw error;
    const moderation=await scopeModerateContent('profile',currentUser.id,[display_name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests,patch.casual_interests].join('\n'),[],'',false,'profile');
    if(patch.casual_interests)localStorage.setItem('scope_casual_interests_'+currentUser.id,patch.casual_interests);
@@ -12202,10 +12202,11 @@ let currentAiConversationId=null,aiChatLoadToken=0;
 const aiWelcome={role:'ai',text:"Hi! I'm **SCOPE AI Help**. I know everything about this app—ask me how to post with music, earn badges, create communities, run organizations, upload your CV, change your password, or submit Trade & Ads requests!"};
 function scopeAiLogoUrl(){const im=document.getElementById('headerLogoImg');return (im&&im.getAttribute('src'))||localStorage.getItem('scope_official_logo')||''}
 function scopeSetAiLogo(){const url=scopeAiLogoUrl();document.querySelectorAll('#aiChatThreadView .avatar,.ai-pin .avatar,.scope-ai-brand-avatar').forEach(el=>{el.classList.add('scope-ai-brand-avatar');if(url){let im=el.querySelector('img');if(!im){im=document.createElement('img');el.replaceChildren(im)}im.alt='SCOPE official logo';im.src=url;im.onerror=()=>{el.replaceChildren(document.createTextNode('S'))}}else{el.replaceChildren(document.createTextNode('S'))}el.setAttribute('aria-label','SCOPE AI')})}
-async function scopeAiLoadSavedChat(){
+async function scopeAiLoadSavedChat(conversationId=null){
  if(!currentUser)return;const token=++aiChatLoadToken;currentAiConversationId=null;
  try{
-  const {data:conv,error}=await db.from('scope_ai_conversations').select('id,title').eq('user_id',currentUser.id).order('updated_at',{ascending:false}).limit(1).maybeSingle();
+  let query=db.from('scope_ai_conversations').select('id,title').eq('user_id',currentUser.id).order('updated_at',{ascending:false}).limit(1);if(conversationId)query=query.eq('id',conversationId);
+  const {data:conversations,error}=await query;const conv=(conversations||[])[0]||null;
   if(error)throw error;if(!conv){aiChatHistory=[{...aiWelcome}];renderAiChatMessages();return}
   currentAiConversationId=conv.id;
   const {data:rows,error:msgErr}=await db.from('scope_ai_messages').select('id,role,content,media_url,media_type,created_at').eq('conversation_id',conv.id).eq('user_id',currentUser.id).order('created_at',{ascending:true}).limit(300);
@@ -12223,7 +12224,7 @@ async function scopeAiEnsureConversation(firstText){
 async function scopeAiPersistMessage(m){
  const id=await scopeAiEnsureConversation(m.text);
  const {error}=await db.from('scope_ai_messages').insert({conversation_id:id,user_id:currentUser.id,role:m.role==='ai'?'assistant':'user',content:String(m.text||''),media_url:m.media_url||null,media_type:m.media_type||null});
- if(error)throw error;await db.from('scope_ai_conversations').update({updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);
+ if(error)throw error;const {error:updateError}=await db.from('scope_ai_conversations').update({updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);if(updateError)throw updateError;
 }
 function scopeDataUriBlob(uri){const parts=String(uri||'').split(',');const mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'application/octet-stream';const bin=atob(parts[1]||'');const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Blob([bytes],{type:mime})}
 async function scopeAiUploadAttachment(data,kind){
@@ -12231,9 +12232,27 @@ async function scopeAiUploadAttachment(data,kind){
  const {error}=await scopeModeratedStorageUpload(path,blob,{contentType:blob.type||'application/octet-stream'});if(error)throw error;
  return db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
 }
+function scopeAiMountHistoryTools(){
+ const view=$('aiChatThreadView'),head=view?.firstElementChild;if(!view||!head)return;
+ if(!head.querySelector('.scope-ai-history-actions')){const actions=document.createElement('div');actions.className='scope-ai-history-actions';
+  const history=document.createElement('button');history.type='button';history.className='btn secondary small';history.textContent='Saved chats';history.addEventListener('click',scopeAiToggleSavedChats);
+  const fresh=document.createElement('button');fresh.type='button';fresh.className='btn secondary small';fresh.textContent='New chat';fresh.addEventListener('click',scopeAiStartNewChat);actions.append(history,fresh);head.append(actions);
+ }
+ if(!$('scopeAiSavedChatsPanel')){const panel=document.createElement('div');panel.id='scopeAiSavedChatsPanel';panel.className='scope-ai-saved-chats';panel.hidden=true;head.insertAdjacentElement('afterend',panel)}
+}
+async function scopeAiToggleSavedChats(){
+ const panel=$('scopeAiSavedChatsPanel');if(!panel)return;if(!panel.hidden){panel.hidden=true;return}panel.hidden=false;panel.replaceChildren();
+ const heading=document.createElement('b');heading.textContent='Your saved SCOPE AI chats';panel.append(heading);
+ const close=document.createElement('button');close.type='button';close.className='btn secondary small';close.textContent='Close';close.addEventListener('click',()=>panel.hidden=true);panel.append(close);
+ try{const {data,error}=await db.from('scope_ai_conversations').select('id,title,updated_at').eq('user_id',currentUser.id).order('updated_at',{ascending:false}).limit(30);if(error)throw error;
+  if(!data?.length){const empty=document.createElement('p');empty.textContent='Your conversations will appear here automatically after you send a message.';panel.append(empty);return}
+  data.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='scope-ai-saved-chat-item';const title=document.createElement('span');title.textContent=item.title||'SCOPE AI conversation';const date=document.createElement('small');date.textContent=item.updated_at?new Date(item.updated_at).toLocaleString():'';b.append(title,date);b.addEventListener('click',async()=>{panel.hidden=true;await scopeAiLoadSavedChat(item.id)});panel.append(b)});
+ }catch(e){const err=document.createElement('p');err.textContent='Saved chats could not be loaded: '+e.message;panel.append(err)}
+}
+function scopeAiStartNewChat(){currentAiConversationId=null;aiChatHistory=[{...aiWelcome}];window.scopeAiPendingImage=null;window.scopeAiPendingAudio=null;if($('aiChatInput'))$('aiChatInput').value='';if($('scopeAiAttachmentStatus'))$('scopeAiAttachmentStatus').textContent='You can attach an image or audio recording.';if($('scopeAiImageInput'))$('scopeAiImageInput').value='';if($('scopeAiAudioInput'))$('scopeAiAudioInput').value='';if($('scopeAiSavedChatsPanel'))$('scopeAiSavedChatsPanel').hidden=true;renderAiChatMessages()}
 window.openAiChat=async function(){
  document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages'));
- $('inboxView').classList.add('hidden');$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.remove('hidden');scopeSetAiLogo();
+ $('inboxView').classList.add('hidden');$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.remove('hidden');scopeSetAiLogo();scopeAiMountHistoryTools();
  $('aiChatMessages').innerHTML='<div class="empty">Loading your saved SCOPE AI conversation…</div>';await scopeAiLoadSavedChat();
 };
 window.renderAiChatMessages=function(){
@@ -12299,7 +12318,7 @@ window.scopeConfirmAction=function(message,opts={}){
  return new Promise(resolve=>{
   const backdrop=document.createElement('div');backdrop.className='scope-confirm-backdrop';
   const card=document.createElement('section');card.className='scope-confirm-card';card.setAttribute('role','alertdialog');card.setAttribute('aria-modal','true');
-  const title=document.createElement('h3');title.textContent='This website says';const body=document.createElement('p');body.textContent=message;
+  const title=document.createElement('h3');title.textContent='SCOPE says';const body=document.createElement('p');body.textContent=message;
   const actions=document.createElement('div');actions.className='scope-confirm-actions';const cancel=document.createElement('button');cancel.className='scope-confirm-cancel';cancel.textContent=opts.cancelText||'Cancel';
   const accept=document.createElement('button');accept.className='scope-confirm-accept';accept.textContent=opts.acceptText||'Delete';
   const finish=value=>{backdrop.remove();document.removeEventListener('keydown',key);resolve(value)};
@@ -12356,7 +12375,7 @@ window.scopePromptAction=function(message,placeholder='Type DELETE to confirm'){
  return new Promise(resolve=>{
   const back=document.createElement('div');back.className='scope-confirm-backdrop';
   const card=document.createElement('section');card.className='scope-confirm-card';card.setAttribute('role','alertdialog');card.setAttribute('aria-modal','true');
-  const h=document.createElement('h3');h.textContent='This website says';const p=document.createElement('p');p.textContent=message;
+  const h=document.createElement('h3');h.textContent='SCOPE says';const p=document.createElement('p');p.textContent=message;
   const input=document.createElement('input');input.type='text';input.placeholder=placeholder;input.autocomplete='off';input.style.cssText='width:100%;margin-top:14px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;color:#172033;background:#fff';
   const row=document.createElement('div');row.className='scope-confirm-actions';const cancel=document.createElement('button');cancel.className='scope-confirm-cancel';cancel.textContent='Cancel';const yes=document.createElement('button');yes.className='scope-confirm-accept';yes.textContent='Confirm';
   const done=v=>{back.remove();resolve(v)};cancel.onclick=()=>done(null);yes.onclick=()=>done(input.value);back.addEventListener('click',e=>{if(e.target===back)done(null)});
@@ -12402,4 +12421,107 @@ document.addEventListener('click',e=>{
  #aiChatThreadView #aiChatMessages .bubble{max-width:94%;padding:12px 14px;line-height:1.55}
 }
 </style>
+
+<style id="scope-auth-profile-insights-more-fixes">
+/* The fixed site header already carries the SCOPE mark; avoid repeating it inside the auth card. */
+#authCard .auth-brand{display:none!important}
+/* The More drawer is blue; use the gold SCOPE text system throughout it. */
+#appSidebar .nav-label,#appSidebar>button,#appSidebar>button span,#appSidebar>button .ico,
+#appSidebar>button .nav-badge{color:#e9b94e!important}
+#appSidebar>button .ico{stroke:#e9b94e!important}
+#appSidebar>button.active,#appSidebar>button:hover{color:#ffd36c!important;background:#1b2d49!important;border-color:#6b5528!important}
+#appSidebar>button.active span,#appSidebar>button:hover span{color:#ffd36c!important}
+#appSidebar>button .nav-badge{background:#e9b94e!important;color:#101b32!important}
+/* Keep the private post-insights heading and Close control above the site header. */
+#postInsightsModal{z-index:12000!important;position:fixed!important;inset:0!important;padding:0!important;overflow-y:auto!important}
+#postInsightsModal .scope-modal-inner{position:relative!important;min-height:100dvh!important;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+#postInsightsModal .scope-modal-inner>.split{position:sticky!important;top:0!important;z-index:30!important;background:#0b1728!important;padding:10px 0 13px!important;border-bottom:1px solid #42536b!important;align-items:center!important}
+#postInsightsModal .scope-modal-inner>.split button{flex:0 0 auto!important;display:inline-flex!important;visibility:visible!important;min-height:42px!important;position:relative!important;z-index:31!important}
+#postInsightsModal #postInsightsBody{padding-bottom:30px}
+.scope-confirm-card h3{color:#9a6a08!important}
+.scope-ai-history-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-left:auto}
+.scope-ai-saved-chats{display:flex;flex-direction:column;gap:8px;padding:12px;margin:8px 0;border:1px solid #b6c9dc;border-radius:14px;background:#f6f9fc;color:#15243a;max-height:38dvh;overflow-y:auto}
+.scope-ai-saved-chats>button.btn{align-self:flex-end}
+.scope-ai-saved-chats p{margin:3px 0;color:#526174;line-height:1.45}
+.scope-ai-saved-chat-item{display:flex;flex-direction:column;gap:3px;width:100%;padding:10px 12px;text-align:left;border:1px solid #d5e0eb;border-radius:10px;background:#fff;color:#17283e}
+.scope-ai-saved-chat-item small{color:#63748a}
+#scopeProfileSetupPrompt{position:fixed;inset:0;z-index:250000;display:grid;place-items:center;padding:18px;background:#061426bd}
+#scopeProfileSetupPrompt[hidden]{display:none!important}
+#scopeProfileSetupPrompt .scope-profile-prompt-card{width:min(100%,430px);padding:22px;border:1px solid #e9b94e;border-radius:19px;background:#fff;color:#172033;box-shadow:0 22px 70px #0006}
+#scopeProfileSetupPrompt h3{margin:0 0 8px;color:#14243b;font-size:20px}
+#scopeProfileSetupPrompt p{margin:0;color:#526174;line-height:1.55}
+#scopeProfileSetupPrompt .scope-profile-prompt-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+@media(max-width:600px){#postInsightsModal .scope-modal-inner{padding-left:13px!important;padding-right:13px!important}.scope-ai-history-actions{gap:5px}.scope-ai-history-actions button{padding:7px 9px!important}}
+</style>
+<script id="scope-auth-profile-prompt-callback-v1">
+(function(){
+'use strict';
+const $id=id=>document.getElementById(id);
+function scopeClearAuthCallbackParams(keys){
+ try{const u=new URL(location.href);keys.forEach(k=>u.searchParams.delete(k));history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(_){}
+}
+async function scopeProcessEmailCallback(){
+ const q=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.replace(/^#/,''));
+ const tokenHash=q.get('token_hash'),type=q.get('type')||'signup',code=q.get('code');
+ const errorText=q.get('error_description')||hash.get('error_description')||q.get('error')||hash.get('error');
+ if(errorText){notify('SCOPE email verification: '+errorText.replace(/\+/g,' '),true);scopeClearAuthCallbackParams(['error','error_description','error_code']);return}
+ try{
+  if(tokenHash){
+   const {data,error}=await db.auth.verifyOtp({token_hash:tokenHash,type});
+   if(error)throw error;scopeClearAuthCallbackParams(['token_hash','type']);
+   if(data?.user){await showDashboard(data.user);notify('Your email is verified. Welcome to SCOPE!')}
+  }else if(code){
+   const {data,error}=await db.auth.exchangeCodeForSession(code);
+   if(error)throw error;scopeClearAuthCallbackParams(['code']);
+   if(data?.user){await showDashboard(data.user);notify('Your email is verified. Welcome to SCOPE!')}
+  }
+ }catch(e){scopeClearAuthCallbackParams(['token_hash','type','code']);notify('SCOPE could not complete email verification: '+(e.message||'The link may have expired. Request a new confirmation email.'),true)}
+}
+function scopeMountProfilePrompt(){
+ if($id('scopeProfileSetupPrompt'))return;
+ const back=document.createElement('div');back.id='scopeProfileSetupPrompt';back.hidden=true;
+ back.innerHTML='<section class="scope-profile-prompt-card" role="dialog" aria-modal="true" aria-labelledby="scopeProfilePromptTitle"><h3 id="scopeProfilePromptTitle">Welcome to SCOPE 👋</h3><p>Take a moment to complete your profile so people can recognise you and understand your interests. You can do this now or return to it later from My Profile.</p><div class="scope-profile-prompt-actions"><button type="button" class="btn secondary" id="scopeProfilePromptLater">Later</button><button type="button" class="btn" id="scopeProfilePromptEdit">Edit profile</button></div></section>';
+ document.body.append(back);
+ $id('scopeProfilePromptLater').addEventListener('click',()=>back.hidden=true);
+ $id('scopeProfilePromptEdit').addEventListener('click',()=>{back.hidden=true;if(typeof window.scopeOpenProfileEditPage==='function')window.scopeOpenProfileEditPage();else notify('Profile editor is not available. Please open My Profile.',true)});
+}
+let profilePromptCheckBusy=false;
+async function scopeMaybePromptProfile(){
+ if(profilePromptCheckBusy||!currentUser||$id('dashboard')?.classList.contains('hidden'))return;
+ const key='scope_profile_prompt_shown_'+currentUser.id;if(localStorage.getItem(key))return;
+ profilePromptCheckBusy=true;
+ try{
+  const {data,error}=await db.from('profiles').select('profile_completed').eq('id',currentUser.id).maybeSingle();
+  if(error)throw error;
+  if(data?.profile_completed===true){localStorage.setItem(key,'1');return}
+  localStorage.setItem(key,'1');scopeMountProfilePrompt();const prompt=$id('scopeProfileSetupPrompt');if(prompt)prompt.hidden=false;
+ }catch(e){console.warn('SCOPE profile prompt check:',e.message)}
+ finally{profilePromptCheckBusy=false}
+}
+function scopeNormalizeAuthBrand(){
+ const brand=document.querySelector('#authCard .auth-brand');if(!brand)return;
+ const image=$id('authLogoImg'),mark=brand.querySelector('.scope-mark');
+ const hasLogo=!!(image?.getAttribute('src'));
+ if(hasLogo){if(mark)mark.style.display='none';image.style.display='inline-block'}
+ else{if(image)image.style.display='none';if(mark)mark.style.display='block'}
+}
+function init(){
+ scopeMountProfilePrompt();scopeNormalizeAuthBrand();
+ const username=$id('username');if(username){username.required=(typeof authMode!=='undefined'&&authMode==='signup')}
+ const dashboard=$id('dashboard');
+ if(dashboard)new MutationObserver(()=>{if(!dashboard.classList.contains('hidden'))setTimeout(scopeMaybePromptProfile,500)}).observe(dashboard,{attributes:true,attributeFilter:['class']});
+ const authLogo=$id('authLogoImg');if(authLogo)new MutationObserver(scopeNormalizeAuthBrand).observe(authLogo,{attributes:true,attributeFilter:['src','style']});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+// Process token-hash / PKCE callback before the app's existing DOM-ready session restore.
+if(new URLSearchParams(location.search).has('token_hash')||new URLSearchParams(location.search).has('code')||new URLSearchParams(location.hash.replace(/^#/,'')).has('error_description'))scopeProcessEmailCallback();
+window.scopeMaybePromptProfile=scopeMaybePromptProfile;
+})();
+</script>
+
+
+<script id="scope-insights-escape-v1">
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=document.getElementById('postInsightsModal');if(m?.classList.contains('open'))m.classList.remove('open')}});
+</script>
+
 </html>
