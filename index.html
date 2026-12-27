@@ -12458,7 +12458,7 @@ document.addEventListener('click',e=>{
 'use strict';
 const $id=id=>document.getElementById(id);
 function scopeClearAuthCallbackParams(keys){
- try{const u=new URL(location.href);keys.forEach(k=>u.searchParams.delete(k));history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(_){}
+ try{const u=new URL(location.href);keys.forEach(k=>{u.searchParams.delete(k);u.hash=new URLSearchParams(u.hash.replace(/^#/,'' )).toString()?'#'+Array.from(new URLSearchParams(u.hash.replace(/^#/,'' )).entries()).filter(([key])=>!keys.includes(key)).map(([key,value])=>encodeURIComponent(key)+'='+encodeURIComponent(value)).join('&'):''});history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(_){}
 }
 async function scopeProcessEmailCallback(){
  const q=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.replace(/^#/,''));
@@ -12509,12 +12509,12 @@ function init(){
  scopeMountProfilePrompt();scopeNormalizeAuthBrand();
  const username=$id('username');if(username){username.required=(typeof authMode!=='undefined'&&authMode==='signup')}
  const dashboard=$id('dashboard');
- if(dashboard)new MutationObserver(()=>{if(!dashboard.classList.contains('hidden'))setTimeout(scopeMaybePromptProfile,500)}).observe(dashboard,{attributes:true,attributeFilter:['class']});
+ if(dashboard)new MutationObserver(()=>{if(!dashboard.classList.contains('hidden'))setTimeout(scopeMaybePromptProfile,500)}).observe(dashboard,{attributes:true,attributeFilter:['class']});setTimeout(scopeMaybePromptProfile,900);
  const authLogo=$id('authLogoImg');if(authLogo)new MutationObserver(scopeNormalizeAuthBrand).observe(authLogo,{attributes:true,attributeFilter:['src','style']});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 // Process token-hash / PKCE callback before the app's existing DOM-ready session restore.
-if(new URLSearchParams(location.search).has('token_hash')||new URLSearchParams(location.search).has('code')||new URLSearchParams(location.hash.replace(/^#/,'')).has('error_description'))scopeProcessEmailCallback();
+if(['token_hash','code','error','error_description','error_code'].some(k=>new URLSearchParams(location.search).has(k))||['error','error_description','error_code'].some(k=>new URLSearchParams(location.hash.replace(/^#/,'')).has(k)))scopeProcessEmailCallback();
 window.scopeMaybePromptProfile=scopeMaybePromptProfile;
 })();
 </script>
