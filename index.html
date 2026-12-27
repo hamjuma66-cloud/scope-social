@@ -3070,7 +3070,7 @@ body.scope-app #commInviteModal #commInviteList .btn{flex:0 0 auto!important}
 <div class="split" style="background:#0f2128;padding:10px 12px;border-radius:12px;border:1px solid var(--green)"> 
 <div class="inline" style="gap:10px"> 
 <button class="btn secondary small" onclick="closeChatThread()">←
-</button> <span class="avatar" style="background:#1c4738;color:var(--green);border:2px solid var(--green)">🤖</span> 
+</button> <span class="avatar scope-ai-brand-avatar" aria-label="SCOPE AI logo"><span>S</span></span> 
 <div>
 <b>SCOPE AI Help</b>
 <div class="chat-status online">Online · App Knowledge Assistant
@@ -12197,7 +12197,7 @@ body.scope-app main .feed-card .btn.danger{background:#fff0f1!important;color:#a
 let currentAiConversationId=null,aiChatLoadToken=0;
 const aiWelcome={role:'ai',text:"Hi! I'm **SCOPE AI Help** 🤖. I know everything about this app—ask me how to post with music, earn badges, create communities, run organizations, upload your CV, change your password, or submit Trade & Ads requests!"};
 function scopeAiLogoUrl(){const im=document.getElementById('headerLogoImg');return (im&&im.getAttribute('src'))||localStorage.getItem('scope_official_logo')||''}
-function scopeSetAiLogo(){const url=scopeAiLogoUrl();document.querySelectorAll('.scope-ai-brand-avatar').forEach(el=>{if(url&&!el.querySelector('img')){const im=document.createElement('img');im.alt='SCOPE';im.src=url;im.onerror=()=>im.remove();el.replaceChildren(im)}})}
+function scopeSetAiLogo(){const url=scopeAiLogoUrl();document.querySelectorAll('#aiChatThreadView .avatar,.ai-pin .avatar,.scope-ai-brand-avatar').forEach(el=>{el.classList.add('scope-ai-brand-avatar');if(url&&!el.querySelector('img')){const im=document.createElement('img');im.alt='SCOPE';im.src=url;im.onerror=()=>im.remove();el.replaceChildren(im)}else if(!url&&!el.textContent.trim()){el.textContent='S'}})}
 async function scopeAiLoadSavedChat(){
  if(!currentUser)return;const token=++aiChatLoadToken;currentAiConversationId=null;
  try{
