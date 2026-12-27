@@ -187,7 +187,8 @@ export default {
                 hasWhiteBlueTheme: html.includes("scope-white-blue-theme") || html.includes("SCOPE light palette"),
                 hasCommunityInviteBlockFilter: html.includes("scopeCommunityInviteBlockedIds"),
                 hasPuzzleCelebrationEffects: html.includes("scopePuzzleSoundOn") && html.includes("puzzleFloaties"),
-                hasOwnerAdPayoutCentre: html.includes("scopePayoutAccountNumber") && html.includes("scopeOwnerAdsEnabled")
+                hasOwnerAdPayoutCentre: html.includes("scopePayoutAccountNumber") && html.includes("scopeOwnerAdsEnabled"),
+                hasSecureAdPaymentSubmissions: html.includes("scope_ad_payment_submissions")
             });
         }
         if (url.pathname === "/api/me") {
