@@ -10399,6 +10399,14 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
  body.scope-app #messages #aiChatThreadView>.inline input{min-width:0!important;flex:1 1 0!important}
  body.scope-app #messages #aiChatThreadView>*{max-width:100%!important;box-sizing:border-box!important}
 }
+
+/* Production QA repair: keep Market heading clear of the fixed SCOPE header. */
+@media (max-width: 850px) {
+  body.scope-app #trade.scope-view.active {
+    padding-top: 26px !important;
+    scroll-margin-top: 26px !important;
+  }
+}
 </style>
 <script id="scope-dm-live-unread-refresh">
 (function(){
