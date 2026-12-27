@@ -8330,20 +8330,29 @@ function hash(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.char
 function makePrompt(duel){
  if(window.scopeDuoGeneratedActivity&&window.scopeDuoGeneratedActivity.duelId===duel.id)return window.scopeDuoGeneratedActivity;
  const type=String(duel.activity_type||'challenge').toLowerCase();
- return {kind:type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':'challenge',title:type==='debate'?'Your debate topic':(type==='question_answer'||type==='quiz')?'Your quiz question':'Your Duo challenge',question:'Your AI-generated activity is being prepared.'};
+ const kind=type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':(type==='task'||type==='puzzle')?'puzzle':type==='tongue_twister'?'tongue_twister':'challenge';
+ return {kind,title:kind==='debate'?'Your AI debate topic':kind==='quiz'?'Your AI quiz':kind==='puzzle'?'Your AI puzzle':kind==='tongue_twister'?'Tongue-twister showdown':'Your AI challenge',question:'Your AI-generated activity is being prepared.',o:[],a:null};
 }
 async function generateDuoActivity(duel){
  const type=String(duel.activity_type||'challenge').toLowerCase();
- const mode=type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':'challenge';
- const instruction=mode==='debate'?'Create one original, balanced, age-appropriate debate topic with a clear motion and short neutral context.':mode==='quiz'?'Create one original multiple-choice quiz question with exactly four plausible options and one unambiguous correct answer.':'Create one original, practical, engaging two-person challenge with clear instructions and a measurable goal.';
- const prompt='You are the activity generator for SCOPE Live Duo. Generate a fresh activity, not copied from a fixed list. Selected activity: '+mode+'. Selected challenge/title: '+String(duel.title||'General challenge').slice(0,180)+'. '+instruction+' Keep it respectful and suitable for members aged 14+. Exclude sexual content, violence, hate, harassment, religion, ethnicity, and divisive partisan politics. Return ONLY valid JSON with keys kind,title,question,options,answerIndex,context. For quiz, options must have exactly four strings and answerIndex must be 0,1,2,or 3. For debate/challenge, options must be [] and answerIndex must be null. Keep title under 80 characters, question under 700 characters, context under 300 characters.';
+ const mode=type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':(type==='task'||type==='puzzle')?'puzzle':type==='tongue_twister'?'tongue_twister':'challenge';
+ const topic=String(duel.topic||'General knowledge').slice(0,100);
+ const instructions={
+  debate:'Create one original, balanced, age-appropriate debate motion with a short neutral context.',
+  quiz:'Create one original multiple-choice quiz question with exactly four plausible options and one unambiguous correct answer.',
+  puzzle:'Create one original, solvable logic, maths or knowledge puzzle in the selected topic, with exactly four plausible answer options and one correct answer.',
+  tongue_twister:'Create exactly three original, progressively harder tongue twisters in the selected language/topic. Make them fun, pronounceable and suitable for a friendly live competition. Put the three tongue twisters in options; question should instruct both players to read each one clearly three times.',
+  challenge:'Create one original, practical, engaging two-person challenge with clear instructions and a measurable goal.'
+ };
+ const prompt='You are SCOPE Live Duo AI. Selected activity: '+mode+'. Selected topic/category: '+topic+'. '+instructions[mode]+' Keep it respectful and suitable for members aged 14+. Exclude sexual content, violence, hate, harassment, religion, ethnicity, and divisive partisan politics. Return ONLY valid JSON with keys kind,title,question,options,answerIndex,context. kind must be '+mode+'. For quiz and puzzle, options must have exactly four strings and answerIndex must be 0,1,2,or 3. For tongue_twister, options must have exactly three strings and answerIndex must be null. For debate/challenge, options must be [] and answerIndex must be null. Keep title under 80 characters, question under 700 characters, each option under 220 characters, context under 300 characters.';
  const result=await scopeAiRequest('/api/ai/assistant',{messages:[{role:'user',content:prompt}]});
  let raw=String(result.reply||'').trim().replace(/^\x60\x60\x60(?:json)?/i,'').replace(/\x60\x60\x60$/,'').trim();
  const match=raw.match(/\{[\s\S]*\}/);if(!match)throw new Error('SCOPE AI returned an invalid activity.');
  const data=JSON.parse(match[0]);
- if(!['quiz','debate','challenge'].includes(data.kind)||!data.question)throw new Error('SCOPE AI returned an incomplete activity.');
- if(data.kind==='quiz'&&(!Array.isArray(data.options)||data.options.length!==4||![0,1,2,3].includes(Number(data.answerIndex))))throw new Error('SCOPE AI returned an invalid quiz.');
- return {duelId:duel.id,kind:data.kind,title:String(data.title||'SCOPE AI Activity').slice(0,80),question:String(data.question).slice(0,700),context:String(data.context||'').slice(0,300),o:data.kind==='quiz'?data.options.map(x=>String(x).slice(0,160)):[],a:data.kind==='quiz'?Number(data.answerIndex):null};
+ if(data.kind!==mode||!data.question)throw new Error('SCOPE AI returned an incomplete activity for '+mode+'.');
+ if(['quiz','puzzle'].includes(mode)&&(!Array.isArray(data.options)||data.options.length!==4||![0,1,2,3].includes(Number(data.answerIndex))))throw new Error('SCOPE AI returned an invalid multiple-choice activity.');
+ if(mode==='tongue_twister'&&(!Array.isArray(data.options)||data.options.length!==3))throw new Error('SCOPE AI returned an incomplete tongue-twister set.');
+ return {duelId:duel.id,kind:mode,title:String(data.title||'SCOPE AI Activity').slice(0,80),question:String(data.question).slice(0,700),context:String(data.context||'').slice(0,300),o:Array.isArray(data.options)?data.options.map(x=>String(x).slice(0,220)):[],a:['quiz','puzzle'].includes(mode)?Number(data.answerIndex):null};
 }
 function ensurePanel(duel){
  let panel=$('scopeDuoAutoPrompt');if(panel)return panel;
