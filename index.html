@@ -8863,6 +8863,8 @@ window.scopeOpenCreatorStudio=function(){
   const b=$id('scopePuzzleRevealBtn');if(b){b.disabled=true;b.textContent='Answer revealed'}
  }
  window.scopePuzzleRevealAnswer=revealAnswer; window.scopePuzzleReloadStats=loadStats;
+ window.scopeGetPuzzleStats=()=>({...stats});
+ window.scopeMergePuzzleStats=function(remote){stats.played=Math.max(Number(stats.played)||0,Number(remote?.played)||0);stats.best=Math.max(Number(stats.best)||0,Number(remote?.best)||0);stats.score=(Number(stats.played)||0)*5;saveStats()};
  window.scopeSetLiveBrowseMode=function(mode){
   const duo=mode==='duo',puzzle=mode==='puzzle';
   ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$id(id)?.classList.toggle('hidden',duo||puzzle));
@@ -13042,8 +13044,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   if(caption)caption.textContent=level===1?'That was close…':level===2?'Please help me…':'I really need rescuing!';
   if(status)status.textContent=mood==='timeout'?'Time ran out. Your friend is still waiting.':level===1?'One wrong try — keep going!':level===2?'Two wrong tries — your friend is getting worried.':'More wrong tries — your friend is very upset. Find the answer and set them free!';
  }
- function puzzleKey(){return 'scope_live_puzzle_stats_'+(window.currentUser?.id||'guest')}
- function statsNow(){try{return JSON.parse(localStorage.getItem(puzzleKey())||'{}')}catch(_){return {}}}
+ function statsNow(){try{return window.scopeGetPuzzleStats?.()||{score:0,played:0,best:0}}catch(_){return {score:0,played:0,best:0}}}
  function memberName(){return activeP().display_name||me()?.user_metadata?.display_name||me()?.email?.split('@')[0]||'SCOPE Member'}
  function badgeLabels(solved){
   const out=[];if(solved>=1)out.push('🐣 First Rescue');if(solved>=5)out.push('🧩 Puzzle Apprentice');if(solved>=20)out.push('🛡️ Puzzle Guardian');if(solved>=50)out.push('👑 SCOPE Puzzle Legend');return out;
@@ -13054,7 +13055,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  }
  async function saveCloudScore(){
   if(!me()?.id)return;
-  const v=statsNow(),solved=Number(v.played)||0,score=Number(v.score)||solved*5;
+  const v=statsNow(),solved=Number(v.played)||0,score=solved*5;
   const {data:old}=await db.from('scope_live_puzzle_scores').select('leaderboard_opt_in').eq('user_id',me().id).maybeSingle();
   const opted=typeof window.scopePuzzleLeaderboardOptIn==='boolean'?window.scopePuzzleLeaderboardOptIn:!!old?.leaderboard_opt_in;
   const {error}=await db.from('scope_live_puzzle_scores').upsert({user_id:me().id,display_name:memberName(),score,solved_count:solved,best_streak:Number(v.best)||0,leaderboard_opt_in:opted,updated_at:new Date().toISOString()},{onConflict:'user_id'});
@@ -13086,7 +13087,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    if(data){
     const solved=Math.max(Number(local.played)||0,Number(data.solved_count)||0);
     const best=Math.max(Number(local.best)||0,Number(data.best_streak)||0);
-    localStorage.setItem(puzzleKey(),JSON.stringify({score:solved*5,best,played:solved}));
+    window.scopeMergePuzzleStats?.({played:solved,best});
     window.scopePuzzleLeaderboardOptIn=!!data.leaderboard_opt_in;
     const cb=$('scopePuzzleLeaderboardOptIn');if(cb)cb.checked=!!data.leaderboard_opt_in;
     window.scopePuzzleReloadStats?.();renderBadges(solved);
