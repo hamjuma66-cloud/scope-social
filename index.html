@@ -12966,7 +12966,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   try{
    const {error}=await db.from('profiles').update({auto_job_match:next}).eq('id',me().id);
    if(error)throw error;
-   window.scopeActiveProfile={...old,auto_job_match:next};window.currentProfile={...(window.currentProfile||{}),auto_job_match:next};
+   updateProfileCache({...old,auto_job_match:next});
    window.autoApplyEnabled=next;
    notify(next?'AI Job Auto-Match enabled.':'AI Job Auto-Match paused.');
   }catch(e){if(input)input.checked=!!old.auto_job_match;notify('Auto-Match setting could not be saved: '+(e.message||e),true)}
@@ -13106,7 +13106,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   };
   wrapped.__scopePuzzleScoreSync=true;window.checkScopePuzzleAnswer=wrapped;
  }
- function installAll(){installRescueTV();installSocialPanel()}
+ function installAll(){installRescueTV();installSocialPanel();const box=$('scopePuzzleSocialBoard'),score=$('scopePuzzleStudio')?.querySelector('.scope-puzzle-scoreboard');if(box&&score&&score.nextElementSibling!==box)score.insertAdjacentElement('afterend',box)}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installAll,{once:true});else installAll();
  const observer=new MutationObserver(installAll);
  observer.observe(document.documentElement,{childList:true,subtree:true});
