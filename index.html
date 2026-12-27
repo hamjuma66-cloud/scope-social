@@ -11642,9 +11642,9 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
   const basic=document.createElement('section');basic.className='scope-edit-section';
   const h=document.createElement('h3');h.textContent='Basic information';basic.appendChild(h);
   const two=document.createElement('div');two.className='scope-edit-two';
-  const nameParts=String(p.display_name||'').trim().split(/\\s+/);
+  const nameParts=String(p.display_name||'').trim().split(/\s+/);
   two.appendChild(field('First name','scopeEditFirstName',p.first_name||nameParts[0]||'','First name'));
-  two.appendChild(field('Second name','scopeEditLastName',p.last_name||nameParts.slice(1).join(' ')||'','First name'));
+  two.appendChild(field('Second name','scopeEditLastName',p.last_name||nameParts.slice(1).join(' ')||'','Second name'));
   two.appendChild(field('Username','scopeEditUsername',p.username,'Choose a username'));
   basic.appendChild(two);
   basic.appendChild(field('Location','scopeEditLocation',p.location,'City, country'));
@@ -11670,8 +11670,8 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
   const save=$id('scopeProfileEditSave');if(save.disabled)return;
   const value=id=>$id(id)?.value.trim()||'';
   const first_name=value('scopeEditFirstName'),last_name=value('scopeEditLastName'),display_name=[first_name,last_name].filter(Boolean).join(' '),username=value('scopeEditUsername').replace(/^@/,'');
-  const letters=v=>(String(v||'').match(/\\p{L}/gu)||[]).length;
-  if(letters(first_name)<4||letters(last_name)<4){notify('Enter both names. Each name must contain at least four letters.',true);return}
+  const letters=v=>(String(v||'').match(/\p{L}/gu)||[]).length;
+  if(letters(first_name)<4||letters(last_name)<4){notify('Please enter both names correctly.',true);return}
   if(!username){notify('Username is required.',true);return}
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
@@ -13120,8 +13120,10 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  window.scopeSaveProfileEditPage=async function(){
   const save=$('scopeProfileEditSave');if(!save||save.disabled)return;
   const value=id=>$(id)?.value.trim()||'';
-  const display_name=value('scopeEditDisplayName'),username=value('scopeEditUsername').replace(/^@/,'');
-  if(!display_name||!username){notify('Display name and username are required.',true);return}
+  const first_name=value('scopeEditFirstName'),last_name=value('scopeEditLastName'),display_name=[first_name,last_name].filter(Boolean).join(' '),username=value('scopeEditUsername').replace(/^@/,'');
+  const letters=v=>(String(v||'').match(/\p{L}/gu)||[]).length;
+  if(letters(first_name)<4||letters(last_name)<4){notify('Please enter both names correctly.',true);return}
+  if(!username){notify('Username is required.',true);return}
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
   const old=activeP();
