@@ -12690,3 +12690,82 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<style id="scope-profile-gold-and-spacing-v1">
+/* Keep profile information readable while using SCOPE gold for profile headings and labels. */
+#scopeProfileContent .profile-hero h2,
+#scopeProfileContent .profile-detail strong,
+#scopeProfileContent .member-name,
+#scopeProfileContent .member-card h3,
+#scopeProfileContent .gold,
+#scopeProfileContent .scope-chip,
+#scopeProfileContent .profile-section-title,
+#scopeProfileContent .profile-tab-title{color:#c18a18!important}
+#scopeProfileContent .profile-detail{padding:14px!important;line-height:1.65!important}
+#scopeProfileContent .profile-detail strong{font-size:11px!important;margin-bottom:5px!important}
+#scopeProfileContent .scope-editbox{padding:15px!important;margin:14px 0!important;line-height:1.6!important}
+#scopeProfileContent .profile-hero{gap:14px!important;margin:14px 0!important}
+#scopeProfileContent .stats{gap:12px!important;margin:14px 0!important}
+#scopeProfileContent .post-actions{gap:9px!important;margin:12px 0!important}
+#scopeProfileContent .tabs{gap:8px!important;margin:14px 0!important}
+#scopeProfileContent .profile-detail-grid{gap:12px!important;margin:14px 0!important}
+@media(max-width:520px){#scopeProfileModal{padding:0!important}#scopeProfileModal .scope-modal-inner{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:16px 14px max(22px,env(safe-area-inset-bottom))!important}#scopeProfileContent{padding:14px 2px 26px!important}#scopeProfileContent .profile-detail-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}#scopeProfileContent .profile-detail{padding:13px!important}}
+/* Give Feed cards and post text breathing room on small screens. */
+body.scope-app #feedList{display:flex;flex-direction:column;gap:14px}
+body.scope-app .feed-card{padding:16px!important;margin:0!important;border-radius:15px!important}
+body.scope-app .feed-card .post-text{font-size:17px!important;line-height:1.65!important;margin:13px 0 8px!important;overflow-wrap:anywhere}
+body.scope-app .feed-card .post-actions,body.scope-app .feed-card .react-row{gap:9px!important;margin-top:12px!important;padding-top:10px!important}
+body.scope-app .composer-card{padding:15px!important;margin-bottom:16px!important}
+body.scope-app .status-strip{gap:11px!important;padding:10px 2px 14px!important}
+body.scope-app .feed-pref-bar{gap:9px!important;margin:10px 0 14px!important}
+/* Messages: clearer separation, larger readable bubbles and comfortable composer spacing. */
+body.scope-app #convoList{display:flex;flex-direction:column;gap:9px}
+body.scope-app .convo-item{padding:13px!important;margin:0!important;border-radius:13px!important;min-height:68px}
+body.scope-app #chatThreadView,body.scope-app #aiChatThreadView{padding:16px!important}
+body.scope-app .chat-thread{padding:15px!important;gap:13px!important;margin-top:12px!important;max-height:calc(100dvh - 230px)!important;line-height:1.55!important}
+body.scope-app .bubble{padding:11px 14px!important;line-height:1.55!important;font-size:15px!important;max-width:min(84%,620px)!important;margin-top:2px!important;margin-bottom:3px!important}
+body.scope-app .bubble .btime{margin-top:6px!important;font-size:10px!important;line-height:1.35!important}
+body.scope-app #chatThreadView .inline,body.scope-app #aiChatThreadView .inline{gap:9px!important;margin-top:12px!important}
+body.scope-app #chatInput,body.scope-app #aiChatInput{min-height:46px!important;padding:12px!important;line-height:1.45!important}
+body.scope-app #chatMessages,body.scope-app #aiChatMessages{scroll-padding-bottom:18px}
+body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!important}
+@media(max-width:520px){body.scope-app .feed-card{padding:14px!important}body.scope-app .chat-thread{padding:13px!important;gap:12px!important}body.scope-app .bubble{max-width:88%!important;padding:11px 13px!important}}
+</style>
+<script id="scope-identity-camera-and-coarse-location-v1">
+(function(){
+ const $=id=>document.getElementById(id);
+ let cameraStream=null,faceFile=null,locationGranted=false;
+ const originalOpen=window.scopeOpenIdentityVerification;
+ function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}const v=$('scopeIdentityCameraPreview');if(v)v.srcObject=null}
+ function installControls(){
+  const modal=$('scopeIdentityModal'),card=modal?.querySelector('.scope-id-card');if(!card)return;
+  if(!$('scopeIdentityCameraControls')){
+   const file=$('scopeIdentitySelfie');
+   const wrap=document.createElement('div');wrap.id='scopeIdentityCameraControls';wrap.innerHTML='<label>Face / selfie check</label><p class="scope-id-note">Use your front camera to capture a clear selfie for the SCOPE review team. This is a camera photo for human review, not automated facial recognition. You can also upload a selfie instead.</p><div class="post-actions"><button type="button" class="btn secondary small" id="scopeIdentityStartCamera">Start face scan</button><button type="button" class="btn secondary small" id="scopeIdentityCaptureFace" disabled>Capture selfie</button><button type="button" class="btn secondary small" id="scopeIdentityRetakeFace" style="display:none">Retake</button></div><video id="scopeIdentityCameraPreview" autoplay playsinline muted style="display:none;width:100%;max-height:300px;object-fit:cover;border-radius:12px;background:#050b14;margin-top:9px"></video><canvas id="scopeIdentityFaceCanvas" style="display:none"></canvas><div id="scopeIdentityFaceStatus" class="scope-mini" style="margin-top:6px">No camera photo captured yet.</div><hr class="hr"><label>Approximate location permission</label><p class="scope-id-note">SCOPE may request approximate area access to help with country/region checks. Precise GPS coordinates are not saved, displayed or attached to your profile.</p><button type="button" class="btn secondary small" id="scopeIdentityAllowLocation">Allow approximate location</button><div id="scopeIdentityLocationStatus" class="scope-mini" style="margin-top:6px">Location permission has not been requested.</div>';
+   if(file?.parentNode)file.insertAdjacentElement('afterend',wrap);else card.appendChild(wrap);
+   $('scopeIdentityStartCamera').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is unavailable in this browser.');stopCamera();cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:720},height:{ideal:720}}});const v=$('scopeIdentityCameraPreview');v.srcObject=cameraStream;v.style.display='block';await v.play();$('scopeIdentityCaptureFace').disabled=false;$('scopeIdentityFaceStatus').textContent='Camera ready. Centre your face and capture a clear photo.'}catch(e){$('scopeIdentityFaceStatus').textContent='Camera could not start: '+e.message+'. You can still upload a selfie below.'}};
+   $('scopeIdentityCaptureFace').onclick=()=>{const v=$('scopeIdentityCameraPreview'),c=$('scopeIdentityFaceCanvas');if(!v?.videoWidth)return;$('scopeIdentityCaptureFace').disabled=true;c.width=v.videoWidth;c.height=v.videoHeight;const ctx=c.getContext('2d');ctx.drawImage(v,0,0,c.width,c.height);c.toBlob(blob=>{if(!blob){$('scopeIdentityFaceStatus').textContent='Could not capture photo. Please retry.';$('scopeIdentityCaptureFace').disabled=false;return}faceFile=new File([blob],'scope-face-check.jpg',{type:'image/jpeg'});$('scopeIdentityFaceStatus').textContent='Selfie captured and ready to submit.';$('scopeIdentityRetakeFace').style.display='inline-flex';stopCamera()},'image/jpeg',.9)};
+   $('scopeIdentityRetakeFace').onclick=()=>{faceFile=null;$('scopeIdentityRetakeFace').style.display='none';$('scopeIdentityFaceStatus').textContent='Retake your selfie when ready.';$('scopeIdentityStartCamera').click()};
+   $('scopeIdentityAllowLocation').onclick=async()=>{const out=$('scopeIdentityLocationStatus');if(!navigator.geolocation){out.textContent='Approximate location is not supported here. You can continue without it.';return}out.textContent='Requesting approximate location permission…';try{const plugin=window.Capacitor?.Plugins?.ScopeMediaPermissions;if(plugin?.requestPermissions)await plugin.requestPermissions({approximateLocation:true});navigator.geolocation.getCurrentPosition(()=>{locationGranted=true;out.textContent='Approximate location permission granted. Coordinates are not stored or shown.'},err=>{out.textContent=err.code===1?'Location permission was declined. You can continue without it.':'Approximate location is unavailable. You can continue without it.'},{enableHighAccuracy:false,maximumAge:300000,timeout:10000})}catch(e){out.textContent='Location permission is unavailable. You can continue without it.'}};
+  }
+  $('scopeIdentitySubmit').onclick=submitWithFace;
+ }
+ async function submitWithFace(){
+  const status=$('scopeIdentityStatus'),method=document.querySelector('input[name="scopeIdentityMethod"]:checked')?.value,country=$('scopeIdentityCountry')?.value.trim(),doc=$('scopeIdentityDocument')?.files[0],selfie=faceFile||$('scopeIdentitySelfie')?.files[0]||null;
+  if(!method||!country||!doc){status.textContent='Select a method, enter your country and upload the document.';return}
+  if(doc.size>10*1024*1024||(selfie&&selfie.size>10*1024*1024)){status.textContent='Each file must be 10 MB or smaller.';return}
+  if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(doc.type)||(selfie&&!['image/jpeg','image/png','image/webp'].includes(selfie.type))){status.textContent='Use PDF, JPG, PNG or WebP files.';return}
+  const btn=$('scopeIdentitySubmit');btn.disabled=true;status.textContent='Uploading securely…';
+  try{
+   const ext=f=>f.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'bin',base=currentUser.id+'/'+crypto.randomUUID(),docPath=base+'/identity.'+ext(doc),selfiePath=selfie?base+'/selfie.'+ext(selfie):null;
+   let up=await db.storage.from('scope-identity-private').upload(docPath,doc,{contentType:doc.type,upsert:false});if(up.error)throw up.error;
+   if(selfie){up=await db.storage.from('scope-identity-private').upload(selfiePath,selfie,{contentType:selfie.type,upsert:false});if(up.error)throw up.error}
+   const {error}=await db.from('scope_identity_verifications').insert({user_id:currentUser.id,country,method,document_type:doc.type,document_path:docPath,selfie_path:selfiePath,status:'pending'});if(error)throw error;
+   faceFile=null;stopCamera();status.textContent='Submitted securely. Your request is pending SCOPE review.';const current=$('scopeIdentityCurrent');if(current)current.textContent='Pending SCOPE review';notify('Identity verification submitted.');
+  }catch(e){status.textContent='Could not submit: '+(e.message||'Please try again.');notify('Identity verification failed: '+e.message,true)}finally{btn.disabled=false}
+ }
+ window.scopeOpenIdentityVerification=async function(){if(typeof originalOpen==='function')await originalOpen();installControls();const country=$('scopeIdentityCountry');if(country)country.value='';};
+ document.addEventListener('click',e=>{if(e.target?.id==='scopeIdentityClose'){stopCamera();faceFile=null}});
+ window.addEventListener('pagehide',stopCamera);
+})();
+</script>
