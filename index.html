@@ -7925,7 +7925,7 @@ async function scopeVoteDuelPoll(pollId,index){
   if(duelError)throw duelError;
   if(duel.status!=='live')throw new Error('Voting is closed.');
   if(currentUser.id===duel.host_id||currentUser.id===duel.guest_id)throw new Error('Participants cannot vote in their own Duo.');
-  const {error}=await db.from('scope_live_duel_poll_votes').upsert({poll_id:pollId,voter_id:currentUser.id,option_index:index},{onConflict:'poll_id,voter_id'});
+  const {error}=await db.from('scope_live_duel_poll_votes').insert({poll_id:pollId,voter_id:currentUser.id,option_index:index});
   if(error)throw error;
   await scopeLoadDuelPollsForViewer(poll.duel_id);
   if(activeScopeDuelId===poll.duel_id)await scopeLoadDuelPolls(poll.duel_id);
