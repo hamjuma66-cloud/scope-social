@@ -9917,8 +9917,7 @@ body.scope-app .reel-body{padding:15px!important}
    if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function')throw new Error('Android permissions were granted, but this installed app build does not expose the camera/microphone capture bridge. Update the SCOPE Android app build.');
    return true;
   };
-  window.scopeTopGo.__scopeUnifiedActive=true;
- }
+  if(typeof window.scopeTopGo==='function')window.scopeTopGo.__scopeUnifiedActive=true;
  const originalMoreNavigation=window.scopeMoreGo;
  if(typeof originalMoreNavigation==='function'&&!originalMoreNavigation.__scopeUnifiedActive){
   window.scopeMoreGo=function(view){
