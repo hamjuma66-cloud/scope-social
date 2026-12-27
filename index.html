@@ -13331,7 +13331,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    document.body.appendChild(gate);
    gate.querySelector('#scopeRequiredNameSave').addEventListener('click',async()=>{
     const a=$('scopeRequiredFirstName').value.trim(),b=$('scopeRequiredLastName').value.trim(),err=$('scopeRequiredNameError'),btn=$('scopeRequiredNameSave');
-    if(!valid(a,b)){err.textContent='Both names are required. Each must contain at least four letters.';return}
+    if(!valid(a,b)){err.textContent='Please enter both names correctly.';return}
     btn.disabled=true;btn.textContent='Saving…';err.textContent='';
     try{
      const display_name=a+' '+b,{error}=await db.from('profiles').upsert({id:user.id,first_name:a,last_name:b,display_name},{onConflict:'id'});
@@ -13352,6 +13352,14 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   });
  };
 })();
+
+ function setDuoWorldwide(){
+  const select=$('duelGuestCountry');if(select){select.value='ANY';select.disabled=true;for(const option of [...select.options])if(option.value!=='ANY')option.remove();const wrap=select.closest('div');const label=wrap?.querySelector('label');if(label)label.textContent='Match worldwide';}
+  $('duelGuestCountryCustom')?.classList.add('hidden');
+  const activity=$('duelActivityType');if(activity){for(const option of [...activity.options])if(option.value==='poll')option.remove()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setDuoWorldwide,{once:true});else setDuoWorldwide();
+ const duoObserver=new MutationObserver(setDuoWorldwide);duoObserver.observe(document.documentElement,{childList:true,subtree:true});
 </script>
 <style id="scope-required-names-and-post-menu">
 #scopeRequiredNamesGate{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,22,.96);backdrop-filter:blur(10px)}
