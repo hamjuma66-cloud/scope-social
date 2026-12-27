@@ -8508,7 +8508,7 @@ window.scopeOpenCreatorStudio=function(){
    ['glove-fingers','I have a thumb and four fingers but I am not alive. What am I?',['a glove','glove'],'You wear me on your hand.','Everyday mysteries'],
    ['corn-ears','What has ears but cannot hear you?',['corn','an ear of corn'],'It grows in a field.','Funny logic'],
    ['nacho-cheese','What do you call cheese that does not belong to you?',['nacho cheese','nacho'],'It is a silly food joke.','Funny logic'],
-   ['zero-eight','What did zero say to eight?',['nice belt'],'Look at how the number eight is shaped.','Funny logic'],
+   ['zero-eight','What did zero say to eight?',['nice belt'],'Look at how the number eight is shaped.','Funny logic','Funny logic'],
    ['nose-foot','Why can a nose not be 12 inches long?',['because then it would be a foot','it would be a foot','because it would be a foot'],'Twelve inches make another body-part measurement.','Funny logic'],
    ['scarecrow','Why did the scarecrow win an award?',['because he was outstanding in his field','outstanding in his field'],'He spends all day standing outside.','Funny logic'],
    ['fake-noodle','What do you call a fake noodle?',['an impasta','impasta'],'It sounds like a famous Italian food.','Funny logic'],
@@ -8540,6 +8540,7 @@ window.scopeOpenCreatorStudio=function(){
  function clock(){const n=$id('scopePuzzleTime'),bar=$id('scopePuzzleClockFill');if(n)n.textContent=remaining+'s';if(bar)bar.style.width=(remaining/20*100)+'%'}
  function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'');const panel=$id('scopePuzzleArenaPanel');if(panel){panel.classList.toggle('scope-puzzle-danger',kind==='wrong'||kind==='timeout');panel.classList.toggle('scope-puzzle-winning',kind==='correct')}}
  function confetti(){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';for(let i=0;i<28;i++){const p=document.createElement('i');p.className='scope-puzzle-confetti';p.style.left=(Math.random()*100)+'%';p.style.animationDelay=(Math.random()*.35)+'s';p.style.transform='rotate('+(Math.random()*180)+'deg)';host.appendChild(p)}setTimeout(()=>{if(host)host.innerHTML=''},1700)}
+ window.scopePuzzleSoundOn=true;
  window.scopePuzzleSoundOn=true;
  function puzzleSound(kind){
   if(!window.scopePuzzleSoundOn)return;
@@ -11340,7 +11341,7 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
 'use strict';
 const $=id=>document.getElementById(id);
 const transient=e=>/failed to fetch|network|timeout|temporar|502|503|504|connection/i.test(String(e?.message||e||''));
-async function retryNetwork(work){let last;for(let n=0;n<3;n++){try{return await work()}catch(e){last=e;if(!transient(e)||n===2)throw e;await new Promise(r=>setTimeout(r,350*Math.pow(2,n)))}}throw last}
+async function retryNetwork(work){let last;for(let n=0;n<3;n++){try{const result=await work();if(result?.error&&transient(result.error))throw result.error;return result}catch(e){last=e;if(!transient(e)||n===2)throw e;await new Promise(r=>setTimeout(r,350*Math.pow(2,n)))}}throw last}
 let adSettings={ads_enabled:true,feed_ads_enabled:true,reels_ads_enabled:true,feed_frequency:6,reels_frequency:5};
 let adImpressions=new Set(),adSessionKey='scope-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 const reelsRenderBase=window.renderReels,feedRenderBase=window.renderFeed,feedLoadBase=window.loadFeed,ownerLoadBase=window.loadOwnerCentre;
@@ -11415,7 +11416,7 @@ window.scopeSaveAdControls=async function(){
  if(!ownerOnly())return notify('Owner access only.',true);
  const payload={id:1,ads_enabled:$('scopeOwnerAdsEnabled').checked,feed_ads_enabled:$('scopeOwnerFeedAdsEnabled').checked,reels_ads_enabled:$('scopeOwnerReelsAdsEnabled').checked,feed_frequency:Number($('scopeOwnerFeedFrequency').value||6),reels_frequency:Number($('scopeOwnerReelsFrequency').value||5),updated_by:signedUser()?.id,updated_at:new Date().toISOString()};
  const controls=$('scopeOwnerAdControls').querySelectorAll('input,select');controls.forEach(x=>x.disabled=true);
- try{const {error}=await retryNetwork(()=>db.from('scope_ad_platform_settings').upsert(payload,{onConflict:'id'}));if(error)throw error;adSettings=payload;window.scopeAdSettings=adSettings;ownerAdFrequency=payload.feed_frequency;localStorage.setItem('scope_owner_ad_freq',String(ownerAdFrequency));await loadActiveAds();if(typeof feedRenderBase==='function')feedRenderBase();if(typeof reelsRenderBase==='function')window.renderReels();$('scopeOwnerAdControlStatus').textContent='Saved across SCOPE. Members can scroll past every sponsored item.';notify(payload.ads_enabled?'Advertising controls saved.':'All sponsored ads paused across SCOPE.')}
+ try{const {error}=await retryNetwork(()=>db.from('scope_ad_platform_settings').upsert(payload,{onConflict:'id'}));if(error)throw error;adSettings=payload;window.scopeAdSettings=adSettings;ownerAdFrequency=payload.feed_frequency;if($('ownerAdFrequency'))$('ownerAdFrequency').value=String(payload.feed_frequency);localStorage.setItem('scope_owner_ad_freq',String(ownerAdFrequency));await loadActiveAds();if(typeof feedRenderBase==='function')feedRenderBase();if(typeof reelsRenderBase==='function')window.renderReels();$('scopeOwnerAdControlStatus').textContent='Saved across SCOPE. Members can scroll past every sponsored item.';notify(payload.ads_enabled?'Advertising controls saved.':'All sponsored ads paused across SCOPE.')}
  catch(e){notify('Could not save ad controls: '+e.message,true)}finally{controls.forEach(x=>x.disabled=false)}
 };
 window.scopeLoadOwnerPayoutSettings=async function(){
