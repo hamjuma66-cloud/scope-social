@@ -11340,8 +11340,7 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const transient=e=>/failed to fetch|networ
-k|timeout|temporar|502|503|504|connection/i.test(String(e?.message||e||''));
+const transient=e=>/failed to fetch|network|timeout|temporar|502|503|504|connection/i.test(String(e?.message||e||''));
 async function retryNetwork(work){let last;for(let n=0;n<3;n++){try{const result=await work();if(result?.error&&transient(result.error))throw result.error;return result}catch(e){last=e;if(!transient(e)||n===2)throw e;await new Promise(r=>setTimeout(r,350*Math.pow(2,n)))}}throw last}
 let adSettings={ads_enabled:true,feed_ads_enabled:true,reels_ads_enabled:true,feed_frequency:6,reels_frequency:5};
 let adImpressions=new Set(),adSessionKey='scope-'+Date.now()+'-'+Math.random().toString(36).slice(2);
