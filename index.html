@@ -10462,7 +10462,10 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
   try{if(!el.paused)el.pause()}catch(_){}
  };
  const pauseAll=function(){
-  document.querySelectorAll('audio,video').forEach(pauseMedia);
+  document.querySelectorAll('audio,video').forEach(function(el){
+   if(el.dataset.scopeAutoplay==='true')el.dataset.scopeAutoplaySpent='1';
+   pauseMedia(el);
+  });
   stopSpokenAudio();
  };
  const pauseOthers=function(active){
@@ -10537,7 +10540,7 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
    if(!node)return;
    const route=node.closest&&node.closest('.scope-view,.section,[data-scope-page]');
    if(route&&(route.classList.contains('hidden')||route.classList.contains('scope-route-hidden')||route.getAttribute('aria-hidden')==='true'||getComputedStyle(route).display==='none')){
-    route.querySelectorAll('audio,video').forEach(pauseMedia);
+    route.querySelectorAll('audio,video').forEach(function(el){if(el.dataset.scopeAutoplay==='true')el.dataset.scopeAutoplaySpent='1';pauseMedia(el)});
     stopSpokenAudio();
    }
   });
