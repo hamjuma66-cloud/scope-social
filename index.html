@@ -13370,6 +13370,68 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  'use strict';
  const $=id=>document.getElementById(id);
  const topicOptions=['General knowledge','Mathematics','Science','Laboratory science','Logic and reasoning','Technology','Education','Environment','Arts and creativity','Everyday skills','Language and wordplay'];
+
+ async function namesForDuo(duel){
+  const ids=[duel.host_id,duel.guest_id],{data,error}=await db.from('profiles').select('id,display_name,first_name,last_name,username').in('id',ids);
+  if(error)throw error;
+  const map=new Map((data||[]).map(p=>[p.id,p]));
+  const name=id=>{const p=map.get(id)||memberMap.get(id)||{};return String(p.display_name||[p.first_name,p.last_name].filter(Boolean).join(' ')||p.username||'SCOPE Member').trim().slice(0,80)};
+  return [name(duel.host_id),name(duel.guest_id)];
+ }
+ async function renderWinnerPoll(duelId,box){
+  if(!box||!duelId||!currentUser)return;
+  try{
+   const [{data:duel,error:de},{data:polls,error:pe}]=await Promise.all([
+    db.from('scope_live_duels').select('id,host_id,guest_id,status,viewer_poll_enabled').eq('id',duelId).maybeSingle(),
+    db.from('scope_live_duel_polls').select('id,question,options,allow_viewer_votes').eq('duel_id',duelId).eq('is_active',true).order('created_at',{ascending:false}).limit(1)
+   ]);
+   if(de)throw de;if(pe)throw pe;
+   if(!duel||!duel.viewer_poll_enabled){box.textContent='';return}
+   const poll=polls?.[0];if(!poll){box.textContent='Winner poll will appear when the participants open it.';return}
+   const names=await namesForDuo(duel);
+   if(!Array.isArray(poll.options)||poll.options.length!==2){box.textContent='Winner poll is being repaired.';return}
+   if(JSON.stringify(poll.options)!==JSON.stringify(names)){const {error}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true}).eq('id',poll.id);if(error)throw error}
+   const {data:votes,error:ve}=await db.from('scope_live_duel_poll_votes').select('option_index,voter_id').eq('poll_id',poll.id);if(ve)throw ve;
+   const isPlayer=currentUser.id===duel.host_id||currentUser.id===duel.guest_id,mine=(votes||[]).some(v=>v.voter_id===currentUser.id),counts=[0,1].map(i=>(votes||[]).filter(v=>v.option_index===i).length);
+   const wrap=document.createElement('div');wrap.className='scope-duo-winner-poll';
+   const title=document.createElement('b');title.textContent='Who should win this Live Duo?';wrap.appendChild(title);
+   names.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.className='btn secondary small scope-duo-vote-option';b.disabled=isPlayer||mine||duel.status!=='live';const n=document.createElement('span');n.textContent=name;const count=document.createElement('strong');count.textContent=counts[i]+' vote'+(counts[i]===1?'':'s');b.append(n,count);b.addEventListener('click',()=>window.scopeVoteDuelPoll(poll.id,i,duelId));wrap.appendChild(b)});
+   const note=document.createElement('div');note.className='scope-mini';note.textContent=isPlayer?'Participants cannot vote in their own contest.':mine?'Your vote is recorded.':duel.status!=='live'?'Voting opens when both participants are live.':'Vote once for the winner.';wrap.appendChild(note);
+   const total=document.createElement('div');total.className='scope-mini';total.textContent='Audience votes: '+(counts[0]+counts[1]);wrap.appendChild(total);box.replaceChildren(wrap);
+  }catch(e){box.textContent='Winner poll unavailable: '+e.message}
+ }
+ window.scopeDuoParticipantNames=namesForDuo;
+ window.scopeRenderDuelPolls=renderWinnerPoll;
+ window.scopeLoadDuelPolls=async function(id){const box=$('scopeDuelPollList'),controls=$('scopeDuelPollControls');if(controls)controls.classList.toggle('hidden',!scopeDuelRole);await renderWinnerPoll(id,box)};
+ window.scopeLoadDuelPollsForViewer=async function(id){await renderWinnerPoll(id,$('scopeDuoViewerPoll-'+id))};
+ window.scopeToggleDuelPoll=async function(enabled){
+  if(!activeScopeDuelId||!scopeDuelRole)return notify('Only the two participants can change the winner poll.',true);
+  try{const {error}=await db.from('scope_live_duels').update({viewer_poll_enabled:!!enabled,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);if(error)throw error;if(enabled)await window.scopeCreateDuelPoll();else{await window.scopeLoadDuelPolls(activeScopeDuelId);await window.scopeRefreshDuoViewerPolls?.()}notify(enabled?'Viewer winner poll enabled.':'Viewer winner poll hidden.')}
+  catch(e){const cb=$('scopeDuelPollEnable');if(cb)cb.checked=!enabled;notify('Could not update winner poll: '+e.message,true)}
+ };
+ window.scopeCreateDuelPoll=async function(){
+  if(!activeScopeDuelId||!scopeDuelRole)return notify('Only the two participants can open the winner poll.',true);
+  try{
+   const {data:duel,error}=await db.from('scope_live_duels').select('id,host_id,guest_id,status').eq('id',activeScopeDuelId).single();if(error)throw error;
+   if(duel.status!=='live')throw new Error('Wait until both participants pass the live safety checks.');
+   const names=await namesForDuo(duel);
+   const {data:existing,error:pe}=await db.from('scope_live_duel_polls').select('id').eq('duel_id',activeScopeDuelId).eq('is_active',true).limit(1);if(pe)throw pe;
+   if(existing?.length){const {error}=await db.from('scope_live_duel_polls').update({question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true}).eq('id',existing[0].id);if(error)throw error}
+   else{const {error}=await db.from('scope_live_duel_polls').insert({duel_id:activeScopeDuelId,created_by:currentUser.id,question:'Who should win this Live Duo?',options:names,allow_viewer_votes:true});if(error)throw error}
+   const cb=$('scopeDuelPollEnable');if(cb)cb.checked=true;
+   await window.scopeLoadDuelPolls(activeScopeDuelId);await window.scopeRefreshDuoViewerPolls?.();notify('The two-name winner poll is live.');
+  }catch(e){notify('Could not open winner poll: '+e.message,true)}
+ };
+ window.scopeVoteDuelPoll=async function(pollId,index,duelId){
+  try{
+   if(![0,1].includes(Number(index)))throw new Error('Choose one of the two participants.');
+   const {data:existing,error:check}=await db.from('scope_live_duel_poll_votes').select('id').eq('poll_id',pollId).eq('voter_id',currentUser.id).maybeSingle();if(check)throw check;
+   if(existing)throw new Error('You have already voted in this Duo.');
+   const {error}=await db.from('scope_live_duel_poll_votes').insert({poll_id:pollId,voter_id:currentUser.id,option_index:Number(index)});if(error)throw error;
+   const target=duelId||activeScopeDuelId;if(target)await renderWinnerPoll(target,$('scopeDuoViewerPoll-'+target));if(activeScopeDuelId)await window.scopeLoadDuelPolls(activeScopeDuelId);await window.scopeRefreshDuoViewerPolls?.();notify('Your vote was counted.');
+  }catch(e){notify('Vote failed: '+e.message,true)}
+ };
+
  function installDuoControls(){
   const panel=$('scopeDuelPanel'),activity=$('duelActivityType');if(!panel||!activity)return;
   const wrap=activity.closest('.two-col');
