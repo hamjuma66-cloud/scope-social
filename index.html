@@ -2708,7 +2708,7 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
  <input id="scopePublicDuoTitle" maxlength="100" placeholder="Challenge title" style="margin-top:8px">
  <textarea id="scopePublicDuoDescription" maxlength="700" rows="3" placeholder="Write the puzzle, quiz question or challenge instructions…"></textarea>
  <div class="scope-mini">No explicit content, harassment, threats, religious or tribal debates, ethnic conflict or divisive political debates. Challenges are checked before posting.</div>
- <button class="btn green" id="scopePublicDuoPostButton" onclick="scopePublishPublicDuoChallenge()" style="margin-top:8px">Post challenge publicly</button>
+ <button class="btn secondary small" type="button" id="scopePublicDuoAiDraft" onclick="scopeDraftPublicDuoChallengeWithAI()">✦ Draft with SCOPE AI</button> <button class="btn green" id="scopePublicDuoPostButton" onclick="scopePublishPublicDuoChallenge()" style="margin-top:8px">Post challenge publicly</button>
  <div id="scopePublicDuoChallenges" style="margin-top:12px"><div class="empty">Loading public challenges…</div></div>
 </div>
  <div id="scopeDuelInvites" style="margin-top:10px"><div class="empty">No duel invitations yet.</div></div><div id="scopeDuelLiveList" style="margin-top:8px"></div>
@@ -7698,6 +7698,21 @@ async function scopeLoadPublicDuoChallenges(){
    return '<div class="card" style="margin-top:8px"><div class="split"><b>'+esc(c.title)+'</b><span class="badge">'+esc(activity)+'</span></div><div class="scope-mini">'+esc(c.topic||'General')+' · by '+esc(memberDisplayName(host))+' · '+esc(c.country||'')+'</div><div style="margin-top:6px;white-space:pre-wrap">'+esc(c.description)+'</div><button class="btn '+(own?'secondary':'green')+' small" style="margin-top:8px" '+(own?'disabled':'onclick="scopeJoinPublicDuoChallenge(\''+c.id+'\')"')+'>'+(own?'Your challenge':'Join this challenge')+'</button></div>';
   }).join('')||'<div class="empty">No open public challenges yet. Post the first one.</div>';
  }catch(e){box.innerHTML='<div class="empty">Public challenges could not load: '+esc(e.message)+'</div>'}
+}
+async function scopeDraftPublicDuoChallengeWithAI(){
+ if(!currentUser)return notify('Sign in to use SCOPE AI.',true);
+ const activity=$('scopePublicDuoActivityType')?.value||'task',topic=$('scopePublicDuoTopic')?.value||'General knowledge';
+ const btn=$('scopePublicDuoAiDraft');if(btn){btn.disabled=true;btn.textContent='SCOPE AI is drafting…'}
+ try{
+  const prompt='Draft an original, safe, engaging SCOPE Live Duo public challenge. Selected activity: '+activity+'. Selected topic: '+topic+'. The audience includes members aged 14+. For task, draft a solvable puzzle with clear instructions and an answer key kept out of the public description. For question_answer, draft one quiz question and clear instructions. For debate, draft a balanced respectful debate motion and neutral context; avoid religion, ethnicity, race and partisan politics. For tongue_twister, create a friendly tongue-twister competition with three lines of increasing difficulty and instructions to read each line three times. For challenge, draft a measurable two-person skill challenge. Exclude sexual content, violence, hate, harassment, threats and humiliating tasks. Return ONLY valid JSON with title (under 100 characters) and description (under 700 characters).';
+  const result=await scopeAiRequest('/api/ai/assistant',{messages:[{role:'user',content:prompt}]});
+  const raw=String(result.reply||'').trim().replace(/^\x60\x60\x60(?:json)?/i,'').replace(/\x60\x60\x60$/,'').trim(),match=raw.match(/\{[\s\S]*\}/);
+  if(!match)throw new Error('SCOPE AI did not return a valid draft.');
+  const draft=JSON.parse(match[0]);if(!draft.title||!draft.description)throw new Error('The AI draft was incomplete.');
+  $('scopePublicDuoTitle').value=String(draft.title).slice(0,100);$('scopePublicDuoDescription').value=String(draft.description).slice(0,700);
+  notify('SCOPE AI drafted your '+activity.replace('_',' ')+' challenge. Review it before posting.');
+ }catch(e){notify('AI draft failed: '+e.message,true)}
+ finally{if(btn){btn.disabled=false;btn.textContent='✦ Draft with SCOPE AI'}}
 }
 async function scopePublishPublicDuoChallenge(){
  if(!currentUser)return notify('Sign in to post a challenge.',true);
