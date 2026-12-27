@@ -646,6 +646,7 @@ export default {
         }
         if (url.pathname.startsWith("/api/"))
             return json({ error: "API endpoint not found." }, 404);
+        // Static assets use html_handling:none so /index.html cannot redirect back to / and recurse through worker-first routing.
         // Inject the shared SCOPE navigation repair when the deployed static asset is older.
         const assetPath = (url.pathname === "/" || url.pathname === "/index.html") ? "/index.html" : url.pathname;
         const assetRequest = new Request(new URL(assetPath + url.search, url), request);
