@@ -1992,8 +1992,8 @@ body.scope-app .menu{display:none!important}@media(max-width:760px){body.scope-a
 /* All opened detail/dialog surfaces use a full-screen page surface. */
 .scope-modal{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
 .scope-modal .scope-modal-inner{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;overflow-y:auto!important;padding:14px 14px max(18px,env(safe-area-inset-bottom))!important}
-.post-template{white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 16px;border-radius:14px;min-height:84px;font-size:1.08rem;line-height:1.55;font-weight:600;text-align:center;display:flex;align-items:center;justify-content:center}.post-template-plain{background:transparent;padding:0;min-height:0;font-size:inherit;font-weight:400;text-align:left;display:block}.post-template-sunset{background:linear-gradient(135deg,#f97316,#be185d);color:#fff}.post-template-ocean{background:linear-gradient(135deg,#0369a1,#0e7490);color:#fff}.post-template-lavender{background:linear-gradient(135deg,#7c3aed,#c084fc);color:#fff}.post-template-forest{background:linear-gradient(135deg,#166534,#4d7c0f);color:#fff}.post-template-midnight{background:linear-gradient(135deg,#111827,#334155);color:#fff}
-.scope-ai-generation-result{margin-top:10px}.scope-ai-generation-result img,.scope-ai-generation-result video{display:block;max-width:100%;height:auto}.scope-ai-generation-result .actions{margin-top:8px}
+.post-template{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:clamp(16px,4vw,24px);border-radius:14px;min-height:96px;font-size:clamp(16px,4.2vw,19px);line-height:1.65;font-weight:600;text-align:center;display:flex;align-items:center;justify-content:center;margin:10px 0}.post-template-preview{max-height:360px;overflow-y:auto}.post-template-plain{overflow-wrap:anywhere}.post-template-plain{background:transparent;padding:0;min-height:0;font-size:inherit;font-weight:400;text-align:left;display:block}.post-template-sunset{background:linear-gradient(135deg,#f97316,#be185d);color:#fff}.post-template-ocean{background:linear-gradient(135deg,#0369a1,#0e7490);color:#fff}.post-template-lavender{background:linear-gradient(135deg,#7c3aed,#c084fc);color:#fff}.post-template-forest{background:linear-gradient(135deg,#166534,#4d7c0f);color:#fff}.post-template-midnight{background:linear-gradient(135deg,#111827,#334155);color:#fff}
+.scope-search-row{display:flex;align-items:center;gap:7px;width:100%;min-width:0}.scope-search-row input{flex:1 1 auto;min-width:0;width:100%;margin:4px 0 10px}.scope-search-icon{flex:0 0 42px;width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}.scope-search-icon .ico{width:20px;height:20px}.scope-ai-generation-result{margin-top:10px}.scope-ai-generation-result img,.scope-ai-generation-result video{display:block;max-width:100%;height:auto}.scope-ai-generation-result .actions{margin-top:8px}
 </style>
  <style id="scope-final-ui-repairs">
 .feed-card>.split:first-of-type{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:8px!important}
@@ -2369,9 +2369,9 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <div class="card" style="margin-top:8px;padding:10px">
  <label>🎵 Add music (optional)</label>
  <p class="scope-mini">Search Apple Music previews (about 30 seconds), or upload your own audio using the separate phone-audio control below. Choose one source.</p>
- <div class="inline" style="gap:6px">
-  <input id="musicSearchInput" placeholder="Search a song or artist…" style="flex:1;min-width:0">
-  <button type="button" class="btn secondary small" onclick="searchOnlineMusic()">Search online songs</button>
+ <div class="scope-search-row">
+  <input id="musicSearchInput" placeholder="Search a song or artist…" aria-label="Search online songs" onkeydown="if(event.key==='Enter')searchOnlineMusic()">
+  <button type="button" class="btn secondary scope-search-icon" onclick="searchOnlineMusic()" aria-label="Search online songs" title="Search online songs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>
  </div>
  <div id="musicSearchResults" class="scope-editbox hidden" style="margin-top:8px"></div>
  <div id="musicSelectedWrap" class="split hidden" style="margin-top:8px">
@@ -2407,10 +2407,9 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <button type="button" class="feed-pref-pill" data-mode="casual" onclick="setFeedPreference('casual')">✨ Casual
 </button> 
 </div> 
-<div class="inline" style="margin-bottom:8px"> 
-<input id="scopeFeedSearch" placeholder="Search posts, #hashtags or @mentions…" onkeydown="if(event.key==='Enter')renderFeed()" style="margin:0">
-<button class="btn small" onclick="renderFeed()">Search
-</button> 
+<div class="scope-search-row" style="margin-bottom:8px">
+<input id="scopeFeedSearch" placeholder="Search posts, #hashtags or @mentions…" aria-label="Search posts, hashtags or mentions" onkeydown="if(event.key==='Enter')renderFeed()">
+<button type="button" class="btn scope-search-icon" onclick="renderFeed()" aria-label="Search posts" title="Search posts"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button> 
 <button class="btn secondary small" onclick="clearFeedFilter()" id="clearFilterBtn" style="display:none">Clear
 </button> 
 <button class="btn secondary small" onclick="refreshSmartFeed()" title="Shuffle & refresh feed">↻
@@ -3330,9 +3329,11 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <div class="card" id="oppSearchPanel" style="margin-top:10px"> 
 <div class="two-col"> 
 <div>
-<label>Search opportunities
-</label>
-<input id="oppSearch" placeholder="e.g. Scholarship, Lab Intern, Remote..." oninput="renderOpportunities()">
+<label>Search opportunities</label>
+<div class="scope-search-row">
+<input id="oppSearch" placeholder="e.g. Scholarship, Lab Intern, Remote..." oninput="renderOpportunities()" aria-label="Search opportunities">
+<button type="button" class="btn scope-search-icon" onclick="renderOpportunities()" aria-label="Search opportunities" title="Search opportunities"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>
+</div>
 </div> 
 <div>
 <label>Filter category
@@ -10374,7 +10375,7 @@ body.scope-app header.scope-header .scope-top-shortcuts button{display:flex!impo
 body.scope-app header.scope-header .scope-top-shortcuts button.active{border-color:#e9b94e!important;background:#4a3a1c!important;color:#ffe29a!important}
 body.scope-app .mobile-dock{background:#08182b!important;border-top:1.5px solid #e9b94e!important;box-shadow:0 -5px 20px #0005!important}
 body.scope-app .mobile-dock>button{min-width:0!important;flex:1 1 0!important}
-body.scope-app main .feed-card{width:100%!important;max-width:780px!important;margin:0 auto 14px!important;padding:13px!important;box-sizing:border-box!important}
+body.scope-app main .feed-card{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important;max-width:780px!important;min-width:0!important;margin:0 auto 14px!important;padding:clamp(12px,3vw,16px)!important;box-sizing:border-box!important;overflow:hidden!important}body.scope-app main .feed-card .post-text{font-size:clamp(16px,4vw,18px)!important;line-height:1.65!important;overflow-wrap:anywhere!important;word-break:normal!important}body.scope-app main .feed-card .post-image,body.scope-app main .feed-card .post-video,body.scope-app main .feed-card .audio-player-box{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;margin-left:0!important;margin-right:0!important}body.scope-app main .feed-card .post-image,body.scope-app main .feed-card .post-video{max-height:min(68vh,560px)!important;object-fit:contain!important;background:#070d19!important}
 body.scope-app main #feedList,body.scope-app main #reelsList,body.scope-app main #notificationList{width:100%!important;max-width:780px!important;margin-left:auto!important;margin-right:auto!important}
 body.scope-app main .card,body.scope-app main .panel,body.scope-app main .scope-panel,body.scope-app main .notification-item{max-width:100%!important;box-sizing:border-box!important}
 body.scope-app .feed-card>.split:first-of-type{background:#fff!important;color:#172033!important;border:1px solid #e5e9ef!important;border-radius:12px!important;padding:10px!important;margin:0 0 12px!important;align-items:center!important;gap:9px!important}
@@ -10479,10 +10480,13 @@ body.scope-app #reelsList{width:100%!important;max-width:780px!important;margin:
     const el=entry.target;
     if(isCallMedia(el))return;
     const visible=entry.isIntersecting&&entry.intersectionRatio>=0.12;
-    if(!visible)pauseMedia(el);
-    else if(el.dataset.scopeAutoplay==='true'&&el.paused&&!document.hidden){
+    if(visible)el.dataset.scopeHasBeenVisible='1';
+    if(!visible){
+     if(el.dataset.scopeHasBeenVisible==='1')el.dataset.scopeAutoplaySpent='1';
+     pauseMedia(el);
+    }else if(el.dataset.scopeAutoplay==='true'&&el.dataset.scopeAutoplaySpent!=='1'&&el.paused&&!document.hidden){
      el.muted=false;
-     el.play().catch(function(){/* Browsers may require a tap before audible autoplay. The visible player controls remain available. */});
+     el.play().then(function(){el.dataset.scopeAutoplayStarted='1'}).catch(function(){/* Browser autoplay policy may require a tap. */});
     }
    });
   },{threshold:[0,0.12,0.35]});
