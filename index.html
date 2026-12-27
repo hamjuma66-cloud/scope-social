@@ -8364,17 +8364,18 @@ function ensurePanel(duel){
 function renderPrompt(duel,started){
  const panel=ensurePanel(duel),p=makePrompt(duel);
  if(!started){
-  panel.innerHTML='<h3>Ready for your '+(p.kind==='quiz'?'quiz':p.kind==='debate'?'debate':'challenge')+'?</h3><p class="scope-mini">Your activity is prepared automatically. No preparation is needed. Tap Go when both participants are ready.</p><button class="btn" type="button" id="scopeDuoGoButton">Go</button>';
+  panel.innerHTML='<h3>Ready for your '+(p.kind==='quiz'?'quiz':p.kind==='puzzle'?'puzzle':p.kind==='tongue_twister'?'tongue-twister competition':p.kind==='debate'?'debate':'challenge')+'?</h3><p class="scope-mini">Your activity is prepared automatically. No preparation is needed. Tap Go when both participants are ready.</p><button class="btn" type="button" id="scopeDuoGoButton">Go</button>';
   $('scopeDuoGoButton').onclick=async function(){this.disabled=true;this.textContent='Generating…';try{const gate=await db.from('scope_live_duels').select('status,host_id').eq('id',activeScopeDuelId).single();if(gate.error||gate.data?.status!=='live')throw new Error('Wait until both participants have joined and passed the live safety check.');if(gate.data.host_id!==currentUser.id)throw new Error('The Duo host starts the shared AI activity.');const generated=await generateDuoActivity(duel);const saved=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[SCOPE_AI_ACTIVITY] '+JSON.stringify(generated)});if(saved.error)throw saved.error;const started=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[SCOPE_ACTIVITY_START]'});if(started.error)throw started.error;window.scopeDuoGeneratedActivity=generated;renderPrompt(duel,true);await scopeLoadDuelEvents(activeScopeDuelId)}catch(error){this.disabled=false;this.textContent='Try again';notify('Could not start the AI activity: '+error.message,true)}};
   return;
  }
  let body='<h3>'+p.title+'</h3><div class="duo-prompt-question">'+esc(p.question)+'</div>';
- if(p.kind==='quiz'){
-  body+='<div class="scope-mini">Choose your answer:</div>'+p.o.map((v,i)=>'<button class="btn secondary small duo-prompt-choice" type="button" data-quiz-choice="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(v)+'</button>').join('');
+ if(p.kind==='quiz'||p.kind==='puzzle'){
+  body+='<div class="scope-mini">'+(p.kind==='puzzle'?'Solve the puzzle and choose your answer:':'Choose your answer:')+'</div>'+p.o.map((v,i)=>'<button class="btn secondary small duo-prompt-choice" type="button" data-quiz-choice="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(v)+'</button>').join('');
   body+='<div class="scope-mini" id="scopeDuoQuizAnswerStatus">Your answer is private until you choose to reveal it.</div><button class="btn secondary small" type="button" id="scopeDuoRevealAnswer">Reveal answer</button>';
- }else if(p.kind==='debate')body+='<p class="scope-mini">Participant 1: argue in favour. Participant 2: challenge the argument. You can agree on roles before starting.</p>';
+ }else if(p.kind==='tongue_twister'){body+='<p class="scope-mini">Both players: read each line clearly three times. Viewers can vote for the winner.</p><ol class="scope-duo-tongue-twisters">'+p.o.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><button class="btn secondary small" type="button" id="scopeDuoTongueTwisterDone">I completed my attempt</button><div class="scope-mini" id="scopeDuoTongueTwisterStatus">Take turns while the live video is running.</div>';\n }else if(p.kind==='debate')body+='<p class="scope-mini">Participant 1: argue in favour. Participant 2: challenge the argument. You can agree on roles before starting.</p>';
  else body+='<p class="scope-mini">Take turns and keep each response concise.</p>';
  panel.innerHTML=body;
+ const tongueDone=$('scopeDuoTongueTwisterDone');if(tongueDone)tongueDone.onclick=async function(){this.disabled=true;const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[TONGUE_TWISTER_DONE]'});if(error){this.disabled=false;notify('Attempt could not be recorded: '+error.message,true)}else $('scopeDuoTongueTwisterStatus').textContent='Your attempt is recorded. Let the viewers decide!'};
  panel.querySelectorAll('[data-quiz-choice]').forEach(function(b){
    b.addEventListener('click',async function(){
     panel.querySelectorAll('[data-quiz-choice]').forEach(function(x){x.classList.remove('active')});
@@ -8393,10 +8394,10 @@ function renderPrompt(duel,started){
   });
 }
 const oldJoin=window.scopeJoinDuel;
-window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='comment'&&e.content==='[SCOPE_ACTIVITY_START]');renderPrompt(data,started)};
+window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title,topic').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='comment'&&e.content==='[SCOPE_ACTIVITY_START]');renderPrompt(data,started)};
 const oldRenderEvents=window.scopeRenderDuelEvents;
 window.scopeRenderDuelEvents=function(){
- const allEvents=scopeDuelEventCache;scopeDuelEventCache=allEvents.filter(function(e){return !String(e.content||'').startsWith('[SCOPE_ACTIVITY_START]')&&!String(e.content||'').startsWith('[SCOPE_AI_ACTIVITY] ')&&!String(e.content||'').startsWith('[QUIZ_ANSWER] ')&&!String(e.content||'').startsWith('[QUIZ_REVEAL] ')});oldRenderEvents();scopeDuelEventCache=allEvents;
+ const allEvents=scopeDuelEventCache;scopeDuelEventCache=allEvents.filter(function(e){return !String(e.content||'').startsWith('[SCOPE_ACTIVITY_START]')&&!String(e.content||'').startsWith('[SCOPE_AI_ACTIVITY] ')&&!String(e.content||'').startsWith('[QUIZ_ANSWER] ')&&!String(e.content||'').startsWith('[QUIZ_REVEAL] ')&&!String(e.content||'').startsWith('[TONGUE_TWISTER_DONE]')});oldRenderEvents();scopeDuelEventCache=allEvents;
  if(!activeScopeDuelId)return;
  const duel=window.scopeDuoCurrentActivity;
  if(duel){const aiEvent=(scopeDuelEventCache||[]).find(e=>e.event_type==='comment'&&String(e.content||'').startsWith('[SCOPE_AI_ACTIVITY] '));if(aiEvent){try{window.scopeDuoGeneratedActivity=JSON.parse(String(aiEvent.content).slice('[SCOPE_AI_ACTIVITY] '.length))}catch(_){}}const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='comment'&&e.content==='[SCOPE_ACTIVITY_START]');renderPrompt(duel,started);
@@ -8411,10 +8412,10 @@ window.scopeInviteDuel=async function(){
  if(!handle||!guest)return notify('Enter a valid SCOPE username.',true);
  if(guest.id===currentUser.id)return notify('You cannot challenge yourself.',true);
  try{
-  const activity=$('duelActivityType')?.value||'challenge';
+  const activity=$('duelActivityType')?.value||'challenge';const topic=$('duelTopic')?.value||'General knowledge';
   const hostCountry=$('duelHostCountry').value==='OTHER'?($('duelHostCountryCustom').value.trim()||'OTHER'):$('duelHostCountry').value;
   const guestCountry=$('duelGuestCountry').value==='OTHER'?($('duelGuestCountryCustom').value.trim()||'OTHER'):$('duelGuestCountry').value;
-  const {error}=await db.from('scope_live_duels').insert({host_id:currentUser.id,guest_id:guest.id,host_country:hostCountry,guest_country:guestCountry,title:memberDisplayName(currentProfile)+' vs '+memberDisplayName(guest),status:'invited',activity_type:activity});
+  const {error}=await db.from('scope_live_duels').insert({host_id:currentUser.id,guest_id:guest.id,host_country:hostCountry,guest_country:guestCountry,title:memberDisplayName(currentProfile)+' vs '+memberDisplayName(guest)+' · '+topic,status:'invited',activity_type:activity,topic});
   if(error)throw error;
   await createNotification(guest.id,'SCOPE Live Duo invitation',memberDisplayName(currentProfile)+' invited you to a '+activity.replace('_',' ')+' Duo.','live_duel');
   $('duelInviteUsername').value='';await scopeLoadDuels();notify('Duo invitation sent with the selected activity.');
@@ -13237,4 +13238,16 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
 .scope-puzzle-lb-rows{display:grid;gap:5px}
 .scope-puzzle-lb-row{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border-radius:8px;background:#fff;color:#174f91;font-size:12px}
 .scope-puzzle-lb-row span{font-weight:900;color:#b07b13}
+</style>
+
+<style id="scope-live-duo-polls-and-post-menu-v3">
+.scope-duo-viewer-polls{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
+.scope-duo-winner-poll{display:grid;gap:7px}
+.scope-duo-vote-option{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}
+.scope-duo-vote-option strong{white-space:nowrap;color:var(--gold)}
+.scope-duo-tongue-twisters{padding-left:22px;display:grid;gap:9px}
+.scope-duo-tongue-twisters li{padding:8px 10px;border-radius:10px;background:rgba(127,153,184,.12);line-height:1.5}
+.feed-card .more-menu-wrap>.dropdown-menu{top:calc(100% + 4px)!important;right:0!important;left:auto!important;transform:none!important}
+.scope-post-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 5px 7px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:12px}
+.scope-post-menu-close{width:26px!important;height:26px!important;padding:0!important;border-radius:7px!important;text-align:center!important;font-size:19px!important;line-height:1!important}
 </style>
