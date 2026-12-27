@@ -8422,6 +8422,17 @@ window.scopeOpenCreatorStudio=function(){
 .scope-status-reaction-sent{animation:scopeReactionSent .32s ease both}
 @keyframes scopeReactionSent{0%{transform:scale(.92)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media(max-width:420px){.scope-puzzle-answer-row button{flex:1}.scope-puzzle-scoreboard{gap:5px}.scope-puzzle-stat{padding:8px 4px}}
+.scope-puzzle-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;color:#f6d77f;font-size:11px;font-weight:900;letter-spacing:.08em}.scope-puzzle-tools button{white-space:nowrap}
+#scopePuzzleArenaPanel{min-height:calc(100vh - 190px);border-radius:20px!important}
+#scopePuzzleArenaPanel.scope-puzzle-danger{border-color:#ff354f!important;box-shadow:0 0 0 2px #ff354f55,0 0 32px #ff1e3c44;animation:scopeDangerPulse .38s ease 2}
+#scopePuzzleArenaPanel.scope-puzzle-danger .scope-puzzle-question{border-color:#ff354f;background:linear-gradient(120deg,#4b1422,#21111b)}
+#scopePuzzleArenaPanel.scope-puzzle-winning{border-color:#e9b94e!important;box-shadow:0 0 30px #e9b94e33}
+.scope-puzzle-feedback.wrong,.scope-puzzle-feedback.timeout{color:#ffd7dc;border-color:#ff354f;background:linear-gradient(100deg,#501522,#260e18);animation:scopeWrongShake .35s ease}
+.scope-puzzle-floaty{position:absolute;bottom:-45px;font-size:clamp(24px,7vw,42px);filter:drop-shadow(0 5px 8px #0008);animation:scopeFloatUp 2.5s cubic-bezier(.18,.7,.25,1) forwards}
+@keyframes scopeFloatUp{0%{opacity:0;transform:translate3d(0,30px,0) scale(.45)}12%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate3d(var(--drift),-75vh,0) rotate(18deg) scale(1.2)}}
+@keyframes scopeDangerPulse{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes scopeWrongShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){.scope-puzzle-floaty,.scope-puzzle-danger,.scope-puzzle-feedback,.scope-puzzle-question{animation:none!important;transition:none!important}}
 </style>
 <script id="scope-live-puzzle-arena-js">
 (function(){
@@ -8433,30 +8444,60 @@ window.scopeOpenCreatorStudio=function(){
  function buildPuzzleBank(){
   const out=[];
   const add=(id,q,a,hint,category)=>out.push({id,q,a:Array.isArray(a)?a.map(String):[String(a)],hint,category});
-  for(let a=2;a<=70;a++)for(let b=a;b<=70;b++)add('mul-'+a+'-'+b,'Calculate: '+a+' × '+b+'.',String(a*b),'Multiply '+a+' by '+b+'.','Mathematics');
-  for(let first=1;first<=120;first++)for(let step=2;step<=12;step++)add('sequence-'+first+'-'+step,'Complete the sequence: '+first+', '+(first+step)+', '+(first+2*step)+', __.',String(first+3*step),'The same amount is added each time.','Patterns & Logic');
-  const percentages=[5,10,12,15,20,25,30,40,50,60,75];
-  for(const pct of percentages)for(let base=100;base<=3000;base+=100)add('percent-'+pct+'-'+base,'What is '+pct+'% of '+base+'?',String(pct*base/100),'Convert the percentage to a fraction or decimal, then multiply.','Mathematics');
-  for(let n=101;n<=900;n++)add('prime-'+n,'Is '+n+' a prime number or a composite number?',isPrime(n)?'prime':'composite','A prime number has exactly two positive factors.','Number reasoning');
-  for(let ml=1000;ml<=50000;ml+=1000){const litres=ml/1000;add('ml-litres-'+ml,'Convert '+ml.toLocaleString('en-US')+' mL to litres.',[String(litres),litres+' L',litres+' litre',litres+' litres'],'Divide millilitres by 1,000.','Laboratory science');}
-  for(let km=1;km<=500;km++)add('km-metres-'+km,'Convert '+km+' kilometre'+(km===1?'':'s')+' to metres.',String(km*1000),'One kilometre equals 1,000 metres.','Physics');
-  for(let a=2;a<=60;a++)for(let b=2;b<=60;b++){const d=gcd(a,b);if(d>1)add('ratio-'+a+'-'+b,'Simplify the ratio '+a+':'+b+'.',(a/d)+':'+(b/d),'Divide both parts by their greatest common divisor.','Mathematics');}
-  for(let root=12;root<=150;root++)add('square-root-'+root,'What is the square root of '+(root*root)+'?',String(root),'Which whole number multiplied by itself gives that value?','Number reasoning');
-  const facts=[
-   ['What is the chemical symbol for gold?',['Au'],'It comes from the Latin word aurum.','Chemistry'],
-   ['Which blood cells help defend the body against infection?',['white blood cells','wbc','leukocytes','leucocytes'],'They are also called leukocytes.','Biology'],
-   ['What is the powerhouse of the cell?',['mitochondrion','mitochondria'],'It produces most of the cell’s ATP.','Biology'],
-   ['What organ pumps blood around the human body?',['heart','the heart'],'It contracts rhythmically to circulate blood.','Anatomy'],
-   ['What is the SI unit of force?',['newton','newtons'],'It is named after Isaac Newton.','Physics'],
-   ['Which gas do green plants absorb during photosynthesis?',['carbon dioxide','co2'],'It enters leaves through stomata.','Biology'],
-   ['What is the pH of a neutral solution at 25°C?',['7','seven'],'It is midway on the standard pH scale.','Chemistry'],
-   ['Which organ filters blood to produce urine?',['kidney','kidneys'],'Humans normally have two of these organs.','Anatomy'],
-   ['What is the basic unit of heredity?',['gene','a gene'],'It is a segment of DNA.','Genetics'],
-   ['Which vitamin is produced in skin with sunlight exposure?',['vitamin d','d'],'It supports calcium absorption.','Biology'],
-   ['What is the chemical formula for water?',['h2o'],'It contains two hydrogen atoms and one oxygen atom.','Chemistry'],
-   ['Which microscope part controls the amount of light passing through the specimen?',['diaphragm','iris diaphragm'],'It is located beneath the stage.','Laboratory science']
+  const riddles=[
+   ['dry-towel','What gets wetter the more it dries?',['a towel','towel'],'Think about what you use after a shower.','Everyday mysteries'],
+   ['map-world','I have cities but no houses, rivers but no water, and roads but no cars. What am I?',['a map','map'],'You can fold me and put me in your pocket.','Mind benders'],
+   ['piano-keys','I have many keys but cannot open a single door. What am I?',['a piano','piano','keyboard'],'You can make music with me.','Everyday mysteries'],
+   ['stamp-travel','I can travel around the world while staying in one corner. What am I?',['a stamp','stamp','postage stamp'],'Look at the corner of an envelope.','Mind benders'],
+   ['bottle-neck','I have a neck but no head. What am I?',['a bottle','bottle'],'You might drink from me.','Everyday mysteries'],
+   ['your-name','What belongs to you, but other people use it more than you do?',['your name','name'],'People say it when they want your attention.','Mind benders'],
+   ['mushroom-room','What kind of room has no doors or windows?',['a mushroom','mushroom'],'It can grow in a forest or on a pizza.','Funny logic'],
+   ['clock-hands','I have hands but cannot clap. What am I?',['a clock','clock','watch'],'I help you know when it is time to go.','Everyday mysteries'],
+   ['silence-break','What can you break without touching it or even seeing it?',['silence','a silence'],'It disappears when you make a sound.','Mind benders'],
+   ['needle-eye','I have one eye but cannot see. What am I?',['a needle','needle'],'Thread passes through my eye.','Everyday mysteries'],
+   ['sponge-holes','I am full of holes but can still hold water. What am I?',['a sponge','sponge'],'You might use me to wash dishes.','Everyday mysteries'],
+   ['table-legs','I have four legs but I cannot walk. What am I?',['a table','table','chair'],'You might eat dinner on me.','Everyday mysteries'],
+   ['age-up','What keeps going up but never comes back down?',['your age','age'],'It increases every birthday.','Mind benders'],
+   ['all-months','Which months have 28 days?',['all of them','all months','every month'],'Read the question carefully.','Spot the trick'],
+   ['noah-ark','How many animals of each kind did Moses take onto the ark?',['none','zero','no animals'],'It was not Moses who built the ark.','Spot the trick'],
+   ['survivors','A plane lands exactly on the border between two countries. Where do they bury the survivors?',['nowhere','you do not bury survivors','they are not buried'],'The important word is survivors.','Spot the trick'],
+   ['electric-train','An electric train is moving north. The wind blows south. Which way does its smoke go?',['nowhere','there is no smoke','no smoke'],'It is an electric train.','Spot the trick'],
+   ['catch-cold','What can you catch but cannot throw?',['a cold','cold'],'You might get it from a sneeze.','Funny logic'],
+   ['envelope-letter','I start with E, end with E, and contain one letter. What am I?',['an envelope','envelope'],'You might find me in the post.','Everyday mysteries'],
+   ['book-speaks','I have words but never speak. What am I?',['a book','book'],'You can read me before bed.','Everyday mysteries'],
+   ['future-front','What is always in front of you but you can never see?',['the future','future'],'It has not happened yet.','Mind benders'],
+   ['letter-m','What appears once in a minute, twice in a moment, but never in a thousand years?',['the letter m','m'],'Look at the spelling, not the clock.','Spot the trick'],
+   ['deck-hearts','I have 13 hearts but no lungs, blood or heartbeat. What am I?',['a deck of cards','deck of cards','a pack of cards','pack of cards'],'You can shuffle me.','Mind benders'],
+   ['same-weight','Which is heavier: one kilogram of feathers or one kilogram of bricks?',['they weigh the same','same weight','neither','equal'],'Both amounts are one kilogram.','Spot the trick'],
+   ['second-place','You are in a race and overtake the person in second place. What place are you in now?',['second place','second','2nd'],'You took their position, not the leader’s.','Spot the trick'],
+   ['rain-hair','A man walks through heavy rain with no umbrella or hat, but not one hair on his head gets wet. Why?',['he is bald','he has no hair','bald'],'There is nothing there to get wet.','Funny logic'],
+   ['pills','A nurse gives you three tablets and says take one every 30 minutes. How long until all three are taken?',['one hour','60 minutes','60 min'],'Take the first one immediately.','Spot the trick'],
+   ['garbage-flies','What has four wheels and flies?',['a garbage truck','garbage truck','a rubbish truck','rubbish truck'],'You might see it on collection day.','Funny logic'],
+   ['light-room','What can fill an entire room but takes up no space?',['light','sunlight'],'You switch it on when it is dark.','Mind benders'],
+   ['glove-fingers','I have a thumb and four fingers but I am not alive. What am I?',['a glove','glove'],'You wear me on your hand.','Everyday mysteries'],
+   ['corn-ears','What has ears but cannot hear you?',['corn','an ear of corn'],'It grows in a field.','Funny logic'],
+   ['nacho-cheese','What do you call cheese that does not belong to you?',['nacho cheese','nacho'],'It is a silly food joke.','Funny logic'],
+   ['zero-eight','What did zero say to eight?',['nice belt'],'Look at how the number eight is shaped.','Funny logic'],
+   ['nose-foot','Why can a nose not be 12 inches long?',['because then it would be a foot','it would be a foot','because it would be a foot'],'Twelve inches make another body-part measurement.','Funny logic'],
+   ['scarecrow','Why did the scarecrow win an award?',['because he was outstanding in his field','outstanding in his field'],'He spends all day standing outside.','Funny logic'],
+   ['fake-noodle','What do you call a fake noodle?',['an impasta','impasta'],'It sounds like a famous Italian food.','Funny logic'],
+   ['sleeping-bull','What do you call a bull that is sleeping?',['a bulldozer','bulldozer'],'It is a silly word mash-up.','Funny logic'],
+   ['candle','I am tall when I am young and short when I am old. What am I?',['a candle','candle'],'I slowly disappear while giving you light.','Everyday mysteries'],
+   ['echo','I can answer you without a mouth and repeat you without a brain. What am I?',['an echo','echo'],'You might hear me in a valley.','Mind benders'],
+   ['shadow','I follow you in the sunshine but disappear in the dark. What am I?',['your shadow','shadow'],'You can never step away from me on a sunny day.','Everyday mysteries'],
+   ['comb','I have teeth but I never bite. What am I?',['a comb','comb'],'You use me to fix your hair.','Everyday mysteries'],
+   ['fire','Feed me and I live; give me water and I die. What am I?',['fire','a fire'],'Be careful around me.','Mind benders'],
+   ['river-mouth','I have a mouth but never eat, and I run but never walk. What am I?',['a river','river'],'I flow towards a lake or sea.','Mind benders'],
+   ['keyboard-space','What has a space bar but no room to sit?',['a keyboard','keyboard'],'You use me to type messages.','Funny logic'],
+   ['hole','What gets bigger the more you take away from it?',['a hole','hole'],'Imagine digging into the ground.','Mind benders'],
+   ['footsteps','The more you take, the more you leave behind. What are they?',['footsteps','footprints'],'You make them when you walk.','Mind benders'],
+   ['noise','What can you make that nobody—not even you—can see?',['noise','a noise','sound'],'You can hear it, but not see it.','Mind benders'],
+   ['one-storey','A one-storey house is completely blue: blue walls, blue doors, blue furniture. What colour are the stairs?',['there are no stairs','no stairs','none'],'It has only one storey.','Spot the trick'],
+   ['fence','What can run around a backyard without moving?',['a fence','the fence'],'It marks the edge of the yard.','Funny logic'],
+   ['birthday','A person celebrates their birthday only once every four years. Why?',['they were born on february 29','leap day','born on leap day','born on february 29'],'Their birthday falls on a special calendar date.','Mind benders'],
+   ['two-fathers','Two fathers and two sons go fishing. They catch three fish and each person gets one. How is that possible?',['three people','there are three people','grandfather father son'],'One person is both a father and a son.','Mind benders']
   ];
-  facts.forEach((f,i)=>add('science-fact-'+i,f[0],f[1],f[2],f[3]));
+  riddles.forEach(r=>add('fun-'+r[0],r[1],r[2],r[3],r[4]));
   return out;
  }
  const bank=buildPuzzleBank();;
@@ -8466,8 +8507,17 @@ window.scopeOpenCreatorStudio=function(){
  function renderStats(){const map={scopePuzzleScore:stats.score,scopePuzzleStreak:stats.streak,scopePuzzleBest:stats.best};Object.keys(map).forEach(id=>{const el=$id(id);if(el)el.textContent=map[id].toLocaleString()})}
  function stopTimer(){if(timer){clearInterval(timer);timer=null}}
  function clock(){const n=$id('scopePuzzleTime'),bar=$id('scopePuzzleClockFill');if(n)n.textContent=remaining+'s';if(bar)bar.style.width=(remaining/20*100)+'%'}
- function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'')}
+ function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'');const panel=$id('scopePuzzleArenaPanel');if(panel){panel.classList.toggle('scope-puzzle-danger',kind==='wrong'||kind==='timeout');panel.classList.toggle('scope-puzzle-winning',kind==='correct')}}
  function confetti(){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';for(let i=0;i<28;i++){const p=document.createElement('i');p.className='scope-puzzle-confetti';p.style.left=(Math.random()*100)+'%';p.style.animationDelay=(Math.random()*.35)+'s';p.style.transform='rotate('+(Math.random()*180)+'deg)';host.appendChild(p)}setTimeout(()=>{if(host)host.innerHTML=''},1700)}
+ window.scopePuzzleSoundOn=true;
+ function puzzleSound(kind){
+  if(!window.scopePuzzleSoundOn)return;
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=window.scopePuzzleAudio||(window.scopePuzzleAudio=new AC());if(ctx.state==='suspended')ctx.resume();
+   const notes=kind==='correct'?[523.25,659.25,783.99,1046.5]:kind==='wrong'?[240,170]:kind==='timeout'?[300,220,150]:[440,660];
+   notes.forEach((hz,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=kind==='wrong'||kind==='timeout'?'triangle':'sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.11);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+i*.11+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.11+.2);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+i*.11);osc.stop(ctx.currentTime+i*.11+.22)});
+  }catch(_){}
+ }
+ function puzzleFloaties(items){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';items.forEach(emoji=>{const el=document.createElement('span');el.className='scope-puzzle-floaty';el.textContent=emoji;el.style.left=(5+Math.random()*88)+'%';el.style.animationDelay=(Math.random()*.5)+'s';el.style.setProperty('--drift',(Math.random()*90-45)+'px');host.appendChild(el)});setTimeout(()=>{if(host)host.innerHTML=''},2800)}
  function revealButton(){let b=$id('scopePuzzleRevealBtn');if(!b){const row=$id('scopePuzzleAnswer')?.parentElement;if(row){b=document.createElement('button');b.id='scopePuzzleRevealBtn';b.type='button';b.className='btn secondary';b.textContent='Reveal answer';b.addEventListener('click',revealAnswer);row.appendChild(b)}}return b}
  function installUI(){
   const mount=$id('scopePuzzleArenaMount'),studio=$id('scopePuzzleStudio');if(!mount||!studio)return;
@@ -8480,12 +8530,12 @@ window.scopeOpenCreatorStudio=function(){
   const clockBox=document.createElement('div');clockBox.innerHTML='<div class="split"><b class="gold">⏱ <span id="scopePuzzleTime">20</span></b><span class="scope-mini">Time remaining</span></div><div class="scope-puzzle-clock"><span id="scopePuzzleClockFill"></span></div>';
   const bubbles=document.createElement('div');bubbles.className='scope-puzzle-live-bubbles';bubbles.innerHTML='<i></i><i></i><i></i><i></i><i></i>';
   const celebration=document.createElement('div');celebration.id='scopePuzzleCelebration';celebration.className='scope-puzzle-celebration';
-  studio.insertBefore(scoreboard,q||studio.firstChild);studio.insertBefore(clockBox,q||studio.firstChild);studio.insertBefore(bubbles,q||studio.firstChild);studio.appendChild(celebration);
+  studio.insertBefore(scoreboard,q||studio.firstChild);studio.insertBefore(clockBox,q||studio.firstChild);studio.insertBefore(bubbles,q||studio.firstChild);studio.appendChild(celebration);const sound=document.createElement('div');sound.className='scope-puzzle-tools';sound.innerHTML='<span>🎉 FUN • RIDDLES • SURPRISES</span><button type="button" class="btn secondary small" id="scopePuzzleSoundToggle" aria-pressed="true">🔊 Sound on</button>';studio.insertBefore(sound,scoreboard);sound.querySelector('button').addEventListener('click',function(){window.scopePuzzleSoundOn=!window.scopePuzzleSoundOn;this.textContent=window.scopePuzzleSoundOn?'🔊 Sound on':'🔇 Sound off';this.setAttribute('aria-pressed',String(window.scopePuzzleSoundOn))});
   const answer=$id('scopePuzzleAnswer');if(answer){answer.parentElement?.classList.add('scope-puzzle-answer-row');answer.placeholder='Type your answer before time runs out…';answer.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.checkScopePuzzleAnswer()}})}
   const check=studio.querySelector('button[onclick="checkScopePuzzleAnswer()"]');if(check)check.textContent='Submit answer';
   revealButton();loadStats();window.scopePuzzleArenaReady=true;
  }
- function startTimer(){stopTimer();remaining=20;clock();timer=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(remaining===0){stopTimer();roundState='timedout';stats.streak=0;renderStats();const b=studioButton('checkScopePuzzleAnswer');if(b)b.disabled=true;feedback('⏳ Time is up. Reveal the answer or start another round.','');}},1000)}
+ function startTimer(){stopTimer();remaining=20;clock();timer=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(remaining===0){stopTimer();roundState='timedout';stats.streak=0;renderStats();const b=studioButton('checkScopePuzzleAnswer');if(b)b.disabled=true;feedback('🚨 TIME IS UP! That one escaped! Take a breath and try another.','timeout');puzzleSound('timeout');puzzleFloaties(['⏰','🚨','💨']);}},1000)}
  function studioButton(fn){return $id('scopePuzzleStudio')?.querySelector('button[onclick="'+fn+'()"]')||null}
  function normalize(v){return String(v||'').toLowerCase().trim().replace(/[^a-z0-9\s]/g,'').replace(/\s+/g,' ')}
  window.generateScopePuzzle=async function(){
@@ -8532,11 +8582,11 @@ window.scopeOpenCreatorStudio=function(){
   const p=window.scopeCurrentPuzzle;if(!p||roundState!=='active'){feedback('Start a new round to answer this puzzle.','');return}
   const a=normalize($id('scopePuzzleAnswer')?.value),correct=p.a.some(v=>normalize(v)===a);
   if(!a){feedback('Type an answer first, or reveal the answer if you need help.','');return}
-  if(!correct){feedback('Not quite. Keep thinking — the clock is still running. Hint: '+p.hint,'');const input=$id('scopePuzzleAnswer');if(input){input.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240})}return}
+  if(!correct){const cheers=['Almost! 👀 You are getting warmer.','Nice try! 😄 Give it another thought.','Nice guess! 🧠 Not quite — you can do this.','Oops! 🙈 That answer took a wrong turn. Try again!'];feedback('🔴 '+cheers[Math.floor(Math.random()*cheers.length)]+' Hint: '+p.hint,'wrong');puzzleSound('wrong');const input=$id('scopePuzzleAnswer');if(input){input.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],{duration:360})}return}
   roundState='correct';stopTimer();stats.streak+=1;stats.played+=1;const earned=100+(remaining*5)+Math.max(0,stats.streak-1)*25;stats.score+=earned;stats.best=Math.max(stats.best,stats.streak);saveStats();
   const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
   const reveal=$id('scopePuzzleRevealBtn');if(reveal)reveal.disabled=true;
-  feedback('🏆 Correct! +'+earned+' points. '+(stats.streak>1?stats.streak+' in a row — keep the streak alive!':'Brilliant work!'),'correct');confetti();
+  feedback('🎉 CORRECT! +'+earned+' points. '+(stats.streak>1?stats.streak+' in a row — you are on fire! 🔥':'You nailed it! Brilliant thinking! 🌟'),'correct');confetti();puzzleSound('correct');puzzleFloaties(['🌸','🌺','🎈','🎈','🌼','🎊','💐','✨','🦋']);
  };
  function revealAnswer(){
   const p=window.scopeCurrentPuzzle;if(!p||roundState==='idle'||roundState==='correct'||roundState==='revealed')return;
