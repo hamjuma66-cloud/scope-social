@@ -6986,7 +6986,7 @@ async function scopeLoadFounderAnnouncements(){
  box.innerHTML=(data||[]).map(a=>'<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(a.title)+'</b><div class="scope-mini">'+esc(a.status)+' · '+(a.scheduled_at?new Date(a.scheduled_at).toLocaleString():'Not scheduled')+' · '+Number(a.delivered_count||0)+' delivered</div></div>'+(a.status==='scheduled'?'<button class="btn danger small" onclick="scopeCancelFounderAnnouncement(\''+a.id+'\')">Cancel</button>':'')+'</div>').join('')||'No announcements yet.';
 }
 async function scopeCancelFounderAnnouncement(id){
- if(!scopeOwnerAccess||!confirm('Cancel this scheduled announcement?'))return;
+ if(!scopeOwnerAccess||!await window.scopeConfirmAction('Are you sure you want to cancel this scheduled announcement?'))return;
  const {error}=await db.from('scope_announcements').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('id',id).eq('status','scheduled');
  if(error)notify(error.message,true);else{notify('Scheduled announcement cancelled.');scopeLoadFounderAnnouncements()}
 }
@@ -7493,7 +7493,7 @@ async function scopeReviewReport(id) {
 }
 async function scopeDeleteReported(kind,id,reportId) {
   
-  if(!scopeOwnerAccess||!confirm('Permanently delete this reported '+kind+'?'))return;
+  if(!scopeOwnerAccess||!await window.scopeConfirmAction('Are you sure you want to permanently delete this reported '+kind+'? This cannot be undone.'))return;
   const table=kind==='post'?'posts':'post_comments';
   const  {
     error
@@ -11587,7 +11587,7 @@ window.scopeVerifyAdPayment=async function(id){
  let reference=$('scopeAdPaymentRef-'+id)?.value.trim()||'',submissionId=null;
  try{
   if(!reference){const {data,error}=await retryNetwork(()=>db.from('scope_ad_payment_submissions').select('id,transaction_reference').eq('ad_id',id).order('submitted_at',{ascending:false}).limit(1).maybeSingle());if(error)throw error;reference=data?.transaction_reference||'';submissionId=data?.id||null}
-  if(!reference&&!confirm('No bank/M-Pesa transaction reference found. Verify payment manually anyway?'))return;
+  if(!reference&&!await window.scopeConfirmAction('No bank or M-Pesa transaction reference was found. Do you want to verify this payment manually anyway?',{acceptText:'Verify anyway'}))return;
   const amount=Number($('scopeAdPaidAmount-'+id)?.value||row.requested_budget||0);if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter the actual amount received in KES.');
   const days=Math.max(1,Math.min(90,Number(row.campaign_days)||7)),now=new Date(),end=new Date(now.getTime()+days*86400000);
   const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({payment_status:'paid_verified',payment_reference:reference||null,is_active_ad:row.status==='approved',campaign_start_at:now.toISOString(),campaign_end_at:end.toISOString()}).eq('id',id));if(error)throw error;
@@ -11687,7 +11687,7 @@ window.scopeVerifyAdPayment=async function(id){
  let reference=$('scopeAdPaymentRef-'+id)?.value.trim()||'';
  try{
   if(!reference){const {data,error}=await retryNetwork(()=>db.from('scope_ad_payment_instructions').select('submitted_reference').eq('ad_id',id).maybeSingle());if(error)throw error;reference=data?.submitted_reference||''}
-  if(!reference&&!confirm('No bank/M-Pesa transaction reference entered. Verify payment anyway?'))return;
+  if(!reference&&!await window.scopeConfirmAction('No bank or M-Pesa transaction reference was entered. Do you want to verify this payment anyway?',{acceptText:'Verify anyway'}))return;
   const amount=Number($('scopeAdPaidAmount-'+id)?.value||row.requested_budget||0);if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter the actual amount received in KES.');
   const days=Math.max(1,Math.min(90,Number(row.campaign_days)||7)),now=new Date(),end=new Date(now.getTime()+days*86400000);
   const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({payment_status:'paid_verified',payment_reference:reference||null,is_active_ad:row.status==='approved',campaign_start_at:now.toISOString(),campaign_end_at:end.toISOString()}).eq('id',id));if(error)throw error;
@@ -12322,6 +12322,43 @@ window.renderPostMedia=function(rawUrl,posterRawUrl=''){
 function scopeAddReelDownloadButtons(){document.querySelectorAll('.reel-video-wrap video').forEach(v=>{const wrap=v.closest('.reel-video-wrap');if(!wrap||wrap.querySelector('.scope-reel-download'))return;const b=document.createElement('button');b.type='button';b.className='scope-video-download scope-reel-download';b.textContent='⬇ Download';b.onclick=()=>scopeDownloadVideo(v.dataset.src||v.currentSrc||v.src,'SCOPE-reel');wrap.append(b)})}
 new MutationObserver(scopeAddReelDownloadButtons).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',scopeSetAiLogo);
+})();
+</script>
+<script id="scope-branded-notices-and-downloads-v2">
+(function(){
+'use strict';
+window.scopePromptAction=function(message,placeholder='Type DELETE to confirm'){
+ return new Promise(resolve=>{
+  const back=document.createElement('div');back.className='scope-confirm-backdrop';
+  const card=document.createElement('section');card.className='scope-confirm-card';card.setAttribute('role','alertdialog');card.setAttribute('aria-modal','true');
+  const h=document.createElement('h3');h.textContent='SCOPE says';const p=document.createElement('p');p.textContent=message;
+  const input=document.createElement('input');input.type='text';input.placeholder=placeholder;input.autocomplete='off';input.style.cssText='width:100%;margin-top:14px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;color:#172033;background:#fff';
+  const row=document.createElement('div');row.className='scope-confirm-actions';const cancel=document.createElement('button');cancel.className='scope-confirm-cancel';cancel.textContent='Cancel';const yes=document.createElement('button');yes.className='scope-confirm-accept';yes.textContent='Confirm';
+  const done=v=>{back.remove();resolve(v)};cancel.onclick=()=>done(null);yes.onclick=()=>done(input.value);back.addEventListener('click',e=>{if(e.target===back)done(null)});
+  row.append(cancel,yes);card.append(h,p,input,row);back.append(card);document.body.append(back);input.focus();
+ });
+};
+window.deleteAccount=async function(){
+ if(!currentUser)return;
+ const ok=await scopeConfirmAction('Permanently delete your SCOPE account, profile, posts, comments, messages and uploaded media? This cannot be undone.',{acceptText:'Continue'});
+ if(!ok)return;
+ const phrase=await scopePromptAction('This permanently removes your account and associated content. Type DELETE below to confirm.','DELETE');
+ if(phrase!=='DELETE'){notify('Account deletion cancelled.',true);return}
+ try{const {data,error}=await db.functions.invoke('scope-delete-account',{body:{confirmation:'DELETE'}});if(error)throw error;if(data?.error)throw new Error(data.error);await db.auth.signOut();localStorage.removeItem('scope_blocked_ids');currentUser=null;document.body.classList.remove('scope-app');document.body.classList.add('auth-pending');notify('Your SCOPE account and associated data have been deleted.')}catch(e){notify(e.message||'Account deletion could not be completed.',true)}
+};
+window.scopeDownloadFile=async function(url,name='SCOPE-download'){
+ const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return notify('This file link is unavailable.',true);
+ const btn=document.activeElement?.closest('button');if(btn){btn.disabled=true;btn.textContent='Preparing…'}
+ try{const res=await fetch(safe,{mode:'cors',credentials:'omit'});if(!res.ok)throw new Error('The file could not be downloaded.');const blob=await res.blob(),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);notify('Download started.')}
+ catch(e){notify('Direct download failed: '+e.message,true)}
+ finally{if(btn){btn.disabled=false;btn.textContent='⬇ Download'}}
+};
+// Force existing download links to fetch a file and save it in-app rather than navigate to a media URL.
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[download]');if(!a||a.dataset.scopeHandled==='1')return;
+ const href=a.href;if(!href||href.startsWith('blob:')||href.startsWith('data:'))return;
+ e.preventDefault();e.stopImmediatePropagation();window.scopeDownloadFile(href,a.getAttribute('download')||'SCOPE-download');
+},true);
 })();
 </script>
 </html>
