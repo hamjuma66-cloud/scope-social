@@ -12968,6 +12968,13 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   }
   if(!menu){notify('This post menu could not be rebuilt. Please reopen the feed and try once more.',true);return}
   document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden')});
+  if(!menu.querySelector('.scope-post-menu-head')){
+   const head=document.createElement('div');head.className='scope-post-menu-head';
+   const label=document.createElement('b');label.textContent='Post options';
+   const close=document.createElement('button');close.type='button';close.className='scope-post-menu-close';close.setAttribute('aria-label','Close post options');close.textContent='×';
+   close.addEventListener('click',()=>{menu.classList.add('hidden');button?.setAttribute('aria-expanded','false')});
+   head.append(label,close);menu.prepend(head);
+  }
   menu.classList.toggle('hidden');button?.setAttribute('aria-expanded',String(!menu.classList.contains('hidden')));
  };
  async function scopeCreateAiJobSearchProfile(profile,cv){
