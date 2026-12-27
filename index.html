@@ -2719,7 +2719,7 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
  <div id="scopeDuelEvents" class="live-comments" style="max-height:220px;overflow:auto;margin-top:10px"><div class="scope-mini">Duel chat will appear here.</div></div>
  <div class="inline" style="margin-top:8px"><input id="scopeDuelChatInput" placeholder="Comment on this duel…" style="margin:0" onkeydown="if(event.key==='Enter')scopeSendDuelEvent('comment')"><button class="btn small" onclick="scopeSendDuelEvent('comment')">Send</button></div>
  <div class="actions"><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','❤️')">❤️</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','😂')">😂</button><button class="btn secondary small" onclick="scopeSendDuelEvent('reaction','🔥')">🔥</button><button class="btn secondary small" onclick="scopeSendDuelEvent('vote','HOST')">Vote host</button><button class="btn secondary small" onclick="scopeSendDuelEvent('vote','GUEST')">Vote guest</button></div>
- <div class="scope-editbox" id="scopeDuelPollControls" style="margin-top:10px"><div class="split"><b>Optional winner poll</b><label class="switch"><input id="scopeDuelPollEnable" type="checkbox"><span class="slider"></span></label></div><p class="scope-mini">Viewers choose between the two participants by name. Only two choices are allowed. Participants cannot vote in their own Duo.</p><button class="btn secondary small" type="button" onclick="scopeCreateDuelPoll()">Open winner poll for viewers</button><div id="scopeDuelPollList" class="scope-mini" style="margin-top:8px"></div></div>
+ <div class="scope-editbox" id="scopeDuelPollControls" style="margin-top:10px"><div class="split"><b>Optional winner poll</b><label class="switch"><input id="scopeDuelPollEnable" type="checkbox" onchange="scopeToggleDuelPoll(this.checked)"><span class="slider"></span></label></div><p class="scope-mini">Viewers choose between the two participants by name. Only two choices are allowed. Participants cannot vote in their own Duo.</p><button class="btn secondary small" type="button" onclick="scopeCreateDuelPoll()">Open winner poll for viewers</button><div id="scopeDuelPollList" class="scope-mini" style="margin-top:8px"></div></div>
 </div><div id="liveStageWrap" class="live-stage hidden"> <video id="liveVideoEl" autoplay playsinline></video><div id="liveAudioOnlyStage" class="live-audio-placeholder hidden"><div style="font-size:42px">🎙</div><b>Audio-only Live</b><div class="scope-mini">Your audience can listen and join the live chat.</div></div> <audio id="liveRemoteAudio" autoplay playsinline></audio> 
 <div class="live-bar"> 
 <div>
@@ -7739,16 +7739,17 @@ async function scopeDuoParticipantNames(duel){
  const name=id=>{const p=byId.get(id)||memberMap.get(id)||{};return String(p.display_name||p.username||'SCOPE Member').trim().slice(0,60)};
  return [name(duel.host_id),name(duel.guest_id)];
 }
+async function scopeToggleDuelPoll(enabled){if(!activeScopeDuelId||!scopeDuelRole)return notify('Only the two participants can change viewer poll settings.',true);try{const {error}=await db.from('scope_live_duels').update({viewer_poll_enabled:!!enabled,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);if(error)throw error;await scopeLoadDuelPolls(activeScopeDuelId);await scopeLoadDuelPollsForViewer(activeScopeDuelId);notify(enabled?'Viewer winner poll enabled.':'Viewer winner poll hidden.')}catch(e){const cb=$('scopeDuelPollEnable');if(cb)cb.checked=!enabled;notify('Could not update viewer poll: '+e.message,true)}}
 async function scopeCreateDuelPoll(){
  if(!activeScopeDuelId||!scopeDuelRole)return notify('Only the two Duo participants can open the winner poll.',true);
  if(!$('scopeDuelPollEnable')?.checked)return notify('Turn on the optional viewer poll first.',true);
  try{
-  const {data:duel,error}=await db.from('scope_live_duels').select('id,host_id,guest_id,status').eq('id',activeScopeDuelId).single();
+  const {data:duel,error}=await db.from('scope_live_duels').select('id,host_id,guest_id,status,viewer_poll_enabled').eq('id',activeScopeDuelId).single();
   if(error||!duel)throw error||new Error('Duo could not be found.');
   if(duel.status!=='live')throw new Error('Wait until both participants are live and pass the safety checks.');
   const {data:existing,error:pe}=await db.from('scope_live_duel_polls').select('id').eq('duel_id',activeScopeDuelId).eq('is_active',true).limit(1);
   if(pe)throw pe;if(existing?.length){await scopeLoadDuelPolls(activeScopeDuelId);return notify('The winner poll is already open.')}
-  const options=await scopeDuoParticipantNames(duel);
+  const options=await scopeDuoParticipantNames(duel);const {error:enableError}=await db.from('scope_live_duels').update({viewer_poll_enabled:true,updated_at:new Date().toISOString()}).eq('id',activeScopeDuelId);if(enableError)throw enableError;const toggle=$('scopeDuelPollEnable');if(toggle)toggle.checked=true;
   const {error:insertError}=await db.from('scope_live_duel_polls').insert({duel_id:activeScopeDuelId,created_by:currentUser.id,question:'Who should win this Live Duo?',options,allow_viewer_votes:true});
   if(insertError)throw insertError;
   await scopeLoadDuelPolls(activeScopeDuelId);await scopeLoadDuelPollsForViewer(activeScopeDuelId);notify('Winner poll is live. Viewers can vote for either participant.');
@@ -7758,11 +7759,12 @@ async function scopeRenderDuelPolls(duelId,box){
  if(!box||!duelId)return;
  try{
   const [{data:duel,error:de},{data:polls,error:pe}]=await Promise.all([
-   db.from('scope_live_duels').select('id,host_id,guest_id,status').eq('id',duelId).maybeSingle(),
+   db.from('scope_live_duels').select('id,host_id,guest_id,status,viewer_poll_enabled').eq('id',duelId).maybeSingle(),
    db.from('scope_live_duel_polls').select('id,question,options,allow_viewer_votes').eq('duel_id',duelId).eq('is_active',true).order('created_at',{ascending:false}).limit(1)
   ]);
   if(de)throw de;if(pe)throw pe;
   if(!duel){box.textContent='This Duo is no longer available.';return}
+  if(!duel.viewer_poll_enabled){box.textContent='The participants have not enabled the viewer winner poll.';return}
   const poll=polls?.[0];if(!poll){box.textContent='The two-player winner poll has not opened yet.';return}
   const options=await scopeDuoParticipantNames(duel);
   const {data:votes,error:ve}=await db.from('scope_live_duel_poll_votes').select('poll_id,option_index,voter_id').eq('poll_id',poll.id);
