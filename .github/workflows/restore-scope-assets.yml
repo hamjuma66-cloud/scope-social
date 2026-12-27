@@ -31,18 +31,18 @@ jobs:
         with:
           name: scope-build-output
           path: build-artifact
-          run-id: 52137506616
+          run-id: 52155710035
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload all current SCOPE static assets
         env:
           CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
-          CF_BUCKETS_JSON: '[["cd8c73400240c1af2ffd0e5a0edee930","83b45692f95495068187de3a4da2cf11","02f31a5d05f576b44ccd14e8b8a7a2e8","5cdd7fd9daf69bf4ec939ee35e6d76f8","f09276c081cadcfb2cd943c0de373b0a"],["dbef08a55dd07ad491023b9b781921df","0206376d8cc79f222785b9ede3085c2b","e18eb7ea3320d72ebf0eee9a400e19cd","846458c51662cf1da9dd5346cd5e3c8f","249497fe6b72b1a67cbb4b77c9ebbd0c"],["47c352a444978faa5afc9cbbcb0f77ef","9d74ee8acaec2281d1ae6ca6e7194a5d","0654588f366fc25aab69917ac3f3a5b1","e14cdcb0eaa91813ea95f07a07312d46"]]'
+          CF_BUCKETS_JSON: '[["c7d6636b176b3e08265c93aae91ac1ae"]]'
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const jwt = process.env.CF_UPLOAD_JWT;
           const buckets = JSON.parse(process.env.CF_BUCKETS_JSON);
-          const manifest = {"/delete-account.html":{"hash":"83b45692f95495068187de3a4da2cf11","size":3646},"/child-safety.html":{"hash":"0206376d8cc79f222785b9ede3085c2b","size":3947},"/supabase-global.js":{"hash":"846458c51662cf1da9dd5346cd5e3c8f","size":804088},"/manifest.json":{"hash":"cd8c73400240c1af2ffd0e5a0edee930","size":1198},"/launchericon-512x512.png":{"hash":"5cdd7fd9daf69bf4ec939ee35e6d76f8","size":275714},"/index.html":{"hash":"f09276c081cadcfb2cd943c0de373b0a","size":1074400},"/launchericon-192x192.png":{"hash":"0654588f366fc25aab69917ac3f3a5b1","size":52194},"/scope-sw.js":{"hash":"47c352a444978faa5afc9cbbcb0f77ef","size":1299},"/1798011550348.png":{"hash":"249497fe6b72b1a67cbb4b77c9ebbd0c","size":1545273},"/terms.html":{"hash":"9d74ee8acaec2281d1ae6ca6e7194a5d","size":5124},"/privacy-policy.html":{"hash":"e18eb7ea3320d72ebf0eee9a400e19cd","size":6557},"/service-worker.js":{"hash":"dbef08a55dd07ad491023b9b781921df","size":1243},"/Screenshot_20261223_110049_Chrome.png":{"hash":"e14cdcb0eaa91813ea95f07a07312d46","size":1036630},"/install/index.html":{"hash":"02f31a5d05f576b44ccd14e8b8a7a2e8","size":5836}};
+          const manifest = {"/1798011550348.png":{"hash":"341a46a11dc5c1618ab7e5b6984412bc","size":1545273},"/Screenshot_20261223_110049_Chrome.png":{"hash":"13cac8cec93144ce91f37b61335089d7","size":1036630},"/child-safety.html":{"hash":"eaf5ebbbe8984f6fa003b219589596a0","size":3947},"/delete-account.html":{"hash":"2d92305298587e87e1f9bbcdf30947ca","size":3646},"/index.html":{"hash":"c7d6636b176b3e08265c93aae91ac1ae","size":1074656},"/install/index.html":{"hash":"5fc523788c218ecd8b758a57b05ffdbf","size":5836},"/launchericon-192x192.png":{"hash":"8905f93d05bdd21df17558cb0137968f","size":52194},"/launchericon-512x512.png":{"hash":"787889f9951777b1e3153eb3bddafb23","size":275714},"/manifest.json":{"hash":"ecc3aa865102035252a9204209fa4f0b","size":1198},"/privacy-policy.html":{"hash":"06d2a4d9e5e7049be67db8175a9c4701","size":6557},"/scope-sw.js":{"hash":"ac73d8fe765ece273b8b51839042909e","size":1299},"/service-worker.js":{"hash":"27bb132668bc3dee207530f76d43adad","size":1243},"/supabase-global.js":{"hash":"3b4c1f93862fa8377cf88e817c742821","size":804088},"/terms.html":{"hash":"035bf0197665bcd655ef79823735bb0e","size":5124}};
           const mime = path => {
             const ext = path.toLowerCase().split('.').pop();
             return ({html:'text/html; charset=utf-8',js:'application/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',css:'text/css',svg:'image/svg+xml',webp:'image/webp',txt:'text/plain',woff2:'font/woff2'})[ext] || 'application/octet-stream';
