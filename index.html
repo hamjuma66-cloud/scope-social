@@ -8767,7 +8767,7 @@ window.scopeOpenCreatorStudio=function(){
  }
  const bank=buildPuzzleBank();;
  function userKey(){return 'scope_live_puzzle_stats_'+(window.currentUser&&currentUser.id?currentUser.id:'guest')}
- function loadStats(){try{const v=JSON.parse(localStorage.getItem(userKey())||'{}');stats={score:Number(v.score)||0,streak:0,best:Number(v.best)||0,played:Number(v.played)||0}}catch(_){stats={score:0,streak:0,best:0,played:0}}renderStats()}
+ function loadStats(){try{const v=JSON.parse(localStorage.getItem(userKey())||'{}');stats={score:(Number(v.played)||0)*5,streak:0,best:Number(v.best)||0,played:Number(v.played)||0}}catch(_){stats={score:0,streak:0,best:0,played:0}}renderStats()}
  function saveStats(){try{localStorage.setItem(userKey(),JSON.stringify({score:stats.score,best:stats.best,played:stats.played}))}catch(_){}renderStats()}
  function renderStats(){const map={scopePuzzleScore:stats.score,scopePuzzleStreak:stats.streak,scopePuzzleBest:stats.best};Object.keys(map).forEach(id=>{const el=$id(id);if(el)el.textContent=map[id].toLocaleString()})}
  function stopTimer(){if(timer){clearInterval(timer);timer=null}}
@@ -8849,7 +8849,7 @@ window.scopeOpenCreatorStudio=function(){
   const a=normalize($id('scopePuzzleAnswer')?.value),correct=p.a.some(v=>normalize(v)===a);
   if(!a){feedback('Type an answer first, or reveal the answer if you need help.','');return}
   if(!correct){const cheers=['Almost! 👀 You are getting warmer.','Nice try! 😄 Give it another thought.','Nice guess! 🧠 Not quite — you can do this.','Oops! 🙈 That answer took a wrong turn. Try again!'];feedback('🔴 '+cheers[Math.floor(Math.random()*cheers.length)]+' Hint: '+p.hint,'wrong');puzzleSound('wrong');const input=$id('scopePuzzleAnswer');if(input){input.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],{duration:360})}return}
-  roundState='correct';stopTimer();stats.streak+=1;stats.played+=1;const earned=100+(remaining*5)+Math.max(0,stats.streak-1)*25;stats.score+=earned;stats.best=Math.max(stats.best,stats.streak);saveStats();
+  roundState='correct';stopTimer();stats.streak+=1;stats.played+=1;const earned=5;stats.score+=earned;stats.best=Math.max(stats.best,stats.streak);saveStats();
   const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
   const reveal=$id('scopePuzzleRevealBtn');if(reveal)reveal.disabled=true;
   feedback('🎉 CORRECT! +'+earned+' points. '+(stats.streak>1?stats.streak+' in a row — you are on fire! 🔥':'You nailed it! Brilliant thinking! 🌟'),'correct');confetti();puzzleSound('correct');puzzleFloaties(['🌸','🌺','🎈','🎈','🌼','🎊','💐','✨','🦋']);
@@ -8862,7 +8862,7 @@ window.scopeOpenCreatorStudio=function(){
   const check=studioButton('checkScopePuzzleAnswer');if(check)check.disabled=true;
   const b=$id('scopePuzzleRevealBtn');if(b){b.disabled=true;b.textContent='Answer revealed'}
  }
- window.scopePuzzleRevealAnswer=revealAnswer;
+ window.scopePuzzleRevealAnswer=revealAnswer; window.scopePuzzleReloadStats=loadStats;
  window.scopeSetLiveBrowseMode=function(mode){
   const duo=mode==='duo',puzzle=mode==='puzzle';
   ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$id(id)?.classList.toggle('hidden',duo||puzzle));
@@ -12924,3 +12924,224 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  window.addEventListener('blur',window.scopeStopAllBackgroundMedia);
 })();
 </script>
+
+
+<script id="scope-profile-save-and-puzzle-rescue-v2">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const me=()=>window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
+ const activeP=()=>typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?scopeActiveProfile:(window.scopeActiveProfile||window.currentProfile||{});
+ const updateProfileCache=p=>{try{scopeActiveProfile=p}catch(_){}try{currentProfile=p}catch(_){}window.scopeActiveProfile=p;window.currentProfile=p};
+ const splitTags=v=>Array.isArray(v)?v.map(x=>String(x).trim()).filter(Boolean):String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const profileScroll=()=>({panel:$('scopeProfileModal')?.querySelector('.scope-modal-inner')?.scrollTop||0,content:$('scopeProfileContent')?.scrollTop||0});
+ let savedProfileScroll={panel:0,content:0};
+ const oldOpenEdit=window.scopeOpenProfileEditPage;
+ if(typeof oldOpenEdit==='function'&&!oldOpenEdit.__scopeKeepScroll){
+  const wrapped=async function(){savedProfileScroll=profileScroll();return oldOpenEdit.apply(this,arguments)};
+  wrapped.__scopeKeepScroll=true;window.scopeOpenProfileEditPage=wrapped;
+ }
+ window.saveProfileInterests=async function(kind){
+  if(!me()?.id)return notify('Sign in to save your interests.',true);
+  const pro=kind==='pro',el=$(pro?'profInterestsInput':'casualInterestsInput');
+  if(!el)return notify('The interests field is not available. Reopen your profile and try again.',true);
+  const values=splitTags(el.value);
+  const old=activeP();
+  const patch=pro?{interests:values,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true}:{casual_interests:values.join(', ')};
+  try{
+   const {error}=await db.from('profiles').update(patch).eq('id',me().id);
+   if(error)throw error;
+   updateProfileCache({...old,...patch});
+   
+   if(!pro)localStorage.setItem('scope_casual_interests_'+me().id,values.join(', '));
+   notify((pro?'Professional':'Casual')+' interests saved.');
+  }catch(e){notify('Interests could not be saved: '+(e.message||e),true)}
+ };
+ window.toggleAutoApplyJobs=async function(checked){
+  if(!me()?.id)return notify('Sign in first.',true);
+  const input=document.querySelector('#scopeProfileContent input[type="checkbox"][onchange*="toggleAutoApplyJobs"]');
+  const old=activeP();
+  const next=!!checked;
+  if(input)input.disabled=true;
+  try{
+   const {error}=await db.from('profiles').update({auto_job_match:next}).eq('id',me().id);
+   if(error)throw error;
+   window.scopeActiveProfile={...old,auto_job_match:next};window.currentProfile={...(window.currentProfile||{}),auto_job_match:next};
+   window.autoApplyEnabled=next;
+   notify(next?'AI Job Auto-Match enabled.':'AI Job Auto-Match paused.');
+  }catch(e){if(input)input.checked=!!old.auto_job_match;notify('Auto-Match setting could not be saved: '+(e.message||e),true)}
+  finally{if(input)input.disabled=false}
+ };
+ window.scopeSaveProfileEditPage=async function(){
+  const save=$('scopeProfileEditSave');if(!save||save.disabled)return;
+  const value=id=>$(id)?.value.trim()||'';
+  const display_name=value('scopeEditDisplayName'),username=value('scopeEditUsername').replace(/^@/,'');
+  if(!display_name||!username){notify('Display name and username are required.',true);return}
+  if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
+  save.disabled=true;save.textContent='Saving…';
+  const old=activeP();
+  const patch={id:me().id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:splitTags(value('scopeEditInterests')),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
+  try{
+   const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});if(error)throw error;
+   let moderation={decision:'allow'};
+   if(typeof window.scopeModerateContent==='function')moderation=await window.scopeModerateContent('profile',me().id,[display_name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests.join(', '),patch.casual_interests].join('\n'),[],'',false,'profile');
+   localStorage.setItem('scope_casual_interests_'+me().id,patch.casual_interests);
+   updateProfileCache({...old,...patch});
+   const page=$('scopeProfileEditPage');if(page)page.classList.remove('is-open');document.body.classList.remove('scope-profile-edit-open');
+   notify(moderation?.decision==='allow'?'Profile changes saved.':'Profile changes saved privately for SCOPE safety review.');
+   await window.openScopeProfile(me().id,(typeof activeProfileTab!=='undefined'?activeProfileTab:'professional'));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{const panel=$('scopeProfileModal')?.querySelector('.scope-modal-inner');if(panel)panel.scrollTop=savedProfileScroll.panel;const body=$('scopeProfileContent');if(body)body.scrollTop=savedProfileScroll.content;}));
+  }catch(e){notify('Profile changes could not be saved: '+(e.message||e),true)}
+  finally{save.disabled=false;save.textContent='Save changes'}
+ };
+ let wrongAttempts=0,lastFeedback='';
+ function installRescueTV(){
+  const studio=$('scopePuzzleStudio'),question=$('scopePuzzleQuestion');if(!studio||!question)return;
+  if(!$('scopePuzzleRescueTV')){
+   const tv=document.createElement('div');tv.id='scopePuzzleRescueTV';tv.className='scope-rescue-tv';
+   tv.innerHTML='<div class="scope-tv-shell"><div class="scope-tv-top"><span> SCOPE RESCUE TV </span><i>● LIVE</i></div><div class="scope-tv-screen"><div class="scope-tv-bars"></div><div class="scope-tv-character" aria-label="A cartoon trapped inside the television"><span class="scope-tv-face">🐣</span><span class="scope-tv-tears">💧</span><span class="scope-tv-caption">Help me escape!</span></div></div><div class="scope-tv-controls"><span></span><span></span><b>RESCUE MODE</b></div></div><div class="scope-tv-status" id="scopePuzzleRescueStatus">Solve the puzzle to release your little friend.</div>';
+   question.insertAdjacentElement('afterend',tv);
+  }
+  const feedback=$('scopePuzzleFeedback');if(feedback&&!feedback.dataset.scopeRescueObserver){
+   feedback.dataset.scopeRescueObserver='yes';
+   new MutationObserver(()=>{
+    const text=feedback.textContent||'',kind=feedback.classList.contains('wrong')?'wrong':feedback.classList.contains('correct')?'correct':feedback.classList.contains('timeout')?'timeout':'';
+    if(text===lastFeedback)return;lastFeedback=text;
+    if(/New puzzle loaded/i.test(text)){wrongAttempts=0;setRescueMood('happy');return}
+    if(kind==='wrong'){wrongAttempts++;setRescueMood('wrong')}
+    else if(kind==='timeout'){wrongAttempts=Math.max(wrongAttempts,3);setRescueMood('timeout')}
+    else if(kind==='correct'){setRescueMood('free')}
+   }).observe(feedback,{attributes:true,childList:true,characterData:true,subtree:true});
+  }
+ }
+ function setRescueMood(mood){
+  const tv=$('scopePuzzleRescueTV');if(!tv)return;
+  const face=tv.querySelector('.scope-tv-face'),caption=tv.querySelector('.scope-tv-caption'),status=$('scopePuzzleRescueStatus');
+  tv.classList.remove('is-worried','is-sad','is-crying','is-free');
+  if(mood==='free'){
+   tv.classList.add('is-free');if(face)face.textContent='🐥';if(caption)caption.textContent='I AM FREE!';if(status)status.textContent='🎉 You rescued your friend! A correct answer releases the cartoon.';
+   return;
+  }
+  if(mood==='happy'){if(face)face.textContent='🐣';if(caption)caption.textContent='Help me escape!';if(status)status.textContent='Solve the puzzle to release your little friend.';return}
+  const level=Math.min(3,wrongAttempts);
+  tv.classList.add(level===1?'is-worried':level===2?'is-sad':'is-crying');
+  if(face)face.textContent=level===1?'🐥':level===2?'🥺':'😭';
+  if(caption)caption.textContent=level===1?'That was close…':level===2?'Please help me…':'I really need rescuing!';
+  if(status)status.textContent=mood==='timeout'?'Time ran out. Your friend is still waiting.':level===1?'One wrong try — keep going!':level===2?'Two wrong tries — your friend is getting worried.':'More wrong tries — your friend is very upset. Find the answer and set them free!';
+ }
+ function puzzleKey(){return 'scope_live_puzzle_stats_'+(window.currentUser?.id||'guest')}
+ function statsNow(){try{return JSON.parse(localStorage.getItem(puzzleKey())||'{}')}catch(_){return {}}}
+ function memberName(){return activeP().display_name||me()?.user_metadata?.display_name||me()?.email?.split('@')[0]||'SCOPE Member'}
+ function badgeLabels(solved){
+  const out=[];if(solved>=1)out.push('🐣 First Rescue');if(solved>=5)out.push('🧩 Puzzle Apprentice');if(solved>=20)out.push('🛡️ Puzzle Guardian');if(solved>=50)out.push('👑 SCOPE Puzzle Legend');return out;
+ }
+ function renderBadges(solved){
+  const host=$('scopePuzzleEarnedBadges');if(!host)return;const badges=badgeLabels(solved);
+  host.innerHTML=badges.length?badges.map(x=>'<span class="scope-puzzle-earned-badge">'+x+'</span>').join(''):'<span class="scope-mini">Solve puzzles to earn your first badge.</span>';
+ }
+ async function saveCloudScore(){
+  if(!me()?.id)return;
+  const v=statsNow(),solved=Number(v.played)||0,score=Number(v.score)||solved*5;
+  const {data:old}=await db.from('scope_live_puzzle_scores').select('leaderboard_opt_in').eq('user_id',me().id).maybeSingle();
+  const opted=typeof window.scopePuzzleLeaderboardOptIn==='boolean'?window.scopePuzzleLeaderboardOptIn:!!old?.leaderboard_opt_in;
+  const {error}=await db.from('scope_live_puzzle_scores').upsert({user_id:me().id,display_name:memberName(),score,solved_count:solved,best_streak:Number(v.best)||0,leaderboard_opt_in:opted,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)throw error;
+  renderBadges(solved);if(opted)loadLeaderboard();
+ }
+ async function loadLeaderboard(){
+  const host=$('scopePuzzleLeaderboardRows');if(!host||!me()?.id)return;
+  try{
+   const {data,error}=await db.from('scope_live_puzzle_scores').select('user_id,display_name,score,solved_count,best_streak').eq('leaderboard_opt_in',true).order('score',{ascending:false}).order('solved_count',{ascending:false}).limit(15);
+   if(error)throw error;
+   host.replaceChildren();
+   (data||[]).forEach((row,i)=>{const line=document.createElement('div');line.className='scope-puzzle-lb-row';const name=document.createElement('b');name.textContent=(i+1)+'. '+(row.display_name||'SCOPE Member');const points=document.createElement('span');points.textContent=(Number(row.score)||0)+' pts';line.append(name,points);host.appendChild(line)});
+   if(!data?.length)host.textContent='No one has joined yet. Be the first!';
+  }catch(e){host.textContent='Leaderboard is temporarily unavailable.';console.warn('Puzzle leaderboard:',e.message)}
+ }
+ window.scopeSetPuzzleLeaderboardOptIn=async function(enabled){
+  if(!me()?.id)return notify('Sign in to join the leaderboard.',true);
+  window.scopePuzzleLeaderboardOptIn=!!enabled;
+  try{await saveCloudScore();notify(enabled?'You joined the live puzzle leaderboard.':'You left the live puzzle leaderboard. Your personal score is still saved.');await loadLeaderboard()}
+  catch(e){window.scopePuzzleLeaderboardOptIn=!enabled;const cb=$('scopePuzzleLeaderboardOptIn');if(cb)cb.checked=!enabled;notify('Leaderboard preference could not be saved: '+e.message,true)}
+ };
+ async function loadCloudStats(){
+  if(!me()?.id)return;
+  try{
+   const {data,error}=await db.from('scope_live_puzzle_scores').select('score,solved_count,best_streak,leaderboard_opt_in').eq('user_id',me().id).maybeSingle();
+   if(error)throw error;
+   const local=statsNow();
+   if(data){
+    const solved=Math.max(Number(local.played)||0,Number(data.solved_count)||0);
+    const best=Math.max(Number(local.best)||0,Number(data.best_streak)||0);
+    localStorage.setItem(puzzleKey(),JSON.stringify({score:solved*5,best,played:solved}));
+    window.scopePuzzleLeaderboardOptIn=!!data.leaderboard_opt_in;
+    const cb=$('scopePuzzleLeaderboardOptIn');if(cb)cb.checked=!!data.leaderboard_opt_in;
+    window.scopePuzzleReloadStats?.();renderBadges(solved);
+   }else{window.scopePuzzleLeaderboardOptIn=false;renderBadges(Number(local.played)||0)}
+   await loadLeaderboard();
+  }catch(e){console.warn('Puzzle cloud stats unavailable:',e.message)}
+ }
+ function installSocialPanel(){
+  const studio=$('scopePuzzleStudio');if(!studio)return;
+  if(!$('scopePuzzleSocialBoard')){
+   const box=document.createElement('section');box.id='scopePuzzleSocialBoard';box.className='scope-puzzle-social-board';
+   box.innerHTML='<div class="scope-puzzle-badge-heading">🏅 Your rescue badges</div><div id="scopePuzzleEarnedBadges" class="scope-puzzle-earned-badges"></div><label class="scope-puzzle-optin"><input id="scopePuzzleLeaderboardOptIn" type="checkbox"> Join the live leaderboard (optional)</label><div class="scope-puzzle-lb-title">🌍 Live SCOPE Puzzle Leaderboard</div><div id="scopePuzzleLeaderboardRows" class="scope-puzzle-lb-rows">Loading live rankings…</div><p class="scope-mini">Only members who opt in appear on this leaderboard. Your score remains private if you stay opted out.</p>';
+   const score=studio.querySelector('.scope-puzzle-scoreboard');if(score)score.insertAdjacentElement('afterend',box);else studio.prepend(box);
+   $('scopePuzzleLeaderboardOptIn').addEventListener('change',e=>window.scopeSetPuzzleLeaderboardOptIn(e.target.checked));
+   renderBadges(Number(statsNow().played)||0);
+  }
+  const u=me();if(u?.id&&window.scopePuzzleCloudLoadedFor!==u.id){window.scopePuzzleCloudLoadedFor=u.id;loadCloudStats()}
+  if(!window.scopePuzzleLeaderboardChannel&&typeof db!=='undefined'&&db.channel){
+   window.scopePuzzleLeaderboardChannel=db.channel('scope-live-puzzle-leaderboard').on('postgres_changes',{event:'*',schema:'public',table:'scope_live_puzzle_scores'},()=>loadLeaderboard()).subscribe();
+  }
+ }
+ const originalCheck=window.checkScopePuzzleAnswer;
+ if(typeof originalCheck==='function'&&!originalCheck.__scopePuzzleScoreSync){
+  const wrapped=function(){
+   const before=statsNow().played||0;
+   const result=originalCheck.apply(this,arguments);
+   const after=statsNow().played||0;
+   if(after>before){renderBadges(after);saveCloudScore().catch(e=>console.warn('Puzzle score save:',e.message))}
+   return result;
+  };
+  wrapped.__scopePuzzleScoreSync=true;window.checkScopePuzzleAnswer=wrapped;
+ }
+ function installAll(){installRescueTV();installSocialPanel()}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installAll,{once:true});else installAll();
+ const observer=new MutationObserver(installAll);
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<style id="scope-profile-scroll-puzzle-rescue-v2">
+#scopePuzzleRescueTV{margin:12px 0 16px;text-align:center}
+.scope-tv-shell{width:min(100%,360px);margin:auto;padding:10px 12px 9px;border:7px solid #26364b;border-radius:23px;background:linear-gradient(145deg,#40516b,#19283c);box-shadow:0 9px 24px #0b172a55,inset 0 0 0 2px #8192a8}
+.scope-tv-top,.scope-tv-controls{display:flex;justify-content:space-between;align-items:center;color:#dce8f7;font-size:10px;font-weight:900;letter-spacing:.09em}
+.scope-tv-top i{color:#ff6b6b;font-style:normal}
+.scope-tv-screen{position:relative;overflow:hidden;min-height:155px;margin:8px 0;padding:10px;border:5px solid #172337;border-radius:13px;background:radial-gradient(circle at 50% 38%,#d9f7ff,#7dc2df 70%,#4587aa);box-shadow:inset 0 0 22px #123e5a66}
+.scope-tv-bars{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#fff0 0 4px,#14334a12 5px 6px);pointer-events:none}
+.scope-tv-character{position:relative;display:flex;min-height:125px;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .3s}
+.scope-tv-face{font-size:66px;line-height:1.1;filter:drop-shadow(0 4px 3px #23445b44)}
+.scope-tv-tears{position:absolute;top:60px;font-size:18px;opacity:0;animation:scopeTvTear 1s infinite}
+.scope-tv-caption{padding:4px 10px;border-radius:30px;background:#fff;color:#24435a;font-size:11px;font-weight:900}
+.scope-tv-controls{justify-content:flex-start;gap:7px}.scope-tv-controls>span{width:9px;height:9px;border-radius:50%;background:#dce8f7}.scope-tv-controls b{margin-left:auto}
+.scope-tv-status{margin-top:7px;color:var(--blue);font-size:13px;font-weight:800}
+#scopePuzzleRescueTV.is-worried .scope-tv-character{transform:rotate(-4deg)}
+#scopePuzzleRescueTV.is-sad .scope-tv-character{transform:translateY(7px) scale(.94)}
+#scopePuzzleRescueTV.is-sad .scope-tv-tears,#scopePuzzleRescueTV.is-crying .scope-tv-tears{opacity:1}
+#scopePuzzleRescueTV.is-crying .scope-tv-character{animation:scopeTvShake .45s infinite}
+#scopePuzzleRescueTV.is-free .scope-tv-character{animation:scopeTvEscape .85s ease-out forwards}
+#scopePuzzleRescueTV.is-free .scope-tv-face{filter:drop-shadow(0 0 13px #ffe16b)}
+#scopePuzzleRescueTV.is-free .scope-tv-screen{background:radial-gradient(circle,#fff3a4,#a6edbd 70%,#55b9d5)}
+@keyframes scopeTvTear{0%,100%{transform:translateY(-2px);opacity:.2}50%{transform:translateY(14px);opacity:1}}
+@keyframes scopeTvShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes scopeTvEscape{0%{transform:translateY(0) scale(1)}55%{transform:translateY(-40px) scale(1.25)}100%{transform:translateY(-150px) scale(.45);opacity:0}}
+.scope-puzzle-social-board{margin:12px 0;padding:13px;border:1px solid #cbd9ea;border-radius:15px;background:linear-gradient(145deg,#f7fbff,#edf5ff);color:#174f91}
+.scope-puzzle-badge-heading,.scope-puzzle-lb-title{font-weight:900;margin:5px 0 9px}
+.scope-puzzle-earned-badges{display:flex;gap:7px;flex-wrap:wrap;min-height:27px}
+.scope-puzzle-earned-badge{display:inline-flex;padding:6px 9px;border-radius:30px;background:#fff4cf;border:1px solid #e5c46b;color:#78520a;font-size:11px;font-weight:900}
+.scope-puzzle-optin{display:flex!important;align-items:center;gap:8px;margin:13px 0!important;font-weight:800}
+.scope-puzzle-optin input{width:18px;height:18px;flex:0 0 auto}
+.scope-puzzle-lb-rows{display:grid;gap:5px}
+.scope-puzzle-lb-row{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border-radius:8px;background:#fff;color:#174f91;font-size:12px}
+.scope-puzzle-lb-row span{font-weight:900;color:#b07b13}
+</style>
