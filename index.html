@@ -13037,7 +13037,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   host.innerHTML=badges.length?badges.map(x=>'<span class="scope-puzzle-earned-badge">'+x+'</span>').join(''):'<span class="scope-mini">Solve puzzles to earn your first badge.</span>';
  }
  async function saveCloudScore(){
-  if(!window.currentUser?.id||!window.db)return;
+  if(!window.currentUser?.id)return;
   const v=statsNow(),solved=Number(v.played)||0,score=Number(v.score)||solved*5;
   const {data:old}=await db.from('scope_live_puzzle_scores').select('leaderboard_opt_in').eq('user_id',window.currentUser.id).maybeSingle();
   const opted=typeof window.scopePuzzleLeaderboardOptIn==='boolean'?window.scopePuzzleLeaderboardOptIn:!!old?.leaderboard_opt_in;
