@@ -5296,7 +5296,60 @@ async function scopeAcquireLiveMedia(kind='video'){
   catch(secondError){secondError.scopeFirstMediaError=firstError;throw secondError}
  }
 }
-async function startLiveBroadcast(kind='video'){ ensureAudioUnlocked();if(myLiveId){endLiveBroadcast();return} const title=$('liveTitleInput').value.trim()||`${memberDisplayName(currentProfile)}'s Live`;liveFacingMode='user'; try{ await window.scopeEnsureMediaPermissions({audio:true,video:kind==='video'});liveStream=await scopeAcquireLiveMedia(kind); myLiveId=`live-${currentUser.id}-${Date.now()}`; const {error:livePersistErr}=await db.from('scope_live_sessions').insert({live_key:myLiveId,host_id:currentUser.id,title,mode:kind,status:'pending_ai_scan'});if(livePersistErr)throw livePersistErr; const liveInfo={liveId:myLiveId,hostId:currentUser.id,hostName:memberDisplayName(currentProfile),title,kind,startedAt:Date.now()}; activeLiveStreams.set(myLiveId,liveInfo); const vid=$('liveVideoEl');vid.srcObject=kind==='video'?liveStream:null;vid.style.display=kind==='video'?'block':'none';vid.muted=true;if(kind==='video')vid.play().catch(()=>{});if(!scopeStartLiveModeration())return;$('liveAudioOnlyStage').classList.toggle('hidden',kind!=='audio');$('liveStageTitle').textContent=title;$('liveStageWrap').classList.remove('hidden'); $('liveCommentsBox').innerHTML='<div class="scope-mini">You are live with audio & video!</div>'; $('toggleLiveBtn').classList.remove('hidden');$('startLiveVideoBtn').classList.add('hidden');$('startLiveAudioBtn').classList.add('hidden'); $('liveMuteBtn').classList.remove('hidden');$('liveCamBtn').classList.toggle('hidden',kind!=='video');$('liveFlipBtn').classList.toggle('hidden',kind!=='video'); $('liveViewerAudioBtn').classList.add('hidden');liveMuted=false;liveCamOn=true; scopePendingLiveInfo=liveInfo;scopeLiveAnnounced=false; renderActiveLivesList();notify('Starting live — AI safety check in progress…'); }catch(e){if(liveStream){liveStream.getTracks().forEach(t=>t.stop());liveStream=null}if(myLiveId){const failedId=myLiveId;db.from('scope_live_sessions').update({status:'under_review',ended_at:new Date().toISOString()}).eq('live_key',failedId).then(()=>{});activeLiveStreams.delete(failedId);myLiveId=null;scopePendingLiveInfo=null;scopeLiveAnnounced=false}notify('Could not start '+(kind==='audio'?'Audio Live':'Video Live')+': '+scopeMediaErrorMessage(e,kind),true)} } function watchLive(liveId){ ensureAudioUnlocked();const info=activeLiveStreams.get(liveId);if(!info)return; if(info.hostId===currentUser.id){notify('You are currently hosting this live stream.');return} watchingLiveId=liveId;liveViewerMuted=false; $('liveStageTitle').textContent=`${info.hostName} — ${info.title}`;$('liveVideoEl').style.display=info.kind==='audio'?'none':'block';$('liveAudioOnlyStage').classList.toggle('hidden',info.kind!=='audio');$('liveStageWrap').classList.remove('hidden'); $('liveCommentsBox').innerHTML=`<div class="scope-mini">Connecting to ${esc(info.hostName)}'s live video & audio…</div>`; $('liveMuteBtn').classList.add('hidden');$('liveCamBtn').classList.add('hidden');$('liveFlipBtn').classList.add('hidden'); $('liveViewerAudioBtn').classList.remove('hidden');$('liveViewerAudioBtn').textContent='🔊'; presenceChannel?.send({type:'broadcast',event:'live_watch',payload:{liveId,viewerId:currentUser.id}}); } function toggleViewerLiveAudio(){liveViewerMuted=!liveViewerMuted;const vid=$('liveVideoEl'),aud=$('liveRemoteAudio');if(vid){vid.muted=liveViewerMuted;if(!liveViewerMuted)vid.play().catch(()=>{})}if(aud){aud.muted=liveViewerMuted;if(!liveViewerMuted)aud.play().catch(()=>{})}$('liveViewerAudioBtn').textContent=liveViewerMuted?'🔇':'🔊'} async function switchLiveCamera(){
+async function startLiveBroadcast(kind='video'){
+ ensureAudioUnlocked();
+ if(!['audio','video'].includes(kind)){notify('Choose Audio Live or Video Live.',true);return}
+ if(myLiveId){endLiveBroadcast();return}
+ const title=$('liveTitleInput').value.trim()||`${memberDisplayName(currentProfile)}'s Live`;
+ let sessionInserted=false;
+ liveFacingMode='user';
+ try{
+  await window.scopeEnsureMediaPermissions({audio:true,video:kind==='video'});
+  liveStream=await scopeAcquireLiveMedia(kind);
+  if(!liveStream.getAudioTracks().length)throw new Error('No microphone audio track was opened. Check microphone permission and try again.');
+  if(kind==='video'&&!liveStream.getVideoTracks().length)throw new Error('No camera video track was opened. Check camera permission and try again.');
+  myLiveId=`live-${currentUser.id}-${Date.now()}`;
+  const {error:livePersistErr}=await db.from('scope_live_sessions').insert({
+   live_key:myLiveId,host_id:currentUser.id,title,mode:kind,status:'pending_ai_scan'
+  });
+  if(livePersistErr)throw livePersistErr;
+  sessionInserted=true;
+  const liveInfo={liveId:myLiveId,hostId:currentUser.id,hostName:memberDisplayName(currentProfile),title,kind,startedAt:Date.now()};
+  activeLiveStreams.set(myLiveId,liveInfo);
+  const vid=$('liveVideoEl');
+  vid.srcObject=kind==='video'?liveStream:null;
+  vid.style.display=kind==='video'?'block':'none';
+  vid.muted=true;
+  if(kind==='video')await vid.play().catch(()=>{});
+  if(!scopeStartLiveModeration())return;
+  $('liveAudioOnlyStage').classList.toggle('hidden',kind!=='audio');
+  $('liveStageTitle').textContent=title;
+  $('liveStageWrap').classList.remove('hidden');
+  $('liveCommentsBox').innerHTML='<div class="scope-mini">You are live with audio & video!</div>';
+  $('toggleLiveBtn').classList.remove('hidden');
+  $('startLiveVideoBtn').classList.add('hidden');
+  $('startLiveAudioBtn').classList.add('hidden');
+  $('liveMuteBtn').classList.remove('hidden');
+  $('liveCamBtn').classList.toggle('hidden',kind!=='video');
+  $('liveFlipBtn').classList.toggle('hidden',kind!=='video');
+  $('liveViewerAudioBtn').classList.add('hidden');
+  liveMuted=false;liveCamOn=true;
+  scopePendingLiveInfo=liveInfo;scopeLiveAnnounced=false;
+  renderActiveLivesList();
+  notify('Starting live — AI safety check in progress…');
+ }catch(e){
+  scopeStopLiveModeration();
+  if(liveStream){liveStream.getTracks().forEach(t=>t.stop());liveStream=null}
+  if(sessionInserted&&myLiveId){
+   const failedId=myLiveId;
+   await db.from('scope_live_sessions').update({status:'under_review',ended_at:new Date().toISOString()}).eq('live_key',failedId);
+  }
+  if(myLiveId)activeLiveStreams.delete(myLiveId);
+  myLiveId=null;scopePendingLiveInfo=null;scopeLiveAnnounced=false;
+  notify('Could not start '+(kind==='audio'?'Audio Live':'Video Live')+': '+scopeMediaErrorMessage(e,kind),true);
+ }
+}
+function watchLive(liveId){ ensureAudioUnlocked();const info=activeLiveStreams.get(liveId);if(!info)return; if(info.hostId===currentUser.id){notify('You are currently hosting this live stream.');return} watchingLiveId=liveId;liveViewerMuted=false; $('liveStageTitle').textContent=`${info.hostName} — ${info.title}`;$('liveVideoEl').style.display=info.kind==='audio'?'none':'block';$('liveAudioOnlyStage').classList.toggle('hidden',info.kind!=='audio');$('liveStageWrap').classList.remove('hidden'); $('liveCommentsBox').innerHTML=`<div class="scope-mini">Connecting to ${esc(info.hostName)}'s live video & audio…</div>`; $('liveMuteBtn').classList.add('hidden');$('liveCamBtn').classList.add('hidden');$('liveFlipBtn').classList.add('hidden'); $('liveViewerAudioBtn').classList.remove('hidden');$('liveViewerAudioBtn').textContent='🔊'; presenceChannel?.send({type:'broadcast',event:'live_watch',payload:{liveId,viewerId:currentUser.id}}); } function toggleViewerLiveAudio(){liveViewerMuted=!liveViewerMuted;const vid=$('liveVideoEl'),aud=$('liveRemoteAudio');if(vid){vid.muted=liveViewerMuted;if(!liveViewerMuted)vid.play().catch(()=>{})}if(aud){aud.muted=liveViewerMuted;if(!liveViewerMuted)aud.play().catch(()=>{})}$('liveViewerAudioBtn').textContent=liveViewerMuted?'🔇':'🔊'} async function switchLiveCamera(){
  if(!liveStream||!myLiveId)return;
  const nextMode=liveFacingMode==='user'?'environment':'user';
  let replacement=null;
