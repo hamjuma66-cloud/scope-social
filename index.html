@@ -11032,5 +11032,183 @@ body.scope-app #activeCommunityPanel #activeCommunityMeta{max-width:100%!importa
 })();
 </script>
 
+
+<style id="scope-insights-live-dedicated-page-fix">
+/* Insights stays inside the same measured workspace as the top navigation and dock. */
+@media(max-width:850px){
+ body.scope-app #insights.scope-view.active{
+  position:fixed!important;top:var(--scope-header-bottom,150px)!important;
+  left:0!important;right:0!important;bottom:var(--scope-dock-height,80px)!important;
+  width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:16px 18px 24px!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  background:#091426!important;box-sizing:border-box!important;z-index:100!important;
+ }
+ body.scope-app #insights .split{align-items:flex-start!important;gap:10px!important}
+ body.scope-app #insights .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ body.scope-app #insights .metric{min-width:0!important;padding:12px!important}
+ body.scope-app #insights .metric strong{font-size:clamp(18px,5vw,24px)!important;overflow-wrap:anywhere}
+}
+/* Dedicated Live action page: the camera, queue and active session never render below setup controls. */
+#scopeLiveActionPage{
+ position:fixed!important;inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,0px) 0!important;
+ z-index:1180!important;display:none;flex-direction:column;min-width:0;min-height:0;
+ overflow:hidden;background:#091426;border:1px solid #344761;box-sizing:border-box;
+}
+#scopeLiveActionPage.open{display:flex!important}
+#scopeLiveActionPage .scope-live-action-head{
+ flex:0 0 auto;display:flex;align-items:center;gap:10px;justify-content:space-between;
+ padding:10px 14px;background:#101b32;border-bottom:1px solid #344761;
+}
+#scopeLiveActionPage .scope-live-action-head strong{min-width:0;overflow-wrap:anywhere}
+#scopeLiveActionPage .scope-live-action-body{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;padding:12px clamp(10px,3vw,24px) 20px;
+}
+#scopeLiveActionMount{width:100%;max-width:980px;min-height:100%;margin:0 auto}
+#scopeLiveActionMount>#scopeDuelStage,
+#scopeLiveActionMount>#liveStageWrap{width:100%;max-width:980px;margin:0 auto!important;box-sizing:border-box}
+#scopeLiveActionMount>#scopeDuelStage{min-height:100%;overflow:visible}
+#scopeLiveActionMount #scopeDuelStage>div[style*="grid-template-columns"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#scopeLiveActionMount #scopeDuelLocalVideo,
+#scopeLiveActionMount #scopeDuelRemoteVideo{width:100%;max-height:42dvh!important;object-fit:cover}
+#scopeLiveActionMount .live-stage{margin:0 auto!important;max-width:980px;min-height:100%}
+#scopeLiveActionMount .live-stage video{max-height:52dvh!important;object-fit:contain!important}
+#scopeLiveActionMount .live-comments{max-height:22dvh!important}
+@media(max-width:850px){
+ #scopeLiveActionPage{border-left:0!important;border-right:0!important}
+ #scopeLiveActionPage .scope-live-action-head{padding:9px 12px}
+ #scopeLiveActionPage .scope-live-action-body{padding:10px 10px 18px}
+ #scopeLiveActionMount #scopeDuelStage>div[style*="grid-template-columns"]{grid-template-columns:1fr!important}
+ #scopeLiveActionMount #scopeDuelLocalVideo,
+ #scopeLiveActionMount #scopeDuelRemoteVideo{max-height:34dvh!important}
+ #scopeLiveActionMount .live-stage video{max-height:44dvh!important}
+ #scopeLiveActionMount .live-bar{position:sticky;top:0;z-index:4;gap:8px;padding:9px}
+ #scopeLiveActionMount .live-comments{max-height:20dvh!important}
+}
+/* Keep the Live setup page tidy and make its primary actions immediately visible. */
+body.scope-app #liveSection.scope-view.active{min-width:0}
+body.scope-app #liveSection #scopeSoloLiveControls,
+body.scope-app #liveSection #scopeDuelPanel{width:100%;box-sizing:border-box}
+body.scope-app #liveSection #scopeSoloLiveControls>.split{align-items:flex-start;gap:10px}
+body.scope-app #liveSection #scopeSoloLiveControls>.split>div{flex:1 1 100%;min-width:0}
+body.scope-app #liveSection #scopeSoloLiveControls>.split>.btn{flex:1 1 calc(50% - 8px);min-height:42px}
+body.scope-app #liveSection #scopeDuelPanel>.split{align-items:flex-start}
+body.scope-app #liveSection #scopeDuelPanel .two-col{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){
+ body.scope-app #liveSection #scopeDuelPanel .two-col{grid-template-columns:1fr}
+ body.scope-app #liveSection #scopeDuelPanel .inline{flex-wrap:wrap}
+ body.scope-app #liveSection #scopeDuelPanel .inline>.btn{flex:1 1 100%;min-height:42px}
+}
+</style>
+<script id="scope-insights-live-dedicated-page-fix-js">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ let liveActionPlaceholder=null,liveActionElement=null,liveActionMode='';
+ function ensureLiveActionPage(){
+  let page=$('scopeLiveActionPage');if(page)return page;
+  page=document.createElement('section');page.id='scopeLiveActionPage';page.setAttribute('aria-label','Live action workspace');
+  page.innerHTML='<div class="scope-live-action-head"><button type="button" class="btn secondary small" id="scopeLiveActionBack">← Back</button><strong id="scopeLiveActionTitle">SCOPE Live</strong><span class="badge live" id="scopeLiveActionBadge">LIVE</span></div><div class="scope-live-action-body"><div id="scopeLiveActionMount"></div></div>';
+  document.body.appendChild(page);
+  $('scopeLiveActionBack').addEventListener('click',scopeLiveActionBack);
+  return page;
+ }
+ function openLiveActionPage(elementId,title,mode){
+  const page=ensureLiveActionPage(),mount=$('scopeLiveActionMount'),element=$(elementId);
+  if(!element||!mount)return false;
+  if(liveActionElement&&liveActionElement!==element)restoreLiveActionElement();
+  if(!liveActionElement){
+   liveActionElement=element;
+   liveActionPlaceholder=document.createComment('SCOPE live action return point');
+   element.parentNode?.insertBefore(liveActionPlaceholder,element);
+  }
+  mount.appendChild(element);element.classList.remove('hidden');
+  page.classList.add('open');page.dataset.mode=mode||'live';
+  $('scopeLiveActionTitle').textContent=title||'SCOPE Live';
+  $('scopeLiveActionBadge').textContent=mode==='duo'?'DUO':mode==='queue'?'MATCHMAKING':'LIVE';
+  liveActionMode=mode||'live';
+  const body=page.querySelector('.scope-live-action-body');if(body)body.scrollTop=0;
+  return true;
+ }
+ function restoreLiveActionElement(){
+  if(!liveActionElement)return;
+  if(liveActionPlaceholder?.parentNode)liveActionPlaceholder.parentNode.insertBefore(liveActionElement,liveActionPlaceholder);
+  liveActionPlaceholder?.remove();liveActionPlaceholder=null;
+  liveActionElement=null;
+ }
+ function closeLiveActionPage(){
+  const page=$('scopeLiveActionPage');if(!page)return;
+  page.classList.remove('open');restoreLiveActionElement();
+  liveActionMode='';
+ }
+ async function scopeLiveActionBack(){
+  const mode=liveActionMode;
+  try{
+   if(mode==='queue'){
+    if(typeof window.scopeLeaveDuelQueue==='function')await window.scopeLeaveDuelQueue();
+   }else if(mode==='duo'){
+    if(typeof window.scopeEndDuel==='function')await window.scopeEndDuel();
+   }else if(mode==='live'){
+    if(typeof window.endLiveBroadcast==='function')await window.endLiveBroadcast();
+   }
+  }catch(error){if(typeof window.notify==='function')window.notify(error.message||'Could not leave the Live page.',true)}
+  closeLiveActionPage();
+ }
+ window.scopeOpenLiveActionPage=openLiveActionPage;
+ window.scopeCloseLiveActionPage=closeLiveActionPage;
+ window.scopeLiveActionBack=scopeLiveActionBack;
+ function wrapAsync(name,handler){
+  const original=window[name];if(typeof original!=='function'||original.__scopeLivePageWrapped)return;
+  const wrapped=handler(original);wrapped.__scopeLivePageWrapped=true;window[name]=wrapped;
+ }
+ /* Duo matchmaking opens its own page before requesting camera/microphone access. */
+ wrapAsync('scopeJoinDuoActivityQueue',original=>async function(){
+  openLiveActionPage('scopeDuelStage','Duo matchmaking · camera workspace','queue');
+  const result=await original.apply(this,arguments);
+  const status=$('scopeDuelQueueStatus')?.textContent||'';
+  if(/queue error/i.test(status)){closeLiveActionPage();return result}
+  const title=$('scopeLiveActionTitle');if(title)title.textContent=/partner found|opponent found/i.test(status)?'Duo match found':'Finding your Duo partner';
+  return result;
+ });
+ wrapAsync('scopeJoinDuel',original=>async function(){
+  openLiveActionPage('scopeDuelStage','Connecting to Duo Live','duo');
+  try{return await original.apply(this,arguments)}
+  catch(error){closeLiveActionPage();throw error}
+ });
+ wrapAsync('startLiveBroadcast',original=>async function(kind){
+  if(window.myLiveId)return original.apply(this,arguments);
+  openLiveActionPage('liveStageWrap',kind==='audio'?'Starting audio Live':'Starting video Live','live');
+  const result=await original.apply(this,arguments);
+  if(!window.myLiveId)closeLiveActionPage();
+  return result;
+ });
+ wrapAsync('watchLive',original=>function(liveId){
+  openLiveActionPage('liveStageWrap','Watching SCOPE Live','live');
+  const result=original.apply(this,arguments);
+  const info=window.activeLiveStreams?.get?.(liveId);
+  const title=$('scopeLiveActionTitle');if(title&&info)title.textContent='Watching '+(info.hostName||'member')+' · Live';
+  return result;
+ });
+ wrapAsync('scopeLeaveDuelQueue',original=>async function(){
+  const result=await original.apply(this,arguments);
+  if(liveActionMode==='queue')closeLiveActionPage();
+  return result;
+ });
+ wrapAsync('scopeEndDuel',original=>async function(){
+  const result=await original.apply(this,arguments);
+  if(liveActionMode==='duo'||liveActionMode==='queue')closeLiveActionPage();
+  return result;
+ });
+ wrapAsync('endLiveBroadcast',original=>function(){
+  const result=original.apply(this,arguments);
+  if(liveActionMode==='live')closeLiveActionPage();
+  return result;
+ });
+ /* Keep the dedicated action page aligned with the measured app frame. */
+ window.addEventListener('resize',()=>{if(typeof window.measureScopeFrames==='function')window.measureScopeFrames()},{passive:true});
+})();
+</script>
+
 </body>
 </html>
