@@ -11480,7 +11480,7 @@ window.loadOwnerCentre=async function(){
  await window.scopeLoadAdPlatformSettings();await window.scopeLoadOwnerPayoutSettings();await window.scopeRenderOwnerAdReports();
  const box=$('ownerActiveAdsList');if(box)box.innerHTML=(ownerActiveAdsCache||[]).map(a=>{
   const active=a.is_active_ad===true,paid=a.payment_status==='paid_verified';
-  return '<div class="card" style="margin-top:8px"><div class="split"><div><b>'+esc(a.organization)+'</b> <span class="badge '+(active?'sponsored':'')+'">'+(active?'Live':'Paused')+'</span></div><button class="btn '+(active?'danger':'green')+' small" onclick="toggleActiveFeedAd(\''+a.id+'\','+(!active)+')">'+(active?'Pause':'Start')+'</button></div><div class="scope-mini">KES '+Number(a.requested_budget||0).toLocaleString()+' · '+Number(a.campaign_days||0)+' days · '+esc(a.placement||'feed')+' · '+esc(a.payment_status||'not requested')+'</div>'+(Number(a.requested_budget||0)>0&&!paid?'<div class="two-col"><div><label>Bank / M-Pesa transaction reference</label><input id="scopeAdPaymentRef-'+a.id+'" placeholder="Enter verified payment reference"></div><div style="align-self:end"><button class="btn small" onclick="scopeVerifyAdPayment(\''+a.id+'\')">Verify payment & start</button></div></div>':'')+'</div>';
+  return '<div class="card" style="margin-top:8px"><div class="split"><div><b>'+esc(a.organization)+'</b> <span class="badge '+(active?'sponsored':'')+'">'+(active?'Live':'Paused')+'</span></div><button class="btn '+(active?'danger':'green')+' small" onclick="toggleActiveFeedAd(\''+a.id+'\','+(!active)+')">'+(active?'Pause':'Start')+'</button></div><div class="scope-mini">KES '+Number(a.requested_budget||0).toLocaleString()+' · '+Number(a.campaign_days||0)+' days · '+esc(a.placement||'feed')+' · '+esc(a.payment_status||'not requested')+'</div>'+(Number(a.requested_budget||0)>0&&!paid?'<div class="two-col"><div><label>Bank / M-Pesa transaction reference</label><input id="scopeAdPaymentRef-'+a.id+'" placeholder="Enter verified payment reference"></div><div><label>Amount received (KES)</label><input id="scopeAdPaidAmount-'+a.id+'" type="number" min="1" step="0.01" value="'+Number(a.requested_budget||0)+'"></div><div style="align-self:end"><button class="btn small" data-ad-id="'+a.id+'" onclick="scopeVerifyAdPayment(this.dataset.adId)">Verify payment & start</button></div></div>':'')+'</div>';
  }).join('')||'<div class="empty">No approved campaigns yet.</div>';
 };
 window.openCommunityInviteModal=async function(commId){
@@ -11536,10 +11536,13 @@ window.scopeVerifyAdPayment=async function(id){
  try{
   if(!reference){const {data,error}=await retryNetwork(()=>db.from('scope_ad_payment_instructions').select('submitted_reference').eq('ad_id',id).maybeSingle());if(error)throw error;reference=data?.submitted_reference||''}
   if(!reference&&!confirm('No bank/M-Pesa transaction reference entered. Verify payment anyway?'))return;
+  const amount=Number($('scopeAdPaidAmount-'+id)?.value||row.requested_budget||0);if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter the actual amount received in KES.');
   const days=Math.max(1,Math.min(90,Number(row.campaign_days)||7)),now=new Date(),end=new Date(now.getTime()+days*86400000);
   const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({payment_status:'paid_verified',payment_reference:reference||null,is_active_ad:row.status==='approved',campaign_start_at:now.toISOString(),campaign_end_at:end.toISOString()}).eq('id',id));if(error)throw error;
   await db.from('scope_ad_payment_instructions').update({submission_status:'verified',updated_at:new Date().toISOString()}).eq('ad_id',id);
-  notify('Payment marked verified. Campaign dates saved.');await loadActiveAds();await window.loadOwnerCentre();
+  const {error:ledgerError}=await retryNetwork(()=>db.from('scope_finance_ledger').upsert({entry_type:'income',amount,currency:'KES',description:'SCOPE advertising campaign payment: '+(row.organization||'Advertiser')+(reference?' · Ref '+reference:''),reference_id:id},{onConflict:'reference_id'}));
+  if(ledgerError)notify('Payment verified and campaign scheduled, but Finance ledger recording failed: '+ledgerError.message,true);else notify('Payment verified, campaign scheduled and income recorded in Owner Finance.');
+  await loadActiveAds();await window.loadOwnerCentre();
  }catch(e){notify('Payment verification failed: '+e.message,true)}
 };
 const scopeLoadMyAdsBeforePayment=window.loadMyAdProposals;
