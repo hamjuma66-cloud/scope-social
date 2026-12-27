@@ -5447,9 +5447,28 @@ async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim
     const fn=first.value.trim(),ln=last.value.trim(),err=gate.querySelector('#scopeRequiredNamesError');
     if(!validName(fn)||!validName(ln)){err.textContent='Please complete both fields.';return}
     const save=gate.querySelector('#scopeRequiredNamesSave');save.disabled=true;
-    try{const {error}=await db.from('profiles').upsert({id:user.id,first_name:fn,last_name:ln,display_name:fn+' '+ln},{onConflict:'id'});if(error)throw error;
-     currentProfile={...currentProfile,first_name:fn,last_name:ln,display_name:fn+' '+ln};window.scopeNamesVerifiedFor=user.id;gate.remove();document.body.classList.remove('scope-name-gate-open');$('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile));await showDashboard(user);
-    }catch(e){err.textContent='Could not save. Please try again.';save.disabled=false}
+    try{
+     // This profile is created during registration. Update its existing row;
+     // upsert also attempts INSERT, which is intentionally not permitted by profile RLS.
+     const {data:savedProfile,error}=await db.from('profiles')
+      .update({first_name:fn,last_name:ln,display_name:fn+' '+ln})
+      .eq('id',user.id)
+      .select('id,first_name,last_name,display_name')
+      .maybeSingle();
+     if(error)throw error;
+     if(!savedProfile||savedProfile.id!==user.id||savedProfile.first_name!==fn||savedProfile.last_name!==ln||savedProfile.display_name!==fn+' '+ln){
+      throw new Error('Your profile was not returned as saved. Please retry.');
+     }
+     currentProfile={...currentProfile,...savedProfile};
+     window.scopeNamesVerifiedFor=user.id;
+     gate.remove();document.body.classList.remove('scope-name-gate-open');
+     $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile));
+     await showDashboard(user);
+    }catch(e){
+     console.error('SCOPE required-name profile update failed:',e);
+     err.textContent='Could not save your name: '+(e?.message||'Please try again.');
+     save.disabled=false;
+    }
    };
    document.body.classList.add('scope-name-gate-open');
    return;
