@@ -3,11 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build"
+    "dev": "mkdir -p public && esbuild src/supabase-global.js --bundle --format=iife --platform=browser --target=es2020 --outfile=public/supabase-global.js && vite",
+    "build": "mkdir -p public && esbuild src/supabase-global.js --bundle --format=iife --platform=browser --target=es2020 --outfile=public/supabase-global.js && vite build"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "esbuild": "^0.25.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2"
   }
 }
