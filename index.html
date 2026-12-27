@@ -9225,19 +9225,26 @@ window.scopeAddPortalComment=async function(postId){
  const input=$('scopePortalComment_'+postId),content=input?.value.trim();if(!content)return;
  const {error}=await db.from('scope_portal_post_comments').insert({post_id:postId,user_id:currentUser.id,content});if(error)notify(error.message,true);else await scopeLoadPortalRoom();
 };
+window.scopeLoadOwnerPortalAudit=async function(){
+ if(!scopeOwnerAccess)return;const box=$('scopeOwnerPortalAuditList');if(!box)return;
+ box.innerHTML='<div class="empty">Loading moderation audit…</div>';
+ const {data,error}=await db.from('scope_owner_moderation_audit').select('id,target_table,target_id,action,portal_id,parent_id,created_at,scope_portals(name)').order('created_at',{ascending:false}).limit(100);
+ if(error){box.textContent='Audit log could not load: '+error.message;return}
+ box.innerHTML=(data||[]).map(a=>'<div class="split" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>Removed '+(a.target_table==='scope_portal_posts'?'portal post':'portal comment')+'</b><div class="scope-mini">'+esc(a.scope_portals?.name||'Portal')+' · '+new Date(a.created_at).toLocaleString()+' · Record '+esc(String(a.target_id).slice(0,8))+'</div></div><span class="scope-mini">Logged</span></div>').join('')||'<div class="empty">No portal moderation actions recorded yet.</div>';
+};
 window.scopeOwnerRemovePortalPost=async function(id){
  if(!scopeOwnerAccess)return notify('Owner access only.',true);
  if(!window.confirm('Remove this portal post from SCOPE?'))return;
  const {error}=await db.from('scope_portal_posts').delete().eq('id',id);
  if(error)return notify('Post could not be removed: '+error.message,true);
- notify('Portal post removed.');await scopeLoadPortalRoom();
+ notify('Portal post removed.');await Promise.all([scopeLoadPortalRoom(),scopeLoadOwnerPortalAudit()]);
 };
 window.scopeOwnerRemovePortalComment=async function(id){
  if(!scopeOwnerAccess)return notify('Owner access only.',true);
  if(!window.confirm('Remove this portal comment from SCOPE?'))return;
  const {error}=await db.from('scope_portal_post_comments').delete().eq('id',id);
  if(error)return notify('Comment could not be removed: '+error.message,true);
- notify('Portal comment removed.');await scopeLoadPortalRoom();
+ notify('Portal comment removed.');await Promise.all([scopeLoadPortalRoom(),scopeLoadOwnerPortalAudit()]);
 };
 window.scopeLoadPortalVerificationQueue=async function(){
  if(!scopeOwnerAccess)return;const box=$('scopePortalVerificationQueueList');if(!box)return;box.innerHTML='<div class="empty">Loading pending requests…</div>';
@@ -9278,6 +9285,11 @@ function addOwnerPortalQueue(){
   card.innerHTML='<div class="split"><div><h3>🌐 Portal verification requests</h3><p class="scope-mini">Review student IDs, professional credentials, business evidence and face captures. Only authorised owner reviewers can access these private files.</p></div><button class="btn secondary small" onclick="scopeLoadPortalVerificationQueue()">Refresh</button></div><div id="scopePortalVerificationQueueList"></div>';
   dash.appendChild(card);
  }
+ if(!$('scopeOwnerPortalAudit')){
+  const card=document.createElement('div');card.id='scopeOwnerPortalAudit';card.className='card';card.style.cssText='margin:12px 0;border-color:var(--gold)';
+  card.innerHTML='<div class="split"><div><h3>🧾 Portal moderation audit</h3><p class="scope-mini">Owner-only, immutable record of portal post/comment removals. Message contents and private conversations are not copied into this log.</p></div><button class="btn secondary small" onclick="scopeLoadOwnerPortalAudit()">Refresh</button></div><div id="scopeOwnerPortalAuditList"></div>';
+  dash.appendChild(card);
+ }
  if(!$('scopeOwnerPortalDirectory')){
   const card=document.createElement('div');card.id='scopeOwnerPortalDirectory';card.className='card';card.style.cssText='margin:12px 0;border-color:var(--gold)';
   card.innerHTML='<div class="split"><div><h3>🛡️ All SCOPE portals</h3><p class="scope-mini">Open any active or inactive portal directly for read-only moderation. No membership, follower count or verification is required. Your owner identity is not added to portal rosters.</p></div><button class="btn secondary small" onclick="scopeLoadOwnerPortalDirectory()">Refresh</button></div><div id="scopeOwnerPortalDirectoryList"></div>';
@@ -9289,7 +9301,7 @@ window.navigateScope=function(id,fromHistory){if(['portalCategoryPage','portalRo
 const ownerDash=$('ownerDashboard');if(ownerDash)addOwnerPortalQueue();
 document.addEventListener('input',e=>{if(['scopePortalProfession','scopePortalCountry','scopePortalInstitution','scopePortalOrganisation'].includes(e.target?.id))portalSaveState()});
 const originalOwnerLoad=window.loadOwnerCentre;
-window.loadOwnerCentre=async function(){const result=await originalOwnerLoad();addOwnerPortalQueue();await Promise.all([scopeLoadPortalVerificationQueue(),scopeLoadOwnerPortalDirectory()]);return result};
+window.loadOwnerCentre=async function(){const result=await originalOwnerLoad();addOwnerPortalQueue();await Promise.all([scopeLoadPortalVerificationQueue(),scopeLoadOwnerPortalDirectory(),scopeLoadOwnerPortalAudit()]);return result};
 })();
 </script>
 
