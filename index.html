@@ -2324,7 +2324,19 @@ body.scope-app .feed-card .post-template-content{display:block!important;width:1
 body.scope-app .post-template-preview.post-template-plain,
 body.scope-app .feed-card .post-text.post-template-plain{background:transparent!important;color:inherit!important;}
 </style>
-</head> <body class="auth-pending"> 
+</head> <body class="auth-pending">
+<script id="scope-auth-visibility-failsafe-v1">
+(function(){
+  setTimeout(function(){
+    var body=document.body;
+    if(body && body.classList.contains('auth-pending')){
+      body.classList.remove('auth-pending');
+      var message=document.getElementById('authMessage');
+      if(message) message.textContent='SCOPE is taking longer than expected to restore your session. You can log in again below.';
+    }
+  },10000);
+})();
+</script> 
 <header class="scope-header"> <a class="brand-wrap" href="#feed" onclick="navigateScope('feed');return false"> <img id="headerLogoImg" class="brand-logo-img" alt="SCOPE Logo"> <span class="logo">SCOPE.</span> </a> 
 <nav class="scope-top-shortcuts" aria-label="Main sections">
 <button type="button" data-scope-shortcut="reels" onclick="scopeTopGo('reels')">Reels</button>
@@ -7988,7 +8000,7 @@ async function scopeDraftDuelPollWithAI(){
   <div class="actions" style="margin-top:16px"><button class="btn" onclick="scopeConfirmTerms()">I accept the updated Terms</button><button class="btn secondary" onclick="scopeDeclineTerms()">Decline and sign out</button></div>
  </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" referrerpolicy="no-referrer"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" referrerpolicy="no-referrer"></script>
 <script>
 /* SCOPE interaction repair layer — 24 Dec 2026 */
 let scopeActiveStatusId=null;
