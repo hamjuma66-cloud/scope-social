@@ -11817,7 +11817,7 @@ body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;col
 <script id="scope-white-first-interaction-repair">
 /* Navigation and invite-modal lifecycle repair. */
 (function(){
- const closeInvite=()=>{const m=document.getElementById('commInviteModal');if(!m)return;m.classList.remove('open');m.setAttribute('aria-hidden','true');const list=document.getElementById('commInviteList');if(list)list.innerHTML='';};
+ const closeInvite=()=>{const m=document.getElementById('commInviteModal');if(!m)return;m.classList.remove('open');m.setAttribute('aria-hidden','true');const list=document.getElementById('commInviteList');if(list)list.innerHTML='';document.body.style.overflow='';};
  window.closeCommunityInviteModal=closeInvite;
  document.addEventListener('click',function(e){
   const nav=e.target.closest('[data-view],[data-scope-shortcut]');
