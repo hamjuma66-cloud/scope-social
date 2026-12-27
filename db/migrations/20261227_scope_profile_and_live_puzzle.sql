@@ -265,3 +265,26 @@ end;
 $function$;
 revoke all on function public.scope_join_live_duo_activity_queue(text,text,text,text,text,text) from public,anon;
 grant execute on function public.scope_join_live_duo_activity_queue(text,text,text,text,text,text) to authenticated;
+
+
+-- Only viewers may vote; Duo participants cannot vote in their own contest.
+drop policy if exists scope_live_duel_poll_votes_cast_own on public.scope_live_duel_poll_votes;
+create policy scope_live_duel_poll_votes_cast_own
+on public.scope_live_duel_poll_votes for insert to authenticated
+with check (
+  auth.uid() = voter_id
+  and option_index in (0,1)
+  and exists (
+    select 1
+    from public.scope_live_duel_polls p
+    join public.scope_live_duels d on d.id = p.duel_id
+    where p.id = scope_live_duel_poll_votes.poll_id
+      and p.is_active = true
+      and p.allow_viewer_votes = true
+      and d.status = 'live'
+      and auth.uid() <> d.host_id
+      and auth.uid() <> d.guest_id
+  )
+);
+drop policy if exists scope_live_duel_poll_votes_change_own on public.scope_live_duel_poll_votes;
+revoke update on public.scope_live_duel_poll_votes from authenticated;
