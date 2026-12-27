@@ -69,7 +69,21 @@ jobs:
         run: npm ci
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+        run: npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @supabase/supabase-js@^2 esbuild
+
+      - name: Bundle Supabase locally for Android WebView
+        run: |
+          mkdir -p public
+          npx esbuild src/supabase-global.js --bundle --format=iife --platform=browser --target=es2020 --outfile=public/supabase-global.js
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file='index.html';
+          const html=fs.readFileSync(file,'utf8');
+          const cdn='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>';
+          if(!html.includes(cdn)) throw new Error('Expected Supabase CDN script was not found in index.html');
+          fs.writeFileSync(file,html.replace(cdn,'<script src="/supabase-global.js"></script>'));
+          console.log('Android build now loads Supabase from the bundled local asset, not a runtime CDN request.');
+          NODE
 
       - name: Validate application JavaScript and compile Worker
         run: |
