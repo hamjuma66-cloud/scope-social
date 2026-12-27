@@ -90,6 +90,7 @@ jobs:
           npx playwright install --with-deps chromium
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
+          import fs from 'node:fs';
           const url = 'https://scope-social.hamjuma66.workers.dev/';
           const browser = await chromium.launch({ headless: true });
           const diagnostics = { console: [], pageErrors: [], failedRequests: [], sdkStatus: null };
@@ -113,6 +114,19 @@ jobs:
 
             const jsContext = await browser.newContext();
             const jsPage = await jsContext.newPage();
+            // Instrument a copy of the live HTML so the last script marker identifies
+            // any inline block that prevents the browser reaching DOMContentLoaded.
+            await jsPage.route(url, async route => {
+              let html = fs.readFileSync('/tmp/scope-live.html', 'utf8');
+              let index = 0;
+              html = html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi, (whole, attrs, code) => {
+                if (/\\bsrc\\s*=|^\\s*$/.test(attrs + code)) return whole;
+                const n = index++;
+                return '<script' + attrs + '>console.log("SCOPE_SCRIPT_START_' + n + '");\\n' + code + '\\nconsole.log("SCOPE_SCRIPT_END_' + n + '");</script>';
+              });
+              console.log('INSTRUMENTED_INLINE_SCRIPT_COUNT', index);
+              await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
+            });
             jsPage.setDefaultNavigationTimeout(20000);
             jsPage.on('console', msg => diagnostics.console.push(msg.type()+': '+msg.text()));
             jsPage.on('pageerror', error => diagnostics.pageErrors.push(error.message));
@@ -140,6 +154,8 @@ jobs:
                 new Promise(resolve=>setTimeout(()=>resolve({evaluation:'browser main thread did not answer'}),5000))
               ]);
             }
+            const markers = diagnostics.console.filter(x => x.includes('SCOPE_SCRIPT_'));
+            console.log('INLINE_SCRIPT_PROGRESS', JSON.stringify(markers));
             console.log('JAVASCRIPT_STARTUP_CHECK', JSON.stringify({navigation,runtimeState,...diagnostics},null,2));
             if(navigation!=='passed') throw new Error('SCOPE JavaScript prevented DOMContentLoaded: '+navigation);
             if(runtimeState?.evaluation) throw new Error('SCOPE browser main thread is blocked.');
