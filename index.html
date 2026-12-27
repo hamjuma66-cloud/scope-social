@@ -2644,7 +2644,7 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!
 </div>
 </div> 
-<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
+<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div class="split" style="margin-top:8px"><span class="scope-mini">Dedicated full-screen game view</span><button type="button" class="btn secondary small" onclick="scopeClosePuzzleArena()">← Back to Live</button></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
 </div> 
 </div> <!-- PRIVATE INSIGHTS PAGE --> 
 <section class="section scope-view" id="creatorStudio">
@@ -3554,7 +3554,7 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <div>
 <h2 class="section-title">Ads Centre & Partnerships
 </h2>
-<p class="sub">Submit advertising, sponsorship, or partnership proposals. Active ads show frequently in the Home Feed.
+<p class="sub">Submit a paid campaign proposal for review. Approved campaigns only appear as clearly labelled, skippable sponsored posts in Feed and Reels — members can scroll past without watching. Payment is arranged directly and verified by SCOPE; no automatic card charge.
 </p>
 </div>
 <button class="btn small" onclick="openAdProposalForm()">＋ New Proposal
@@ -3597,8 +3597,12 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <option>Campaign
 </option>
 </select>
-</div> 
-</div> 
+</div>
+<div><label>Proposed campaign budget (KES) *</label><input id="adBudget" type="number" min="1" step="0.01" required placeholder="Your proposed budget"></div>
+<div><label>Campaign duration (days) *</label><input id="adDuration" type="number" min="1" max="90" step="1" required value="7"></div>
+<div><label>Where should it appear?</label><select id="adPlacement"><option value="both">Feed + Reels</option><option value="feed">Feed only</option><option value="reels">Reels only</option></select></div>
+<div><label>Creative image / video (optional)</label><input id="adCreativeFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"></div>
+</div>
 <label>Details *
 </label>
 <textarea id="adDetails" required>
@@ -4404,6 +4408,33 @@ body.scope-app .feed-pref-bar .feed-pref-pill.active{background:#f0c45b!importan
 <div class="metric"><span class="sub">Net recorded</span><strong id="ownerFinanceNet">KES 0.00</strong></div>
 </div>
 <div id="ownerFinanceEntries" class="empty">Loading finance ledger…</div>
+</div>
+<div class="card" style="margin:12px 0;border-color:var(--green)" id="scopeOwnerAdControls">
+<h3>📢 Advertising Controls & Campaign Earnings</h3>
+<p class="sub">These settings apply across SCOPE, not just this device. Members can always scroll past sponsored content. No forced viewing or blocking overlays.</p>
+<div class="setting-row"><div><b>Run sponsored advertising</b><div class="scope-mini">Master switch for Feed and Reels placements.</div></div><label class="switch"><input type="checkbox" id="scopeOwnerAdsEnabled" onchange="scopeSaveAdControls()"><span class="slider"></span></label></div>
+<div class="setting-row"><div><b>Sponsored posts in Feed</b><div class="scope-mini">Show a labelled card between ordinary posts.</div></div><label class="switch"><input type="checkbox" id="scopeOwnerFeedAdsEnabled" onchange="scopeSaveAdControls()"><span class="slider"></span></label></div>
+<div class="setting-row"><div><b>Sponsored cards in Reels</b><div class="scope-mini">Show a skippable sponsored card between organic Reels. No autoplay.</div></div><label class="switch"><input type="checkbox" id="scopeOwnerReelsAdsEnabled" onchange="scopeSaveAdControls()"><span class="slider"></span></label></div>
+<div class="two-col">
+<div><label>Feed spacing</label><select id="scopeOwnerFeedFrequency" onchange="scopeSaveAdControls()"><option value="3">Every 3 posts</option><option value="4">Every 4 posts</option><option value="6">Every 6 posts</option><option value="8">Every 8 posts</option><option value="10">Every 10 posts</option></select></div>
+<div><label>Reels spacing</label><select id="scopeOwnerReelsFrequency" onchange="scopeSaveAdControls()"><option value="3">Every 3 Reels</option><option value="4">Every 4 Reels</option><option value="5">Every 5 Reels</option><option value="8">Every 8 Reels</option><option value="10">Every 10 Reels</option></select></div>
+</div>
+<div class="metric-grid"><div class="metric"><span class="sub">Ad impressions</span><strong id="scopeOwnerAdImpressions">—</strong></div><div class="metric"><span class="sub">Ad clicks</span><strong id="scopeOwnerAdClicks">—</strong></div><div class="metric"><span class="sub">Verified campaigns</span><strong id="scopeOwnerVerifiedAds">—</strong></div></div>
+<div id="scopeOwnerAdControlStatus" class="scope-mini">Loading platform-wide advertising settings…</div>
+</div>
+<div class="card" style="margin:12px 0;border-color:var(--gold)" id="scopeOwnerPayoutCard">
+<h3>🏦 Owner Payout & Advertiser Payment Details</h3>
+<p class="sub">Enter the KCB account and M-Pesa number where SCOPE advertising payments should be received. These details are restricted to the Owner Centre and are not displayed publicly. Payment verification remains manual until a payment-gateway integration is configured.</p>
+<div class="two-col">
+<div><label>Preferred receiving method</label><select id="scopePayoutMethod"><option value="manual">Choose per campaign</option><option value="kcb">KCB Bank</option><option value="mpesa">M-Pesa</option></select></div>
+<div><label>Bank</label><input id="scopePayoutBankName" value="KCB"></div>
+<div><label>Account holder name</label><input id="scopePayoutAccountName" autocomplete="off"></div>
+<div><label>KCB account number</label><input id="scopePayoutAccountNumber" inputmode="numeric" autocomplete="off"></div>
+<div><label>Branch (optional)</label><input id="scopePayoutBranch"></div>
+<div><label>M-Pesa registered name</label><input id="scopePayoutMpesaName" autocomplete="off"></div>
+<div><label>M-Pesa number</label><input id="scopePayoutMpesaNumber" inputmode="tel" autocomplete="off" placeholder="07… or +254…"></div>
+</div>
+<div class="actions"><button class="btn" id="scopeSavePayoutBtn" onclick="scopeSavePayoutSettings()">Save receiving details</button><span id="scopePayoutStatus" class="scope-mini">Private to the SCOPE owner.</span></div>
 </div>
 <div class="card" style="margin-bottom:12px;border-color:var(--gold)">
 <h3>⚙️ Feed & App Controls
@@ -11301,6 +11332,181 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
   $id('scopeProfileEditSave').addEventListener('click',window.scopeSaveProfileEditPage);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();
+</script>
+
+<script id="scope-ads-payout-community-puzzle-upgrade">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const transient=e=>/failed to fetch|network|timeout|temporar|502|503|504|connection/i.test(String(e?.message||e||''));
+async function retryNetwork(work){let last;for(let n=0;n<3;n++){try{return await work()}catch(e){last=e;if(!transient(e)||n===2)throw e;await new Promise(r=>setTimeout(r,350*Math.pow(2,n)))}}throw last}
+let adSettings={ads_enabled:true,feed_ads_enabled:true,reels_ads_enabled:true,feed_frequency:6,reels_frequency:5};
+let adImpressions=new Set(),adSessionKey='scope-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+const reelsRenderBase=window.renderReels,feedRenderBase=window.renderFeed,feedLoadBase=window.loadFeed,ownerLoadBase=window.loadOwnerCentre;
+function ownerOnly(){return !!(window.scopeOwnerAccess||(typeof scopeOwnerAccess!=='undefined'&&scopeOwnerAccess))}
+function signedUser(){return window.currentUser||(typeof currentUser!=='undefined'?currentUser:null)}
+async function loadAdSettings(){
+ const {data,error}=await retryNetwork(()=>db.from('scope_ad_platform_settings').select('*').eq('id',1).maybeSingle());
+ if(error)throw error;if(data)adSettings=data;
+ if(typeof ownerAdFrequency!=='undefined')ownerAdFrequency=Number(adSettings.feed_frequency||6);
+ window.scopeAdSettings=adSettings;return adSettings;
+}
+async function loadActiveAds(){
+ try{
+  await loadAdSettings();
+  if(!adSettings.ads_enabled){activeFeedAdsCache=[];window.scopeReelAds=[];return}
+  const {data,error}=await retryNetwork(()=>db.from('scope_advertising_proposals').select('*').eq('status','approved').eq('is_active_ad',true).order('created_at',{ascending:false}));
+  if(error)throw error;const now=Date.now();
+  const eligible=(data||[]).filter(a=>{
+   const paid=String(a.payment_status||'not_requested')==='paid_verified',legacy=!a.requested_budget||Number(a.requested_budget)<=0;
+   return (paid||legacy)&&(!a.campaign_start_at||new Date(a.campaign_start_at).getTime()<=now)&&(!a.campaign_end_at||new Date(a.campaign_end_at).getTime()>now);
+  });
+  activeFeedAdsCache=adSettings.feed_ads_enabled?eligible.filter(a=>['feed','both',null,undefined].includes(a.placement)):[];window.scopeReelAds=adSettings.reels_ads_enabled?eligible.filter(a=>['reels','both'].includes(a.placement)):[]; 
+ }catch(e){activeFeedAdsCache=[];window.scopeReelAds=[];adSettings.ads_enabled=false;window.scopeAdSettings=adSettings;console.warn('SCOPE advertising safely paused:',e?.message||e)}
+}
+window.loadActiveAdsForFeed=loadActiveAds;
+window.renderSponsoredAdCardHtml=function(ad){
+ const media=scopeSafeUrl(ad.media_url||''),isVideo=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(media);
+ const mediaHtml=media?(isVideo?'<video src="'+esc(media)+'" controls playsinline preload="none" style="width:100%;max-height:260px;border-radius:12px;background:#080d16"></video>':'<img src="'+esc(media)+'" alt="Sponsored creative" loading="lazy" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px">'):'';
+ return '<article class="feed-card sponsored-card" data-scope-ad-id="'+esc(ad.id)+'"><div class="split"><b>'+esc(ad.organization||'Advertiser')+'</b><span class="badge sponsored">📢 Sponsored</span></div><div class="scope-mini">'+esc(ad.proposal_type||'Advertisement')+' · Paid placement</div>'+mediaHtml+'<div class="post-text">'+esc(ad.details||'')+'</div>'+(ad.contact_email?'<div class="actions"><a data-scope-ad-click="1" class="btn green small" href="mailto:'+esc(ad.contact_email)+'">Contact advertiser</a></div>':'')+'</article>';
+};
+async function trackAd(id,type){const user=signedUser();if(!user?.id||!id)return;const key=id+':'+type;if(type==='impression'){if(adImpressions.has(key))return;adImpressions.add(key)}try{const {error}=await db.from('scope_ad_events').insert({ad_id:id,event_type:type,user_id:user.id,session_key:adSessionKey});if(error&&type==='impression')adImpressions.delete(key)}catch(_){if(type==='impression')adImpressions.delete(key)}}
+function bindAdTracking(root){const scope=root||document;scope.querySelectorAll('[data-scope-ad-id]').forEach(el=>{if(el.dataset.scopeTracked==='1')return;el.dataset.scopeTracked='1';const id=el.dataset.scopeAdId;if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting&&entry.intersectionRatio>=.5){trackAd(id,'impression');observer.disconnect()}}),{threshold:[.5]});observer.observe(el)}})}
+if(!window.__scopeAdClickTracking){window.__scopeAdClickTracking=true;document.addEventListener('click',e=>{const link=e.target.closest('[data-scope-ad-click]'),card=link?.closest('[data-scope-ad-id]');if(card)trackAd(card.dataset.scopeAdId,'click')},true)}
+window.renderFeed=function(){if(typeof feedRenderBase==='function')feedRenderBase();bindAdTracking($('feedList'))};
+window.renderReels=async function(){
+ if(typeof reelsRenderBase==='function')reelsRenderBase();
+ const box=$('reelsList'),ads=window.scopeReelAds||[];if(!box||!adSettings.ads_enabled||!adSettings.reels_ads_enabled||!ads.length)return;
+ const cards=Array.from(box.querySelectorAll('.reel-card'));if(!cards.length)return;const frequency=Math.max(3,Number(adSettings.reels_frequency)||5);let offset=0;
+ for(let i=frequency;i<=cards.length;i+=frequency){
+  const ad=ads[offset++%ads.length],media=scopeSafeUrl(ad.media_url||''),video=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(media);
+  const creative=media?(video?'<video controls playsinline preload="none" src="'+esc(media)+'"></video>':'<img loading="lazy" src="'+esc(media)+'" alt="Sponsored creative">'):'<div class="scope-mini">Sponsored message</div>';
+  const node=document.createElement('article');node.className='reel-card sponsored-reel-card';node.dataset.scopeAdId=ad.id;
+  node.innerHTML='<div class="reel-video-wrap sponsored-reel-media">'+creative+'</div><div class="reel-body"><div class="split"><b>'+esc(ad.organization||'Advertiser')+'</b><span class="badge sponsored">📢 Sponsored</span></div><div class="scope-mini">Paid placement · You can scroll past</div><div class="post-text">'+esc(ad.details||'')+'</div>'+(ad.contact_email?'<div class="actions"><a data-scope-ad-click="1" class="btn green small" href="mailto:'+esc(ad.contact_email)+'">Contact advertiser</a></div>':'')+'</div>';
+  cards[i-1].after(node);
+ }
+ bindAdTracking(box);
+};
+const style=document.createElement('style');style.textContent='#scopeOwnerAdControls .setting-row{margin:8px 0}.sponsored-reel-card .reel-video-wrap{background:linear-gradient(145deg,#182b48,#101827);display:flex;align-items:center;justify-content:center}.sponsored-reel-card .reel-video-wrap img,.sponsored-reel-card .reel-video-wrap video{width:100%;height:100%;max-height:70vh;object-fit:contain}.sponsored-reel-card .reel-body{border:1px solid var(--gold);border-radius:0 0 14px 14px}#scopePuzzleArenaPanel.scope-puzzle-fullscreen{position:fixed!important;inset:0!important;z-index:30000!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))!important;background:linear-gradient(145deg,#101d33,#090f1b 65%,#2a2117)!important;box-sizing:border-box!important}#scopePuzzleArenaPanel.scope-puzzle-fullscreen #scopePuzzleArenaMount{max-width:760px;margin:12px auto 0!important}#scopePuzzleArenaPanel.scope-puzzle-fullscreen .scope-puzzle-card{min-height:50vh}';
+document.head.appendChild(style);
+window.scopeLoadAdPlatformSettings=async function(){
+ if(!ownerOnly())return;
+ try{const x=await loadAdSettings();$('scopeOwnerAdsEnabled').checked=!!x.ads_enabled;$('scopeOwnerFeedAdsEnabled').checked=!!x.feed_ads_enabled;$('scopeOwnerReelsAdsEnabled').checked=!!x.reels_ads_enabled;$('scopeOwnerFeedFrequency').value=String(x.feed_frequency||6);$('scopeOwnerReelsFrequency').value=String(x.reels_frequency||5);$('scopeOwnerAdControlStatus').textContent='Saved platform-wide. '+(x.ads_enabled?'Sponsored placements are enabled.':'All sponsored placements are paused.')}
+ catch(e){$('scopeOwnerAdControlStatus').textContent='Could not load settings: '+e.message}
+};
+window.scopeSaveAdControls=async function(){
+ if(!ownerOnly())return notify('Owner access only.',true);
+ const payload={id:1,ads_enabled:$('scopeOwnerAdsEnabled').checked,feed_ads_enabled:$('scopeOwnerFeedAdsEnabled').checked,reels_ads_enabled:$('scopeOwnerReelsAdsEnabled').checked,feed_frequency:Number($('scopeOwnerFeedFrequency').value||6),reels_frequency:Number($('scopeOwnerReelsFrequency').value||5),updated_by:signedUser()?.id,updated_at:new Date().toISOString()};
+ const controls=$('scopeOwnerAdControls').querySelectorAll('input,select');controls.forEach(x=>x.disabled=true);
+ try{const {error}=await retryNetwork(()=>db.from('scope_ad_platform_settings').upsert(payload,{onConflict:'id'}));if(error)throw error;adSettings=payload;window.scopeAdSettings=adSettings;ownerAdFrequency=payload.feed_frequency;localStorage.setItem('scope_owner_ad_freq',String(ownerAdFrequency));await loadActiveAds();if(typeof feedRenderBase==='function')feedRenderBase();if(typeof reelsRenderBase==='function')window.renderReels();$('scopeOwnerAdControlStatus').textContent='Saved across SCOPE. Members can scroll past every sponsored item.';notify(payload.ads_enabled?'Advertising controls saved.':'All sponsored ads paused across SCOPE.')}
+ catch(e){notify('Could not save ad controls: '+e.message,true)}finally{controls.forEach(x=>x.disabled=false)}
+};
+window.scopeLoadOwnerPayoutSettings=async function(){
+ if(!ownerOnly())return;
+ try{const {data,error}=await retryNetwork(()=>db.from('scope_owner_payout_settings').select('*').eq('id',1).maybeSingle());if(error)throw error;if(!data)return;$('scopePayoutMethod').value=data.payout_method||'manual';$('scopePayoutBankName').value=data.bank_name||'KCB';$('scopePayoutAccountName').value=data.bank_account_name||'';$('scopePayoutAccountNumber').value=data.bank_account_number||'';$('scopePayoutBranch').value=data.bank_branch||'';$('scopePayoutMpesaName').value=data.mpesa_account_name||'';$('scopePayoutMpesaNumber').value=data.mpesa_number||'';$('scopePayoutStatus').textContent='Saved privately in the Owner Centre.'}
+ catch(e){$('scopePayoutStatus').textContent='Could not load receiving details: '+e.message}
+};
+window.scopeSavePayoutSettings=async function(){
+ if(!ownerOnly())return notify('Owner access only.',true);
+ const method=$('scopePayoutMethod').value,bank=$('scopePayoutBankName').value.trim(),accountName=$('scopePayoutAccountName').value.trim(),accountNo=$('scopePayoutAccountNumber').value.trim(),mpesa=$('scopePayoutMpesaNumber').value.trim();
+ if(method==='kcb'&&(!accountName||!accountNo))return notify('Enter the KCB account holder and account number.',true);
+ if(method==='mpesa'&&!mpesa)return notify('Enter the M-Pesa receiving number.',true);
+ const b=$('scopeSavePayoutBtn');b.disabled=true;
+ try{const payload={id:1,payout_method:method,bank_name:bank||'KCB',bank_account_name:accountName||null,bank_account_number:accountNo||null,bank_branch:$('scopePayoutBranch').value.trim()||null,mpesa_account_name:$('scopePayoutMpesaName').value.trim()||null,mpesa_number:mpesa||null,updated_by:signedUser()?.id,updated_at:new Date().toISOString()};const {error}=await retryNetwork(()=>db.from('scope_owner_payout_settings').upsert(payload,{onConflict:'id'}));if(error)throw error;$('scopePayoutStatus').textContent='Receiving details saved privately. They are not automatically shown to advertisers.';notify('Owner payout details saved.')}
+ catch(e){notify('Payout details could not be saved: '+e.message,true)}finally{b.disabled=false}
+};
+window.scopeRenderOwnerAdReports=async function(){
+ if(!ownerOnly())return;
+ try{const {data,error}=await retryNetwork(()=>db.from('scope_ad_events').select('ad_id,event_type'));if(error)throw error;const rows=data||[];$('scopeOwnerAdImpressions').textContent=rows.filter(x=>x.event_type==='impression').length.toLocaleString();$('scopeOwnerAdClicks').textContent=rows.filter(x=>x.event_type==='click').length.toLocaleString();$('scopeOwnerVerifiedAds').textContent=(ownerActiveAdsCache||[]).filter(x=>x.payment_status==='paid_verified').length.toLocaleString()}
+ catch(e){$('scopeOwnerAdImpressions').textContent='—';$('scopeOwnerAdClicks').textContent='—';$('scopeOwnerVerifiedAds').textContent='—'}
+};
+window.scopeVerifyAdPayment=async function(id){
+ if(!ownerOnly())return notify('Owner access only.',true);
+ const row=(ownerActiveAdsCache||[]).find(x=>x.id===id);if(!row)return notify('Campaign not found. Refresh the Owner Centre.',true);
+ const reference=$('scopeAdPaymentRef-'+id)?.value.trim()||'';if(!reference&&!confirm('No bank/M-Pesa transaction reference entered. Verify payment anyway?'))return;
+ const days=Math.max(1,Math.min(90,Number(row.campaign_days)||7)),now=new Date(),end=new Date(now.getTime()+days*86400000);
+ try{const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({payment_status:'paid_verified',payment_reference:reference||null,is_active_ad:row.status==='approved',campaign_start_at:now.toISOString(),campaign_end_at:end.toISOString()}).eq('id',id));if(error)throw error;notify('Payment marked verified. Campaign dates saved.');await loadActiveAds();await window.loadOwnerCentre()}
+ catch(e){notify('Payment verification failed: '+e.message,true)}
+};
+window.reviewAd=async function(id,status){
+ if(!ownerOnly())return notify('Owner access only.',true);
+ const row=(ownerAdsCache||[]).find(x=>x.id===id);if(!row)return notify('Proposal not found. Refresh the Owner Centre.',true);
+ const paid=Number(row.requested_budget||0)<=0||row.payment_status==='paid_verified',nextPayment=Number(row.requested_budget||0)>0&&!paid?'awaiting_payment':(row.payment_status||'not_requested');
+ try{const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({status,is_active_ad:status==='approved'&&paid,payment_status:status==='approved'?nextPayment:row.payment_status,approved_at:status==='approved'?new Date().toISOString():null}).eq('id',id));if(error)throw error;notify(status==='approved'&&!paid?'Campaign approved. It will remain paused until payment is received and verified.':'Ad proposal '+status+'.');await loadActiveAds();await window.loadOwnerCentre()}
+ catch(e){notify('Ad review failed: '+e.message,true)}
+};
+window.toggleActiveFeedAd=async function(id,makeActive){
+ if(!ownerOnly())return notify('Owner access only.',true);const row=(ownerActiveAdsCache||[]).find(x=>x.id===id);if(!row)return notify('Campaign not found.',true);
+ if(makeActive&&Number(row.requested_budget||0)>0&&row.payment_status!=='paid_verified')return notify('Verify the campaign payment before starting this paid ad.',true);
+ try{const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').update({is_active_ad:!!makeActive}).eq('id',id));if(error)throw error;notify(makeActive?'Campaign started.':'Campaign paused.');await loadActiveAds();await window.loadOwnerCentre()}
+ catch(e){notify('Could not change campaign status: '+e.message,true)}
+};
+window.submitAdProposal=async function(){
+ const org=$('adOrganization').value.trim(),contact=$('adContact').value.trim(),email=$('adEmail').value.trim(),details=$('adDetails').value.trim(),business_location=$('adBusinessLocation')?.value.trim()||'',budget=Number($('adBudget').value),days=Number($('adDuration').value),placement=$('adPlacement').value;
+ if(!org||!contact||!email||!details||!Number.isFinite(budget)||budget<=0||!Number.isInteger(days)||days<1||days>90)return notify('Complete the required fields and enter a budget and campaign duration (1–90 days).',true);
+ const b=$('submitAdBtn');b.disabled=true;
+ try{
+  let media_url=null;const file=$('adCreativeFile')?.files?.[0];if(file){if(file.size>25*1024*1024)throw new Error('Creative file must be 25 MB or smaller.');const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase(),path=signedUser().id+'/ads/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await scopeModeratedStorageUpload(path,file,{contentType:file.type});if(uploadError)throw uploadError;media_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
+  const payload={user_id:signedUser().id,organization:org,contact_name:contact,contact_email:email,proposal_type:$('adType').value,details,business_location,requested_budget:budget,currency:'KES',campaign_days:days,placement,payment_status:'awaiting_payment',media_url};
+  const {error}=await retryNetwork(()=>db.from('scope_advertising_proposals').insert(payload));if(error)throw error;
+  ['adOrganization','adContact','adEmail','adBusinessLocation','adDetails','adBudget','adCreativeFile'].forEach(id=>{if($(id))$(id).value=''});$('adDuration').value='7';$('adPlacement').value='both';$('adProposalFormCard').classList.add('hidden');notify('Campaign proposal submitted. SCOPE will review it and confirm payment instructions.');await window.loadMyAdProposals();
+ }catch(e){notify('Campaign could not be submitted: '+e.message,true)}finally{b.disabled=false}
+};
+window.loadMyAdProposals=async function(){
+ const {data,error}=await retryNetwork(()=>db.from('scope_advertising_proposals').select('*').eq('user_id',signedUser().id).order('created_at',{ascending:false}));
+ if(error){$('myAdProposals').textContent='Campaigns could not load: '+error.message;return}
+ $('myAdProposals').innerHTML=(data||[]).map(a=>'<div class="card" style="margin-top:8px"><div class="split"><b>'+esc(a.organization)+'</b><span class="badge">'+esc(a.status||'pending')+'</span></div><div class="scope-mini">KES '+Number(a.requested_budget||0).toLocaleString()+' · '+Number(a.campaign_days||0)+' days · '+esc(a.placement||'feed')+'</div><p>'+esc(a.details||'')+'</p><div class="scope-mini">Payment: '+esc(a.payment_status||'not requested')+(a.status==='approved'&&a.payment_status!=='paid_verified'?' · Waiting for payment verification':'')+(a.is_active_ad?' · Running':'')+'</div></div>').join('')||'<div class="empty">No campaigns yet.</div>';
+};
+window.loadOwnerCentre=async function(){
+ if(typeof ownerLoadBase==='function')await ownerLoadBase();if(!ownerOnly())return;
+ await window.scopeLoadAdPlatformSettings();await window.scopeLoadOwnerPayoutSettings();await window.scopeRenderOwnerAdReports();
+ const box=$('ownerActiveAdsList');if(box)box.innerHTML=(ownerActiveAdsCache||[]).map(a=>{
+  const active=a.is_active_ad===true,paid=a.payment_status==='paid_verified';
+  return '<div class="card" style="margin-top:8px"><div class="split"><div><b>'+esc(a.organization)+'</b> <span class="badge '+(active?'sponsored':'')+'">'+(active?'Live':'Paused')+'</span></div><button class="btn '+(active?'danger':'green')+' small" onclick="toggleActiveFeedAd(\\''+a.id+'\\','+(!active)+')">'+(active?'Pause':'Start')+'</button></div><div class="scope-mini">KES '+Number(a.requested_budget||0).toLocaleString()+' · '+Number(a.campaign_days||0)+' days · '+esc(a.placement||'feed')+' · '+esc(a.payment_status||'not requested')+'</div>'+(Number(a.requested_budget||0)>0&&!paid?'<div class="two-col"><div><label>Bank / M-Pesa transaction reference</label><input id="scopeAdPaymentRef-'+a.id+'" placeholder="Enter verified payment reference"></div><div style="align-self:end"><button class="btn small" onclick="scopeVerifyAdPayment(\\''+a.id+'\\')">Verify payment & start</button></div></div>':'')+'</div>';
+ }).join('')||'<div class="empty">No approved campaigns yet.</div>';
+};
+window.openCommunityInviteModal=async function(commId){
+ if(!signedUser()?.id)return notify('Sign in to invite members.',true);
+ if(!commCache?.some(c=>c.id===commId))await retryNetwork(()=>loadCommunities());
+ if(!commMembersCache?.some(m=>m.community_id===commId&&m.user_id===signedUser().id)&&commCache.find(c=>c.id===commId)?.created_by!==signedUser().id)return notify('Join the community before inviting members.',true);
+ const modal=$('commInviteModal');modal.classList.add('open');$('inviteCommId').value=commId;$('commInviteSearch').value='';$('commInviteList').innerHTML='<div class="empty">Loading members…</div>';
+ try{if(!allMembers?.length)await retryNetwork(()=>loadMembers());const {data,error}=await retryNetwork(()=>db.from('community_invites').select('invited_user_id').eq('community_id',commId).eq('inviter_id',signedUser().id).eq('status','pending'));if(error)throw error;commInvitedIds=new Set((data||[]).map(r=>r.invited_user_id));renderCommunityInviteList()}
+ catch(e){$('commInviteList').innerHTML='<div class="empty">Invites could not load: '+esc(e.message)+' <button class="btn secondary small" onclick="openCommunityInviteModal(\\''+commId+'\\')">Retry</button></div>'}
+};
+window.sendCommunityInvite=async function(commId,userId,btn){
+ if(!signedUser()?.id||userId===signedUser().id)return notify('Choose another SCOPE member.',true);if(btn)btn.disabled=true;
+ try{const {data:existing,error:checkError}=await retryNetwork(()=>db.from('community_invites').select('id').eq('community_id',commId).eq('inviter_id',signedUser().id).eq('invited_user_id',userId).eq('status','pending').limit(1).maybeSingle());if(checkError)throw checkError;
+  if(existing){commInvitedIds.add(userId);if(btn){btn.textContent='Invited';btn.classList.add('secondary')}return notify('This member already has your pending invitation.')}
+  const {error}=await retryNetwork(()=>db.from('community_invites').insert({community_id:commId,inviter_id:signedUser().id,invited_user_id:userId,status:'pending'}));if(error)throw error;commInvitedIds.add(userId);if(btn){btn.textContent='Invited';btn.classList.add('secondary')}
+  const c=commCache.find(x=>x.id===commId);try{await createNotification(userId,'Community Invite',(memberDisplayName(currentProfile)||'A member')+' invited you to join '+(c?.name||'a community')+'.','invite')}catch(_){}notify('Invitation sent!');
+ }catch(e){notify('Invite could not be sent: '+e.message,true);if(btn)btn.disabled=false}
+};
+window.loadCommunityInvites=async function(){
+ const box=$('pendingCommunityInvites');if(!box)return;
+ try{const {data,error}=await retryNetwork(()=>db.from('community_invites').select('*').eq('invited_user_id',signedUser().id).eq('status','pending').order('created_at',{ascending:false}));if(error)throw error;if(!data?.length){box.innerHTML='';return}
+  box.innerHTML=data.map(inv=>{const c=commCache.find(x=>x.id===inv.community_id);return '<div class="card split" style="border-color:var(--gold);margin-top:8px"><div><b>Invitation: '+esc(c?.name||'Community')+'</b></div><div class="inline" style="gap:6px"><button class="btn green small" onclick="respondCommunityInvite(\\''+inv.id+'\\',\\''+inv.community_id+'\\',\\'accepted\\')">Accept</button><button class="btn danger small" onclick="respondCommunityInvite(\\''+inv.id+'\\',\\''+inv.community_id+'\\',\\'declined\\')">Decline</button></div></div>'}).join('');
+ }catch(e){box.innerHTML='<div class="empty">Invitations could not load: '+esc(e.message)+' <button class="btn secondary small" onclick="loadCommunityInvites()">Retry</button></div>'}
+};
+window.respondCommunityInvite=async function(inviteId,commId,status){
+ const user=signedUser();if(!user?.id)return;
+ try{const {data:invite,error:readError}=await retryNetwork(()=>db.from('community_invites').select('id,status').eq('id',inviteId).eq('invited_user_id',user.id).eq('status','pending').maybeSingle());if(readError)throw readError;if(!invite)throw new Error('This invitation is no longer pending.');
+  if(status==='accepted'){const {error:memberError}=await retryNetwork(()=>db.from('community_members').insert({community_id:commId,user_id:user.id,role:'member'}));if(memberError){const {data:existing,error:existingError}=await retryNetwork(()=>db.from('community_members').select('id').eq('community_id',commId).eq('user_id',user.id).maybeSingle());if(existingError||!existing)throw memberError}}
+  const {data:updated,error:updateError}=await retryNetwork(()=>db.from('community_invites').update({status}).eq('id',inviteId).eq('invited_user_id',user.id).eq('status','pending').select('id').maybeSingle());if(updateError)throw updateError;if(!updated)throw new Error('Invitation status could not be updated.');
+  notify(status==='accepted'?'Invitation accepted. You joined the community.':'Invitation declined.');await Promise.all([window.loadCommunityInvites(),loadCommunities()]);if(status==='accepted')openCommunity(commId);
+ }catch(e){notify('Invitation response failed: '+e.message,true)}
+};
+window.scopeToggleDuoPuzzleArena=function(){
+ const panel=$('scopePuzzleArenaPanel');if(!panel)return;
+ if(panel.classList.contains('scope-puzzle-fullscreen')){window.scopeClosePuzzleArena();return}
+ document.body.appendChild(panel);panel.classList.remove('hidden');panel.classList.add('scope-puzzle-fullscreen');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');document.body.style.overflow='hidden';
+ const head=panel.querySelector('.split');if(head&&!head.querySelector('#scopePuzzleCloseBtn')){const b=document.createElement('button');b.id='scopePuzzleCloseBtn';b.type='button';b.className='btn secondary small';b.textContent='✕ Close';b.addEventListener('click',window.scopeClosePuzzleArena);head.appendChild(b)}
+ if(typeof window.scopeLoadPuzzleArena==='function')window.scopeLoadPuzzleArena();
+};
+window.scopeClosePuzzleArena=function(){const panel=$('scopePuzzleArenaPanel');if(!panel)return;panel.classList.remove('scope-puzzle-fullscreen');panel.classList.add('hidden');document.body.style.overflow=''};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scopePuzzleArenaPanel')?.classList.contains('scope-puzzle-fullscreen'))window.scopeClosePuzzleArena()});
+if(typeof feedLoadBase==='function')window.loadFeed=async function(){await loadActiveAds();return feedLoadBase()};
+document.addEventListener('DOMContentLoaded',()=>{if(ownerOnly()){window.scopeLoadAdPlatformSettings();window.scopeLoadOwnerPayoutSettings()}});
 })();
 </script>
 </body>
