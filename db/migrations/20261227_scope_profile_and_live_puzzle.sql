@@ -103,3 +103,25 @@ begin
   alter publication supabase_realtime add table public.scope_live_duel_poll_votes;
  end if;
 end $$;
+
+
+-- Public Live Duo challenges support tongue-twister competitions and carry the
+-- selected topic into the resulting two-person session.
+do $$
+declare
+ v text;
+begin
+ select pg_get_functiondef('public.scope_publish_public_live_challenge(text,text,text,text,text,text)'::regprocedure) into v;
+ v:=replace(v, $old$if v_activity not in ('task','question_answer','debate','challenge') then$old$, $new$if v_activity not in ('task','question_answer','debate','challenge','tongue_twister') then$new$);
+ if position('tongue_twister' in v)=0 then raise exception 'Could not extend public challenge activity types'; end if;
+ execute v;
+ select pg_get_functiondef('public.scope_join_public_live_challenge(uuid,text,text)'::regprocedure) into v;
+ v:=replace(v, $old$activity_type,host_profession,guest_profession
+  )$old$, $new$activity_type,host_profession,guest_profession,topic
+  )$new$);
+ v:=replace(v, $old$v_challenge.profession,v_profession
+  )$old$, $new$v_challenge.profession,v_profession,v_challenge.topic
+  )$new$);
+ if position('guest_profession,topic' in v)=0 then raise exception 'Could not attach topic to public Duo session'; end if;
+ execute v;
+end $$;
