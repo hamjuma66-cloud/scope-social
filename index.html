@@ -5371,22 +5371,8 @@ async function handleAuth(){ const b=$('authButton'),email=$('email').value.trim
     if(error&&!/duplicate|unique/i.test(error.message))console.warn('SCOPE Terms acceptance record:',error.message);
   }
   const {data:ageRecord,error:ageError}=await db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle();if(ageError){notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24-14plus').maybeSingle();if(termsError){notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.remove('auth-pending');document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle(); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'};
- if(!window.scopeNamesVerifiedFor||window.scopeNamesVerifiedFor!==user.id){
-  const validName=v=>String(v||'').trim().length>3;
-  if(!validName(currentProfile.first_name)||!validName(currentProfile.last_name)){
-   const gate=document.getElementById('scopeRequiredNamesGate')||document.createElement('div');
-   gate.id='scopeRequiredNamesGate';gate.style.cssText='position:fixed;inset:0;z-index:10000;background:#09111f;display:flex;align-items:center;justify-content:center;padding:20px';
-   gate.innerHTML='<div style="width:min(100%,440px);padding:22px;border:1px solid #344761;border-radius:16px;background:#142139"><h2 style="margin:0 0 8px;color:#e9b94e">Complete your name</h2><p class="scope-mini"> </p><label>First name</label><input id="scopeRequiredFirstName" autocomplete="given-name" maxlength="80"><label>Last name</label><input id="scopeRequiredLastName" autocomplete="family-name" maxlength="80"><button id="scopeRequiredNamesSave" class="btn" style="width:100%">Continue</button><div id="scopeRequiredNamesError" class="scope-mini" role="alert"></div></div>';
-   document.body.appendChild(gate);
-   const first=gate.querySelector('#scopeRequiredFirstName'),last=gate.querySelector('#scopeRequiredLastName');
-   first.value=currentProfile.first_name||String(currentProfile.display_name||'').trim().split(/\s+/)[0]||'';
-   last.value=currentProfile.last_name||'';
-   gate.querySelector('#scopeRequiredNamesSave').onclick=async()=>{
-    const fn=first.value.trim(),ln=last.value.trim(),err=gate.querySelector('#scopeRequiredNamesError');
-    if(!validName(fn)||!validName(ln)){err.textContent='Please complete both fields.';return}
-    const save=gate.querySelector('#scopeRequiredNamesSave');save.disabled=true;
-    try{const {error}=await db.from('profiles').upsert({id:user.id,first_name:fn,last_name:ln,display_name:fn+' '+ln},{onConflict:'id'});if(error)throw error;
-     currentProfile={...currentProfile,first_name:fn,last_name:ln,display_name:fn+' '+ln};window.scopeNamesVerifiedFor=user.id;gate.remove();document.body.classList.remove('scope-name-gate-open');$('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile));await showDashboard(user);
+ if(!(await window.scopeEnsureTwoNames(user,currentProfile)))return;
+ $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile));await showDashboard(user);
     }catch(e){err.textContent='Could not save. Please try again.';save.disabled=false}
    };
    document.body.classList.add('scope-name-gate-open');
@@ -8324,20 +8310,29 @@ function hash(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.char
 function makePrompt(duel){
  if(window.scopeDuoGeneratedActivity&&window.scopeDuoGeneratedActivity.duelId===duel.id)return window.scopeDuoGeneratedActivity;
  const type=String(duel.activity_type||'challenge').toLowerCase();
- return {kind:type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':'challenge',title:type==='debate'?'Your debate topic':(type==='question_answer'||type==='quiz')?'Your quiz question':'Your Duo challenge',question:'Your AI-generated activity is being prepared.'};
+ const kind=type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':(type==='task'||type==='puzzle')?'puzzle':type==='tongue_twister'?'tongue_twister':'challenge';
+ return {kind,title:kind==='debate'?'Your AI debate topic':kind==='quiz'?'Your AI quiz':kind==='puzzle'?'Your AI puzzle':kind==='tongue_twister'?'Tongue-twister showdown':'Your AI challenge',question:'Your AI-generated activity is being prepared.',o:[],a:null};
 }
 async function generateDuoActivity(duel){
  const type=String(duel.activity_type||'challenge').toLowerCase();
- const mode=type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':type==='task'?'puzzle':type==='tongue_twister'?'tongue_twister':'challenge';
- const instruction=mode==='debate'?'Create one original, balanced, age-appropriate debate topic with a clear motion and short neutral context.':mode==='quiz'?'Create one original multiple-choice quiz question with exactly four plausible options and one unambiguous correct answer.':mode==='tongue_twister'?'Create one original, fun tongue-twister competition: provide a short original tongue twister, clear rules, three timed rounds, and a fair scoring guide for accuracy and speed.':mode==='puzzle'?'Create one original, age-appropriate logic puzzle or riddle for two competitors, with clear instructions, one unambiguous answer, and a brief explanation in context.':'Create one original, practical, engaging two-person challenge with clear instructions and a measurable goal.';
- const prompt='You are the activity generator for SCOPE Live Duo. Generate a fresh activity, not copied from a fixed list. Selected activity: '+mode+'. Selected challenge/title: '+String(duel.title||'General challenge').slice(0,180)+'. '+instruction+' Keep it respectful and suitable for members aged 14+. Exclude sexual content, violence, hate, harassment, religion, ethnicity, and divisive partisan politics. Return ONLY valid JSON with keys kind,title,question,options,answerIndex,context. For quiz, options must have exactly four strings and answerIndex must be 0,1,2,or 3. For debate/challenge, options must be [] and answerIndex must be null. Keep title under 80 characters, question under 700 characters, context under 300 characters.';
+ const mode=type==='debate'?'debate':(type==='question_answer'||type==='quiz')?'quiz':(type==='task'||type==='puzzle')?'puzzle':type==='tongue_twister'?'tongue_twister':'challenge';
+ const topic=String(duel.topic||'General knowledge').slice(0,100);
+ const instructions={
+  debate:'Create one original, balanced, age-appropriate debate motion with a short neutral context.',
+  quiz:'Create one original multiple-choice quiz question with exactly four plausible options and one unambiguous correct answer.',
+  puzzle:'Create one original, solvable logic, maths or knowledge puzzle in the selected topic, with exactly four plausible answer options and one correct answer.',
+  tongue_twister:'Create exactly three original, progressively harder tongue twisters in the selected language/topic. Make them fun, pronounceable and suitable for a friendly live competition. Put the three tongue twisters in options; question should instruct both players to read each one clearly three times.',
+  challenge:'Create one original, practical, engaging two-person challenge with clear instructions and a measurable goal.'
+ };
+ const prompt='You are SCOPE Live Duo AI. Selected activity: '+mode+'. Selected topic/category: '+topic+'. '+instructions[mode]+' Keep it respectful and suitable for members aged 14+. Exclude sexual content, violence, hate, harassment, religion, ethnicity, and divisive partisan politics. Return ONLY valid JSON with keys kind,title,question,options,answerIndex,context. kind must be '+mode+'. For quiz and puzzle, options must have exactly four strings and answerIndex must be 0,1,2,or 3. For tongue_twister, options must have exactly three strings and answerIndex must be null. For debate/challenge, options must be [] and answerIndex must be null. Keep title under 80 characters, question under 700 characters, each option under 220 characters, context under 300 characters.';
  const result=await scopeAiRequest('/api/ai/assistant',{messages:[{role:'user',content:prompt}]});
  let raw=String(result.reply||'').trim().replace(/^\x60\x60\x60(?:json)?/i,'').replace(/\x60\x60\x60$/,'').trim();
  const match=raw.match(/\{[\s\S]*\}/);if(!match)throw new Error('SCOPE AI returned an invalid activity.');
  const data=JSON.parse(match[0]);
- if(!['quiz','debate','challenge','puzzle','tongue_twister'].includes(data.kind)||!data.question)throw new Error('SCOPE AI returned an incomplete activity.');
- if(data.kind==='quiz'&&(!Array.isArray(data.options)||data.options.length!==4||![0,1,2,3].includes(Number(data.answerIndex))))throw new Error('SCOPE AI returned an invalid quiz.');
- return {duelId:duel.id,kind:data.kind,title:String(data.title||'SCOPE AI Activity').slice(0,80),question:String(data.question).slice(0,700),context:String(data.context||'').slice(0,300),o:data.kind==='quiz'?data.options.map(x=>String(x).slice(0,160)):[],a:data.kind==='quiz'?Number(data.answerIndex):null};
+ if(data.kind!==mode||!data.question)throw new Error('SCOPE AI returned an incomplete activity for '+mode+'.');
+ if(['quiz','puzzle'].includes(mode)&&(!Array.isArray(data.options)||data.options.length!==4||![0,1,2,3].includes(Number(data.answerIndex))))throw new Error('SCOPE AI returned an invalid multiple-choice activity.');
+ if(mode==='tongue_twister'&&(!Array.isArray(data.options)||data.options.length!==3))throw new Error('SCOPE AI returned an incomplete tongue-twister set.');
+ return {duelId:duel.id,kind:mode,title:String(data.title||'SCOPE AI Activity').slice(0,80),question:String(data.question).slice(0,700),context:String(data.context||'').slice(0,300),o:Array.isArray(data.options)?data.options.map(x=>String(x).slice(0,220)):[],a:['quiz','puzzle'].includes(mode)?Number(data.answerIndex):null};
 }
 function ensurePanel(duel){
  let panel=$('scopeDuoAutoPrompt');if(panel)return panel;
@@ -8349,17 +8344,19 @@ function ensurePanel(duel){
 function renderPrompt(duel,started){
  const panel=ensurePanel(duel),p=makePrompt(duel);
  if(!started){
-  panel.innerHTML='<h3>Ready for your '+(p.kind==='quiz'?'quiz':p.kind==='debate'?'debate':'challenge')+'?</h3><p class="scope-mini">Your activity is prepared automatically. No preparation is needed. Tap Go when both participants are ready.</p><button class="btn" type="button" id="scopeDuoGoButton">Go</button>';
+  panel.innerHTML='<h3>Ready for your '+(p.kind==='quiz'?'quiz':p.kind==='puzzle'?'puzzle':p.kind==='tongue_twister'?'tongue-twister competition':p.kind==='debate'?'debate':'challenge')+'?</h3><p class="scope-mini">Your activity is prepared automatically. No preparation is needed. Tap Go when both participants are ready.</p><button class="btn" type="button" id="scopeDuoGoButton">Go</button>';
   $('scopeDuoGoButton').onclick=async function(){this.disabled=true;this.textContent='Generating…';try{const gate=await db.from('scope_live_duels').select('status,host_id').eq('id',activeScopeDuelId).single();if(gate.error||gate.data?.status!=='live')throw new Error('Wait until both participants have joined and passed the live safety check.');if(gate.data.host_id!==currentUser.id)throw new Error('The Duo host starts the shared AI activity.');const generated=await generateDuoActivity(duel);const saved=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[SCOPE_AI_ACTIVITY] '+JSON.stringify(generated)});if(saved.error)throw saved.error;const started=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[SCOPE_ACTIVITY_START]'});if(started.error)throw started.error;window.scopeDuoGeneratedActivity=generated;renderPrompt(duel,true);await scopeLoadDuelEvents(activeScopeDuelId)}catch(error){this.disabled=false;this.textContent='Try again';notify('Could not start the AI activity: '+error.message,true)}};
   return;
  }
  let body='<h3>'+p.title+'</h3><div class="duo-prompt-question">'+esc(p.question)+'</div>';
- if(p.kind==='quiz'){
-  body+='<div class="scope-mini">Choose your answer:</div>'+p.o.map((v,i)=>'<button class="btn secondary small duo-prompt-choice" type="button" data-quiz-choice="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(v)+'</button>').join('');
+ if(p.kind==='quiz'||p.kind==='puzzle'){
+  body+='<div class="scope-mini">'+(p.kind==='puzzle'?'Solve the puzzle and choose your answer:':'Choose your answer:')+'</div>'+p.o.map((v,i)=>'<button class="btn secondary small duo-prompt-choice" type="button" data-quiz-choice="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(v)+'</button>').join('');
   body+='<div class="scope-mini" id="scopeDuoQuizAnswerStatus">Your answer is private until you choose to reveal it.</div><button class="btn secondary small" type="button" id="scopeDuoRevealAnswer">Reveal answer</button>';
+ }else if(p.kind==='tongue_twister'){body+='<p class="scope-mini">Both players: read each line clearly three times. Viewers can vote for the winner.</p><ol class="scope-duo-tongue-twisters">'+p.o.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><button class="btn secondary small" type="button" id="scopeDuoTongueTwisterDone">I completed my attempt</button><div class="scope-mini" id="scopeDuoTongueTwisterStatus">Take turns while the live video is running.</div>';
  }else if(p.kind==='debate')body+='<p class="scope-mini">Participant 1: argue in favour. Participant 2: challenge the argument. You can agree on roles before starting.</p>';
  else body+='<p class="scope-mini">Take turns and keep each response concise.</p>';
  panel.innerHTML=body;
+ const tongueDone=$('scopeDuoTongueTwisterDone');if(tongueDone)tongueDone.onclick=async function(){this.disabled=true;const {error}=await db.from('scope_live_duel_events').insert({duel_id:activeScopeDuelId,actor_id:currentUser.id,event_type:'comment',content:'[TONGUE_TWISTER_DONE]'});if(error){this.disabled=false;notify('Attempt could not be recorded: '+error.message,true)}else $('scopeDuoTongueTwisterStatus').textContent='Your attempt is recorded. Let the viewers decide!'};
  panel.querySelectorAll('[data-quiz-choice]').forEach(function(b){
    b.addEventListener('click',async function(){
     panel.querySelectorAll('[data-quiz-choice]').forEach(function(x){x.classList.remove('active')});
@@ -8378,10 +8375,10 @@ function renderPrompt(duel,started){
   });
 }
 const oldJoin=window.scopeJoinDuel;
-window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='comment'&&e.content==='[SCOPE_ACTIVITY_START]');renderPrompt(data,started)};
+window.scopeJoinDuel=async function(id,isHost){await oldJoin(id,isHost);if(!activeScopeDuelId||activeScopeDuelId!==id||!scopeDuelRole)return;const {data,error}=await db.from('scope_live_duels').select('id,activity_type,title,topic').eq('id',id).single();if(error){notify('Duo activity could not load: '+error.message,true);return}window.scopeDuoCurrentActivity=data;const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='comment'&&e.content==='[SCOPE_ACTIVITY_START]');renderPrompt(data,started)};
 const oldRenderEvents=window.scopeRenderDuelEvents;
 window.scopeRenderDuelEvents=function(){
- const allEvents=scopeDuelEventCache;scopeDuelEventCache=allEvents.filter(function(e){return !String(e.content||'').startsWith('[SCOPE_ACTIVITY_START]')&&!String(e.content||'').startsWith('[SCOPE_AI_ACTIVITY] ')&&!String(e.content||'').startsWith('[QUIZ_ANSWER] ')&&!String(e.content||'').startsWith('[QUIZ_REVEAL] ')});oldRenderEvents();scopeDuelEventCache=allEvents;
+ const allEvents=scopeDuelEventCache;scopeDuelEventCache=allEvents.filter(function(e){return !String(e.content||'').startsWith('[SCOPE_ACTIVITY_START]')&&!String(e.content||'').startsWith('[SCOPE_AI_ACTIVITY] ')&&!String(e.content||'').startsWith('[QUIZ_ANSWER] ')&&!String(e.content||'').startsWith('[QUIZ_REVEAL] ')&&!String(e.content||'').startsWith('[TONGUE_TWISTER_DONE]')});oldRenderEvents();scopeDuelEventCache=allEvents;
  if(!activeScopeDuelId)return;
  const duel=window.scopeDuoCurrentActivity;
  if(duel){const aiEvent=(scopeDuelEventCache||[]).find(e=>e.event_type==='comment'&&String(e.content||'').startsWith('[SCOPE_AI_ACTIVITY] '));if(aiEvent){try{window.scopeDuoGeneratedActivity=JSON.parse(String(aiEvent.content).slice('[SCOPE_AI_ACTIVITY] '.length))}catch(_){}}const started=(scopeDuelEventCache||[]).some(e=>e.event_type==='comment'&&e.content==='[SCOPE_ACTIVITY_START]');renderPrompt(duel,started);
@@ -8396,10 +8393,10 @@ window.scopeInviteDuel=async function(){
  if(!handle||!guest)return notify('Enter a valid SCOPE username.',true);
  if(guest.id===currentUser.id)return notify('You cannot challenge yourself.',true);
  try{
-  const activity=$('duelActivityType')?.value||'challenge';
+  const activity=$('duelActivityType')?.value||'challenge';const topic=$('duelTopic')?.value||'General knowledge';
   const hostCountry=$('duelHostCountry').value==='OTHER'?($('duelHostCountryCustom').value.trim()||'OTHER'):$('duelHostCountry').value;
   const guestCountry=$('duelGuestCountry').value==='OTHER'?($('duelGuestCountryCustom').value.trim()||'OTHER'):$('duelGuestCountry').value;
-  const {error}=await db.from('scope_live_duels').insert({host_id:currentUser.id,guest_id:guest.id,host_country:hostCountry,guest_country:guestCountry,title:memberDisplayName(currentProfile)+' vs '+memberDisplayName(guest),status:'invited',activity_type:activity});
+  const {error}=await db.from('scope_live_duels').insert({host_id:currentUser.id,guest_id:guest.id,host_country:hostCountry,guest_country:guestCountry,title:memberDisplayName(currentProfile)+' vs '+memberDisplayName(guest)+' · '+topic,status:'invited',activity_type:activity,topic});
   if(error)throw error;
   await createNotification(guest.id,'SCOPE Live Duo invitation',memberDisplayName(currentProfile)+' invited you to a '+activity.replace('_',' ')+' Duo.','live_duel');
   $('duelInviteUsername').value='';await scopeLoadDuels();notify('Duo invitation sent with the selected activity.');
@@ -11599,7 +11596,9 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
   const basic=document.createElement('section');basic.className='scope-edit-section';
   const h=document.createElement('h3');h.textContent='Basic information';basic.appendChild(h);
   const two=document.createElement('div');two.className='scope-edit-two';
-  two.appendChild(field('Display name','scopeEditDisplayName',p.display_name,'Your name'));
+  const nameParts=String(p.display_name||'').trim().split(/\s+/);
+  two.appendChild(field('First name','scopeEditFirstName',p.first_name||nameParts[0]||'','First name'));
+  two.appendChild(field('Second name','scopeEditLastName',p.last_name||nameParts.slice(1).join(' ')||'','Second name'));
   two.appendChild(field('Username','scopeEditUsername',p.username,'Choose a username'));
   basic.appendChild(two);
   basic.appendChild(field('Location','scopeEditLocation',p.location,'City, country'));
@@ -11624,8 +11623,10 @@ button.scope-send-paperplane:focus-visible{outline:2px solid var(--gold,#d4af37)
  window.scopeSaveProfileEditPage=async function(){
   const save=$id('scopeProfileEditSave');if(save.disabled)return;
   const value=id=>$id(id)?.value.trim()||'';
-  const display_name=value('scopeEditDisplayName'),username=value('scopeEditUsername').replace(/^@/,'');
-  if(!display_name||!username){notify('Display name and username are required.',true);return}
+  const first_name=value('scopeEditFirstName'),last_name=value('scopeEditLastName'),display_name=[first_name,last_name].filter(Boolean).join(' '),username=value('scopeEditUsername').replace(/^@/,'');
+  const letters=v=>(String(v||'').match(/\p{L}/gu)||[]).length;
+  if(letters(first_name)<4||letters(last_name)<4){notify('Please enter both names correctly.',true);return}
+  if(!username){notify('Username is required.',true);return}
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
   try{
@@ -13057,7 +13058,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   try{
    const {error}=await db.from('profiles').update({auto_job_match:next}).eq('id',me().id);
    if(error)throw error;
-   updateProfileCache({...old,auto_job_match:next});
+   window.scopeActiveProfile={...old,auto_job_match:next};window.currentProfile={...(window.currentProfile||{}),auto_job_match:next};
    window.autoApplyEnabled=next;
    notify(next?'AI Job Auto-Match enabled.':'AI Job Auto-Match paused.');
   }catch(e){if(input)input.checked=!!old.auto_job_match;notify('Auto-Match setting could not be saved: '+(e.message||e),true)}
@@ -13066,12 +13067,14 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  window.scopeSaveProfileEditPage=async function(){
   const save=$('scopeProfileEditSave');if(!save||save.disabled)return;
   const value=id=>$(id)?.value.trim()||'';
-  const display_name=value('scopeEditDisplayName'),username=value('scopeEditUsername').replace(/^@/,'');
-  if(!display_name||!username){notify('Display name and username are required.',true);return}
+  const first_name=value('scopeEditFirstName'),last_name=value('scopeEditLastName'),display_name=[first_name,last_name].filter(Boolean).join(' '),username=value('scopeEditUsername').replace(/^@/,'');
+  const letters=v=>(String(v||'').match(/\p{L}/gu)||[]).length;
+  if(letters(first_name)<4||letters(last_name)<4){notify('Please enter both names correctly.',true);return}
+  if(!username){notify('Username is required.',true);return}
   if(!/^[a-zA-Z0-9._]{3,30}$/.test(username)){notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);return}
   save.disabled=true;save.textContent='Saving…';
   const old=activeP();
-  const patch={id:me().id,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:splitTags(value('scopeEditInterests')),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
+  const patch={id:me().id,first_name,last_name,display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),education:value('scopeEditEducation'),location:value('scopeEditLocation'),casual_bio:value('scopeEditCasualBio'),interests:splitTags(value('scopeEditInterests')),casual_interests:value('scopeEditCasualInterests'),profile_completed:true,is_temporarily_hidden:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
   try{
    const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});if(error)throw error;
    let moderation={decision:'allow'};
@@ -13197,7 +13200,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   };
   wrapped.__scopePuzzleScoreSync=true;window.checkScopePuzzleAnswer=wrapped;
  }
- function installAll(){installRescueTV();installSocialPanel();const box=$('scopePuzzleSocialBoard'),score=$('scopePuzzleStudio')?.querySelector('.scope-puzzle-scoreboard');if(box&&score&&score.nextElementSibling!==box)score.insertAdjacentElement('afterend',box)}
+ function installAll(){installRescueTV();installSocialPanel()}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installAll,{once:true});else installAll();
  const observer=new MutationObserver(installAll);
  observer.observe(document.documentElement,{childList:true,subtree:true});
@@ -13235,4 +13238,94 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
 .scope-puzzle-lb-rows{display:grid;gap:5px}
 .scope-puzzle-lb-row{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border-radius:8px;background:#fff;color:#174f91;font-size:12px}
 .scope-puzzle-lb-row span{font-weight:900;color:#b07b13}
+</style>
+
+<script id="scope-two-names-mandatory-live-duo-fixes">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const letters=v=>(String(v||'').match(/\p{L}/gu)||[]).length;
+ const valid=(a,b)=>letters(a)>=4&&letters(b)>=4;
+ window.scopeEnsureTwoNames=async function(user,profile){
+  if(!user?.id)return false;
+  let first=String(profile?.first_name||'').trim(),last=String(profile?.last_name||'').trim();
+  const pieces=String(profile?.display_name||'').trim().split(/\s+/).filter(Boolean);
+  if(!first&&pieces.length>1){first=pieces[0];last=pieces.slice(1).join(' ')}
+  if(valid(first,last)){
+   const display_name=first+' '+last;
+   if(profile.first_name!==first||profile.last_name!==last||profile.display_name!==display_name){
+    const {error}=await db.from('profiles').upsert({id:user.id,first_name:first,last_name:last,display_name},{onConflict:'id'});
+    if(error){console.warn('Name profile sync:',error.message);return false}
+    window.currentProfile={...(window.currentProfile||profile),first_name:first,last_name:last,display_name};
+    try{currentProfile=window.currentProfile;scopeActiveProfile=window.currentProfile}catch(_){}
+   }
+   return true;
+  }
+  $('dashboard')?.classList.add('hidden');
+  let gate=$('scopeRequiredNamesGate');
+  if(!gate){
+   gate=document.createElement('div');gate.id='scopeRequiredNamesGate';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');
+   gate.innerHTML='<div class="scope-required-name-card"><div class="scope-required-name-mark">SCOPE</div><h2>Complete your name</h2><p>Enter your first and second name to continue.</p><label for="scopeRequiredFirstName">First name</label><input id="scopeRequiredFirstName" autocomplete="given-name" maxlength="60" placeholder="First name"><label for="scopeRequiredLastName">Second name</label><input id="scopeRequiredLastName" autocomplete="family-name" maxlength="60" placeholder="Second name"><div id="scopeRequiredNameError" role="alert"></div><button type="button" id="scopeRequiredNameSave">Continue</button></div>';
+   document.body.appendChild(gate);
+   gate.querySelector('#scopeRequiredNameSave').addEventListener('click',async()=>{
+    const a=$('scopeRequiredFirstName').value.trim(),b=$('scopeRequiredLastName').value.trim(),err=$('scopeRequiredNameError'),btn=$('scopeRequiredNameSave');
+    if(!valid(a,b)){err.textContent='Please enter both names correctly.';return}
+    btn.disabled=true;btn.textContent='Saving…';err.textContent='';
+    try{
+     const display_name=a+' '+b,{error}=await db.from('profiles').upsert({id:user.id,first_name:a,last_name:b,display_name},{onConflict:'id'});
+     if(error)throw error;
+     window.currentProfile={...(window.currentProfile||profile||{}),id:user.id,first_name:a,last_name:b,display_name};
+     try{currentProfile=window.currentProfile;scopeActiveProfile=window.currentProfile}catch(_){}
+     gate.remove();$('dashboard')?.classList.remove('hidden');
+     window.dispatchEvent(new CustomEvent('scope:required-names-saved'));
+    }catch(e){err.textContent='Could not save your names: '+(e.message||e)}
+    finally{btn.disabled=false;btn.textContent='Continue'}
+   });
+  }
+  $('scopeRequiredFirstName').value=first;$('scopeRequiredLastName').value=last;
+  gate.classList.add('open');
+  return await new Promise(resolve=>{
+   const done=()=>{window.removeEventListener('scope:required-names-saved',done);resolve(true)};
+   window.addEventListener('scope:required-names-saved',done,{once:true});
+  });
+ };
+})();
+
+ function setDuoWorldwide(){
+  const select=$('duelGuestCountry');if(select){select.value='ANY';select.disabled=true;for(const option of [...select.options])if(option.value!=='ANY')option.remove();const wrap=select.closest('div');const label=wrap?.querySelector('label');if(label)label.textContent='Match worldwide';}
+  $('duelGuestCountryCustom')?.classList.add('hidden');
+  const activity=$('duelActivityType');if(activity){for(const option of [...activity.options])if(option.value==='poll')option.remove()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setDuoWorldwide,{once:true});else setDuoWorldwide();
+ const duoObserver=new MutationObserver(setDuoWorldwide);duoObserver.observe(document.documentElement,{childList:true,subtree:true});
+</script>
+<style id="scope-required-names-and-post-menu">
+#scopeRequiredNamesGate{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,22,.96);backdrop-filter:blur(10px)}
+#scopeRequiredNamesGate .scope-required-name-card{width:min(100%,420px);padding:24px;border:1px solid #477fc0;border-radius:20px;background:#101e34;color:#f5f8ff;box-shadow:0 18px 60px #0009}
+.scope-required-name-mark{font-weight:1000;letter-spacing:.2em;color:#e8ba53;font-size:13px}
+#scopeRequiredNamesGate h2{margin:10px 0 5px}
+#scopeRequiredNamesGate p{color:#b7c5d8;margin:0 0 18px}
+#scopeRequiredNamesGate label{display:block;margin:12px 0 5px;font-weight:700}
+#scopeRequiredNamesGate input{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid #50627c;background:#091426;color:#fff}
+#scopeRequiredNameError{min-height:22px;margin-top:8px;color:#ff9a9a;font-size:13px}
+#scopeRequiredNameSave{width:100%;min-height:46px;margin-top:8px;border:0;border-radius:10px;background:#e6b84e;color:#152033;font-weight:900}
+#scopeRequiredNameSave:disabled{opacity:.6}
+.feed-card{overflow:visible}
+.more-menu-wrap{position:relative;z-index:30}
+.feed-card .dropdown-menu{position:absolute;right:0;left:auto;top:calc(100% + 7px);width:min(290px,calc(100vw - 38px));min-width:0;max-height:min(62vh,440px);overflow-y:auto;overscroll-behavior:contain;z-index:2000;padding:7px;background:var(--panel,#101d31);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 34px #0009}
+.scope-post-menu-head{position:sticky;top:-7px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 9px;margin:-7px -7px 5px;background:#172740;border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
+.scope-post-menu-head b{font-size:13px}
+.scope-post-menu-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border:0;border-radius:8px;background:#263a58;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.scope-post-menu-head~button{display:block;min-height:38px;padding:9px 10px;border-radius:8px;text-align:left}
+</style>
+<style id="scope-live-duo-polls-and-post-menu-v3">
+.scope-duo-viewer-polls{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
+.scope-duo-winner-poll{display:grid;gap:7px}
+.scope-duo-vote-option{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}
+.scope-duo-vote-option strong{white-space:nowrap;color:var(--gold)}
+.scope-duo-tongue-twisters{padding-left:22px;display:grid;gap:9px}
+.scope-duo-tongue-twisters li{padding:8px 10px;border-radius:10px;background:rgba(127,153,184,.12);line-height:1.5}
+.feed-card .more-menu-wrap>.dropdown-menu{top:calc(100% + 4px)!important;right:0!important;left:auto!important;transform:none!important}
+.scope-post-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 5px 7px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:12px}
+.scope-post-menu-close{width:26px!important;height:26px!important;padding:0!important;border-radius:7px!important;text-align:center!important;font-size:19px!important;line-height:1!important}
 </style>
