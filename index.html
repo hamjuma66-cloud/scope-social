@@ -5334,7 +5334,7 @@ async function startLiveBroadcast(kind='video'){
   $('liveFlipBtn').classList.toggle('hidden',kind!=='video');
   $('liveViewerAudioBtn').classList.add('hidden');
   liveMuted=false;liveCamOn=true;
-  scopePendingLiveInfo=liveInfo;scopeLiveAnnounced=false;
+  scopePendingLiveInfo=liveInfo;scopeLiveAnnounced=false;if(!scopeLiveAudioRecorder){presenceChannel?.send({type:'broadcast',event:'live_start',payload:scopePendingLiveInfo});scopeLiveAnnounced=true}
   renderActiveLivesList();
   notify('Starting live — AI safety check in progress…');
  }catch(e){
