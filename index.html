@@ -11104,6 +11104,8 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   return views;
  };
  const validIds=new Set(directViews().map(function(v){return v.id}));
+ // Theatre is injected by the deferred Worker-served module after this router initializes.
+ validIds.add('theater');
  function syncActive(id){
   directViews().forEach(function(view){
    const active=view.id===id;
