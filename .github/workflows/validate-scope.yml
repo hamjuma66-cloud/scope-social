@@ -140,7 +140,9 @@ jobs:
             }
             let runtimeState = null;
             if(navigation==='passed') {
-              runtimeState = await Promise.race([
+              try {
+                await jsPage.waitForFunction(() => Boolean(document.documentElement && document.body), null, { timeout: 5000 });
+                runtimeState = await Promise.race([
                 jsPage.evaluate(() => {
                   const login=document.querySelector('#join');
                   const style=login?getComputedStyle(login):null;
@@ -154,12 +156,15 @@ jobs:
                   };
                 }),
                 new Promise(resolve=>setTimeout(()=>resolve({evaluation:'browser main thread did not answer'}),5000))
-              ]);
+                ]);
+              } catch(error) {
+                runtimeState = { evaluation: 'DOM shell unavailable: ' + error.message };
+              }
             }
             const markers = diagnostics.console.filter(x => x.includes('SCOPE_SCRIPT_'));
             console.log('INLINE_SCRIPT_PROGRESS', JSON.stringify(markers));
             console.log('JAVASCRIPT_STARTUP_CHECK', JSON.stringify({navigation,runtimeState,...diagnostics},null,2));
-            if(navigation!=='passed') throw new Error('SCOPE JavaScript prevented DOMContentLoaded: '+navigation);
+            if(navigation!=='passed') throw new Error('SCOPE document response did not commit: '+navigation);
             if(runtimeState?.evaluation) throw new Error('SCOPE browser main thread is blocked.');
             if(runtimeState?.authPending) throw new Error('Startup overlay remains active.');
             if(!runtimeState?.loginVisible) throw new Error('Login form is not visible after startup.');
