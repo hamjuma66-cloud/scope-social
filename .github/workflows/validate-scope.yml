@@ -122,7 +122,7 @@ jobs:
               html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (whole, attrs, code) => {
                 if (/\bsrc\s*=|^\s*$/.test(attrs + code)) return whole;
                 const n = index++;
-                return '<script' + attrs + '>console.log("SCOPE_SCRIPT_START_' + n + '");\\n' + code + '\\nconsole.log("SCOPE_SCRIPT_END_' + n + '");</script>';
+                return '<script' + attrs + '>console.log("SCOPE_SCRIPT_START_' + n + '");\n' + code + '\nconsole.log("SCOPE_SCRIPT_END_' + n + '");</script>';
               });
               console.log('INSTRUMENTED_INLINE_SCRIPT_COUNT', index);
               await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
