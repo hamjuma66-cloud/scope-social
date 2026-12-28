@@ -86,15 +86,15 @@ jobs:
               return {
                 authPending: document.body.classList.contains('auth-pending'),
                 loginVisible: Boolean(document.querySelector('#join') && getComputedStyle(document.querySelector('#join')).visibility !== 'hidden'),
+                openingVisible: Boolean(document.querySelector('#scopeOpeningScreen') && getComputedStyle(document.querySelector('#scopeOpeningScreen')).display === 'flex'),
+                openingText: document.querySelector('#scopeOpeningScreen .scope-opening-status')?.textContent || '',
                 emailPresent: Boolean(email),
                 passwordPresent: Boolean(password),
-                logoVisible: Boolean(logo && style.display !== 'none' && logo.getBoundingClientRect().width > 0),
-                startupOverlayDisplay: getComputedStyle(document.querySelector('main'), '::after').display,
-                startupOverlayPointerEvents: getComputedStyle(document.querySelector('main'), '::after').pointerEvents
+                logoVisible: Boolean(logo && style.display !== 'none' && logo.getBoundingClientRect().width > 0)
               };
             });
-            if (!initial.loginVisible || !initial.emailPresent || !initial.passwordPresent || !initial.logoVisible) {
-              throw new Error('Login markup or SCOPE logo is not visible: ' + JSON.stringify(initial));
+            if (initial.loginVisible || !initial.openingVisible || !initial.emailPresent || !initial.passwordPresent) {
+              throw new Error('Opening SCOPE must appear before the login form while session restoration is pending: ' + JSON.stringify(initial));
             }
             await page.locator('#email').fill('scope-test@example.invalid');
             await page.locator('#password').fill('harmless-test-only');
@@ -160,10 +160,11 @@ jobs:
                 markVisible,
                 imageVisible,
                 imageSrc:image?.getAttribute('src') || null,
-                supabaseReady:typeof window.supabase?.createClient==='function'
+                supabaseReady:typeof window.supabase?.createClient==='function',
+                openingHidden:Boolean(document.querySelector('#scopeOpeningScreen') && getComputedStyle(document.querySelector('#scopeOpeningScreen')).display==='none')
               };
             });
-            if (state.readyState!=='complete' || !state.loginVisible || !state.emailPresent || !state.passwordPresent || !state.brandVisible || !state.logoVisible || !state.supabaseReady) {
+            if (state.readyState!=='complete' || !state.loginVisible || !state.openingHidden || !state.emailPresent || !state.passwordPresent || !state.brandVisible || !state.logoVisible || !state.supabaseReady) {
               throw new Error('Full startup or branded login check failed: ' + JSON.stringify(state));
             }
             await page.locator('#email').fill('scope-test@example.invalid');
