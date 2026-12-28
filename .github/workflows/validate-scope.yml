@@ -134,7 +134,7 @@ jobs:
             jsPage.on('response', res => { if(res.url().includes('/supabase-global.js')) diagnostics.sdkStatus=res.status(); });
             let navigation = 'passed';
             try {
-              await jsPage.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+              await jsPage.goto(url, { waitUntil: 'commit', timeout: 20000 });
             } catch(error) {
               navigation = 'failed: '+error.message;
             }
@@ -146,6 +146,8 @@ jobs:
                   const style=login?getComputedStyle(login):null;
                   return {
                     readyState:document.readyState,
+                    bodyClass:document.body.className,
+                    htmlClass:document.documentElement.className,
                     authPending:document.body.classList.contains('auth-pending'),
                     loginVisible:Boolean(login&&style.display!=='none'&&style.visibility!=='hidden'&&login.getBoundingClientRect().height>0),
                     supabaseReady:typeof window.supabase?.createClient==='function'
