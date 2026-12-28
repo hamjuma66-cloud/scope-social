@@ -63,6 +63,54 @@ jobs:
             dist/
             build/worker/index.js
           retention-days: 1
+      - name: Test login fields and SCOPE logo in Chromium (no credentials, no submit)
+        timeout-minutes: 5
+        run: |
+          set -e
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs';
+          const html = fs.readFileSync('dist/index.html', 'utf8');
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const context = await browser.newContext({ javaScriptEnabled: false });
+            const page = await context.newPage();
+            await page.setContent(html, { waitUntil: 'domcontentloaded' });
+            const initial = await page.evaluate(() => {
+              const email = document.querySelector('#email');
+              const password = document.querySelector('#password');
+              const logo = document.querySelector('#authCard .scope-mark');
+              const style = logo && getComputedStyle(logo);
+              return {
+                authPending: document.body.classList.contains('auth-pending'),
+                loginVisible: Boolean(document.querySelector('#join') && getComputedStyle(document.querySelector('#join')).visibility !== 'hidden'),
+                emailPresent: Boolean(email),
+                passwordPresent: Boolean(password),
+                logoVisible: Boolean(logo && style.display !== 'none' && logo.getBoundingClientRect().width > 0),
+                startupOverlayDisplay: getComputedStyle(document.querySelector('main'), '::after').display,
+                startupOverlayPointerEvents: getComputedStyle(document.querySelector('main'), '::after').pointerEvents
+              };
+            });
+            if (!initial.loginVisible || !initial.emailPresent || !initial.passwordPresent || !initial.logoVisible) {
+              throw new Error('Login markup or SCOPE logo is not visible: ' + JSON.stringify(initial));
+            }
+            await page.locator('#email').fill('scope-test@example.invalid');
+            await page.locator('#password').fill('harmless-test-only');
+            const typed = await page.evaluate(() => ({
+              emailValue: document.querySelector('#email').value,
+              passwordLength: document.querySelector('#password').value.length
+            }));
+            if (typed.emailValue !== 'scope-test@example.invalid' || typed.passwordLength !== 'harmless-test-only'.length) {
+              throw new Error('Login fields did not accept typed test text: ' + JSON.stringify(typed));
+            }
+            console.log('LOGIN_INTERACTION_TEST', JSON.stringify({initial,typed,submitted:false}));
+            await context.close();
+          } finally {
+            await browser.close();
+          }
+          NODE
       - name: Smoke-test the deployed SCOPE startup in Chromium
         if: github.event_name == 'push'
         timeout-minutes: 5
