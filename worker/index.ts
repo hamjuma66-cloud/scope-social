@@ -667,7 +667,24 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
       // Always append the unified router after the app's own scripts. The earlier
       // navigation repair snapshots dashboard child IDs before deferred Geography
       // and dynamically-created Theatre pages exist, so those routes are rejected.
-      const scopeNavigationRecovery = `
+      const scopeNavigationRecovery = `<style id="scope-navigation-stable-frame-v2">
+@media(max-width:850px){
+ html:has(body.scope-app){height:100%!important;overflow:hidden!important}
+ body.scope-app{position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important}
+ body.scope-app header.scope-header{position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;float:none!important;display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;margin:0!important;z-index:1200!important}
+ body.scope-app header.scope-header .brand-wrap{position:relative!important;inset:auto!important;align-self:flex-start!important}
+ body.scope-app header.scope-header .top-actions{position:absolute!important;right:10px!important;top:8px!important}
+ body.scope-app header.scope-header .scope-top-shortcuts{position:relative!important;inset:auto!important;transform:none!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;margin:0!important;overflow:visible!important}
+ body.scope-app header.scope-header .scope-top-shortcuts button{display:flex!important;position:relative!important;inset:auto!important;transform:none!important;min-width:0!important;width:100%!important;min-height:40px!important;justify-content:center!important;white-space:nowrap!important;padding:7px 2px!important;font-size:clamp(9px,2.6vw,12px)!important}
+ body.scope-app main{position:relative!important;inset:auto!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:12px 10px calc(88px + env(safe-area-inset-bottom))!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important}
+ body.scope-app .mobile-dock{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;display:flex!important;width:100%!important;min-height:66px!important;z-index:1200!important;gap:4px!important;padding:6px 6px max(7px,env(safe-area-inset-bottom))!important}
+ body.scope-app .mobile-dock>button{display:flex!important;flex:1 1 0!important;min-width:0!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;padding:7px 3px!important}
+ body.scope-app .app-sidebar{top:var(--scope-header-bottom,124px)!important;bottom:var(--scope-dock-height,72px)!important;height:auto!important;max-height:none!important}
+ body.scope-app .sidebar-backdrop{top:var(--scope-header-bottom,124px)!important;bottom:var(--scope-dock-height,72px)!important}
+}
+body.scope-app .scope-view.scope-route-hidden{display:none!important}
+body.scope-app .scope-view.scope-route-active{display:block!important;visibility:visible!important;opacity:1!important}
+</style>
 <script id="scope-unified-navigation-router-v1">
 (function(){
  'use strict';
@@ -676,22 +693,46 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
  const $=id=>document.getElementById(id);
  const routes={home:'feed',feed:'feed',reels:'reelsSection',live:'liveSection',community:'communities',communities:'communities',market:'trade',trade:'trade',people:'members',members:'members',chats:'messages',messages:'messages',alerts:'notifications',notifications:'notifications',geography:'scopeGeographyView',theatre:'theater',theater:'theater'};
  function safe(fn){try{const value=fn();if(value&&typeof value.catch==='function')value.catch(error=>console.error('SCOPE page loader:',error));return value}catch(error){console.error('SCOPE page loader:',error);return null}}
+ function ensurePage(id){
+  const target=$(id);if(!target)return null;
+  if(!target.classList.contains('scope-view'))target.classList.add('section','scope-view');
+  const dashboard=$('dashboard');
+  if(dashboard&&target.parentElement!==dashboard)dashboard.appendChild(target);
+  return target;
+ }
  function forceView(id){
-  const target=$(id);if(!target)return false;
-  if(!target.classList.contains('scope-view'))target.classList.add('scope-view');
-  document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(view=>{
+  const target=ensurePage(id);if(!target)return false;
+  const pages=new Set(document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view'));
+  pages.add(target);
+  pages.forEach(view=>{
    const active=view===target;
    view.classList.toggle('active',active);
+   view.classList.toggle('scope-route-active',active);
+   view.classList.toggle('scope-route-hidden',!active);
    view.classList.toggle('hidden',!active);
    view.style.setProperty('display',active?'block':'none','important');
   });
-  target.classList.remove('hidden');target.style.setProperty('display','block','important');
+  target.classList.remove('hidden');
+  target.style.setProperty('display','block','important');
   document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===id));
+  document.querySelectorAll('#mobileDock [data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===id));
   const topKey=id==='feed'?'home':id==='reelsSection'?'reels':id==='liveSection'?'live':id==='communities'?'community':id==='trade'?'market':'';
-  document.querySelectorAll('[data-scope-shortcut]').forEach(button=>button.classList.toggle('active',!!topKey&&button.dataset.scopeShortcut===topKey));
+  document.querySelectorAll('[data-scope-shortcut]').forEach(button=>{
+   const active=!!topKey&&button.dataset.scopeShortcut===topKey;
+   button.classList.toggle('active',active);
+   if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
   try{const state={...(history.state||{}),scopeView:id,feedTab:activeFeedTab||'posts'};const hash='#scope='+encodeURIComponent(id);if(location.hash!==hash)history.pushState(state,'',location.pathname+location.search+hash)}catch(error){console.error('SCOPE route history:',error)}
   window.closeMoreMenu?.();
   return true;
+ }
+ async function waitForTarget(id){
+  let target=$(id);
+  for(let attempt=0;!target&&attempt<25;attempt++){
+   await new Promise(resolve=>setTimeout(resolve,80));
+   target=$(id);
+  }
+  return target;
  }
  function load(id){
   const loaders={
@@ -707,17 +748,19 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
   };
   if(loaders[id])safe(loaders[id]);
  }
- function route(raw){
+ async function route(raw){
   if(typeof currentUser==='undefined'||!currentUser)return false;
   const key=String(raw||'').trim();
   if(key==='profile'||key==='myProfile'){
-   if(typeof window.openScopeProfile==='function'){window.closeMoreMenu?.();safe(()=>window.openScopeProfile(currentUser.id));return true}
+   if(typeof window.openScopeProfile==='function'){window.closeMoreMenu?.();safe(()=>window.openScopeProfile(currentUser.id));document.querySelectorAll('[data-scope-shortcut]').forEach(button=>button.classList.toggle('active',button.dataset.scopeShortcut==='profile'));return true}
    return false;
   }
   const id=routes[key]||key;
-  if(id==='theater')safe(()=>window.scopeTheaterEnsureReady?.());
-  const target=$(id);
-  if(!target){window.notify?.('This SCOPE section is still loading. Please try again in a moment.',true);return false}
+  if(id==='ownerCentre'&&typeof scopeOwnerAccess!=='undefined'&&!scopeOwnerAccess){window.notify?.('Owner access only.',true);return false}
+  if(id==='theater')await Promise.resolve(safe(()=>window.scopeTheaterEnsureReady?.()));
+  let target=await waitForTarget(id);
+  if(!target){window.notify?.('This SCOPE section is unavailable right now. Please try again shortly.',true);return false}
+  ensurePage(id);
   let legacyError=null;
   try{if(typeof window.navigateScope==='function')window.navigateScope.call(window,id);else throw new Error('Legacy navigation function is unavailable')}
   catch(error){legacyError=error;window.__scopeLastNavigationError={id,message:String(error?.message||error),stack:String(error?.stack||'')};console.error('SCOPE legacy navigation failed; using safe route:',id,error)}
@@ -725,12 +768,14 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
   if(!forceView(id)){window.notify?.('This SCOPE section could not be displayed.',true);return false}
   if(id==='reelsSection'){
    $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');$('liveSection')?.classList.add('hidden');
-   safe(()=>Promise.resolve(loadFeed()).then(()=>window.renderReels?.()));
+   safe(()=>Promise.resolve(loadFeed?.()).then(()=>window.renderReels?.()));
   }else if(id==='liveSection'){
    $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');$('reelsSection')?.classList.add('hidden');
    safe(()=>window.renderActiveLivesList?.());safe(()=>window.scopeLoadDuels?.());safe(()=>window.scopeLoadActiveLiveSessions?.());
   }else if(id==='feed'){
    $('statusStrip')?.classList.remove('hidden');$('postsSection')?.classList.remove('hidden');
+  }else if(id==='messages'){
+   $('inboxView')?.classList.remove('hidden');$('chatThreadView')?.classList.add('hidden');$('aiChatThreadView')?.classList.add('hidden');
   }
   window.scrollTo?.({top:0,behavior:'instant'});
   return true;
@@ -746,9 +791,12 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
  },true);
  document.addEventListener('keydown',function(event){if(event.key==='Escape')window.closeMoreMenu?.()});
 })();
-</script>`;;
-      if (!startupHtml.includes("scope-unified-navigation-router-v1")) {
-        startupHtml += scopeNavigationRecovery;
+</script>`;
+      const routerPattern = /<script id="scope-unified-navigation-router-v1">[\s\S]*?<\/script>/i;
+      if (routerPattern.test(startupHtml)) {
+        startupHtml = startupHtml.replace(routerPattern, scopeNavigationRecovery);
+      } else {
+        startupHtml = startupHtml.replace(/<\/body>/i, scopeNavigationRecovery + "</body>");
       }
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
         ? startupHtml
