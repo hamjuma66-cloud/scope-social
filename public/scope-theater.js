@@ -69,7 +69,7 @@
     return true;
   }
   window.scopeTheaterOpenCategory=function(key){
-    const item=collections[key],home=$('scopeTheaterHome'),panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');if(!item||!panel)return;
+    const item=collections[key],home=$('scopeTheaterHome'),panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');if((!item&&key!=='gamepark')||!panel)return;
     home?.classList.add('hidden');viewer?.classList.add('hidden');panel.classList.remove('hidden');
     if(key==='gamepark'){
       panel.innerHTML='<div class="split"><div><span class="badge">PLAY · LEARN · CONNECT</span><h2 class="section-title">Game Park</h2><p class="sub">Choose a game and jump into the fun. Multiplayer activities only start when you choose to join or invite someone.</p></div><button class="btn secondary small" type="button" onclick="scopeTheaterHome()">← Theater</button></div><div class="scope-theater-grid"><button class="scope-theater-card" type="button" data-theater-game-launch="daily"><span>🧩</span><b>Daily Puzzle Studio</b><small>Quick brain teasers and personal practice.</small></button><button class="scope-theater-card" type="button" data-theater-game-launch="arena"><span>🏆</span><b>Live Puzzle Arena</b><small>Interactive timed puzzles and saved scores.</small></button><button class="scope-theater-card" type="button" data-theater-game-launch="duo"><span>⚔️</span><b>Duo Quiz & Challenges</b><small>Find a member or invite a friend for a live challenge.</small></button></div><div class="scope-theater-note">More games can be added here without changing SCOPE navigation. Existing puzzle scores and member records are not modified by opening Game Park.</div>';
