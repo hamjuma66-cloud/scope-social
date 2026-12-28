@@ -14,9 +14,8 @@ jobs:
       - name: Download verified SCOPE build
         uses: actions/download-artifact@v4
         with:
-          name: scope-build-output
+          artifact-ids: 18044045154
           path: build-artifact
-          run-id: 52277956789
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Mask and redact the one-time upload token
         env:
