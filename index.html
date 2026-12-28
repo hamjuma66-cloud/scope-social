@@ -13380,6 +13380,14 @@ body.scope-app .feed-card .post-image,body.scope-app .feed-card .post-video{widt
 #scopePuzzleLeaderboardPage .scope-puzzle-lb-rows{display:grid;gap:8px}
 #scopePuzzleLeaderboardPage .scope-puzzle-lb-row{min-height:42px;align-items:center;padding:10px 12px}
 </style>
+<style id="scope-media-display-fixes-v2">
+body.scope-app .post-image,body.scope-app .post-video{width:100%!important;height:auto!important;max-height:min(78vh,820px)!important;object-fit:contain!important;aspect-ratio:auto!important;background:#080d16!important}
+body.scope-app .scope-download-wrap{width:100%;max-width:100%;overflow:hidden}
+body.scope-app .reels-snap{gap:0!important;scroll-snap-type:y mandatory!important}
+body.scope-app .reel-card{border-radius:0!important;border-left:0!important;border-right:0!important;margin:0!important;scroll-snap-align:start!important;scroll-snap-stop:always!important}
+body.scope-app .reel-video-wrap{min-height:58vh;max-height:78vh}
+body.scope-app .reel-video-wrap video{width:100%;height:auto;max-height:78vh;object-fit:contain!important}
+</style>
 <script src="/scope-theater.js" defer></script>
 
 
