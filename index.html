@@ -13373,3 +13373,81 @@ body.scope-app .feed-card .post-image,body.scope-app .feed-card .post-video{widt
 #scopePuzzleLeaderboardPage .scope-puzzle-lb-row{min-height:42px;align-items:center;padding:10px 12px}
 </style>
 <script src="/scope-theater.js" defer></script>
+
+
+<script id="scope-profile-reliability-fix-v1">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const tags=v=>String(v||'').split(/[,;\\n]/).map(x=>x.trim()).filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i);
+const add=(box,label,id,val,placeholder)=>{
+ if($(id))return;const w=document.createElement('div');w.className='scope-edit-field';
+ const l=document.createElement('label');l.htmlFor=id;l.textContent=label;w.appendChild(l);
+ const i=document.createElement('input');i.id=id;i.value=Array.isArray(val)?val.join(', '):(val||'');i.placeholder=placeholder||'';w.appendChild(i);box.appendChild(w);
+};
+let saved={windowY:0,panelY:0,contentY:0};
+const position=()=>({windowY:window.scrollY||0,panelY:$('#scopeProfileModal')?.querySelector('.scope-modal-inner')?.scrollTop||0,contentY:$('#scopeProfileContent')?.scrollTop||0});
+const restore=p=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo({top:p.windowY||0,left:0,behavior:'instant'});const a=$('#scopeProfileModal')?.querySelector('.scope-modal-inner'),b=$('scopeProfileContent');if(a)a.scrollTop=p.panelY||0;if(b)b.scrollTop=p.contentY||0;}));
+const oldEdit=window.scopeOpenProfileEditPage;
+if(typeof oldEdit==='function'&&!oldEdit.__scopeReliability){
+ window.scopeOpenProfileEditPage=async function(){saved=position();await oldEdit.apply(this,arguments);const p=scopeActiveProfile||currentProfile||{},body=$('scopeProfileEditBody');if(!body)return;
+ let extra=$('scopeProfileEditExtra');if(!extra){extra=document.createElement('section');extra.id='scopeProfileEditExtra';extra.className='scope-edit-section';extra.innerHTML='<h3>Skills, expertise & links</h3>';body.appendChild(extra);}
+ add(extra,'Skills / expertise','scopeEditSkills',p.skills,'Research, laboratory skills, leadership…');
+ add(extra,'LinkedIn URL','scopeEditLinkedIn',p.linkedin_url,'https://linkedin.com/in/…');
+ add(extra,'Instagram URL','scopeEditInstagram',p.instagram_url,'https://instagram.com/…');
+ add(extra,'Facebook URL','scopeEditFacebook',p.facebook_url,'https://facebook.com/…');
+ add(extra,'Website / portfolio','scopeEditWebsite',p.website_url,'https://…');
+ add(extra,'Contact email','scopeEditContactEmail',p.contact_email,'name@example.com');
+ let privacy=$('scopeProfilePrivacyEditor');if(!privacy){privacy=document.createElement('section');privacy.id='scopeProfilePrivacyEditor';privacy.className='scope-edit-section';privacy.innerHTML='<h3>Profile privacy</h3><label for="scopeEditVisibility">Who can view your profile?</label><select id="scopeEditVisibility"><option value="public">Public</option><option value="members_only">SCOPE members</option><option value="private">Only me</option></select><label style="display:flex;gap:9px;align-items:center"><input id="scopeEditShowEmail" type="checkbox" style="width:18px;min-height:18px"> Show my contact email</label>';body.appendChild(privacy);}
+ try{const r=await db.from('profile_privacy').select('profile_visibility,show_email').eq('user_id',currentUser.id).maybeSingle();if(r.error)throw r.error;$('scopeEditVisibility').value=r.data?.profile_visibility||'members_only';$('scopeEditShowEmail').checked=!!r.data?.show_email;}catch(e){console.warn('Profile privacy settings:',e.message);$('scopeEditVisibility').value='members_only';$('scopeEditShowEmail').checked=false;}
+ };
+ window.scopeOpenProfileEditPage.__scopeReliability=true;
+}
+window.scopeSaveProfileEditPage=async function(){
+ const btn=$('scopeProfileEditSave');if(!btn||btn.disabled)return;
+ const v=id=>$(id)?.value.trim()||'',name=v('scopeEditDisplayName'),username=v('scopeEditUsername').replace(/^@/,'');
+ if(!name||!username)return notify('Display name and username are required.',true);
+ if(!/^[a-zA-Z0-9._]{3,30}$/.test(username))return notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);
+ const email=v('scopeEditContactEmail');if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return notify('Enter a valid contact email.',true);
+ const url=id=>{const x=v(id);if(!x)return '';try{const u=new URL(x);return ['http:','https:'].includes(u.protocol)?u.href:''}catch(_){return ''}};
+ btn.disabled=true;btn.textContent='Saving…';
+ const old=scopeActiveProfile||currentProfile||{};
+ const patch={id:currentUser.id,display_name:name,username,location:v('scopeEditLocation'),bio:v('scopeEditBio'),occupation:v('scopeEditOccupation'),education:v('scopeEditEducation'),casual_bio:v('scopeEditCasualBio'),interests:tags(v('scopeEditInterests')),casual_interests:v('scopeEditCasualInterests'),skills:tags(v('scopeEditSkills')),linkedin_url:url('scopeEditLinkedIn'),instagram_url:url('scopeEditInstagram'),facebook_url:url('scopeEditFacebook'),website_url:url('scopeEditWebsite'),contact_email:email,profile_completed:true,auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,updated_at:new Date().toISOString()};
+ try{
+  let moderation={decision:'allow'};if(typeof window.scopeModerateContent==='function')moderation=await window.scopeModerateContent('profile',currentUser.id,[name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests.join(', '),patch.casual_interests,patch.skills.join(', ')].join('\\n'),[],'',false,'profile');
+  patch.is_temporarily_hidden=moderation?.decision&&moderation.decision!=='allow';
+  const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});if(error)throw error;
+  const {error:pe}=await db.from('profile_privacy').upsert({user_id:currentUser.id,profile_visibility:$('scopeEditVisibility')?.value||'members_only',show_email:!!$('scopeEditShowEmail')?.checked,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(pe)throw pe;
+  localStorage.setItem('scope_casual_interests_'+currentUser.id,patch.casual_interests);
+  scopeActiveProfile={...old,...patch};currentProfile={...currentProfile,...patch};memberMap.set(currentUser.id,scopeActiveProfile);
+  $('scopeProfileEditPage')?.classList.remove('is-open');document.body.classList.remove('scope-profile-edit-open');
+  notify(patch.is_temporarily_hidden?'Profile saved and held privately for safety review.':'Profile changes saved.');
+  await window.openScopeProfile(currentUser.id,activeProfileTab||'professional');restore(saved);
+ }catch(e){notify('Profile changes could not be saved: '+(e.message||e),true)}
+ finally{btn.disabled=false;btn.textContent='Save changes'}
+};
+window.saveProfileInterests=async function(kind){
+ if(!currentUser?.id)return notify('Sign in to save interests.',true);
+ const pro=kind==='pro',el=$(pro?'profInterestsInput':'casualInterestsInput');if(!el)return notify('Interests field is unavailable. Reopen your profile.',true);
+ const values=tags(el.value),old=scopeActiveProfile||currentProfile||{},patch=pro?{interests:values}:{casual_interests:values.join(', ')};
+ try{const {error}=await db.from('profiles').update({...patch,updated_at:new Date().toISOString()}).eq('id',currentUser.id);if(error)throw error;
+ scopeActiveProfile={...old,...patch};currentProfile={...currentProfile,...patch};memberMap.set(currentUser.id,scopeActiveProfile);
+ if(!pro)localStorage.setItem('scope_casual_interests_'+currentUser.id,values.join(', '));notify((pro?'Professional':'Casual')+' interests saved.');
+ }catch(e){notify('Interests could not be saved: '+e.message,true)}
+};
+const oldProfile=window.openScopeProfile;
+if(typeof oldProfile==='function'&&!oldProfile.__scopeNoJump){
+ window.openScopeProfile=async function(id,tab){const before=position();const r=await oldProfile.apply(this,arguments);const p=scopeActiveProfile||{},box=$('scopeProfileContent');
+ if(box&&p.id===id){
+  const skills=Array.isArray(p.skills)?p.skills:tags(p.skills);
+  if(skills.length&&!$('scopeProfileSkillsDisplay')){const d=document.createElement('div');d.id='scopeProfileSkillsDisplay';d.className='profile-detail';d.innerHTML='<strong>Skills & expertise</strong>';const span=document.createElement('span');span.textContent=skills.join(' · ');d.appendChild(span);const anchor=box.querySelector('.profile-detail-grid');if(anchor)anchor.insertAdjacentElement('afterend',d);else box.querySelector('.profile-hero')?.insertAdjacentElement('afterend',d);}
+  const links=[['LinkedIn',p.linkedin_url],['Instagram',p.instagram_url],['Facebook',p.facebook_url],['Website',p.website_url]].filter(x=>x[1]);
+  if(links.length&&!$('scopeProfileLinksDisplay')){const d=document.createElement('div');d.id='scopeProfileLinksDisplay';d.className='profile-detail';const h=document.createElement('strong');h.textContent='Links';d.appendChild(h);links.forEach(([n,u])=>{try{const a=new URL(u);if(!['http:','https:'].includes(a.protocol))return;const l=document.createElement('a');l.href=a.href;l.target='_blank';l.rel='noopener noreferrer';l.textContent=n+' ↗';l.className='gold';l.style.marginRight='12px';d.appendChild(l)}catch(_){}});box.appendChild(d);}
+ }
+ restore(before);return r;
+ };
+ window.openScopeProfile.__scopeNoJump=true;
+}
+if(!window.__scopeProfileClickScrollGuard){window.__scopeProfileClickScrollGuard=true;document.addEventListener('click',e=>{if(!e.target.closest('#scopeProfileModal'))return;const p=position();setTimeout(()=>restore(p),0);setTimeout(()=>restore(p),90)},true);}
+})();
+</script>
