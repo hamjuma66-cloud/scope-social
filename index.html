@@ -13326,10 +13326,9 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   if(studio){
    let page=$('scopePuzzleStudioPage');
    if(!page){page=document.createElement('section');page.id='scopePuzzleStudioPage';page.className='section scope-view';page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🧩 Daily Puzzle Studio</h2><p class="sub">Solve, learn and build your streak in a dedicated game space.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">← Back to Feed</button><div id="scopePuzzleStudioPageContent"></div>';dashboard.appendChild(page)}
-   const target=$('scopePuzzleStudioPageContent');if(target&&studio.parentElement!==target)target.appendChild(studio);
-   const liveCard=dashboard.querySelector('#scopePuzzleStudioPage')?.previousElementSibling;
-   const source=dashboard.querySelector('#liveSection')||dashboard.querySelector('#feed');
-   if(source&&!source.querySelector('[data-open-puzzle-studio]')){const btn=document.createElement('button');btn.type='button';btn.className='btn secondary small';btn.dataset.openPuzzleStudio='1';btn.textContent='🧩 Open Daily Puzzle Studio';btn.addEventListener('click',()=>window.navigateScope?.('scopePuzzleStudioPage'));const anchor=source.querySelector('#scopePuzzleStudioPage')||source.querySelector('#scopePuzzleStudio')||source.querySelector('#scopePuzzleArenaPanel');(anchor||source).insertAdjacentElement('beforebegin',btn)}
+   const host=studio.parentElement;
+   if(host&&!host.querySelector('[data-open-puzzle-studio]')){const btn=document.createElement('button');btn.type='button';btn.className='btn secondary small';btn.dataset.openPuzzleStudio='1';btn.textContent='🧩 Open Daily Puzzle Studio';btn.addEventListener('click',()=>window.navigateScope?.('scopePuzzleStudioPage'));studio.insertAdjacentElement('beforebegin',btn)}
+   const target=$('scopePuzzleStudioPageContent');if(target&&studio.parentElement!==target)target.appendChild(studio)
   }
   const arena=$('scopePuzzleArenaPanel');
   if(arena){
