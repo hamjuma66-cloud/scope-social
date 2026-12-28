@@ -227,6 +227,9 @@ jobs:
             if (!state.theaterExists || !state.theaterIsScopeView || !state.theaterMenuItem || !state.puzzleLeaderboardIsScopeView || !state.puzzleLeaderboardInDashboard || state.puzzleLeaderboardInMore || !state.fixedBottomNavigationExists) {
               throw new Error('Theater/puzzle navigation law failed: ' + JSON.stringify(state));
             }
+            await page.evaluate(() => window.scopeTheaterOpenCategory('gamepark'));
+            const gamePark = await page.locator('#scopeTheaterCategory').innerText();
+            if (!gamePark.includes('Daily Puzzle Studio') || !gamePark.includes('Live Puzzle Arena') || !gamePark.includes('Duo Quiz & Challenges')) throw new Error('Game Park catalogue is incomplete.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('museum'));
             const museum = await page.locator('#scopeTheaterCategory').innerText();
             if (!museum.includes('Smithsonian Open Access') || !museum.includes('National Museums of Kenya')) throw new Error('Museum catalogue is incomplete.');
