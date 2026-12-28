@@ -20,34 +20,37 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Mask and redact the one-time upload token
         env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           REPOSITORY: ${{ github.repository }}
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
-          const jwt = (process.env.ISSUE_BODY || '').trim();
-          if (!jwt.startsWith('cfwau_')) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
-          process.stdout.write('::add-mask::' + jwt + '\n');
           const url = 'https://api.github.com/repos/' + process.env.REPOSITORY + '/issues/' + process.env.ISSUE_NUMBER;
+          const headers = {
+            Authorization: 'Bearer ' + process.env.GH_TOKEN,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'Content-Type': 'application/json'
+          };
+          const issueResponse = await fetch(url, { headers });
+          if (!issueResponse.ok) throw new Error('Could not read the temporary upload issue: HTTP ' + issueResponse.status);
+          const issue = await issueResponse.json();
+          const jwt = (issue.body || '').trim();
+          if (!jwt.startsWith('cfwau_')) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
+          process.stdout.write('::add-mask::' + jwt + '\\n');
           const response = await fetch(url, {
             method: 'PATCH',
-            headers: {
-              Authorization: 'Bearer ' + process.env.GH_TOKEN,
-              Accept: 'application/vnd.github+json',
-              'X-GitHub-Api-Version': '2022-11-28',
-              'Content-Type': 'application/json'
-            },
+            headers,
             body: JSON.stringify({body:'One-time SCOPE asset upload token redacted by the recovery workflow.'})
           });
           if (!response.ok) throw new Error('Could not redact the temporary issue body: HTTP ' + response.status);
-          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\n');
+          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\\n');
           NODE
       - name: Upload the changed asset while preserving the full manifest
         env:
           CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
-          CF_BUCKETS_JSON: '[["dbef08a55dd07ad491023b9b781921df","9d74ee8acaec2281d1ae6ca6e7194a5d","0654588f366fc25aab69917ac3f3a5b1","255e45951551209650bd9867f6e8e418"],["47c352a444978faa5afc9cbbcb0f77ef","e18eb7ea3320d72ebf0eee9a400e19cd","846458c51662cf1da9dd5346cd5e3c8f","249497fe6b72b1a67cbb4b77c9ebbd0c"],["0206376d8cc79f222785b9ede3085c2b","0e700d3ac14e88bacc21167ae809a917","e14cdcb0eaa91813ea95f07a07312d46"]]'
+          CF_BUCKETS_JSON: '[["47c352a444978faa5afc9cbbcb0f77ef","0e700d3ac14e88bacc21167ae809a917","249497fe6b72b1a67cbb4b77c9ebbd0c"],["0206376d8cc79f222785b9ede3085c2b","846458c51662cf1da9dd5346cd5e3c8f"],["e18eb7ea3320d72ebf0eee9a400e19cd","e14cdcb0eaa91813ea95f07a07312d46"]]'
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
@@ -70,7 +73,7 @@ jobs:
             "/terms.html":{"hash":"9d74ee8acaec2281d1ae6ca6e7194a5d","size":5124},
             "/service-worker.js":{"hash":"dbef08a55dd07ad491023b9b781921df","size":1243}
           };
-          let completion = jwt;
+          let completion = buckets.length === 0 ? jwt : null;
           for (const bucket of buckets) {
             const form = new FormData();
             for (const hash of bucket) {
@@ -86,9 +89,11 @@ jobs:
               body:form
             });
             const data = await response.json();
-            if (!response.ok || !data.success || !data.result?.jwt) throw new Error('Cloudflare asset upload failed: HTTP ' + response.status + ' ' + JSON.stringify(data));
-            completion = data.result.jwt;
+            if (!response.ok || !data.success) throw new Error('Cloudflare asset upload failed: HTTP ' + response.status + ' ' + JSON.stringify(data));
+            if (data.result?.jwt) completion = data.result.jwt;
+            else if (response.status !== 202) throw new Error('Cloudflare did not return a completion JWT for the final asset bucket: ' + JSON.stringify(data));
           }
+          if (!completion) throw new Error('Cloudflare did not issue the final completion JWT.');
           process.stdout.write('::add-mask::' + completion + '\n');
           await fs.writeFile('completion.jwt', completion, {mode:0o600});
           console.log('SCOPE asset upload completed.');
