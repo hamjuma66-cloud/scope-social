@@ -13513,7 +13513,7 @@ body.scope-app #activeCommunityPanel .bubble .btime{font-size:9px!important;marg
 (function(){
  'use strict';const $=id=>document.getElementById(id);
  window.scopeDownloadAiMedia=async function(kind,url,button){
-  const safe=String(url||'');if(!/^https?:\\/\\//i.test(safe))return notify('The generated file URL is not valid.',true);
+  const safe=String(url||'');let parsed;try{parsed=new URL(safe)}catch(_){return notify('The generated file URL is not valid.',true)}if(!['https:','http:'].includes(parsed.protocol))return notify('The generated file URL is not valid.',true);
   const label=button?.textContent;if(button){button.disabled=true;button.textContent='Preparing download…'}
   try{
    const response=await fetch(safe,{mode:'cors'});if(!response.ok)throw new Error('Download server returned '+response.status);
