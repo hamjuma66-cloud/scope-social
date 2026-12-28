@@ -651,7 +651,7 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
       // action buttons out of their original container. The earlier workspace CSS
       // already uses the measured header and dock boundaries correctly.
       startupHtml = startupHtml.replace(
-        /<!-- SCOPE Community and AI full-workspace navigation refinement -->[\\s\\S]*?<script id="scope-community-ai-workspace-v2-js">[\\s\\S]*?<\\/script>\\s*$/i,
+        /<!-- SCOPE Community and AI full-workspace navigation refinement -->[\s\S]*?<script id="scope-community-ai-workspace-v2-js">[\s\S]*?<\/script>\s*$/i,
         ""
       );
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
