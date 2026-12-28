@@ -146,8 +146,18 @@ jobs:
             if(navigation==='passed') {
               await jsPage.waitForTimeout(10000);
               try {
-                await jsPage.waitForFunction(() => Boolean(document.documentElement && document.body), null, { timeout: 5000 });
                 runtimeState = await Promise.race([
+                jsPage.evaluate(() => ({
+                  href:location.href,
+                  readyState:document.readyState,
+                  hasDocumentElement:Boolean(document.documentElement),
+                  hasBody:Boolean(document.body),
+                  bodyClass:document.body?.className || '',
+                  loginVisible:Boolean(document.querySelector('#join') && getComputedStyle(document.querySelector('#join')).visibility!=='hidden')
+                })),
+                new Promise(resolve=>setTimeout(()=>resolve({evaluation:'browser main thread did not answer'}),5000))
+                ]);
+                if(runtimeState?.hasDocumentElement) runtimeState = await Promise.race([
                 jsPage.evaluate(() => {
                   const login=document.querySelector('#join');
                   const style=login?getComputedStyle(login):null;
@@ -162,8 +172,9 @@ jobs:
                 }),
                 new Promise(resolve=>setTimeout(()=>resolve({evaluation:'browser main thread did not answer'}),5000))
                 ]);
+                else runtimeState = {...runtimeState, finalUrl:jsPage.url(), frameUrls:jsPage.frames().map(frame=>frame.url())};
               } catch(error) {
-                runtimeState = { evaluation: 'DOM shell unavailable: ' + error.message };
+                runtimeState = { evaluation: 'DOM inspection failed: ' + error.message, finalUrl:jsPage.url(), frameUrls:jsPage.frames().map(frame=>frame.url()) };
               }
             }
             const markers = diagnostics.console.filter(x => x.includes('SCOPE_SCRIPT_'));
