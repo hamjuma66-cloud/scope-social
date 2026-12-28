@@ -13570,3 +13570,152 @@ body.scope-app #activeCommunityPanel .bubble .btime{font-size:9px!important;marg
 <script id="scope-puzzle-audio-prime-v1">
 (function(){const old=window.generateScopePuzzle;if(typeof old!=='function'||window.scopePuzzlePrimeWrapped)return;window.scopePuzzlePrimeWrapped=true;window.generateScopePuzzle=function(){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ctx=window.scopePuzzleAudio||(window.scopePuzzleAudio=new AC());if(ctx.state==='suspended')ctx.resume()}catch(_){}}return old.apply(this,arguments)}})();
 </script>
+
+
+<!-- SCOPE STATUS + PREMIUM REELS FIX 2026-12-28 -->
+<style id="scope-status-top-block-and-reels-premium-v2">
+/* Every status surface begins below the fixed shortcut/header block and ends above the dock. */
+body.scope-app #statusViewModal,
+body.scope-app #statusModal{
+ position:fixed!important;
+ top:var(--scope-header-bottom,150px)!important;
+ right:0!important;bottom:var(--scope-dock-height,80px)!important;left:0!important;
+ height:auto!important;max-height:none!important;
+ padding:8px 9px!important;margin:0!important;
+ overflow:hidden!important;box-sizing:border-box!important;
+ z-index:1180!important;
+}
+body.scope-app #statusViewModal.open,
+body.scope-app #statusModal.open{display:block!important}
+body.scope-app #statusViewModal .status-viewer-inner,
+body.scope-app #statusModal .scope-modal-inner{
+ display:flex!important;flex-direction:column!important;
+ width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ margin:0!important;padding:10px 12px!important;overflow:hidden!important;
+ box-sizing:border-box!important;border-radius:14px!important;
+}
+body.scope-app #statusViewModal .status-viewer-inner>.split,
+body.scope-app #statusModal .scope-modal-inner>.split{
+ position:relative!important;top:auto!important;z-index:8!important;
+ flex:0 0 auto!important;min-height:44px!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:10px!important;padding:4px 0 10px!important;
+ background:var(--panel,#fff)!important;border-bottom:1px solid var(--line,#ddd)!important;
+}
+body.scope-app #statusViewModal .status-viewer-inner>.split>button,
+body.scope-app #statusModal .scope-modal-inner>.split>button{
+ position:sticky!important;top:0!important;right:0!important;z-index:12!important;
+ flex:0 0 auto!important;min-height:36px!important;pointer-events:auto!important;
+}
+body.scope-app #statusViewerContent{
+ flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;
+ -webkit-overflow-scrolling:touch!important;padding:10px 0!important;
+}
+body.scope-app #statusViewerReply{flex:0 0 auto!important;padding-top:8px!important}
+body.scope-app #statusViewModal .status-viewer-media{
+ display:block!important;width:100%!important;max-width:100%!important;
+ max-height: min(62dvh,620px)!important;height:auto!important;object-fit:contain!important;
+ margin:0 auto!important;border-radius:12px!important;
+}
+body.scope-app #statusModal .scope-modal-inner>textarea,
+body.scope-app #statusModal .scope-modal-inner>input,
+body.scope-app #statusModal .scope-modal-inner>.field{flex:0 0 auto!important}
+body.scope-app #reels.active{padding:0!important;margin:0!important}
+body.scope-app #reels .reels-snap{
+ gap:12px!important;scroll-snap-type:y proximity!important;
+ scroll-padding-block:10px!important;overscroll-behavior-y:contain!important;
+}
+body.scope-app #reels .reel-card{
+ position:relative!important;min-height:min(76dvh,820px)!important;
+ border-radius:18px!important;border:1px solid #d5a83f!important;
+ overflow:hidden!important;scroll-snap-align:start!important;scroll-snap-stop:normal!important;
+ background:linear-gradient(160deg,#101d31,#05080d 70%)!important;
+ box-shadow:0 12px 34px #0003!important;
+}
+body.scope-app #reels .reel-video-wrap{
+ min-height:min(68dvh,720px)!important;max-height:78dvh!important;
+ background:radial-gradient(ellipse at 50% 40%,#17263a 0%,#03060b 72%)!important;
+}
+body.scope-app #reels .reel-video-wrap video{
+ width:100%!important;height:auto!important;max-height:76dvh!important;
+ object-fit:contain!important;transform:translateZ(0);backface-visibility:hidden;
+}
+body.scope-app #reels .reel-body{padding:14px 16px!important}
+body.scope-app #reels .reel-card video{will-change:transform}
+@media(max-width:760px){
+ body.scope-app #reels .reel-card{min-height:70dvh!important;border-radius:14px!important}
+ body.scope-app #reels .reel-video-wrap{min-height:60dvh!important}
+}
+</style>
+<script id="scope-status-reels-runtime-guard-v2">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function closeStatus(){
+  const modal=$('statusViewModal');if(modal)modal.classList.remove('open');
+  const box=$('statusViewerContent');if(box)box.innerHTML='';
+  const reply=$('statusViewerReply');if(reply)reply.classList.add('hidden');
+  const input=$('statusReplyInput');if(input)input.value='';
+  window.scopeStopStatusAudio?.();
+  if(typeof activeStatusOwnerId!=='undefined')activeStatusOwnerId=null;
+ }
+ window.closeStatusView=closeStatus;
+ function closeComposer(){
+  $('statusModal')?.classList.remove('open');
+  window.scopeStopStatusAudio?.();
+ }
+ window.scopeCloseStatusComposer=closeComposer;
+ function bindStatus(){
+  ['statusViewModal','statusModal'].forEach(id=>{
+   const modal=$(id);if(!modal||modal.dataset.scopeCloseGuard==='1')return;
+   modal.dataset.scopeCloseGuard='1';
+   modal.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();id==='statusViewModal'?closeStatus():closeComposer()}});
+   const close=modal.querySelector('.scope-modal-inner .split button');
+   if(close){close.style.position='sticky';close.style.top='0';close.style.zIndex='20';close.style.pointerEvents='auto';close.setAttribute('aria-label','Close status');}
+  });
+ }
+ // Reels: play the dominant visible reel, pause the rest, and resume on re-entry.
+ let reelObserver=null,queued=false;
+ function attachReels(){
+  const root=$('reels');if(!root)return;
+  const videos=[...root.querySelectorAll('.reel-card video')];if(!videos.length)return;
+  if(!reelObserver){
+   reelObserver=new IntersectionObserver(entries=>{
+    const visible=entries.filter(x=>x.isIntersecting&&x.intersectionRatio>=.55).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+    if(visible){
+     const active=visible.target;
+     videosForPage().forEach(v=>{
+      if(v!==active){try{v.pause()}catch(_){}}
+     });
+     const userMuted=active.dataset.scopeUserMuted==='1';
+     const unlocked=!!window.scopeReelAudioUnlocked;
+     active.muted=userMuted||!unlocked;
+     active.volume=.95;
+     const p=active.play();if(p&&typeof p.catch==='function')p.catch(()=>{});
+    }else{
+     entries.forEach(x=>{if(!x.isIntersecting&&x.intersectionRatio<.15){try{x.target.pause()}catch(_){}}});
+    }
+   },{threshold:[0,.15,.35,.55,.75,1]});
+  }
+  videos.forEach(v=>{
+   if(v.dataset.scopePremiumObserver==='1')return;
+   v.dataset.scopePremiumObserver='1';
+   v.preload='auto';v.playsInline=true;
+   reelObserver.observe(v);
+   v.addEventListener('ended',()=>{if(v.loop)return;try{v.currentTime=0;v.play().catch(()=>{})}catch(_){}});
+   v.addEventListener('volumechange',()=>{if(document.activeElement===v)return;v.dataset.scopeUserMuted=v.muted?'1':'0'});
+  });
+ }
+ function videosForPage(){return [...($('reels')?.querySelectorAll('.reel-card video')||[])];}
+ function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;bindStatus();attachReels()})}
+ document.addEventListener('click',e=>{
+  if(e.target.closest('#statusViewModal .status-viewer-inner .split button')){e.preventDefault();e.stopPropagation();closeStatus()}
+  if(e.target.closest('#statusModal .scope-modal-inner .split button')){e.preventDefault();e.stopPropagation();closeComposer()}
+ },true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('statusViewModal')?.classList.contains('open'))closeStatus();if($('statusModal')?.classList.contains('open'))closeComposer()}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)videosForPage().forEach(v=>{try{v.pause()}catch(_){}});else schedule()});
+ new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
+})();
+</script>
