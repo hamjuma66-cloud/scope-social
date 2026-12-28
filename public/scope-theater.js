@@ -226,7 +226,7 @@
     if(action==='archive-play'){const x=thState.archive[Number(data.index)];if(!x?.open||!x.media)return;const player=x.key==='movies'?'<video id="scopeThMedia" controls playsinline preload="metadata" poster="'+thEscape(x.thumb)+'" src="'+thEscape(x.media)+'"></video>':'<audio id="scopeThMedia" controls preload="metadata" src="'+thEscape(x.media)+'"></audio>';return thViewer(x.title,'<div class="scope-th-player">'+player+'<p>'+thEscape(x.description)+'</p><small>Rights information: '+thEscape(x.rights)+'</small></div>')}
   }
   window.scopeTheaterEnsureReady=function(){const ready=buildPage();thLoadHero();return ready};
-  window.scopeTheaterRefreshLeagues=function(){return getFollowed?.()};
+  window.scopeTheaterRefreshLeagues=function(){try{return JSON.parse(localStorage.getItem('scope_theater_followed_leagues')||'[]')}catch(_){return []}};
   window.scopeTheaterToggleLeague=function(name){let a=[];try{a=JSON.parse(localStorage.getItem('scope_theater_followed_leagues')||'[]')}catch(_){}a=a.includes(name)?a.filter(x=>x!==name):a.concat(name);localStorage.setItem('scope_theater_followed_leagues',JSON.stringify(a));window.notify?.('Competition preferences updated.')};
   window.scopeTheaterSearchMusic=q=>thSearchArchive('music',q);
   window.scopeTheaterSearchMovies=q=>thSearchArchive('movies',q);
@@ -235,5 +235,6 @@
   if(thPage&&!thPage.dataset.scopeThInAppBound){thPage.dataset.scopeThInAppBound='1';thPage.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){window.scopeTheaterBackToCategory();return}})}
   thLoadHero();
 
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildPage,{once:true});else buildPage();
+  function bindTheatreInApp(){const p=$('theater');if(!p||p.dataset.scopeThInAppBound)return;p.dataset.scopeThInAppBound='1';p.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){window.scopeTheaterBackToCategory();return}});thLoadHero()}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{buildPage();bindTheatreInApp()},{once:true});else{buildPage();bindTheatreInApp()}
 })();
