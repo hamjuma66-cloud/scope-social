@@ -334,9 +334,9 @@
   window.scopeTheaterSearchMovies=q=>thSearchArchive('movies',q);
   window.scopeTheaterSearchMuseum=q=>thLoadGallery(q||'museum collection art');
   const thPage=$('theater');
-  if(thPage&&!thPage.dataset.scopeThInAppBound){thPage.dataset.scopeThInAppBound='1';thPage.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){window.scopeTheaterBackToCategory();return}})}
+  if(thPage&&!thPage.dataset.scopeThInAppBound){thPage.dataset.scopeThInAppBound='1';thPage.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){if(e.target.closest('#scopeTheaterCategory'))window.scopeTheaterHome();else window.scopeTheaterBackToCategory();return}})}
   thLoadHero();
 
-  function bindTheatreInApp(){const p=$('theater');if(!p||p.dataset.scopeThInAppBound)return;p.dataset.scopeThInAppBound='1';p.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){window.scopeTheaterBackToCategory();return}});thLoadHero()}
+  function bindTheatreInApp(){const p=$('theater');if(!p||p.dataset.scopeThInAppBound)return;p.dataset.scopeThInAppBound='1';p.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){if(e.target.closest('#scopeTheaterCategory'))window.scopeTheaterHome();else window.scopeTheaterBackToCategory();return}});thLoadHero()}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{buildPage();bindTheatreInApp()},{once:true});else{buildPage();bindTheatreInApp()}
 })();
