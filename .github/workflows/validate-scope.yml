@@ -146,6 +146,9 @@ jobs:
               const login = document.querySelector('#join');
               const brand = document.querySelector('#authCard .auth-brand');
               const mark = document.querySelector('#authCard .scope-mark');
+              const image = document.querySelector('#authCard #authLogoImg');
+              const markVisible = Boolean(mark && getComputedStyle(mark).display!=='none' && mark.getBoundingClientRect().width>0 && mark.getBoundingClientRect().height>0);
+              const imageVisible = Boolean(image && getComputedStyle(image).display!=='none' && image.getBoundingClientRect().width>0 && image.complete && image.naturalWidth>0);
               return {
                 readyState:document.readyState,
                 bodyClass:document.body.className,
@@ -153,7 +156,10 @@ jobs:
                 emailPresent:Boolean(document.querySelector('#email')),
                 passwordPresent:Boolean(document.querySelector('#password')),
                 brandVisible:Boolean(brand && getComputedStyle(brand).display!=='none' && brand.getBoundingClientRect().height>0),
-                logoVisible:Boolean(mark && getComputedStyle(mark).display!=='none' && mark.getBoundingClientRect().width>0),
+                logoVisible:markVisible || imageVisible,
+                markVisible,
+                imageVisible,
+                imageSrc:image?.getAttribute('src') || null,
                 supabaseReady:typeof window.supabase?.createClient==='function'
               };
             });
