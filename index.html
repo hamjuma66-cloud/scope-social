@@ -5070,7 +5070,7 @@ function scopeAiBuildMediaResult(kind,rawUrl){
  const actions=document.createElement('div');actions.className='actions';
  const publish=document.createElement('button');publish.type='button';publish.className='btn';publish.textContent=kind==='image'?'Publish image':kind==='video'?'Publish as Reel':'Publish song';publish.addEventListener('click',()=>scopeAiPublish(kind));actions.appendChild(publish);
  const open=document.createElement('a');open.className='btn secondary';open.href=safe;open.target='_blank';open.rel='noopener';open.textContent=kind==='video'?'Open video':kind==='audio'?'Open audio':'Open image';actions.appendChild(open);
- root.appendChild(actions);return root;
+ const download=document.createElement('button');download.type='button';download.className='btn secondary';download.textContent='↓ Download '+(kind==='audio'?'song':kind);download.addEventListener('click',()=>window.scopeDownloadAiMedia(kind,safe,download));actions.appendChild(download);root.appendChild(actions);return root;
 }
 async function scopeGenerateAiImage(){
  const prompt=$('scopeAiImagePrompt').value.trim();if(!prompt)return notify('Describe the image first.',true);
@@ -13494,5 +13494,49 @@ html.scope-session-check body.auth-pending #authCard{visibility:hidden!important
   event.stopImmediatePropagation();
   if(typeof window.scopeSaveProfileEditPage==='function')window.scopeSaveProfileEditPage();
  },true);
+})();
+</script>
+
+<style id="scope-community-fullscreen-compact-v1">
+body.scope-app #communities.active #activeCommunityPanel:not(.hidden){
+ position:fixed!important;left:0!important;right:0!important;
+ top:var(--scope-header-bottom,118px)!important;bottom:var(--scope-dock-height,70px)!important;
+ z-index:32!important;margin:0!important;width:100%!important;max-width:none!important;
+ height:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ border:0!important;border-radius:0!important;padding:14px 14px calc(24px + env(safe-area-inset-bottom))!important;
+ background:var(--bg,#fff)!important;
+}
+body.scope-app #activeCommunityPanel .bubble{max-width:min(76%,520px)!important;padding:6px 10px!important;border-radius:12px!important;font-size:13px!important;line-height:1.38!important}
+body.scope-app #activeCommunityPanel .bubble .btime{font-size:9px!important;margin-top:2px!important}
+</style>
+<script id="scope-community-theatre-ai-download-fixes-v1">
+(function(){
+ 'use strict';const $=id=>document.getElementById(id);
+ window.scopeDownloadAiMedia=async function(kind,url,button){
+  const safe=String(url||'');if(!/^https?:\\/\\//i.test(safe))return notify('The generated file URL is not valid.',true);
+  const label=button?.textContent;if(button){button.disabled=true;button.textContent='Preparing download…'}
+  try{
+   const response=await fetch(safe,{mode:'cors'});if(!response.ok)throw new Error('Download server returned '+response.status);
+   const blob=await response.blob(),mime=blob.type||'';
+   const ext=kind==='image'?(mime.includes('png')?'png':mime.includes('webp')?'webp':'jpg'):kind==='video'?'mp4':mime.includes('wav')?'wav':'mp3';
+   const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='SCOPE-AI-'+kind+'-'+Date.now()+'.'+ext;
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);notify('Your AI '+kind+' download has started.');
+  }catch(error){const a=document.createElement('a');a.href=safe;a.target='_blank';a.rel='noopener';a.download='SCOPE-AI-'+kind;document.body.appendChild(a);a.click();a.remove();notify('Opened your generated '+kind+'. Use the browser menu to save it if download does not start automatically.')}
+  finally{if(button){button.disabled=false;button.textContent=label||'Download'}}
+ };
+ const oldOpen=window.openCommunity;
+ if(typeof oldOpen==='function')window.openCommunity=async function(){const v=await oldOpen.apply(this,arguments);document.body.classList.add('scope-community-room-open');return v};
+ const oldClose=window.closeCommunityView;
+ if(typeof oldClose==='function')window.closeCommunityView=function(){const v=oldClose.apply(this,arguments);document.body.classList.remove('scope-community-room-open');return v};
+ const nav=window.navigateScope;
+ if(typeof nav==='function'){
+  window.navigateScope=function(id,fromHistory){
+   if(id==='theater'||id==='theatre')id='library';
+   if(id==='privacyPanel')['setSecPrivacy','setSecPassword','setSecBlocked','setSecAdvanced','setSecDanger'].forEach(k=>$(k)?.classList.add('hidden'));
+   return nav.call(this,id,fromHistory);
+  };
+ }
+ const more=window.scopeMoreGo;
+ if(typeof more==='function')window.scopeMoreGo=function(view){if(view==='theater'||view==='theatre')view='library';return more.call(this,view)};
 })();
 </script>
