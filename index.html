@@ -2789,7 +2789,7 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
 <div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!
 </div>
 </div> 
-<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div class="split" style="margin-top:8px"><span class="scope-mini">Dedicated full-screen game view</span><button type="button" class="btn secondary small" onclick="scopeClosePuzzleArena()">← Back to Live</button></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
+<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div class="split" style="margin-top:8px"><span class="scope-mini">Dedicated full-screen game view</span><button type="button" class="btn secondary small" onclick="navigateScope('theaterGamePark')">← Game Park</button></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
 </div> 
 </div> <!-- PRIVATE INSIGHTS PAGE --> 
 <section class="section scope-view" id="creatorStudio">
@@ -13316,7 +13316,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   const studio=$('scopePuzzleStudio'),board=$('scopePuzzleSocialBoard'),dashboard=$('dashboard');
   if(!studio||!board||!dashboard)return;
   let page=$('scopePuzzleLeaderboardPage');
-  if(!page){page=document.createElement('section');page.id='scopePuzzleLeaderboardPage';page.className='section scope-view scope-puzzle-leaderboard-page';page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🌍 Puzzle Leaderboard</h2><p class="sub">Your badges, saved progress and opt-in community rankings.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\');setTimeout(()=>document.getElementById(\'scopePuzzleStudio\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'}),120)">← Back to Puzzle Studio</button><div id="scopePuzzleLeaderboardPageContent"></div>';dashboard.appendChild(page)}
+  if(!page){page=document.createElement('section');page.id='scopePuzzleLeaderboardPage';page.className='section scope-view scope-puzzle-leaderboard-page';page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🌍 Puzzle Leaderboard</h2><p class="sub">Your badges, saved progress and opt-in community rankings.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'scopePuzzleStudioPage\')">← Back to Puzzle Studio</button><div id="scopePuzzleLeaderboardPageContent"></div>';dashboard.appendChild(page)}
   const target=$('scopePuzzleLeaderboardPageContent');if(target&&board.parentElement!==target)target.appendChild(board);
   if(!studio.querySelector('[data-open-puzzle-leaderboard]')){const btn=document.createElement('button');btn.type='button';btn.className='btn secondary small';btn.dataset.openPuzzleLeaderboard='1';btn.textContent='🏆 Open full leaderboard';btn.addEventListener('click',()=>window.navigateScope?.('scopePuzzleLeaderboardPage'));studio.appendChild(btn)}
  }
@@ -13325,7 +13325,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   const studio=$('scopePuzzleStudio');
   if(studio){
    let page=$('scopePuzzleStudioPage');
-   if(!page){page=document.createElement('section');page.id='scopePuzzleStudioPage';page.className='section scope-view';page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🧩 Daily Puzzle Studio</h2><p class="sub">Solve, learn and build your streak in a dedicated game space.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">← Back to Feed</button><div id="scopePuzzleStudioPageContent"></div>';dashboard.appendChild(page)}
+   if(!page){page=document.createElement('section');page.id='scopePuzzleStudioPage';page.className='section scope-view';page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🧩 Daily Puzzle Studio</h2><p class="sub">Solve, learn and build your streak in a dedicated game space.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'theaterGamePark\')">← Game Park</button><div id="scopePuzzleStudioPageContent"></div>';dashboard.appendChild(page)}
    const host=studio.parentElement;
    if(host&&!host.querySelector('[data-open-puzzle-studio]')){const btn=document.createElement('button');btn.type='button';btn.className='btn secondary small';btn.dataset.openPuzzleStudio='1';btn.textContent='🧩 Open Daily Puzzle Studio';btn.addEventListener('click',()=>window.navigateScope?.('scopePuzzleStudioPage'));studio.insertAdjacentElement('beforebegin',btn)}
    const target=$('scopePuzzleStudioPageContent');if(target&&studio.parentElement!==target)target.appendChild(studio)
@@ -13333,7 +13333,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   const arena=$('scopePuzzleArenaPanel');
   if(arena){
    let page=$('scopePuzzleArenaPage');
-   if(!page){page=document.createElement('section');page.id='scopePuzzleArenaPage';page.className='section scope-view';page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🏆 Puzzle Arena</h2><p class="sub">A dedicated arena for timed challenges and scores.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">← Back to Feed</button><div id="scopePuzzleArenaPageContent"></div>';dashboard.appendChild(page)}
+   if(!page){page=document.createElement('section');page.id='scopePuzzleArenaPage';page.className='section scope-view';page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🏆 Puzzle Arena</h2><p class="sub">A dedicated arena for timed challenges and scores.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'theaterGamePark\')">← Game Park</button><div id="scopePuzzleArenaPageContent"></div>';dashboard.appendChild(page)}
    const target=$('scopePuzzleArenaPageContent');if(target&&arena.parentElement!==target)target.appendChild(arena);
   }
  }
@@ -13363,8 +13363,12 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
 #scopePuzzleLeaderboardPage .scope-puzzle-lb-rows{max-height:none;overflow:visible}
 @media(max-width:600px){#scopePuzzleLeaderboardPage .scope-puzzle-leaderboard-header{gap:8px}}
 
-#scopePuzzleStudioPage,#scopePuzzleArenaPage{min-height:calc(100dvh - 150px);padding-bottom:24px}
-#scopePuzzleStudioPage #scopePuzzleStudio,#scopePuzzleArenaPage #scopePuzzleArenaPanel{display:block!important;width:100%;max-width:none;margin:12px 0}
+#scopePuzzleStudioPage,#scopePuzzleArenaPage{min-height:calc(100dvh - 132px);width:100%;max-width:none;padding:8px 0 28px;margin:0}
+#scopePuzzleStudioPage #scopePuzzleStudio,#scopePuzzleArenaPage #scopePuzzleArenaPanel{display:block!important;width:100%;max-width:none;margin:0;padding:16px;border-radius:0;box-shadow:none}
+#scopePuzzleArenaPage #scopePuzzleArenaPanel{border:0!important;background:#fff!important;color:#171717!important}
+#scopePuzzleArenaPage #scopePuzzleArenaPanel .sub,#scopePuzzleArenaPage #scopePuzzleArenaPanel h3{color:#171717!important}
+#scopePuzzleArenaPage #scopePuzzleArenaPanel #scopePuzzleArenaMount{width:100%;max-width:none}
+#scopePuzzleArenaPage .scope-puzzle-leaderboard-header{position:sticky;top:0;z-index:10;background:#fff}
 </style>
 <style id="scope-profile-scroll-puzzle-rescue-v2">
 #scopePuzzleRescueTV{margin:12px 0 16px;text-align:center}
