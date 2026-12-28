@@ -667,31 +667,64 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
  window.__scopeUnifiedNavigationRouterV1=true;
  const $=id=>document.getElementById(id);
  const routes={home:'feed',feed:'feed',reels:'reelsSection',live:'liveSection',community:'communities',communities:'communities',market:'trade',trade:'trade',people:'members',members:'members',chats:'messages',messages:'messages',alerts:'notifications',notifications:'notifications',geography:'scopeGeographyView',theatre:'theater',theater:'theater'};
+ function safe(fn){try{const value=fn();if(value&&typeof value.catch==='function')value.catch(error=>console.error('SCOPE page loader:',error));return value}catch(error){console.error('SCOPE page loader:',error);return null}}
+ function forceView(id){
+  const target=$(id);if(!target)return false;
+  if(!target.classList.contains('scope-view'))target.classList.add('scope-view');
+  document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(view=>{
+   const active=view===target;
+   view.classList.toggle('active',active);
+   view.classList.toggle('hidden',!active);
+   view.style.setProperty('display',active?'block':'none','important');
+  });
+  target.classList.remove('hidden');target.style.setProperty('display','block','important');
+  document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===id));
+  const topKey=id==='feed'?'home':id==='reelsSection'?'reels':id==='liveSection'?'live':id==='communities'?'community':id==='trade'?'market':'';
+  document.querySelectorAll('[data-scope-shortcut]').forEach(button=>button.classList.toggle('active',!!topKey&&button.dataset.scopeShortcut===topKey));
+  try{const state={...(history.state||{}),scopeView:id,feedTab:activeFeedTab||'posts'};const hash='#scope='+encodeURIComponent(id);if(location.hash!==hash)history.pushState(state,'',location.pathname+location.search+hash)}catch(error){console.error('SCOPE route history:',error)}
+  window.closeMoreMenu?.();
+  return true;
+ }
+ function load(id){
+  const loaders={
+   feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},
+   members:()=>loadMembers(),messages:()=>loadMessages(),notifications:()=>loadNotifications(),
+   communities:()=>{loadCommunities();loadCommunityInvites()},trade:()=>loadTradeListings(),
+   library:()=>Promise.resolve(loadSavedLibraryIds()).then(()=>{renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}),
+   opportunities:()=>loadOpportunities(),portals:()=>window.scopeLoadPortals?.(),
+   organizations:()=>loadOrganizationProfiles(),projects:()=>loadProjects(),creatorStudio:()=>loadCreatorStudio(),
+   insights:()=>loadInsightsPage(),invitations:()=>loadScopeInvitationCentre(),saved:()=>loadSaved(),
+   ads:()=>loadMyAdProposals(),ownerCentre:()=>loadOwnerCentre(),
+   privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()}
+  };
+  if(loaders[id])safe(loaders[id]);
+ }
  function route(raw){
   if(typeof currentUser==='undefined'||!currentUser)return false;
   const key=String(raw||'').trim();
   if(key==='profile'||key==='myProfile'){
-   if(typeof window.openScopeProfile==='function'){window.closeMoreMenu?.();window.openScopeProfile(currentUser.id);return true}
+   if(typeof window.openScopeProfile==='function'){window.closeMoreMenu?.();safe(()=>window.openScopeProfile(currentUser.id));return true}
    return false;
   }
   const id=routes[key]||key;
-  if(id==='theater')window.scopeTheaterEnsureReady?.();
+  if(id==='theater')safe(()=>window.scopeTheaterEnsureReady?.());
   const target=$(id);
   if(!target){window.notify?.('This SCOPE section is still loading. Please try again in a moment.',true);return false}
-  if(!target.classList.contains('scope-view'))target.classList.add('scope-view');
-  window.closeMoreMenu?.();
-  if(typeof window.navigateScope!=='function')return false;
-  try{window.navigateScope.call(window,id)}catch(error){console.error('SCOPE route failed:',id,error);window.notify?.('Could not open this section. Please try again.',true);return false}
-  requestAnimationFrame(function(){
-   const activeTarget=$(id);if(!activeTarget)return;
-   document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(view=>view.classList.toggle('active',view===activeTarget));
-   document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===id));
-   const state={...(history.state||{}),scopeView:id,feedTab:activeFeedTab||'posts'};
-   const hash='#scope='+encodeURIComponent(id);
-   if(location.hash!==hash)history.replaceState(state,'',location.pathname+location.search+hash);
-   if(id==='reelsSection'&&typeof window.renderReels==='function')Promise.resolve(window.loadFeed?.()).then(()=>window.renderReels()).catch(e=>window.notify?.(e.message,true));
-   if(id==='liveSection'){window.renderActiveLivesList?.();window.scopeLoadDuels?.();window.scopeLoadActiveLiveSessions?.()}
-  });
+  let legacyError=null;
+  try{if(typeof window.navigateScope==='function')window.navigateScope.call(window,id);else throw new Error('Legacy navigation function is unavailable')}
+  catch(error){legacyError=error;window.__scopeLastNavigationError={id,message:String(error?.message||error),stack:String(error?.stack||'')};console.error('SCOPE legacy navigation failed; using safe route:',id,error)}
+  if(legacyError)load(id);
+  if(!forceView(id)){window.notify?.('This SCOPE section could not be displayed.',true);return false}
+  if(id==='reelsSection'){
+   $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');$('liveSection')?.classList.add('hidden');
+   safe(()=>Promise.resolve(loadFeed()).then(()=>window.renderReels?.()));
+  }else if(id==='liveSection'){
+   $('statusStrip')?.classList.add('hidden');$('postsSection')?.classList.add('hidden');$('reelsSection')?.classList.add('hidden');
+   safe(()=>window.renderActiveLivesList?.());safe(()=>window.scopeLoadDuels?.());safe(()=>window.scopeLoadActiveLiveSessions?.());
+  }else if(id==='feed'){
+   $('statusStrip')?.classList.remove('hidden');$('postsSection')?.classList.remove('hidden');
+  }
+  window.scrollTo?.({top:0,behavior:'instant'});
   return true;
  }
  window.scopeUnifiedRoute=route;
@@ -706,6 +739,7 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
  document.addEventListener('keydown',function(event){if(event.key==='Escape')window.closeMoreMenu?.()});
 })();
 </script>`;
+            ;
             if (!startupHtml.includes("scope-unified-navigation-router-v1")) {
                 startupHtml += scopeNavigationRecovery;
             }
