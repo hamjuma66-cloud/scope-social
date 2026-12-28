@@ -53,12 +53,13 @@
     const dashboard=$('dashboard'),sidebar=$('appSidebar');if(!dashboard||!sidebar)return false;installStyles();
     if(!$('theater')){
       const page=document.createElement('section');page.id='theater';page.className='section scope-view';
-      page.innerHTML='<div class="scope-theater-hero"><span class="badge">SCOPE ENTERTAINMENT</span><h1 class="section-title">Theater</h1><p class="sub">One destination for sports, movies, music, culture and museums — with source links and in-app viewing where providers permit it.</p></div><div id="scopeTheaterHome" class="scope-theater-grid"><button class="scope-theater-card" data-theater-category="sports"><span>⚽</span><b>Sports Center</b><small>Football · leagues · live coverage · scores</small></button><button class="scope-theater-card" data-theater-category="movies"><span>🎬</span><b>Movie Center</b><small>Films · documentaries · classic cinema</small></button><button class="scope-theater-card" data-theater-category="music"><span>🎧</span><b>Music Center</b><small>Music search · artists · listening</small></button><button class="scope-theater-card" data-theater-category="culture"><span>🌍</span><b>Cultural Center</b><small>Heritage · traditions · languages · stories</small></button><button class="scope-theater-card" data-theater-category="museum"><span>🏛️</span><b>Museum</b><small>Kenyan · African · world collections</small></button></div><div id="scopeTheaterCategory" class="hidden"></div><div id="scopeTheaterViewer" class="hidden"></div>';
+      page.innerHTML='<div class="scope-theater-hero"><span class="badge">SCOPE ENTERTAINMENT</span><h1 class="section-title">Theater</h1><p class="sub">One destination for sports, movies, music, culture and museums — with source links and in-app viewing where providers permit it.</p></div><div id="scopeTheaterHome" class="scope-theater-grid"><button class="scope-theater-card" data-theater-category="sports"><span>⚽</span><b>Sports Center</b><small>Football · leagues · live coverage · scores</small></button><button class="scope-theater-card" data-theater-category="movies"><span>🎬</span><b>Movie Center</b><small>Films · documentaries · classic cinema</small></button><button class="scope-theater-card" data-theater-category="music"><span>🎧</span><b>Music Center</b><small>Music search · artists · listening</small></button><button class="scope-theater-card" data-theater-category="culture"><span>🌍</span><b>Cultural Center</b><small>Heritage · traditions · languages · stories</small></button><button class="scope-theater-card" data-theater-category="museum"><span>🏛️</span><b>Museum</b><small>Kenyan · African · world collections</small></button><button class="scope-theater-card" data-theater-category="gamepark"><span>🎮</span><b>Game Park</b><small>Puzzles · quizzes · live challenges · games</small></button></div><div id="scopeTheaterCategory" class="hidden"></div><div id="scopeTheaterViewer" class="hidden"></div>';
       dashboard.appendChild(page);
       page.addEventListener('click',event=>{
         const category=event.target.closest('[data-theater-category]');if(category)window.scopeTheaterOpenCategory(category.dataset.theaterCategory);
         const source=event.target.closest('[data-theater-source]');if(source)window.scopeTheaterOpenSource(source.dataset.title,source.dataset.url);
         const league=event.target.closest('[data-theater-league]');if(league)window.scopeTheaterToggleLeague(league.dataset.theaterLeague);
+        const game=event.target.closest('[data-theater-game-launch]');if(game)window.scopeTheaterLaunchGame(game.dataset.theaterGameLaunch);
       });
     }
     if(!sidebar.querySelector('[data-view="theater"]')){
@@ -68,8 +69,12 @@
     return true;
   }
   window.scopeTheaterOpenCategory=function(key){
-    const item=collections[key],home=$('scopeTheaterHome'),panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');if(!item||!panel)return;
+    const item=collections[key],home=$('scopeTheaterHome'),panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');if((!item&&key!=='gamepark')||!panel)return;
     home?.classList.add('hidden');viewer?.classList.add('hidden');panel.classList.remove('hidden');
+    if(key==='gamepark'){
+      panel.innerHTML='<div class="split"><div><span class="badge">PLAY · LEARN · CONNECT</span><h2 class="section-title">Game Park</h2><p class="sub">Choose a game and jump into the fun. Multiplayer activities only start when you choose to join or invite someone.</p></div><button class="btn secondary small" type="button" onclick="scopeTheaterHome()">← Theater</button></div><div class="scope-theater-grid"><button class="scope-theater-card" type="button" data-theater-game-launch="daily"><span>🧩</span><b>Daily Puzzle Studio</b><small>Quick brain teasers and personal practice.</small></button><button class="scope-theater-card" type="button" data-theater-game-launch="arena"><span>🏆</span><b>Live Puzzle Arena</b><small>Interactive timed puzzles and saved scores.</small></button><button class="scope-theater-card" type="button" data-theater-game-launch="duo"><span>⚔️</span><b>Duo Quiz & Challenges</b><small>Find a member or invite a friend for a live challenge.</small></button></div><div class="scope-theater-note">More games can be added here without changing SCOPE navigation. Existing puzzle scores and member records are not modified by opening Game Park.</div>';
+      return;
+    }
     const sources=item.items.map(source=>'<article class="card scope-theater-source"><div class="split"><b>'+esc(source[0])+'</b><span class="badge">'+esc(source[3])+'</span></div><p>'+esc(source[1])+'</p><button class="btn small" type="button" data-theater-source="1" data-title="'+esc(source[0])+'" data-url="'+esc(source[2])+'">Open in SCOPE ↗</button> <a class="btn secondary small" href="'+esc(source[2])+'" target="_blank" rel="noopener noreferrer">Open source directly</a></article>').join('');
     const leaguesHtml=key==='sports'?'<div class="card"><h3>Follow leagues</h3><p class="scope-mini">Choose the competitions you follow. Your choices are saved on this device; live personalised fixtures and alerts need a sports-data connection.</p><div class="scope-theater-leagues">'+leagues.map(l=>'<button type="button" class="btn secondary small" data-theater-league="'+esc(l[0])+'">'+esc(l[0])+' <span data-league-mark="'+esc(l[0])+'">＋ Follow</span></button>').join('')+'</div></div>':'';
     let searchHtml='';
@@ -80,6 +85,22 @@
     if(key==='sports')window.scopeTheaterRefreshLeagues();
   };
   window.scopeTheaterHome=function(){$('scopeTheaterViewer')?.classList.add('hidden');$('scopeTheaterCategory')?.classList.add('hidden');$('scopeTheaterHome')?.classList.remove('hidden')};
+  window.scopeTheaterLaunchGame=function(game){
+    if(game==='daily'){
+      if(typeof window.navigateScope!=='function'||typeof window.scopeSetLiveBrowseMode!=='function')return window.notify?.('SCOPE navigation is not ready yet.',true);
+      window.navigateScope('feed');window.switchFeedView?.('live');window.scopeSetLiveBrowseMode('duo');setTimeout(()=>$('scopePuzzleStudio')?.scrollIntoView({behavior:'smooth',block:'center'}),350);return;
+    }
+    if(game==='arena'||game==='duo'){
+      if(typeof window.navigateScope!=='function'||typeof window.scopeSetLiveBrowseMode!=='function')return window.notify?.('Live activities are not ready yet. Please try again.',true);
+      window.navigateScope('feed');window.switchFeedView?.('live');window.scopeSetLiveBrowseMode('duo');
+      setTimeout(()=>{
+        if(game==='arena'){
+          if(typeof window.scopeToggleDuoPuzzleArena==='function')window.scopeToggleDuoPuzzleArena();
+          else window.notify?.('Puzzle Arena is not available right now.',true);
+        }else $('scopeDuelPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+      },350);return;
+    }
+  };
   window.scopeTheaterOpenSource=function(title,url){
     const panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');if(!viewer||!/^https:\/\/[a-z0-9.-]+\//i.test(url))return;
     panel?.classList.add('hidden');viewer.classList.remove('hidden');
