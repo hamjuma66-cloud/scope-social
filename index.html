@@ -5069,13 +5069,55 @@ async function scopeAiWatermarkImageBlob(blob){
  ctx.fillStyle='#f2cc70';ctx.font='600 '+Math.max(10,Math.round(font*.34))+'px Arial,sans-serif';ctx.fillText('Discover Beyond the Ordinary',tx,y+badgeH*.76);
  return await new Promise(resolve=>canvas.toBlob(out=>resolve(out||blob),'image/png'));
 }
+async function scopeAiUploadBrandImage(blob,folder){
+ if(!currentUser?.id)throw new Error('Sign in to save branded SCOPE media.');
+ const path=currentUser.id+'/'+folder+'/'+crypto.randomUUID()+'.png';
+ const {error}=await db.storage.from('scope-media').upload(path,blob,{contentType:'image/png',upsert:false});if(error)throw error;
+ return db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+}
+async function scopeAiStoreBrandedImage(url){
+ const response=await fetch(url);if(!response.ok)throw new Error('Could not read the generated image for SCOPE branding.');
+ const branded=await scopeAiWatermarkImageBlob(await response.blob());
+ return scopeAiUploadBrandImage(branded,'ai-branded');
+}
+async function scopeAiCreateBrandCover(label){
+ const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1200;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Could not create a SCOPE cover.');
+ const grad=ctx.createLinearGradient(0,0,1200,1200);grad.addColorStop(0,'#101b32');grad.addColorStop(1,'#26354d');ctx.fillStyle=grad;ctx.fillRect(0,0,1200,1200);
+ ctx.fillStyle='#f2cc70';ctx.fillRect(90,90,1020,8);ctx.fillRect(90,1102,1020,8);
+ ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='900 116px Arial,sans-serif';ctx.fillText('SCOPE',600,520);
+ ctx.fillStyle='#f2cc70';ctx.font='700 38px Arial,sans-serif';ctx.fillText('AI MUSIC STUDIO',600,600);
+ ctx.fillStyle='#fff';ctx.font='500 30px Arial,sans-serif';const labelText=String(label||'SCOPE AI Original').slice(0,60);ctx.fillText(labelText,600,690);
+ ctx.fillStyle='#c8d2e0';ctx.font='500 26px Arial,sans-serif';ctx.fillText('Discover Beyond the Ordinary',600,1010);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not render the SCOPE cover.');
+ return scopeAiUploadBrandImage(blob,'ai-audio-covers');
+}
+async function scopeAiCreateVideoCover(url){
+ const video=document.createElement('video');video.crossOrigin='anonymous';video.muted=true;video.playsInline=true;video.preload='auto';video.src=url;
+ await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Video cover preparation timed out.')),12000);video.addEventListener('loadeddata',()=>{clearTimeout(timer);resolve()},{once:true});video.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Video cover could not be read.'))},{once:true})});
+ const canvas=document.createElement('canvas');canvas.width=video.videoWidth||960;canvas.height=video.videoHeight||540;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Could not create a SCOPE video cover.');
+ ctx.drawImage(video,0,0,canvas.width,canvas.height);video.pause();video.removeAttribute('src');video.load();
+ const raw=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!raw)throw new Error('Could not render the video cover.');
+ return scopeAiUploadBrandImage(await scopeAiWatermarkImageBlob(raw),'ai-video-covers');
+}
+async function scopeAiAddMp3Branding(blob){
+ if(!/audio\/(mpeg|mp3)/i.test(blob.type||''))return blob;
+ const enc=new TextEncoder(),join=(...parts)=>{const size=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(size);let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out};
+ const sync=n=>new Uint8Array([(n>>21)&127,(n>>14)&127,(n>>7)&127,n&127]);
+ const frame=(id,data)=>{const head=new Uint8Array(10);head.set(enc.encode(id),0);head[4]=(data.length>>>24)&255;head[5]=(data.length>>>16)&255;head[6]=(data.length>>>8)&255;head[7]=data.length&255;return join(head,data)};
+ const textFrame=(id,value)=>frame(id,join(new Uint8Array([0]),enc.encode(value)));
+ const frames=[textFrame('TIT2','SCOPE AI Original'),textFrame('TPE1','SCOPE Social'),textFrame('TALB','SCOPE AI Studio')];
+ const logoUrl=scopeSafeUrl(localStorage.getItem('scope_official_logo')||$('headerLogoImg')?.src||'');
+ if(logoUrl){try{const response=await fetch(logoUrl);if(response.ok){const image=await response.blob(),mime=enc.encode(image.type||'image/png'),bytes=new Uint8Array(await image.arrayBuffer()),description=enc.encode('SCOPE');frames.push(frame('APIC',join(new Uint8Array([0]),mime,new Uint8Array([0,3]),description,new Uint8Array([0]),bytes)))}}catch(_){}}
+ const tag=join(...frames),header=join(enc.encode('ID3'),new Uint8Array([3,0,0]),sync(tag.length));
+ return new Blob([header,tag,blob],{type:'audio/mpeg'});
+}
 async function scopeAiDownloadMedia(kind,url,button){
  const original=button.textContent;
  try{
   button.disabled=true;button.textContent='Preparing download…';
   const response=await fetch(url);if(!response.ok)throw new Error('The generated file could not be downloaded.');
   let blob=await response.blob(),ext=kind==='image'?'png':kind==='video'?'mp4':blob.type.includes('wav')?'wav':blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'mp3';
-  if(kind==='image')blob=await scopeAiWatermarkImageBlob(blob);
+  if(kind==='image')blob=await scopeAiWatermarkImageBlob(blob);if(kind==='audio')blob=await scopeAiAddMp3Branding(blob);
   const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='SCOPE-AI-'+kind+'-'+new Date().toISOString().slice(0,10)+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),10000);
   button.textContent='Downloaded';
  }catch(e){notify('Download failed: '+e.message,true);button.textContent=original}
@@ -5104,17 +5146,17 @@ function scopeAiBuildMediaResult(kind,rawUrl){
 async function scopeGenerateAiImage(){
  const prompt=$('scopeAiImagePrompt').value.trim();if(!prompt)return notify('Describe the image first.',true);
  const b=$('scopeAiImageButton');b.disabled=true;b.textContent='Creating…';scopeAiShowResult('scopeAiImageResult',scopeAiStatus('Generating your image…'));
- try{const result=await scopeAiRequest('/api/ai/image',{prompt});const safe=scopeSafeUrl(result.image);if(!safe)throw new Error('The AI service returned an invalid image URL.');window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.image={url:safe,prompt};await scopeAiRegisterCreatorAsset('image',safe,prompt);scopeAiShowResult('scopeAiImageResult',scopeAiBuildMediaResult('image',safe));notify('AI image created and saved to your SCOPE library.')}catch(e){scopeAiShowResult('scopeAiImageResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate image'}
+ try{const result=await scopeAiRequest('/api/ai/image',{prompt});const safe=scopeSafeUrl(result.image);if(!safe)throw new Error('The AI service returned an invalid image URL.');let finalUrl=safe;try{finalUrl=await scopeAiStoreBrandedImage(safe)}catch(brandError){console.warn('SCOPE image watermark:',brandError.message)}window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.image={url:finalUrl,prompt};await scopeAiRegisterCreatorAsset('image',finalUrl,prompt);scopeAiShowResult('scopeAiImageResult',scopeAiBuildMediaResult('image',finalUrl));notify(finalUrl!==safe?'SCOPE-branded AI image saved to your library.':'AI image saved; the download includes the SCOPE watermark.',finalUrl===safe)}catch(e){scopeAiShowResult('scopeAiImageResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate image'}
 }
 async function scopeGenerateAiVideo(){
  const prompt=$('scopeAiVideoPrompt').value.trim();if(!prompt)return notify('Describe the video first.',true);
  const b=$('scopeAiVideoButton');b.disabled=true;b.textContent='Generating…';scopeAiShowResult('scopeAiVideoResult',scopeAiStatus('Creating your video. This can take a little time…'));
- try{const result=await scopeAiRequest('/api/ai/video',{prompt,duration:5,aspect:$('scopeAiVideoAspect').value});const safe=scopeSafeUrl(result.video);if(!safe)throw new Error('The AI service returned an invalid video URL.');window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.video={url:safe,prompt,duration:result.duration};await scopeAiRegisterCreatorAsset('video',safe,prompt);scopeAiShowResult('scopeAiVideoResult',scopeAiBuildMediaResult('video',safe));notify(result.stored?'AI video created and saved to your SCOPE library.':'AI video preview created, but storage failed: '+(result.warning||'Open the preview and try again.'),!result.stored)}catch(e){scopeAiShowResult('scopeAiVideoResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate video'}
+ try{const generationPrompt=prompt+'\nVisual branding: include a small, tasteful, clearly legible SCOPE logo and the word SCOPE as a corner watermark, without obscuring the main scene.';const result=await scopeAiRequest('/api/ai/video',{prompt:generationPrompt,duration:5,aspect:$('scopeAiVideoAspect').value});const safe=scopeSafeUrl(result.video);if(!safe)throw new Error('The AI service returned an invalid video URL.');let coverUrl='';try{coverUrl=await scopeAiCreateVideoCover(safe)}catch(coverError){console.warn('SCOPE video cover:',coverError.message)}window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.video={url:safe,prompt,duration:result.duration,coverUrl};await scopeAiRegisterCreatorAsset('video',safe,prompt);scopeAiShowResult('scopeAiVideoResult',scopeAiBuildMediaResult('video',safe));notify(result.stored?'AI video created, saved and branded for SCOPE.':'AI video preview created, but storage failed: '+(result.warning||'Open the preview and try again.'),!result.stored)}catch(e){scopeAiShowResult('scopeAiVideoResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Generate video'}
 }
 async function scopeGenerateAiMusic(){
  const prompt=$('scopeAiMusicPrompt').value.trim();if(!prompt)return notify('Describe the song first.',true);
  const b=$('scopeAiMusicButton');b.disabled=true;b.textContent='Creating…';scopeAiShowResult('scopeAiMusicResult',scopeAiStatus('Composing your song…'));
- try{const result=await scopeAiRequest('/api/ai/music',{prompt,lyrics:$('scopeAiMusicLyrics').value.trim(),instrumental:$('scopeAiMusicInstrumental').checked});const safe=scopeSafeUrl(result.audio);if(!safe)throw new Error('The AI service returned an invalid audio URL.');window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.audio={url:safe,prompt};await scopeAiRegisterCreatorAsset('audio',safe,prompt);scopeAiShowResult('scopeAiMusicResult',scopeAiBuildMediaResult('audio',safe));notify('AI song created and saved to your SCOPE library.')}catch(e){scopeAiShowResult('scopeAiMusicResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Create song'}
+ try{const result=await scopeAiRequest('/api/ai/music',{prompt,lyrics:$('scopeAiMusicLyrics').value.trim(),instrumental:$('scopeAiMusicInstrumental').checked});const safe=scopeSafeUrl(result.audio);if(!safe)throw new Error('The AI service returned an invalid audio URL.');let coverUrl='';try{coverUrl=await scopeAiCreateBrandCover(prompt)}catch(coverError){console.warn('SCOPE audio cover:',coverError.message)}window.scopeAiGenerated=window.scopeAiGenerated||{};window.scopeAiGenerated.audio={url:safe,prompt,coverUrl};await scopeAiRegisterCreatorAsset('audio',safe,prompt);scopeAiShowResult('scopeAiMusicResult',scopeAiBuildMediaResult('audio',safe));notify('AI song created, saved and branded for SCOPE.')}catch(e){scopeAiShowResult('scopeAiMusicResult',scopeAiStatus(e.message));notify(e.message,true)}finally{b.disabled=false;b.textContent='Create song'}
 }
 async function scopeAiPublish(kind){
  const asset=window.scopeAiGenerated?.[kind];if(!asset?.url)return notify('Create the media first.',true);
@@ -5123,8 +5165,8 @@ async function scopeAiPublish(kind){
   let payload={user_id:currentUser.id,content:asset.prompt||'',category:'casual',content_origin:'ai_generated',post_type:'post'};
   if(page)payload.page_id=page.id;
   if(kind==='image')payload.image_url=asset.url;
-  if(kind==='video'){payload.image_url=asset.url;payload.video_url=asset.url;payload.post_type='reel';payload.video_format='short';payload.video_destination='reels';payload.video_duration_seconds=asset.duration||6}
-  if(kind==='audio'){payload.audio_url=asset.url;payload.audio_title=(asset.prompt||'SCOPE AI Original').slice(0,120);payload.audio_artist='SCOPE AI Music Studio'}
+  if(kind==='video'){payload.image_url=asset.coverUrl||asset.url;payload.video_url=asset.url;payload.post_type='reel';payload.video_format='short';payload.video_destination='reels';payload.video_duration_seconds=asset.duration||6}
+  if(kind==='audio'){if(asset.coverUrl)payload.image_url=asset.coverUrl;payload.audio_url=asset.url;payload.audio_title=(asset.prompt||'SCOPE AI Original').slice(0,120);payload.audio_artist='SCOPE Social · SCOPE AI Music Studio'}
   const {data:created,error}=await db.from('posts').insert(payload).select('id').single();if(error)throw error;
   let frames=[],audioData='',forceReview=false;
   try{const response=await fetch(asset.url);if(!response.ok)throw new Error('Media scan fetch failed');const blob=await response.blob();if(kind==='audio'){if(blob.size<=2*1024*1024)audioData=await scopeBlobToDataUri(blob);else forceReview=true}else{const file=new File([blob],kind==='video'?'scope-ai-video.mp4':'scope-ai-image.png',{type:blob.type|| (kind==='video'?'video/mp4':'image/png')});frames=await scopeBuildMediaFrames(file);if(!frames.length)forceReview=true}}catch(_){forceReview=true}
