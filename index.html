@@ -26,6 +26,7 @@ body.auth-pending #dashboard{visibility:hidden!important}
 window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentElement.classList.add("scope-boot-delayed");var s=document.querySelector("#scopeOpeningScreen .scope-opening-status");if(s)s.textContent="Still opening SCOPE… reconnecting securely";},12000);
 </script>
 
+<script src="/supabase-global.js"></script>
 <script id="scope-supabase-sdk-fallback">
 if(!window.supabase||typeof window.supabase.createClient!=="function"){
   document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
