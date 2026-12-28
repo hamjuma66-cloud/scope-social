@@ -1,4 +1,4 @@
-name: SCOPE release validation
+name: SCOPE release validation # verify controlled identity rollback
 on:
   push:
     branches:
