@@ -638,9 +638,7 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
         /if\(termsError\)\{notify\('Current terms acceptance could not be checked\. Please try again\.',true\);return\}/,
         "if(termsError){scopeShowStartupRecovery('SCOPE could not verify the current Terms acceptance. Your account has not been changed. Please try again shortly.');notify('Current terms acceptance could not be checked. Please try again.',true);return}"
       );
-startupHtml = startupHtml
-        .replace(/<script id="scope-final-puzzle-leaderboard-balance-v1">[\s\S]*?<\/script>/i, "");
-            /* scope-auth-first-paint-rescue: keep the signed-out login visible if startup scripts stall before DOMContentLoaded. Authentication is still enforced by Supabase. */
+/* scope-auth-first-paint-rescue: keep the signed-out login visible if startup scripts stall before DOMContentLoaded. Authentication is still enforced by Supabase. */
       startupHtml = startupHtml.replace(/<body\s+class=["\']auth-pending["\']/i, "<body");
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
         ? startupHtml
