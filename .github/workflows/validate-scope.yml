@@ -266,11 +266,13 @@ jobs:
             if (!gamePark.includes('Daily Puzzle Studio') || !gamePark.includes('Live Puzzle Arena') || !gamePark.includes('Duo Quiz & Challenges')) throw new Error('Game Park catalogue is incomplete.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('museum'));
             const museum = await page.locator('#scopeTheaterCategory').innerText();
-            if (!museum.includes('Digital Library') || !museum.includes('Curious Mysteries') || !museum.includes('Walk through time')) throw new Error('Museum discovery sections are incomplete.');
+            const museumBooks = await page.locator('#scopeThMuseumBooks').textContent();
+            const museumMysteries = await page.locator('#scopeThMuseumMysteries').textContent();
+            const museumTimeline = await page.locator('#scopeThMuseumTimeline').textContent();
+            if (!museum.includes('Walk through history') || !museumBooks.includes('Digital Library') || !museumMysteries.includes('Curious Mysteries') || !museumTimeline.includes('Walk through time')) throw new Error('Museum discovery sections are incomplete.');
             if (await page.locator('#scopeThSearch').count() !== 1) throw new Error('Museum picture search control is missing.');
             await page.waitForSelector('#scopeThResults .scope-th-tile');
             if (await page.locator('#scopeThResults .scope-th-tile').count() < 2) throw new Error('Museum picture and official artefact galleries did not render.');
-            if (!museum.includes('Digital Library')) throw new Error('In-app library entry is missing.');
             await page.locator('[data-th-action="met-view"]').first().click();
             if (await page.locator('#scopeTheaterViewer img#scopeThMedia').count() !== 1 || !(await page.locator('#scopeTheaterViewer').innerText()).includes('Public Domain')) throw new Error('Open museum artefact did not open with rights information inside SCOPE.');
             await page.evaluate(() => window.scopeTheaterBackToCategory());
