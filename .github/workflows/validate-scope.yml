@@ -1,4 +1,4 @@
-name: SCOPE release validation # verify controlled identity rollback
+name: SCOPE release validation # verify late observer isolation
 on:
   push:
     branches:
