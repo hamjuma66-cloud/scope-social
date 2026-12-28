@@ -136,5 +136,104 @@
     });
   };
   window.scopeTheaterEnsureReady=function(){return buildPage()};
+
+  // SCOPE Theatre in-app experience upgrade: no external navigation or third-party iframe.
+  const thState={gallery:[],archive:[],category:''};
+  const thCss=document.createElement('style');
+  thCss.id='scopeTheaterInAppUpgrade';
+  thCss.textContent='.scope-th-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.scope-th-tile{border:1px solid #e4d7b7;border-radius:15px;background:#fff;padding:12px;color:#171717;min-width:0}.scope-th-tile img{width:100%;height:145px;object-fit:cover;border-radius:10px;background:#eee}.scope-th-tile b{display:block;margin:7px 0}.scope-th-tile small{display:block;color:#666;line-height:1.4}.scope-th-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.scope-th-tools input,.scope-th-tools select{flex:1 1 160px;min-width:0;padding:11px;border:1px solid #ccc;border-radius:9px;background:#fff;color:#171717}.scope-th-tools button,.scope-th-action{padding:9px 12px;border:1px solid #d2ad55;border-radius:9px;background:#fff5db;color:#44320b;font-weight:650}.scope-th-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.scope-th-player{padding:12px;border:1px solid #e3dfd5;border-radius:13px;background:#fff;margin:12px 0}.scope-th-player video,.scope-th-player audio,.scope-th-player img{display:block;width:100%;max-height:65vh;object-fit:contain;background:#111;border-radius:9px}.scope-th-match{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:12px;border:1px solid #e5e0d6;border-radius:11px;margin:8px 0;background:#fff}.scope-th-score{font-size:19px;font-weight:800;text-align:center}.scope-th-team{font-size:13px;font-weight:650;overflow-wrap:anywhere}.scope-th-team:last-child{text-align:right}.scope-th-live{font-size:10px;text-align:center;color:#9b5b00}.scope-th-empty{padding:18px;text-align:center;border:1px dashed #d7d0c1;border-radius:12px;color:#666}.scope-th-back{margin:4px 0 12px}.scope-th-heading{font-size:20px;margin:12px 0 7px}.scope-th-note{padding:11px 13px;margin:12px 0;background:#fff8e8;border-left:4px solid #d2a33c;border-radius:8px;line-height:1.5;color:#433b2d}@media(min-width:650px){.scope-th-list{grid-template-columns:repeat(3,minmax(0,1fr))}.scope-th-tile img{height:180px}}';
+  document.head.appendChild(thCss);
+  const thEscape=esc;
+  async function thCommons(query,limit=16){
+    const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query)+'&gsrnamespace=6&gsrlimit='+limit+'&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=720&format=json&origin=*';
+    const response=await fetch(url,{headers:{Accept:'application/json'}});
+    if(!response.ok)throw new Error('The picture collection is temporarily unavailable.');
+    const json=await response.json();
+    return Object.values(json.query?.pages||{}).map(p=>{const info=p.imageinfo?.[0]||{},m=info.extmetadata||{};return {title:String(p.title||'Collection image').replace(/^File:/,''),thumb:info.thumburl||info.url||'',url:info.url||info.thumburl||'',description:String(m.ImageDescription?.value||m.ObjectName?.value||'').replace(/<[^>]*>/g,'').slice(0,300),artist:String(m.Artist?.value||'').replace(/<[^>]*>/g,'').slice(0,120),license:m.LicenseShortName?.value||m.UsageTerms?.value||'Check item rights'}}).filter(x=>x.thumb)}
+  async function thLoadHero(){
+    const hero=$('scopeTheaterHome');if(!hero||hero.dataset.thPictures)return;hero.dataset.thPictures='1';
+    try{const items=await thCommons('African culture museum art heritage',3);if(!hero.isConnected)return;const strip=document.createElement('div');strip.className='scope-th-list';strip.style.margin='12px 0';strip.innerHTML=items.slice(0,3).map(x=>'<div class="scope-th-tile"><img loading="lazy" src="'+thEscape(x.thumb)+'" alt="'+thEscape(x.title)+'"><small>'+thEscape(x.title)+'</small></div>').join('');hero.insertAdjacentElement('afterend',strip)}catch(_){}
+  }
+  const thOriginalOpenCategory=window.scopeTheaterOpenCategory;
+  function thPanel(key,body){
+    const home=$('scopeTheaterHome'),panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');
+    if(!panel)return;home?.classList.add('hidden');viewer?.classList.add('hidden');panel.classList.remove('hidden');
+    panel.innerHTML='<button class="scope-th-action scope-th-back" data-th-back>← Theatre home</button><h2 class="scope-th-heading">'+thEscape(({sports:'⚽ Sports Center',movies:'🎬 Movie Center',music:'🎧 Music Center',culture:'🌍 Cultural Center',museum:'🏛️ Digital Museum'})[key]||'Theatre')+'</h2>'+body;
+    thState.category=key;
+  }
+  function thViewer(title,html){
+    const viewer=$('scopeTheaterViewer'),panel=$('scopeTheaterCategory');if(!viewer)return;
+    panel?.classList.add('hidden');viewer.classList.remove('hidden');
+    viewer.innerHTML='<button class="scope-th-action scope-th-back" data-th-back>← Back to Theatre</button><h2 class="scope-th-heading">'+thEscape(title)+'</h2>'+html;
+    viewer.querySelectorAll('video,audio').forEach(media=>media.addEventListener('play',()=>document.querySelectorAll('#theater video,#theater audio').forEach(other=>{if(other!==media)other.pause()})));
+  }
+  window.scopeTheaterBackToCategory=function(){$('scopeTheaterViewer')?.classList.add('hidden');$('scopeTheaterCategory')?.classList.remove('hidden')};
+  window.scopeTheaterHome=function(){$('scopeTheaterViewer')?.classList.add('hidden');$('scopeTheaterCategory')?.classList.add('hidden');$('scopeTheaterHome')?.classList.remove('hidden')};
+  window.scopeTheaterOpenSource=function(title,url){thViewer(title,'<div class="scope-th-empty">This provider does not expose an authorised in-app media player. SCOPE will not redirect you to an outside website.</div>')};
+  window.scopeTheaterOpenCategory=function(key){
+    if(key==='gamepark')return thOriginalOpenCategory?.(key);
+    if(key==='sports')return thSports();
+    if(key==='museum'||key==='culture')return thGallery(key,key==='museum'?'National Museums of Kenya Fort Jesus Gedi museum art archaeology':'African cultural heritage traditional dance crafts');
+    if(key==='movies'||key==='music')return thArchive(key);
+    return thOriginalOpenCategory?.(key);
+  };
+  async function thGallery(key,query){
+    thPanel(key,'<p class="sub">'+(key==='museum'?'Browse art, objects, archaeology, natural history and museum collections.':'Explore traditions, performing arts, crafts, languages and living heritage.')+'</p><div class="scope-th-tools"><input id="scopeThSearch" placeholder="Search pictures, places or subjects"><button class="scope-th-action" data-th-action="gallery-search">Search</button></div><div class="scope-th-tools"><button class="scope-th-action" data-th-action="gallery-topic" data-query="Kenya heritage museum culture">Kenya</button><button class="scope-th-action" data-th-action="gallery-topic" data-query="African art heritage traditions">Africa</button><button class="scope-th-action" data-th-action="gallery-topic" data-query="world art museum collection">World</button></div><div id="scopeThResults">Loading collection pictures…</div><div class="scope-th-note">Pictures are displayed inside SCOPE from Wikimedia Commons, with available titles, descriptions and licence details. The source is not misrepresented as an official museum catalogue.</div>');
+    await thLoadGallery(query);
+  }
+  async function thLoadGallery(query){
+    const box=$('scopeThResults');if(!box)return;box.innerHTML='Searching picture collections…';
+    try{const items=await thCommons(query,18);if(!box.isConnected)return;thState.gallery=items;if(!items.length){box.innerHTML='<div class="scope-th-empty">No pictures found. Try another subject.</div>';return}
+      box.innerHTML='<div class="scope-th-list">'+items.map((x,i)=>'<article class="scope-th-tile"><img loading="lazy" src="'+thEscape(x.thumb)+'" alt="'+thEscape(x.title)+'"><b>'+thEscape(x.title)+'</b><small>'+thEscape(x.description||'Collection image')+'</small><small>By: '+thEscape(x.artist||'Not listed')+' · Rights: '+thEscape(x.license)+'</small><button class="scope-th-action" data-th-action="gallery-view" data-index="'+i+'">View picture</button></article>').join('')+'</div>';
+    }catch(e){box.innerHTML='<div class="scope-th-empty">'+thEscape(e.message||'Picture collection unavailable')+'</div>'}
+  }
+  async function thSports(){
+    const choices=[['Premier League','eng.1'],['LaLiga','esp.1'],['Bundesliga','ger.1'],['Serie A','ita.1'],['Ligue 1','fra.1'],['Champions League','uefa.champions'],['AFCON','africa.cup_of_nations']];
+    thPanel('sports','<p class="sub">Live match-centre scores, fixtures and recent results. Choose a competition and refresh.</p><div class="scope-th-tools"><select id="scopeThLeague">'+choices.map(x=>'<option value="'+x[1]+'">'+x[0]+'</option>').join('')+'</select><button class="scope-th-action" data-th-action="sports-refresh">Refresh scores</button></div><div id="scopeThResults">Loading match centre…</div><div class="scope-th-note">SCOPE shows match information and scores here. It does not promise access to subscription broadcasts or unlicensed live video.</div>');
+    const select=$('scopeThLeague');if(select)select.value=localStorage.getItem('scope_theater_league')||'eng.1';await thLoadScores(select?.value||'eng.1');
+  }
+  async function thLoadScores(key){
+    const box=$('scopeThResults');if(!box)return;box.innerHTML='Updating scores…';
+    try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(key)+'/scoreboard');if(!r.ok)throw new Error('Score service unavailable');const j=await r.json(),events=j.events||[];
+      if(!events.length){box.innerHTML='<div class="scope-th-empty">No fixtures are listed right now. Try another competition or refresh later.</div>';return}
+      box.innerHTML=events.slice(0,30).map(ev=>{const c=ev.competitions?.[0]||{},t=c.competitors||[],h=t.find(x=>x.homeAway==='home')||t[0]||{},a=t.find(x=>x.homeAway==='away')||t[1]||{},st=c.status?.type||ev.status?.type||{};return '<div class="scope-th-match"><div class="scope-th-team">'+thEscape(h.team?.displayName||'Home')+'</div><div><div class="scope-th-score">'+thEscape(h.score??'–')+' : '+thEscape(a.score??'–')+'</div><div class="scope-th-live">'+(st.state==='in'?'● LIVE · ':'')+thEscape(st.shortDetail||st.detail||'Scheduled')+'</div></div><div class="scope-th-team">'+thEscape(a.team?.displayName||'Away')+'</div></div>'}).join('');
+    }catch(_){box.innerHTML='<div class="scope-th-empty">The match-centre feed is unavailable at the moment. Try again later.</div>'}
+  }
+  async function thArchive(key){
+    const movie=key==='movies';
+    thPanel(key,'<p class="sub">'+(movie?'Search films and documentaries. Compatible openly licensed or public-domain video files play here in SCOPE.':'Search music recordings and listen to compatible openly licensed or public-domain audio here in SCOPE.')+'</p><div class="scope-th-tools"><input id="scopeThSearch" placeholder="'+(movie?'Film, actor, country or subject':'Artist, song, instrument or genre')+'"><button class="scope-th-action" data-th-action="archive-search" data-kind="'+key+'">Search</button></div><div class="scope-th-tools">'+(movie?['documentary','animation','classic film','African cinema']:['African music','jazz','classical music','traditional music']).map(q=>'<button class="scope-th-action" data-th-action="archive-topic" data-kind="'+key+'" data-query="'+q+'">'+q+'</button>').join('')+'</div><div id="scopeThResults">Search to discover available titles.</div><div class="scope-th-note">Only files with a clear public-domain or Creative Commons/open-licence indication are enabled for in-app playback. SCOPE does not unlock paid catalogues or copy protected media.</div>');
+  }
+  async function thSearchArchive(key,query){
+    const box=$('scopeThResults');if(!box)return;box.innerHTML='Searching the open archive…';const type=key==='movies'?'movies':'audio';
+    try{const url='https://archive.org/advancedsearch.php?q='+encodeURIComponent('mediatype:'+type+' AND '+query)+'&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&fl[]=rights&fl[]=licenseurl&rows=16&page=1&output=json';
+      const r=await fetch(url);if(!r.ok)throw new Error('Archive search unavailable');const data=await r.json(),docs=data.response?.docs||[];if(!docs.length){box.innerHTML='<div class="scope-th-empty">No matching items found. Try a broader search.</div>';return}
+      const items=[];for(const d of docs.slice(0,12)){let meta={};try{const mr=await fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier));if(mr.ok)meta=await mr.json()}catch(_){}
+        const rights=String(d.rights||d.licenseurl||meta.metadata?.rights||meta.metadata?.licenseurl||'').toLowerCase(),open=/public domain|creativecommons|creative commons|cc0|cc-by|cc-by-sa|cc by/.test(rights);
+        const files=meta.files||[],file=files.find(f=>key==='movies'?/^(mpeg4|h\.264|ogv|webm|mp4)$/i.test(String(f.format||'')):/^(mp3|ogg vorbis|flac|wav|ogg)$/i.test(String(f.format||'')));
+        items.push({title:d.title||d.identifier,year:d.year||'',description:String(d.description||'').replace(/<[^>]*>/g,'').slice(0,200),rights,open,media:file?'https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+String(file.name).split('/').map(encodeURIComponent).join('/'):'',thumb:'https://archive.org/services/img/'+encodeURIComponent(d.identifier),key});
+      }thState.archive=items;
+      box.innerHTML='<div class="scope-th-list">'+items.map((x,i)=>'<article class="scope-th-tile"><img loading="lazy" src="'+thEscape(x.thumb)+'" alt="'+thEscape(x.title)+'"><b>'+thEscape(x.title)+'</b><small>'+thEscape(x.year)+' '+thEscape(x.description)+'</small><small>'+(x.open?'Open-licence indication found':'Rights not confirmed')+' · '+(x.media?'Media file available':'No compatible file')+'</small><button class="scope-th-action" data-th-action="archive-play" data-index="'+i+'" '+(x.open&&x.media?'':'disabled')+'>'+(x.open&&x.media?'▶ Play in SCOPE':'Unavailable for in-app playback')+'</button></article>').join('')+'</div>';
+    }catch(e){box.innerHTML='<div class="scope-th-empty">'+thEscape(e.message||'Archive unavailable')+'</div>'}
+  }
+  function thAction(action,data){
+    if(action==='daily'||action==='arena'||action==='duo')return window.scopeTheaterAction?.(action);
+    if(action==='gallery-search')return thLoadGallery(($('scopeThSearch')?.value||'').trim()||'museum collection');
+    if(action==='gallery-topic')return thLoadGallery(data.query);
+    if(action==='gallery-view'){const x=thState.gallery[Number(data.index)];if(!x)return;return thViewer(x.title,'<div class="scope-th-player"><img id="scopeThMedia" src="'+thEscape(x.url)+'" alt="'+thEscape(x.title)+'"><p>'+thEscape(x.description)+'</p><small>Attribution: '+thEscape(x.artist||'Not listed')+' · Rights: '+thEscape(x.license)+'</small><p><button class="scope-th-action" onclick="document.getElementById(\'scopeThMedia\').requestFullscreen?.()">⛶ Full screen</button></p></div>')}
+    if(action==='sports-refresh')return thLoadScores($('scopeThLeague')?.value||'eng.1');
+    if(action==='archive-search'){const q=($('scopeThSearch')?.value||'').trim();if(!q)return window.notify?.('Enter a title or subject first.',true);return thSearchArchive(data.kind,q)}
+    if(action==='archive-topic')return thSearchArchive(data.kind,data.query);
+    if(action==='archive-play'){const x=thState.archive[Number(data.index)];if(!x?.open||!x.media)return;const player=x.key==='movies'?'<video id="scopeThMedia" controls playsinline preload="metadata" poster="'+thEscape(x.thumb)+'" src="'+thEscape(x.media)+'"></video>':'<audio id="scopeThMedia" controls preload="metadata" src="'+thEscape(x.media)+'"></audio>';return thViewer(x.title,'<div class="scope-th-player">'+player+'<p>'+thEscape(x.description)+'</p><small>Rights information: '+thEscape(x.rights)+'</small></div>')}
+  }
+  window.scopeTheaterEnsureReady=function(){const ready=buildPage();thLoadHero();return ready};
+  window.scopeTheaterRefreshLeagues=function(){return getFollowed?.()};
+  window.scopeTheaterToggleLeague=function(name){let a=[];try{a=JSON.parse(localStorage.getItem('scope_theater_followed_leagues')||'[]')}catch(_){}a=a.includes(name)?a.filter(x=>x!==name):a.concat(name);localStorage.setItem('scope_theater_followed_leagues',JSON.stringify(a));window.notify?.('Competition preferences updated.')};
+  window.scopeTheaterSearchMusic=q=>thSearchArchive('music',q);
+  window.scopeTheaterSearchMovies=q=>thSearchArchive('movies',q);
+  window.scopeTheaterSearchMuseum=q=>thLoadGallery(q||'museum collection art');
+  const thPage=$('theater');
+  if(thPage&&!thPage.dataset.scopeThInAppBound){thPage.dataset.scopeThInAppBound='1';thPage.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){window.scopeTheaterBackToCategory();return}})}
+  thLoadHero();
+
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildPage,{once:true});else buildPage();
 })();
