@@ -14,7 +14,7 @@ jobs:
       - name: Download verified SCOPE build
         uses: actions/download-artifact@v4
         with:
-          artifact-ids: 18044045154
+          artifact-ids: "18044045154"
           path: build-artifact
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Mask and redact the one-time upload token
@@ -70,6 +70,10 @@ jobs:
             "/supabase-global.js":{"hash":"0a4940de3b709ad6c502d85d4bba808d","size":804088},
             "/terms.html":{"hash":"39986b7d5dd121218eccfa383ef94495","size":5124}
           };
+          const mime = path => {
+            const ext = path.toLowerCase().split('.').pop();
+            return ({html:'text/html; charset=utf-8',js:'application/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',css:'text/css',svg:'image/svg+xml',webp:'image/webp',txt:'text/plain',woff2:'font/woff2'})[ext] || 'application/octet-stream';
+          };
           let completion = jwt;
           for (const bucket of buckets) {
             const form = new FormData();
@@ -78,7 +82,7 @@ jobs:
               if (!entry) throw new Error('Unknown asset hash: ' + hash);
               const relative = entry[0].slice(1);
               const bytes = await fs.readFile('build-artifact/dist/' + relative);
-              form.append(hash, new Blob([Buffer.from(bytes).toString('base64')], {type:'text/html'}), hash);
+              form.append(hash, new Blob([Buffer.from(bytes).toString('base64')], {type:mime(relative)}), hash);
             }
             const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + process.env.CF_ACCOUNT_ID + '/workers/assets/upload?base64=true', {
               method:'POST',
