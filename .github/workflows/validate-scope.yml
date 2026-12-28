@@ -44,9 +44,10 @@ jobs:
         run: |
           mkdir -p deploy
           cp build/worker/index.js deploy/worker.js
+          cp dist/supabase-global.js deploy/supabase-global.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add deploy/worker.js
+          git add deploy/worker.js deploy/supabase-global.js
           if git diff --cached --quiet; then
             echo "Compiled Worker module is unchanged."
           else
