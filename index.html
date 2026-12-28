@@ -5826,7 +5826,7 @@ async function loadFeed() {
    ]); window._reactionsLoadError=rr.error?[rr.error.message,rr.error.hint].filter(Boolean).join(' · '):'';window._reactions=rr.data||[];window._comments=cr.data||[];if(activeFeedTab==='reels')renderReels();else renderFeed();
 }
  function renderFeed() {
-  const box=$('feedList'),q=($('scopeFeedSearch')?.value||'').trim().toLowerCase(),mode=activeFeedPref||'all'; $('clearFilterBtn').style.display=q?'inline-flex':'none'; const terms=q.split(/\s+/).filter(Boolean);const rows=scopeFeedCache .filter(p=>(p.user_id!==SCOPE_OWNER_UID||!!p.page_id)&&p.moderation_status!=='pending_ai_scan'&&p.moderation_status!=='under_review'&&p.moderation_status!=='removed'&&!blockedIds.has(p.user_id)&&!hiddenPostIds.has(p.id)&&(!q||terms.some(t=>[p.content,p.category,memberDisplayName(memberMap.get(p.user_id)),memberMap.get(p.user_id)?.username].some(v=>String(v||'').toLowerCase().includes(t))))&&(mode==='all'||String(p.category||'casual').toLowerCase()===mode)) .sort((a,b)=>{const pin=scopeOfficialPage?.pinned_post_id;return (b.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(b.user_id)?3:0)+scorePostForFeed(b)-((a.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(a.user_id)?3:0)+scorePostForFeed(a))}); if(!rows.length) {
+  const box=$('feedList'),q=($('scopeFeedSearch')?.value||'').trim().toLowerCase(),mode=activeFeedPref||'all'; $('clearFilterBtn').style.display=q?'inline-flex':'none'; const terms=q.split(/\s+/).filter(Boolean);const rows=scopeFeedCache .filter(p=>p.post_type!=='reel'&&p.video_destination!=='reels'&&(p.user_id!==SCOPE_OWNER_UID||!!p.page_id)&&p.moderation_status!=='pending_ai_scan'&&p.moderation_status!=='under_review'&&p.moderation_status!=='removed'&&!blockedIds.has(p.user_id)&&!hiddenPostIds.has(p.id)&&(!q||terms.some(t=>[p.content,p.category,memberDisplayName(memberMap.get(p.user_id)),memberMap.get(p.user_id)?.username].some(v=>String(v||'').toLowerCase().includes(t))))&&(mode==='all'||String(p.category||'casual').toLowerCase()===mode)) .sort((a,b)=>{const pin=scopeOfficialPage?.pinned_post_id;return (b.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(b.user_id)?3:0)+scorePostForFeed(b)-((a.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(a.user_id)?3:0)+scorePostForFeed(a))}); if(!rows.length) {
     box.innerHTML='<div class="empty">No posts match.</div>';return
   }
    let html='',adIdx=0; rows.forEach((p,i)=> {
@@ -5835,7 +5835,16 @@ async function loadFeed() {
     }
   }); box.innerHTML=html;bindMediaPlayback();
 }
- function renderReels(){
+ function renderTheatre(){
+ const box=$('theatreCollection'),featured=$('theatreFeatured');if(!box||!featured)return;
+ const rows=(scopeFeedCache||[]).filter(p=>p.video_url&&p.post_type!=='reel'&&p.moderation_status!=='pending_ai_scan'&&p.moderation_status!=='under_review'&&p.moderation_status!=='removed'&&!blockedIds.has(p.user_id)&&!hiddenPostIds.has(p.id)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ $('theatreCount').textContent=rows.length+' video'+(rows.length===1?'':'s');
+ if(!rows.length){box.innerHTML='<div class="empty">No Theatre videos are available yet. Videos shared as normal Feed posts will appear here.</div>';return}
+ box.innerHTML=rows.map(p=>{const prof=memberMap.get(p.user_id)||{display_name:'SCOPE Member'},title=(p.content||'Untitled video').trim().slice(0,100),poster=p.image_url&&p.image_url!==p.video_url?'<img src="'+esc(scopeSafeUrl(publicProfileImage(p.image_url)))+'" alt="" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px">':'';return '<article class="theatre-item">'+poster+'<h3 style="font-size:15px;margin:8px 0">'+esc(title)+'</h3><div class="scope-mini">By '+esc(memberDisplayName(prof))+'</div><button class="btn small" style="margin-top:8px" onclick="scopePlayTheatre('+scopeJsArg(p.id)+')">▶ Watch in Theatre</button></article>'}).join('');
+ if(!window.scopeTheatreSelectedId)scopePlayTheatre(rows[0].id);
+}
+function scopePlayTheatre(id){const p=(scopeFeedCache||[]).find(x=>x.id===id&&x.video_url);if(!p)return;const box=$('theatreFeatured');if(!box)return;const safe=scopeSafeUrl(publicProfileImage(p.video_url)),poster=p.image_url&&p.image_url!==p.video_url?scopeSafeUrl(publicProfileImage(p.image_url)):'';box.innerHTML='<video controls playsinline webkit-playsinline preload="metadata"'+(poster?' poster="'+esc(poster)+'"':'')+' src="'+esc(safe)+'"></video>';$('theatreNowTitle').textContent=(p.content||'Now showing')+' · '+memberDisplayName(memberMap.get(p.user_id)||{display_name:'SCOPE Member'});window.scopeTheatreSelectedId=id;const v=box.querySelector('video');if(v)v.play().catch(()=>{});}
+function renderReels(){
  const box=$('reelsList');if(!box)return;
  const reels=scopeFeedCache.filter(p=>{
   if(!p.video_url)return false;
@@ -13484,6 +13493,24 @@ body.scope-app #communities.active #activeCommunityPanel:not(.hidden){
 body.scope-app #activeCommunityPanel .bubble{max-width:min(76%,520px)!important;padding:6px 10px!important;border-radius:12px!important;font-size:13px!important;line-height:1.38!important}
 body.scope-app #activeCommunityPanel .bubble .btime{font-size:9px!important;margin-top:2px!important}
 </style>
+<div class="section scope-view hidden" id="theater">
+ <div class="split"><div><h2 class="section-title">🎬 SCOPE Theatre</h2><p class="sub">A dedicated screen for films, performances, learning videos and community stories shared on SCOPE.</p></div><button class="btn secondary small" onclick="renderTheatre()">↻ Refresh</button></div>
+ <div class="card" style="margin-top:12px"><h3>Now showing</h3><div id="theatreFeatured" class="theatre-screen"><div class="empty">Choose a title below to begin watching.</div></div><div id="theatreNowTitle" class="scope-mini" style="padding:8px 2px">Select a video from the Theatre collection.</div></div>
+ <div class="split" style="margin-top:18px"><h3 style="margin:0">Theatre collection</h3><span class="scope-mini" id="theatreCount">Loading…</span></div><div id="theatreCollection" class="theatre-library-grid"><div class="empty">Loading videos…</div></div>
+</div>
+<style id="scope-media-theatre-layout-v1">
+body.scope-app .post-image,body.scope-app .post-video{width:100%!important;height:auto!important;max-height:min(78vh,820px)!important;object-fit:contain!important;aspect-ratio:auto!important;background:#080d16!important}
+body.scope-app .scope-download-wrap{width:100%;max-width:100%;overflow:hidden}
+body.scope-app .reels-snap{gap:0!important;scroll-snap-type:y mandatory!important}
+body.scope-app .reel-card{border-radius:0!important;border-left:0!important;border-right:0!important;margin:0!important;scroll-snap-align:start!important;scroll-snap-stop:always!important}
+body.scope-app .reel-video-wrap{min-height:58vh;max-height:78vh}
+body.scope-app .reel-video-wrap video{width:100%;height:auto;max-height:78vh;object-fit:contain!important}
+body.scope-app .theatre-screen{background:#05080d;border:1px solid #303b4d;border-radius:16px;overflow:hidden}
+body.scope-app .theatre-screen video{display:block;width:100%;max-height:72vh;object-fit:contain;background:#000}
+body.scope-app .theatre-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+body.scope-app .theatre-item{min-width:0;background:var(--panel,#fff);border:1px solid var(--line,#ddd);border-radius:12px;padding:10px}
+body.scope-app .theatre-item video{width:100%;max-height:230px;object-fit:contain;background:#000;border-radius:8px}
+</style>
 <script id="scope-community-theatre-ai-download-fixes-v1">
 (function(){
  'use strict';const $=id=>document.getElementById(id);
@@ -13506,12 +13533,12 @@ body.scope-app #activeCommunityPanel .bubble .btime{font-size:9px!important;marg
  const nav=window.navigateScope;
  if(typeof nav==='function'){
   window.navigateScope=function(id,fromHistory){
-   if(id==='theater'||id==='theatre')id='library';
+   
    if(id==='privacyPanel')['setSecPrivacy','setSecPassword','setSecBlocked','setSecAdvanced','setSecDanger'].forEach(k=>$(k)?.classList.add('hidden'));
    return nav.call(this,id,fromHistory);
   };
  }
  const more=window.scopeMoreGo;
- if(typeof more==='function')window.scopeMoreGo=function(view){if(view==='theater'||view==='theatre')view='library';return more.call(this,view)};
+ if(typeof more==='function')window.scopeMoreGo=function(view){return more.call(this,view)};
 })();
 </script>
