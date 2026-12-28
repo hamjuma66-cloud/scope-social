@@ -135,5 +135,6 @@
       if(mark)mark.textContent=saved.includes(name)?'✓ Following':'＋ Follow';button.classList.toggle('active',saved.includes(name));
     });
   };
+  window.scopeTheaterEnsureReady=function(){return buildPage()};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildPage,{once:true});else buildPage();
 })();
