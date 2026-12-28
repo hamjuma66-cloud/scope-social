@@ -13496,7 +13496,7 @@ if(!window.__scopeProfileClickScrollGuard){window.__scopeProfileClickScrollGuard
   }catch(e){notify('Could not open this conversation: '+(e.message||e),true)}
  };
  const oldMore=window.scopeMoreGo;
- window.scopeMoreGo=function(view){if(view==='theater')window.scopeTheaterEnsureReady?.();if(typeof oldMore==='function')return oldMore.apply(this,arguments);if(view==='theater')return window.navigateScope?.('theater')};
+ window.scopeMoreGo=function(view){if(view==='theater'){const ready=window.scopeTheaterEnsureReady?.();if(ready===false){if(typeof window.notify==='function')window.notify('Theatre is still loading. Please try again.',true);return false}if(typeof closeMoreMenu==='function')closeMoreMenu();return window.navigateScope?.('theater')}if(typeof oldMore==='function')return oldMore.apply(this,arguments)};
  const oldNavigate=window.navigateScope;
  if(typeof oldNavigate==='function'&&!oldNavigate.__scopeTheaterReady){const wrapped=function(view){if(view==='theater')window.scopeTheaterEnsureReady?.();return oldNavigate.apply(this,arguments)};wrapped.__scopeTheaterReady=true;window.navigateScope=wrapped}
  window.scopeNotificationBanner=function(){
