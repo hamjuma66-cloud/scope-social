@@ -256,6 +256,8 @@ jobs:
             const musicPanel = await page.locator('#scopeTheaterCategory').innerText();
             if (!musicPanel.includes('listen') || !musicPanel.includes('Search')) throw new Error('In-app Music Center search is missing.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('sports'));
+            const sportsPanel = await page.locator('#scopeTheaterCategory').innerText();
+            if (!sportsPanel.includes('Follow competition') || !sportsPanel.includes('Your followed competitions')) throw new Error('Sports Center follow controls are missing.');
             await page.evaluate(() => window.scopeTheaterToggleLeague('Premier League'));
             const followed = await page.evaluate(() => JSON.parse(localStorage.getItem('scope_theater_followed_leagues') || '[]'));
             if (!followed.includes('Premier League')) throw new Error('League follow selection was not saved.');
