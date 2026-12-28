@@ -13451,3 +13451,17 @@ if(typeof oldProfile==='function'&&!oldProfile.__scopeNoJump){
 if(!window.__scopeProfileClickScrollGuard){window.__scopeProfileClickScrollGuard=true;document.addEventListener('click',e=>{if(!e.target.closest('#scopeProfileModal'))return;const p=position();setTimeout(()=>restore(p),0);setTimeout(()=>restore(p),90)},true);}
 })();
 </script>
+
+<script id="scope-profile-save-handler-capture-fix">
+(function(){
+ if(window.__scopeProfileSaveCapture)return;
+ window.__scopeProfileSaveCapture=true;
+ document.addEventListener('click',function(event){
+  const button=event.target?.closest?.('#scopeProfileEditSave');
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(typeof window.scopeSaveProfileEditPage==='function')window.scopeSaveProfileEditPage();
+ },true);
+})();
+</script>
