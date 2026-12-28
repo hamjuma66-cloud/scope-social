@@ -8682,6 +8682,7 @@ const previousNavigate=window.navigateScope;
 window.navigateScope=function(id,fromHistory){
  const result=previousNavigate(id,fromHistory);
  if(id==='feed')window.switchFeedView(activeFeedTab||'posts');
+ if(id==='theater'||id==='theatre')window.renderTheatre?.();
  return result;
 };
 const creatorOpen=window.scopeOpenCreatorStudio;
