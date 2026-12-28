@@ -13373,3 +13373,151 @@ body.scope-app .feed-card .post-image,body.scope-app .feed-card .post-video{widt
 #scopePuzzleLeaderboardPage .scope-puzzle-lb-row{min-height:42px;align-items:center;padding:10px 12px}
 </style>
 <script src="/scope-theater.js" defer></script>
+
+
+<style id="scope-profile-startup-stability-v3">
+/* Keep the login card out of sight while SCOPE checks for an existing session. */
+html:not(.scope-boot-fallback) body.auth-pending #join,
+html:not(.scope-boot-fallback) body.auth-pending #authCard{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+#scopeProfileModal .scope-modal-inner{overscroll-behavior:contain}
+#scopeProfileModal #scopeProfileContent{overscroll-behavior:contain}
+</style>
+<script id="scope-profile-messaging-theater-notifications-v3">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const profileScroll=()=>({
+  page:window.scrollY||document.documentElement.scrollTop||0,
+  panel:$('scopeProfileModal')?.querySelector('.scope-modal-inner')?.scrollTop||0,
+  content:$('scopeProfileContent')?.scrollTop||0
+ });
+ const restoreProfileScroll=pos=>{
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   window.scrollTo({top:pos.page,behavior:'instant'});
+   const panel=$('scopeProfileModal')?.querySelector('.scope-modal-inner');
+   const body=$('scopeProfileContent');
+   if(panel)panel.scrollTop=pos.panel;
+   if(body)body.scrollTop=pos.content;
+  }));
+ };
+ const originalOpenProfile=window.openScopeProfile;
+ if(typeof originalOpenProfile==='function'&&!originalOpenProfile.__scopeStableProfileScroll){
+  const wrapped=async function(id,tab){
+   const wasOpen=$('scopeProfileModal')?.classList.contains('open');
+   const same=wasOpen&&typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?.id===id;
+   const pos=profileScroll();
+   const result=await originalOpenProfile.apply(this,arguments);
+   if(same)restoreProfileScroll(pos);
+   return result;
+  };
+  wrapped.__scopeStableProfileScroll=true;
+  window.openScopeProfile=wrapped;
+ }
+ window.saveProfileInterests=async function(kind){
+  if(!currentUser?.id)return notify('Sign in to save your interests.',true);
+  const pro=kind==='pro',el=$(pro?'profInterestsInput':'casualInterestsInput');
+  if(!el)return notify('The interests field is not available. Reopen your profile and try again.',true);
+  const values=el.value.split(',').map(x=>x.trim()).filter(Boolean);
+  const patch=pro?{interests:values}:{casual_interests:values.join(', ')};
+  try{
+   const {data,error}=await db.from('profiles').update(patch).eq('id',currentUser.id).select('*').maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error('No profile row was updated. Please reload your profile and try again.');
+   scopeActiveProfile={...(scopeActiveProfile||{}),...data};
+   currentProfile={...(currentProfile||{}),...data};
+   memberMap.set(currentUser.id,{...(memberMap.get(currentUser.id)||{}),...data});
+   if(!pro)localStorage.setItem('scope_casual_interests_'+currentUser.id,patch.casual_interests);
+   notify((pro?'Professional':'Casual')+' interests saved.');
+  }catch(e){notify('Interests could not be saved: '+(e.message||e),true)}
+ };
+ window.scopeSaveProfileEditPage=async function(){
+  const save=$('scopeProfileEditSave');
+  if(!save||save.disabled)return;
+  const value=id=>$(id)?.value.trim()||'';
+  const display_name=value('scopeEditDisplayName');
+  const username=value('scopeEditUsername').replace(/^@/,'');
+  if(!display_name||!username)return notify('Display name and username are required.',true);
+  if(!/^[a-zA-Z0-9._]{3,30}$/.test(username))return notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);
+  if(!currentUser?.id)return notify('Your SCOPE session has expired. Sign in again.',true);
+  const old=typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile?scopeActiveProfile:(currentProfile||{});
+  const patch={
+   display_name,username,bio:value('scopeEditBio'),occupation:value('scopeEditOccupation'),
+   education:value('scopeEditEducation'),location:value('scopeEditLocation'),
+   casual_bio:value('scopeEditCasualBio'),
+   interests:value('scopeEditInterests').split(',').map(x=>x.trim()).filter(Boolean),
+   casual_interests:value('scopeEditCasualInterests'),
+   profile_completed:true,
+   auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true,
+   updated_at:new Date().toISOString()
+  };
+  save.disabled=true;save.textContent='Saving…';
+  try{
+   const {data,error}=await db.from('profiles').update(patch).eq('id',currentUser.id).select('*').maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error('Your profile record was not updated. Please reload and try again.');
+   scopeActiveProfile={...old,...data};currentProfile={...(currentProfile||{}),...data};
+   memberMap.set(currentUser.id,{...(memberMap.get(currentUser.id)||{}),...data});
+   localStorage.setItem('scope_casual_interests_'+currentUser.id,patch.casual_interests);
+   let moderation={decision:'allow'};
+   if(typeof window.scopeModerateContent==='function'){
+    try{moderation=await window.scopeModerateContent('profile',currentUser.id,[patch.display_name,patch.username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests.join(', '),patch.casual_interests].join('\n'),[],'',false,'profile')}catch(e){console.warn('Profile moderation follow-up:',e.message)}
+   }
+   $('scopeProfileEditPage')?.classList.remove('is-open');document.body.classList.remove('scope-profile-edit-open');
+   notify(moderation?.decision==='allow'?'Profile changes saved.':'Profile changes saved and kept private for SCOPE safety review.');
+   await window.openScopeProfile(currentUser.id,typeof activeProfileTab!=='undefined'?activeProfileTab:'professional');
+  }catch(e){notify('Profile changes could not be saved: '+(e.message||e),true)}
+  finally{save.disabled=false;save.textContent='Save changes'}
+ };
+ const originalOpenChat=window.openChatWith;
+ if(typeof originalOpenChat==='function'&&!originalOpenChat.__scopeProfileMessageGuard){
+  const wrapped=async function(userId){
+   if(!currentUser?.id)return notify('Sign in to message SCOPE members.',true);
+   if(!userId||userId===currentUser.id)return notify('Choose another member to start a message.',true);
+   try{
+    if(!memberMap.has(userId)){
+     const {data,error}=await db.from('profiles').select('*').eq('id',userId).maybeSingle();
+     if(error)throw error;
+     if(!data)throw new Error('This member profile is not available.');
+     memberMap.set(userId,data);
+    }
+    return await originalOpenChat.apply(this,arguments);
+   }catch(e){notify('Could not open this conversation: '+(e.message||e),true)}
+  };
+  wrapped.__scopeProfileMessageGuard=true;window.openChatWith=wrapped;
+ }
+ const originalMoreGo=window.scopeMoreGo;
+ window.scopeMoreGo=function(view){
+  if(view==='theater'&&typeof window.scopeTheaterEnsureReady==='function')window.scopeTheaterEnsureReady();
+  if(typeof originalMoreGo==='function')return originalMoreGo.apply(this,arguments);
+  if(view==='theater'&&typeof window.navigateScope==='function')return window.navigateScope('theater');
+ };
+ const originalNavigate=window.navigateScope;
+ if(typeof originalNavigate==='function'&&!originalNavigate.__scopeTheaterEnsure){
+  const wrapped=function(view){
+   if(view==='theater'&&typeof window.scopeTheaterEnsureReady==='function')window.scopeTheaterEnsureReady();
+   return originalNavigate.apply(this,arguments);
+  };
+  wrapped.__scopeTheaterEnsure=true;window.navigateScope=wrapped;
+ }
+ window.scopeNotificationBanner=function(){
+  if(!currentUser||!('Notification'in window)||Notification.permission==='granted')return;
+  const key='scope_notif_prompt_dismissed_'+currentUser.id;
+  if(Notification.permission==='denied')return;
+  try{if(localStorage.getItem(key)==='1')return}catch(_){}
+  const dashboard=$('dashboard');if(!dashboard||$('scopeNotificationPrompt'))return;
+  const banner=document.createElement('div');banner.id='scopeNotificationPrompt';banner.className='scope-notification-prompt';
+  banner.innerHTML='<div><b>🔔 Stay updated on SCOPE</b><p>Allow notifications for messages, replies, reactions and invitations. You can change this later in your device settings.</p></div><button class="btn small" type="button" id="scopeEnableNotificationsBtn">Enable notifications</button><button class="btn secondary small" type="button" id="scopeDismissNotificationsBtn">Not now</button>';
+  dashboard.prepend(banner);
+  $('scopeEnableNotificationsBtn').addEventListener('click',()=>window.enableScopeNotifications?.());
+  $('scopeDismissNotificationsBtn').addEventListener('click',()=>window.dismissScopeNotificationPrompt?.());
+ };
+ window.dismissScopeNotificationPrompt=function(){
+  if(currentUser?.id)try{localStorage.setItem('scope_notif_prompt_dismissed_'+currentUser.id,'1')}catch(_){}
+  $('scopeNotificationPrompt')?.remove();
+ };
+ if(typeof window.scopeTheaterEnsureReady==='function')window.scopeTheaterEnsureReady();
+})();
+</script>
