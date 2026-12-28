@@ -4686,8 +4686,44 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
 <div id="scopeCreatorList" class="empty">Loading…
 </div> 
 </div> 
+
+<!-- SCOPE ONE-TIME PROMPTS ADDITION -->
+<div class="card" id="scopeOneTimePromptAdmin" style="margin:12px 0;border:1px solid var(--gold)">
+  <div class="split"><div><h3>🔔 One-Time App Prompts</h3><p class="sub">Create a message that appears once when each selected member next opens SCOPE. It is recorded per account, so it will not keep returning after dismissal or acknowledgement.</p></div><button class="btn secondary small" onclick="scopeLoadOneTimePrompts()">Refresh</button></div>
+  <label>Prompt title</label><input id="scopePromptTitle" maxlength="140" placeholder="Example: Complete your SCOPE profile">
+  <label>Message</label><textarea id="scopePromptMessage" maxlength="1600" placeholder="Example: Please upload a profile picture so other members can recognise you."></textarea>
+  <div class="two-col">
+    <div><label>Who should receive it?</label><select id="scopePromptAudience" onchange="scopePromptAudienceChanged()"><option value="all">All members</option><option value="selected">Selected members only</option></select></div>
+    <div><label>Button action</label><select id="scopePromptAction"><option value="none">Just acknowledge</option><option value="profile">Open my profile</option><option value="feed">Open Home Feed</option></select></div>
+    <div><label>Button label</label><input id="scopePromptButton" maxlength="40" value="Got it"></div>
+    <div><label>Start showing (optional)</label><input id="scopePromptStarts" type="datetime-local"></div>
+    <div><label>Stop showing after (optional)</label><input id="scopePromptExpires" type="datetime-local"></div>
+  </div>
+  <div id="scopePromptTargetPicker" class="hidden" style="margin-top:10px">
+    <label>Find members by username or name</label><input id="scopePromptSearch" maxlength="80" placeholder="Search members…" oninput="scopeSearchPromptUsers()">
+    <div id="scopePromptSearchResults" class="scope-mini"></div>
+    <div style="margin-top:8px"><b>Selected recipients</b><div id="scopePromptSelected" class="scope-mini">No members selected.</div></div>
+  </div>
+  <div class="actions"><button class="btn" id="scopePromptCreateBtn" onclick="scopeCreateOneTimePrompt()">Create one-time prompt</button><span class="scope-mini">Prompts are optional and can always be dismissed.</span></div>
+  <div id="scopePromptStatus" class="scope-mini" aria-live="polite"></div>
+  <hr class="hr"><h4>Prompt history & delivery</h4><div id="scopeOneTimePromptList" class="scope-mini">Loading prompts…</div>
+</div>
 </div> 
 </section> 
+
+<!-- SCOPE ONE-TIME PROMPT DISPLAY -->
+<div id="scopeOneTimePromptOverlay" role="dialog" aria-modal="true" aria-labelledby="scopeOneTimePromptTitle" style="display:none;position:fixed;inset:0;z-index:999990;background:rgba(12,18,28,.72);align-items:center;justify-content:center;padding:18px;box-sizing:border-box">
+ <div style="width:min(520px,100%);max-height:82vh;overflow:auto;background:#fff;color:#172033;border:1px solid #d7b34b;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0005">
+  <div style="font-size:12px;font-weight:900;letter-spacing:1.5px;color:#a27a20">A MESSAGE FROM SCOPE</div>
+  <h2 id="scopeOneTimePromptTitle" style="margin:10px 0;font-size:22px;color:#172033"></h2>
+  <p id="scopeOneTimePromptMessage" style="white-space:pre-wrap;line-height:1.6;color:#354052"></p>
+  <div class="actions" style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+   <button id="scopeOneTimePromptAction" class="btn" type="button" onclick="scopeFinishOneTimePrompt(true)">Got it</button>
+   <button class="btn secondary" type="button" onclick="scopeFinishOneTimePrompt(false)">Dismiss</button>
+  </div>
+  <div class="scope-mini" style="margin-top:10px">This is a one-time message. Dismissing it will stop it from appearing again.</div>
+ </div>
+</div>
 </main> 
 <div id="toast" class="toast">
 </div> <!-- IMAGE LIGHTBOX --> 
@@ -5460,7 +5496,7 @@ async function showDashboard(user){ currentUser=user;
   }
   const {data:ageRecord,error:ageError}=await scopeStartupWithTimeout(db.from('scope_age_verification').select('user_id').eq('user_id',user.id).maybeSingle(),'Age eligibility check');if(ageError){scopeShowStartupRecovery('SCOPE could not verify age eligibility. Your account has not been changed. Please try again shortly.');notify('Age eligibility could not be checked. Please try again.',true);return}if(!ageRecord){document.documentElement.classList.remove('scope-session-check');document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeAgeGate').classList.remove('hidden');return}const {data:termsRecord,error:termsError}=await scopeStartupWithTimeout(db.from('scope_terms_acceptances').select('terms_version').eq('user_id',user.id).eq('terms_version','2026-12-24-14plus').maybeSingle(),'Terms acceptance check');if(termsError){scopeShowStartupRecovery('SCOPE could not verify the current Terms acceptance. Your account has not been changed. Please try again shortly.');notify('Current terms acceptance could not be checked. Please try again.',true);return}if(!termsRecord){document.body.classList.remove('auth-pending');document.body.classList.add('scope-app');$('dashboard').classList.add('hidden');$('scopeTermsGate').classList.remove('hidden');return}document.body.classList.add('scope-app'); closeMoreMenu(); scopeInitNotifications(); const {data:p}=await scopeStartupWithTimeout(db.from('profiles').select('*').eq('id',user.id).maybeSingle(),'Member profile load'); currentProfile=p||{id:user.id,display_name:user.user_metadata?.display_name||'SCOPE Member'};
  // Required two-name onboarding gate removed. Members can enter or update their names voluntarily in profile settings.
- $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); try{localStorage.removeItem('scope_active_view_'+user.id);localStorage.removeItem('scope_active_feed_tab_'+user.id);sessionStorage.removeItem('scope_active_view_'+user.id);sessionStorage.removeItem('scope_active_feed_tab_'+user.id)}catch(_){} navigateScope('feed',true);switchFeedView('posts');document.body.classList.remove('auth-pending');document.documentElement.classList.remove('scope-session-check','scope-boot-delayed');if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;scopeCloseMessageActions();closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed';  const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications,portals:()=>window.scopeLoadPortals?.(), communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
+ $('composerAvatar').innerHTML=avatarHtml(memberImage(currentProfile),memberDisplayName(currentProfile)); $('dashboard').classList.remove('hidden');document.body.classList.add('scope-app'); $('topLogout').style.display='inline-flex';$('topProfileBtn').style.display='none'; await checkScopeOwner(); applyDmTheme(); initPresence(); await loadMembers(); await scopeLoadBlockedUsers(); await Promise.allSettled([loadActiveAdsForFeed(),loadCommunities(),loadOpportunities(),loadSavedLibraryIds(),loadFeed(),loadStatuses(),loadMessages(),loadNotifications(),loadScopeInvitationCentre(),loadAccountSettings(),scopeLoadProfessionalConnections()]); try{localStorage.removeItem('scope_active_view_'+user.id);localStorage.removeItem('scope_active_feed_tab_'+user.id);sessionStorage.removeItem('scope_active_view_'+user.id);sessionStorage.removeItem('scope_active_feed_tab_'+user.id)}catch(_){} navigateScope('feed',true);switchFeedView('posts');document.body.classList.remove('auth-pending');document.documentElement.classList.remove('scope-session-check','scope-boot-delayed');if(organizationQrFromUrl)await scopeHandleOrganizationQrScan(); } async function logout(){ if(!confirm("Are you sure you want to log out of SCOPE?"))return; try{if(currentUser)localStorage.removeItem('scope_active_view_'+currentUser.id)}catch(_){} await touchLastSeen();stopRingtone();endInAppCall(true);endLiveBroadcast();closeMoreMenu(); if(presenceChannel){await db.removeChannel(presenceChannel);presenceChannel=null} if(notifChannel){await db.removeChannel(notifChannel);notifChannel=null} if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null} await db.auth.signOut();currentUser=null;currentProfile=null;allMembers=[];memberMap.clear(); document.body.classList.remove('scope-app');document.body.classList.remove('auth-pending');$('topLogout').style.display='none';$('topProfileBtn').style.display='none'; $('dashboard').classList.add('hidden');$('ownerNav')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'}); } function navigateScope(id,fromHistory=false){ if(!currentUser)return;scopeCheckOneTimePrompt();scopeCloseMessageActions();closeMoreMenu(); if(id==='ownerCentre'&&!scopeOwnerAccess){notify('Owner access only.',true);return} const target=$(id);if(!target||!target.classList.contains('scope-view'))id='feed';  const navState={scopeView:id,feedTab:activeFeedTab};if(fromHistory)history.replaceState(navState,'',location.pathname+location.search+'#scope='+id);else history.pushState(navState,'',location.pathname+location.search+'#scope='+id); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id===id)); document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id)); if(id==='messages')closeChatThread(); if(id==='communities')closeCommunityView(); const map={ feed:()=>{loadActiveAdsForFeed();loadFeed();loadStatuses()},library:async()=>{await loadSavedLibraryIds();renderOpenLibrary();renderInstitutionalLibrary();renderSavedLibrary()}, members:loadMembers,messages:loadMessages,notifications:loadNotifications,portals:()=>window.scopeLoadPortals?.(), communities:()=>{loadCommunities();loadCommunityInvites()},trade:loadTradeListings,opportunities:loadOpportunities, saved:loadSaved,insights:loadInsightsPage,invitations:loadScopeInvitationCentre,organizations:loadOrganizationProfiles, projects:loadProjects,creatorStudio:loadCreatorStudio,ads:loadMyAdProposals,privacyPanel:()=>{loadAccountSettings();renderBlockedMembers()},ownerCentre:loadOwnerCentre }; if(map[id])Promise.resolve(map[id]()).catch(e=>notify(e.message,true)); window.scrollTo({top:0,behavior:'smooth'}); } window.addEventListener('popstate',e=>{if(!currentUser)return;const state=e.state||{},view=state.scopeView||'feed';navigateScope(view,true);if(view==='feed'&&['posts','reels','live'].includes(state.feedTab))switchFeedView(state.feedTab)});
 function switchFeedView(tab){if(!['posts','reels','live'].includes(tab))tab='posts';activeFeedTab=tab;if(history.state?.scopeView==='feed')history.replaceState({...history.state,feedTab:tab},'',location.pathname+location.search+'#scope=feed');['postsSection','reelsSection','liveSection'].forEach((id,i)=>$(id)?.classList.toggle('hidden',['posts','reels','live'][i]!==tab));$('statusStrip')?.classList.toggle('hidden',tab!=='posts');if(tab==='reels'){loadFeed().then(()=>renderReels()).catch(e=>notify('Reels could not refresh: '+e.message,true))}else if(tab==='live'){renderActiveLivesList();scopeLoadDuels();window.scopeLoadActiveLiveSessions?.()}else renderFeed();} function scopeTopGo(key){document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut===key));if(key==='home'){navigateScope('feed');switchFeedView('posts')}else if(key==='reels'){navigateScope('feed');switchFeedView('reels');document.querySelectorAll('#mobileDock [data-view]').forEach(b=>b.classList.remove('active'))}else if(key==='live'){navigateScope('feed');switchFeedView('live');document.querySelectorAll('#mobileDock [data-view]').forEach(b=>b.classList.remove('active'))}else if(key==='community')navigateScope('communities');else if(key==='market')navigateScope('trade');else if(key==='profile')openScopeProfile(currentUser.id)} function setFeedPreference(mode){activeFeedPref=mode;document.querySelectorAll('.feed-pref-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));renderFeed()} function refreshSmartFeed(){feedShuffleSeed=Math.random();loadActiveAdsForFeed();loadFeed();notify('Feed refreshed!')} /* ACTIVE ADS FOR FEED */ async function loadActiveAdsForFeed(){ try{ const {data}=await db.from('scope_advertising_proposals').select('*').eq('status','approved').order('created_at',{ascending:false}); activeFeedAdsCache=(data||[]).filter(a=>a.is_active_ad!==false); }catch(_){activeFeedAdsCache=[]} } function renderSponsoredAdCardHtml(ad){ return `<article class="feed-card sponsored-card"> <div class="split"><b>${esc(ad.organization)}</b><span class="badge sponsored">📢 Sponsored</span></div> <div class="scope-mini">${esc(ad.proposal_type||'Advertisement')} · Contact: ${esc(ad.contact_name||'')}</div> <div class="post-text">${esc(ad.details||'')}</div> ${ad.contact_email?`<div class="actions"><a class="btn green small" href="mailto:${
   esc(ad.contact_email)
 }
@@ -13773,4 +13809,131 @@ body.scope-app #reels .reel-card video{will-change:transform}
 (function(){if(window.__scopeStatusAutoExitNavigationV1)return;window.__scopeStatusAutoExitNavigationV1=true;document.addEventListener('click',function(event){const modal=document.getElementById('statusViewModal');if(!modal||!modal.classList.contains('open'))return;const target=event.target&&event.target.closest?event.target.closest('header,nav,.top-actions,.bottom-nav,.bottom-navigation,.mobile-nav,.top-nav,[data-scope-nav],.nav-item,[data-view],[onclick*="navigateScope"],[onclick*="scopeShowView"],[onclick*="switchView"],[onclick*="openAiChat"]'):null;if(!target||modal.contains(target))return;try{if(typeof window.scopeStopStatusAudio==='function')window.scopeStopStatusAudio()}catch(_){}try{modal.querySelectorAll('video,audio').forEach(function(m){m.pause()})}catch(_){}try{if(typeof window.closeStatusView==='function')window.closeStatusView();else modal.classList.remove('open')}catch(_){modal.classList.remove('open')}},true)})();
 </script>
 
-<script src="/geography.js" defer></script>
+<script src="/geography.js" defer>
+/* SCOPE ONE-TIME PROMPTS ADDITION — isolated extension; existing Owner Centre controls remain unchanged */
+let scopePromptSelectedUsers = {};
+let scopePromptUserCache = {};
+let scopePromptCurrent = null;
+let scopePromptCheckBusy = false;
+let scopePromptCheckedSession = false;
+
+function scopePromptAudienceChanged(){
+  const selected = $('scopePromptAudience')?.value === 'selected';
+  $('scopePromptTargetPicker')?.classList.toggle('hidden',!selected);
+}
+function scopePromptRenderSelected(){
+  const box=$('scopePromptSelected');if(!box)return;
+  const ids=Object.keys(scopePromptSelectedUsers);
+  box.innerHTML=ids.length?ids.map(id=>'<span class="badge" style="display:inline-flex;margin:3px;align-items:center;gap:5px">'+esc(scopePromptSelectedUsers[id])+' <button type="button" class="btn secondary small" style="padding:2px 6px" onclick="scopePromptRemoveUser(\''+id+'\')">×</button></span>').join(''):'No members selected.';
+}
+async function scopeSearchPromptUsers(){
+  if(!scopeOwnerAccess)return;
+  const q=String($('scopePromptSearch')?.value||'').trim().replace(/[^a-zA-Z0-9 _@.-]/g,'');
+  const box=$('scopePromptSearchResults');if(!box)return;
+  if(q.length<2){box.textContent='Type at least two characters to search.';return}
+  box.textContent='Searching members…';
+  try{
+    const {data,error}=await db.from('profiles').select('id,display_name,username').or('username.ilike.%'+q+'%,display_name.ilike.%'+q+'%').limit(15);
+    if(error)throw error;
+    scopePromptUserCache={};
+    (data||[]).forEach(m=>scopePromptUserCache[m.id]=m);
+    box.innerHTML=(data||[]).map(m=>'<button type="button" class="btn secondary small" style="margin:3px" onclick="scopePromptToggleUser(\''+m.id+'\')">'+esc(m.display_name||m.username||'SCOPE member')+' · @'+esc(m.username||'member')+(scopePromptSelectedUsers[m.id]?' ✓':' +')+'</button>').join('')||'No matching visible members found.';
+  }catch(e){box.textContent='Member search failed: '+e.message}
+}
+function scopePromptToggleUser(id){
+  const m=scopePromptUserCache[id];if(!m)return;
+  if(scopePromptSelectedUsers[id])delete scopePromptSelectedUsers[id];
+  else scopePromptSelectedUsers[id]=(m.display_name||m.username||'SCOPE member')+' (@'+(m.username||'member')+')';
+  scopePromptRenderSelected();scopeSearchPromptUsers();
+}
+function scopePromptRemoveUser(id){delete scopePromptSelectedUsers[id];scopePromptRenderSelected();scopeSearchPromptUsers()}
+async function scopeCreateOneTimePrompt(){
+  if(!scopeOwnerAccess){notify('Owner access only.',true);return}
+  const title=$('scopePromptTitle').value.trim(),message=$('scopePromptMessage').value.trim();
+  const audience=$('scopePromptAudience').value,ids=Object.keys(scopePromptSelectedUsers);
+  if(!title||!message){notify('Enter a title and message.',true);return}
+  if(audience==='selected'&&!ids.length){notify('Select at least one member.',true);return}
+  const startsRaw=$('scopePromptStarts').value,expiresRaw=$('scopePromptExpires').value;
+  const starts=startsRaw?new Date(startsRaw):new Date();
+  const expires=expiresRaw?new Date(expiresRaw):null;
+  if(!Number.isFinite(starts.getTime())||(expires&&!Number.isFinite(expires.getTime()))){notify('Check the prompt dates.',true);return}
+  if(expires&&expires<=starts){notify('The expiry must be after the start time.',true);return}
+  const btn=$('scopePromptCreateBtn'),status=$('scopePromptStatus');btn.disabled=true;status.textContent='Saving prompt…';
+  try{
+    const {error}=await db.from('scope_one_time_prompts').insert({
+      title,message,audience,target_user_ids:audience==='selected'?ids:[],
+      cta_label:$('scopePromptButton').value.trim()||'Got it',
+      cta_view:$('scopePromptAction').value,starts_at:starts.toISOString(),
+      expires_at:expires?expires.toISOString():null,active:true,created_by:currentUser.id
+    });
+    if(error)throw error;
+    $('scopePromptTitle').value='';$('scopePromptMessage').value='';$('scopePromptStarts').value='';$('scopePromptExpires').value='';
+    scopePromptSelectedUsers={};scopePromptRenderSelected();status.textContent='Prompt created. It will appear once to each eligible member when they next open SCOPE.';
+    notify('One-time prompt created.');await scopeLoadOneTimePrompts();
+  }catch(e){status.textContent='Could not create prompt: '+e.message;notify('Prompt could not be saved: '+e.message,true)}
+  finally{btn.disabled=false}
+}
+async function scopeLoadOneTimePrompts(){
+  if(!scopeOwnerAccess)return;
+  const box=$('scopeOneTimePromptList');if(!box)return;box.textContent='Loading prompt history…';
+  try{
+    const {data,error}=await db.from('scope_one_time_prompts').select('id,title,audience,active,starts_at,expires_at,created_at').order('created_at',{ascending:false}).limit(20);
+    if(error)throw error;
+    if(!data?.length){box.textContent='No one-time prompts created yet.';return}
+    const rows=await Promise.all(data.map(async p=>{
+      const [seen,ack]=await Promise.all([
+        db.from('scope_one_time_prompt_receipts').select('id',{count:'exact',head:true}).eq('prompt_id',p.id),
+        db.from('scope_one_time_prompt_receipts').select('id',{count:'exact',head:true}).eq('prompt_id',p.id).not('acknowledged_at','is',null)
+      ]);
+      return '<div class="split" style="padding:9px 0;border-bottom:1px solid var(--line);gap:8px"><div style="min-width:0"><b>'+esc(p.title)+'</b><div class="scope-mini">'+esc(p.audience==='all'?'All members':'Selected members')+' · '+(p.active?'Active':'Paused')+' · '+Number(seen.count||0)+' seen · '+Number(ack.count||0)+' acknowledged</div><div class="scope-mini">Starts '+new Date(p.starts_at).toLocaleString()+(p.expires_at?' · Expires '+new Date(p.expires_at).toLocaleString():' · No expiry')+'</div></div><button class="btn '+(p.active?'danger':'green')+' small" onclick="scopeToggleOneTimePrompt(\''+p.id+'\','+(!p.active)+')">'+(p.active?'Pause':'Resume')+'</button></div>';
+    }));
+    box.innerHTML=rows.join('');
+  }catch(e){box.textContent='Could not load prompt history: '+e.message}
+}
+async function scopeToggleOneTimePrompt(id,active){
+  if(!scopeOwnerAccess)return;
+  const {error}=await db.from('scope_one_time_prompts').update({active}).eq('id',id);
+  if(error){notify('Could not update prompt: '+error.message,true);return}
+  notify(active?'Prompt resumed.':'Prompt paused.');await scopeLoadOneTimePrompts();
+}
+async function scopeCheckOneTimePrompt(){
+  if(!currentUser||!db||scopeOwnerAccess||scopePromptCheckBusy||scopePromptCheckedSession)return;
+  scopePromptCheckBusy=true;
+  try{
+    const now=new Date().toISOString();
+    const {data,error}=await db.from('scope_one_time_prompts').select('id,title,message,cta_label,cta_view,audience,target_user_ids,starts_at,expires_at').eq('active',true).lte('starts_at',now).order('created_at',{ascending:true}).limit(20);
+    if(error)throw error;
+    const eligible=(data||[]).filter(p=>!p.expires_at||new Date(p.expires_at)>new Date());
+    if(!eligible.length){scopePromptCheckedSession=true;return}
+    const ids=eligible.map(p=>p.id);
+    const receipts=await db.from('scope_one_time_prompt_receipts').select('prompt_id').eq('user_id',currentUser.id).in('prompt_id',ids);
+    if(receipts.error)throw receipts.error;
+    const seen=new Set((receipts.data||[]).map(r=>r.prompt_id));
+    const prompt=eligible.find(p=>!seen.has(p.id)&& (p.audience==='all'||(p.target_user_ids||[]).includes(currentUser.id)));
+    scopePromptCheckedSession=true;
+    if(!prompt)return;
+    const saved=await db.from('scope_one_time_prompt_receipts').insert({prompt_id:prompt.id,user_id:currentUser.id}).select('id').single();
+    if(saved.error){if(saved.error.code==='23505')return;throw saved.error}
+    scopePromptCurrent=prompt;
+    $('scopeOneTimePromptTitle').textContent=prompt.title;
+    $('scopeOneTimePromptMessage').textContent=prompt.message;
+    const action=$('scopeOneTimePromptAction');
+    action.textContent=prompt.cta_label||'Got it';
+    action.style.display=prompt.cta_view==='none'?'none':'inline-flex';
+    $('scopeOneTimePromptOverlay').style.display='flex';
+    if(prompt.cta_view==='none')action.style.display='none';
+  }catch(e){console.warn('SCOPE one-time prompt check:',e)}
+  finally{scopePromptCheckBusy=false}
+}
+async function scopeFinishOneTimePrompt(takeAction){
+  const prompt=scopePromptCurrent;
+  if(prompt&&currentUser){
+    const {error}=await db.from('scope_one_time_prompt_receipts').update({acknowledged_at:new Date().toISOString()}).eq('prompt_id',prompt.id).eq('user_id',currentUser.id);
+    if(error)console.warn('Prompt acknowledgement was not saved:',error);
+  }
+  $('scopeOneTimePromptOverlay').style.display='none';scopePromptCurrent=null;
+  if(takeAction&&prompt?.cta_view==='profile'&&typeof openScopeProfile==='function')openScopeProfile(currentUser.id);
+  else if(takeAction&&prompt?.cta_view==='feed'&&typeof navigateScope==='function')navigateScope('feed');
+}
+
+</script>
