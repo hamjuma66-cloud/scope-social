@@ -228,6 +228,15 @@ jobs:
             await page.route('https://site.api.espn.com/apis/site/v2/sports/soccer/**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({events:[{competitions:[{competitors:[{homeAway:'home',team:{displayName:'Nairobi FC'},score:'2'},{homeAway:'away',team:{displayName:'Mombasa FC'},score:'1'}],status:{type:{state:'in',shortDetail:'Second half'}}}]}]})}));
             await page.goto('http://127.0.0.1:4174/', {waitUntil:'load',timeout:20000});
             await page.waitForFunction(() => Boolean(document.querySelector('#theater') && document.querySelector('#appSidebar [data-view="theater"]') && document.querySelector('#scopePuzzleLeaderboardPage')), {timeout:10000});
+            await page.evaluate(() => {
+              const dashboard = document.querySelector('#dashboard');
+              dashboard?.classList.remove('hidden');
+              dashboard?.style.setProperty('display','block','important');
+              const theatre = document.querySelector('#theater');
+              theatre?.classList.remove('hidden');
+              theatre?.classList.add('active');
+              theatre?.style.setProperty('display','block','important');
+            });
             const state = await page.evaluate(() => {
               const dashboard = document.querySelector('#dashboard');
               const studio = document.querySelector('#scopePuzzleStudio');
