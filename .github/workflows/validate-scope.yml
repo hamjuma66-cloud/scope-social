@@ -83,6 +83,8 @@ jobs:
           curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$URL/supabase-global.js" -o /tmp/scope-sdk.js
           SDK_BYTES=$(wc -c < /tmp/scope-sdk.js)
           echo "Local Supabase SDK bytes: $SDK_BYTES"
+echo "LIVE_SCRIPT_IDS"
+grep -oE 'id="scope-[^"]+"' /tmp/scope-live.html | tail -30 || true
           test "$SDK_BYTES" -gt 700000
           curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$URL/api/health" -o /tmp/scope-health.json
           cat /tmp/scope-health.json
