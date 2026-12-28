@@ -218,7 +218,10 @@ jobs:
             const page = await browser.newPage();
             page.on('pageerror', error => errors.push(error.message));
             await page.route('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', route => route.fulfill({status:200,contentType:'application/javascript',body:''}));
-            await page.route('https://commons.wikimedia.org/w/api.php**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({query:{pages:{1:{title:'File:Kenyan Heritage.jpg',imageinfo:[{thumburl:'https://upload.wikimedia.org/test.jpg',url:'https://upload.wikimedia.org/test.jpg',extmetadata:{ImageDescription:{value:'Kenyan cultural heritage'},Artist:{value:'Test artist'},LicenseShortName:{value:'CC BY-SA'}}}]}}})}));
+            await page.route('https://commons.wikimedia.org/w/api.php**', route => {
+              const payload = { query: { pages: { "1": { title: 'File:Kenyan Heritage.jpg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/test.jpg', url: 'https://upload.wikimedia.org/test.jpg', extmetadata: { ImageDescription: { value: 'Kenyan cultural heritage' }, Artist: { value: 'Test artist' }, LicenseShortName: { value: 'CC BY-SA' } } }] } } } };
+              return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
+            });
             await page.route('https://upload.wikimedia.org/**', route => route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="gold"/></svg>'}));
             await page.route('https://archive.org/advancedsearch.php**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{docs:[{identifier:'test-media',title:'Test Open Media',year:'2020',description:'A public-domain test item',rights:'Public Domain'}]}})}));
             await page.route('https://archive.org/metadata/test-media', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{rights:'Public Domain'},files:[{name:'test.mp4',format:'MPEG4',size:'1000'},{name:'test.mp3',format:'MP3',size:'1000'}]})}));
