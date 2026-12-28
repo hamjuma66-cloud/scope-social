@@ -694,7 +694,7 @@ export default {
             // compact emergency fallback and must never replace the full built asset.
             try {
                 if (assetResponse && assetResponse.ok) {
-                    const deployedHtml = await assetResponse.clone().text();
+                    const deployedHtml = await assetResponse.text();
                     if (deployedHtml && deployedHtml.length > 500000 && deployedHtml.includes("<!doctype html")) {
                         startupHtml = deployedHtml;
                     }
