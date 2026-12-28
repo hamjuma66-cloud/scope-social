@@ -225,7 +225,8 @@ jobs:
             await page.route('https://collectionapi.metmuseum.org/public/collection/v1.1/search**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({total:1,objectIDs:[700931]})}));
             await page.route('https://collectionapi.metmuseum.org/public/collection/v1/objects/700931', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({objectID:700931,isPublicDomain:true,primaryImage:'https://images.metmuseum.org/test.jpg',primaryImageSmall:'https://images.metmuseum.org/test-small.jpg',title:'Pastime in Ancient Egypt',artistDisplayName:'Charles William Sharpe',objectDate:'1876',medium:'Etching and engraving',department:'Drawings and Prints',repository:'The Metropolitan Museum of Art',creditLine:'Gift of Donato Esposito',objectURL:'https://www.metmuseum.org/art/collection/search/700931'})}));
             await page.route('https://gutendex.com/books/**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({count:1,next:null,previous:null,results:[{id:123,title:'The Mystery Book',authors:[{name:'Test Author',death_year:1900}],subjects:['Mysteries','History'],formats:{'text/plain; charset=utf-8':'https://www.gutenberg.org/files/123/123-0.txt','image/jpeg':'https://www.gutenberg.org/cache/epub/123/pg123.cover.medium.jpg'},download_count:100}]})}));
-            await page.route('https://openlibrary.org/search.json**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({num_found:0,docs:[]})}));
+            await page.route('https://openlibrary.org/search.json**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({num_found:1,docs:[{key:'/works/OL999W',title:'Open Scan Test Book',author_name:['Library Author'],first_publish_year:1900,cover_i:12345,ia:['public-domain-test-book'],has_fulltext:true,public_scan_b:true}]})}));
+            await page.route('https://archive.org/embed/public-domain-test-book', route => route.fulfill({status:200,contentType:'text/html',body:'<html><body>In-app BookReader mock</body></html>'}));
             await page.route('https://www.gutenberg.org/files/123/123-0.txt', route => route.fulfill({status:200,contentType:'text/plain',body:'SCOPE IN-APP TEST BOOK\\nChapter One\\nA book that opens inside SCOPE.'}));
             await page.route('https://upload.wikimedia.org/**', route => route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="gold"/></svg>'}));
             await page.route('https://archive.org/advancedsearch.php**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{docs:[{identifier:'test-media',title:'Test Open Media',year:'2020',description:'A public-domain test item',rights:'Public Domain'}]}})}));
@@ -282,6 +283,13 @@ jobs:
             await page.waitForFunction(() => document.querySelector('#scopeThBookText')?.textContent.includes('SCOPE IN-APP TEST BOOK'));
             if (!(await page.locator('#scopeTheaterViewer').innerText()).includes('Chapter One')) throw new Error('Book did not open in the in-app reader.');
             await page.evaluate(() => window.scopeTheaterBackToCategory());
+            await page.locator('[data-th-action="book-open"][data-index="1"]').click();
+            await page.waitForSelector('#scopeTheaterViewer iframe[src*="archive.org/embed/public-domain-test-book"]');
+            if (await page.locator('#scopeTheaterViewer iframe').count() !== 1) throw new Error('Scanned book did not open inside SCOPE BookReader.');
+            await page.evaluate(() => window.scopeTheaterBackToCategory());
+            await page.locator('[data-th-action="book-save"][data-index="1"]').click();
+            await page.locator('[data-th-action="book-shelf"]').click();
+            if (!(await page.locator('#scopeThBookResults').innerText()).includes('Open Scan Test Book')) throw new Error('My Shelf did not preserve a saved book.');
             await page.locator('[data-th-action="museum-tab"][data-tab="mysteries"]').click();
             await page.locator('[data-th-action="mystery-open"][data-index="0"]').click();
             const mystery = await page.locator('#scopeTheaterViewer').innerText();
