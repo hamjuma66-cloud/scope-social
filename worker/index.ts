@@ -647,7 +647,9 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
         .replace(/<script id="scope-identity-camera-and-coarse-location-v1">[\s\S]*?<\/script>/i, "")
         .replace(/<script id="scope-identity-verification-ui">[\s\S]*?<\/script>/i, "")
         .replace(/<script id="scope-verified-member-discovery">[\s\S]*?<\/script>/i, "")
-        .replace(/<script id="scope-identity-review-centre">[\s\S]*?<\/script>/i, "");
+        .replace(/<script id="scope-identity-review-centre">[\s\S]*?<\/script>/i, "")
+        .replace(/<script id="scope-profile-save-and-puzzle-rescue-v2">[\s\S]*?<\/script>/i, "")
+        .replace(/<script id="scope-final-puzzle-leaderboard-balance-v1">[\s\S]*?<\/script>/i, "");
       /* scope-auth-first-paint-rescue: keep the signed-out login visible if startup scripts stall before DOMContentLoaded. Authentication is still enforced by Supabase. */
       startupHtml = startupHtml.replace(/<body\s+class=["\']auth-pending["\']/i, "<body");
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
