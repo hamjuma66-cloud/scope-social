@@ -8289,13 +8289,13 @@ window.renderReels=function(){
  document.querySelectorAll('#reelsSection .feed-pref-bar,#reelsSection .reel-filter-panel,#reelsSection .reel-filters').forEach(function(n){n.style.display='none'});
  document.querySelectorAll('#reelsSection .reel-body>.inline').forEach(function(n){n.style.display='none'});
  document.querySelectorAll('#reelsSection .reel-autoplay-video').forEach(function(v){
-  v.muted=false;v.defaultMuted=false;v.volume=1;v.setAttribute('autoplay','');v.removeAttribute('muted');
+  v.muted=!window.scopeReelAudioUnlocked;v.defaultMuted=v.muted;v.volume=.95;v.setAttribute('autoplay','');if(v.muted)v.setAttribute('muted','');else v.removeAttribute('muted');
   if(!v.parentElement.querySelector('.reel-audio-toggle')){
-   const b=document.createElement('button');b.type='button';b.className='reel-audio-toggle';b.textContent='🔊';b.title='Mute or unmute this reel';
-   b.addEventListener('click',function(){v.muted=!v.muted;b.textContent=v.muted?'🔇':'🔊';if(!v.paused)v.play().catch(function(){})});
+   const b=document.createElement('button');b.type='button';b.className='reel-audio-toggle';b.textContent=v.muted?'🔇':'🔊';b.title='Mute or unmute this reel';
+   b.addEventListener('click',function(){window.scopeReelAudioUnlocked=true;v.muted=!v.muted;v.volume=.95;b.textContent=v.muted?'🔇':'🔊';if(v.paused)v.play().catch(function(){})});
    v.parentElement.appendChild(b);
   }
-  v.play().catch(function(){v.muted=false});
+  v.play().catch(function(){v.muted=true;v.defaultMuted=true});
  });
 };
 window.bindReelsAutoplay=function(){
@@ -8304,12 +8304,19 @@ window.bindReelsAutoplay=function(){
  window.reelsObserver=new IntersectionObserver(function(entries){
   entries.forEach(function(en){const v=en.target;if(en.isIntersecting&&en.intersectionRatio>=0.65){
    document.querySelectorAll('.reel-autoplay-video').forEach(function(other){if(other!==v)other.pause()});
-   v.muted=false;v.volume=1;v.play().catch(function(){});
+   v.muted=!window.scopeReelAudioUnlocked;v.volume=.95;if(v.paused)v.play().catch(function(){});
   }else if(!v.paused)v.pause()});
  },{threshold:[0.3,0.65]});
  document.querySelectorAll('.reel-autoplay-video').forEach(function(v){window.reelsObserver.observe(v)});
 };
-document.addEventListener('pointerdown',function(){document.querySelectorAll('.reel-autoplay-video').forEach(function(v){if(v.paused&&v.getBoundingClientRect().top<window.innerHeight&&v.getBoundingClientRect().bottom>0){v.muted=false;v.play().catch(function(){})}})},{passive:true});
+window.scopeReelAudioUnlocked=window.scopeReelAudioUnlocked||false;
+document.addEventListener('pointerdown',function(event){
+ const active=document.querySelector('.reel-autoplay-video');
+ window.scopeReelAudioUnlocked=true;
+ const v=[...document.querySelectorAll('.reel-autoplay-video')].find(function(x){const r=x.getBoundingClientRect();return r.top<window.innerHeight&&r.bottom>0});
+ if(v&&!event.target.closest('.reel-audio-toggle')){v.muted=false;v.defaultMuted=false;v.volume=.95;if(v.paused)v.play().catch(function(){})}
+ const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ctx=window.scopePuzzleAudio||(window.scopePuzzleAudio=new AC());if(ctx.state==='suspended')ctx.resume()}catch(_){}}
+},{capture:true,passive:true});
 
 /* 4. Navigation: remove the redundant upper Home and logout shortcuts. */
 function cleanHeader(){
@@ -13560,4 +13567,7 @@ body.scope-app #activeCommunityPanel .bubble .btime{font-size:9px!important;marg
  const more=window.scopeMoreGo;
  if(typeof more==='function')window.scopeMoreGo=function(view){return more.call(this,view)};
 })();
+</script>
+<script id="scope-puzzle-audio-prime-v1">
+(function(){const old=window.generateScopePuzzle;if(typeof old!=='function'||window.scopePuzzlePrimeWrapped)return;window.scopePuzzlePrimeWrapped=true;window.generateScopePuzzle=function(){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{const ctx=window.scopePuzzleAudio||(window.scopePuzzleAudio=new AC());if(ctx.state==='suspended')ctx.resume()}catch(_){}}return old.apply(this,arguments)}})();
 </script>
