@@ -957,22 +957,26 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
 })();
 </script>
 `;
-      const routerPattern = /<script id="scope-unified-navigation-router-v1">[\s\S]*?<\/script>/i;
+      const routerPattern = /<script id="scope-unified-navigation-router[^"]*">[\\s\\S]*?<\\/script>/i;
       if (routerPattern.test(startupHtml)) {
         startupHtml = startupHtml.replace(routerPattern, scopeNavigationRecovery);
+      } else if (/<\\/body>/i.test(startupHtml)) {
+        startupHtml = startupHtml.replace(/<\\/body>/i, scopeNavigationRecovery + "</body>");
       } else {
-        startupHtml = startupHtml.replace(/<\/body>/i, scopeNavigationRecovery + "</body>");
+        startupHtml += scopeNavigationRecovery;
       }
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
         ? startupHtml
-        : startupHtml.replace(/<\/body>/i, repairBlock + "</body>");
+        : /<\\/body>/i.test(startupHtml)
+          ? startupHtml.replace(/<\\/body>/i, repairBlock + "</body>")
+          : startupHtml + repairBlock;
       const headers = new Headers(assetResponse.headers);
       headers.delete("content-length");
       headers.delete("content-encoding");
       headers.delete("etag");
       headers.set("Cache-Control", "no-store");
       headers.set("Content-Type", "text/html; charset=utf-8");
-      headers.set("X-SCOPE-App-Shell", "2026-12-28-navigation-recovery");
+      headers.set("X-SCOPE-App-Shell", "2026-12-28-reels-smooth-player-v3");
       return new Response(repairedHtml, {
         status: 200,
         statusText: "OK",
