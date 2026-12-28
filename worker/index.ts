@@ -654,6 +654,60 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
         /<!-- SCOPE Community and AI full-workspace navigation refinement -->[\s\S]*?<script id="scope-community-ai-workspace-v2-js">[\s\S]*?<\/script>\s*$/i,
         ""
       );
+
+      // Always append the unified router after the app's own scripts. The earlier
+      // navigation repair snapshots dashboard child IDs before deferred Geography
+      // and dynamically-created Theatre pages exist, so those routes are rejected.
+      const scopeNavigationRecovery = `
+<script id="scope-unified-navigation-router-v1">
+(function(){
+ 'use strict';
+ if(window.__scopeUnifiedNavigationRouterV1)return;
+ window.__scopeUnifiedNavigationRouterV1=true;
+ const $=id=>document.getElementById(id);
+ const routes={home:'feed',feed:'feed',reels:'reelsSection',live:'liveSection',community:'communities',communities:'communities',market:'trade',trade:'trade',people:'members',members:'members',chats:'messages',messages:'messages',alerts:'notifications',notifications:'notifications',geography:'scopeGeographyView',theatre:'theater',theater:'theater'};
+ function route(raw){
+  if(typeof currentUser==='undefined'||!currentUser)return false;
+  const key=String(raw||'').trim();
+  if(key==='profile'||key==='myProfile'){
+   if(typeof window.openScopeProfile==='function'){window.closeMoreMenu?.();window.openScopeProfile(currentUser.id);return true}
+   return false;
+  }
+  const id=routes[key]||key;
+  if(id==='theater')window.scopeTheaterEnsureReady?.();
+  const target=$(id);
+  if(!target){window.notify?.('This SCOPE section is still loading. Please try again in a moment.',true);return false}
+  if(!target.classList.contains('scope-view'))target.classList.add('scope-view');
+  window.closeMoreMenu?.();
+  if(typeof window.navigateScope!=='function')return false;
+  try{window.navigateScope.call(window,id)}catch(error){console.error('SCOPE route failed:',id,error);window.notify?.('Could not open this section. Please try again.',true);return false}
+  requestAnimationFrame(function(){
+   const activeTarget=$(id);if(!activeTarget)return;
+   document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(view=>view.classList.toggle('active',view===activeTarget));
+   document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===id));
+   const state={...(history.state||{}),scopeView:id,feedTab:activeFeedTab||'posts'};
+   const hash='#scope='+encodeURIComponent(id);
+   if(location.hash!==hash)history.replaceState(state,'',location.pathname+location.search+hash);
+   if(id==='reelsSection'&&typeof window.renderReels==='function')Promise.resolve(window.loadFeed?.()).then(()=>window.renderReels()).catch(e=>window.notify?.(e.message,true));
+   if(id==='liveSection'){window.renderActiveLivesList?.();window.scopeLoadDuels?.();window.scopeLoadActiveLiveSessions?.()}
+  });
+  return true;
+ }
+ window.scopeUnifiedRoute=route;
+ window.scopeMoreGo=route;
+ window.scopeTopGo=route;
+ document.addEventListener('click',function(event){
+  const top=event.target?.closest?.('[data-scope-shortcut]');
+  if(top){event.preventDefault();event.stopImmediatePropagation();route(top.dataset.scopeShortcut);return}
+  const item=event.target?.closest?.('#appSidebar [data-view],#mobileDock [data-view]');
+  if(item){event.preventDefault();event.stopImmediatePropagation();route(item.dataset.view);return}
+ },true);
+ document.addEventListener('keydown',function(event){if(event.key==='Escape')window.closeMoreMenu?.()});
+})();
+</script>`;
+      if (!startupHtml.includes("scope-unified-navigation-router-v1")) {
+        startupHtml += scopeNavigationRecovery;
+      }
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
         ? startupHtml
         : startupHtml.replace(/<\/body>/i, repairBlock + "</body>");
