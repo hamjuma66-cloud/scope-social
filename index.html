@@ -1600,7 +1600,8 @@ body[data-dm-theme="amber"] .bubble.theirs{background:#59401f;color:#fff4df}
   filter:drop-shadow(0 8px 18px #0007)
 }
 body.auth-pending #join {
-  visibility:hidden!important
+  visibility:visible!important;
+  pointer-events:auto!important
 }
 body.auth-pending #dashboard {
   display:none!important
@@ -1670,19 +1671,24 @@ body:not(.scope-app) #memberType,body:not(.scope-app) #orgType {
   border:1px solid #ff8790!important
 }
 body.auth-pending #join {
-  visibility:hidden!important
+  visibility:visible!important;
+  pointer-events:auto!important
 }
 body.auth-pending main:after {
-  content:'Opening SCOPE…';
-  position:fixed;
-  inset:0;
-  display:grid;
-  place-items:center;
-  background:var(--bg);
-  color:var(--gold);
-  font-weight:800;
-  letter-spacing:1px;
-  z-index:1000
+  content:none!important;
+  display:none!important;
+  pointer-events:none!important
+}
+/* Keep the real authentication form usable while session restoration runs. */
+body.auth-pending #join,
+body.auth-pending #authCard,
+body.auth-pending #authCard input,
+body.auth-pending #authCard button {
+  visibility:visible!important;
+  pointer-events:auto!important
+}
+body.auth-pending #authCard .scope-mark {
+  display:block!important;
 }
 .status-preview-card {
   position:relative;
