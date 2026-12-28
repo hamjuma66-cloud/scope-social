@@ -1,0 +1,112 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const leagues = [
+    ['Premier League','https://www.premierleague.com/'],['LaLiga','https://www.laliga.com/en-GB'],
+    ['Bundesliga','https://www.bundesliga.com/en/bundesliga'],['Serie A','https://www.legaseriea.it/en'],
+    ['Ligue 1','https://ligue1.com/'],['UEFA Champions League','https://www.uefa.com/uefachampionsleague/'],
+    ['CAF competitions','https://www.cafonline.com/'],['FKF Premier League','https://footballkenya.org/'],['AFCON','https://www.cafonline.com/']
+  ];
+  const collections = {
+    sports:{title:'Sports Center',intro:'Football, leagues, match centres, live coverage and sports stories.',note:'Live video depends on official broadcast rights in each country. SCOPE will only embed or link to authorised streams; it cannot promise every league match is free.',items:[
+      ['FIFA+','Selected live football, full-match replays, highlights and documentaries. Availability varies by country and competition.','https://www.plus.fifa.com/','Official football streaming'],
+      ['UEFA.tv','Free registration for selected youth, women and futsal live matches, draws, highlights and archive content. Some live content is geo-restricted.','https://www.uefa.tv/','Free account · territory restrictions'],
+      ['SuperSport Football','Regional sports coverage and broadcast information. Some content requires a subscription.','https://supersport.com/football','Broadcaster'],
+      ['Sofascore Football','Live scores, fixtures, tables and match statistics.','https://www.sofascore.com/football','Scores & statistics'],
+      ['ESPN Soccer','Scores, fixtures, tables, news and match coverage.','https://www.espn.com/soccer/scoreboard','Scores & news'],
+      ['UEFA Match Calendar','Official match schedules and authorised broadcast partner information for UEFA competitions.','https://www.uefa.com/uefachampionsleague/fixtures/','Official schedule']
+    ]},
+    movies:{title:'Movie Center',intro:'Discover films, documentaries, classic cinema and freely accessible screenings.',note:'The catalogue prioritises public-domain and openly licensed films. New commercial films are included only where a rights-holder or licensed provider makes them available.',items:[
+      ['Internet Archive · Feature Films','A large collection of films. Rights and reuse status vary by individual item; check each title rights information.','https://archive.org/details/feature_films','Free archive · check title rights'],
+      ['Library of Congress · National Screening Room','Curated films from the Library of Congress collections, with historical context.','https://www.loc.gov/collections/national-screening-room/','Public collection'],
+      ['National Film Board of Canada','Documentaries, animation and films; availability may vary by location and title.','https://www.nfb.ca/','Selected free films'],
+      ['Wikimedia Commons · Films','Freely licensed and public-domain film and video files; check each file licence.','https://commons.wikimedia.org/wiki/Category:Films','Open media']
+    ]},
+    music:{title:'Music Center',intro:'Search music, discover artists and listen through authorised music services.',note:'Mainstream catalogue access depends on each service licensing, account and territory rules. SCOPE will not host or copy copyrighted tracks without permission.',items:[
+      ['Jamendo Music','Independent music shared under Creative Commons licences; each track has its own licence terms.','https://www.jamendo.com/','Independent & open-licence music'],
+      ['Internet Archive · Audio','A broad archive of audio recordings. Rights and access conditions vary by item.','https://archive.org/details/audio','Audio archive'],
+      ['YouTube Music','Search mainstream music and official artist releases through YouTube licensed service. Some features require an account or subscription.','https://music.youtube.com/','Mainstream catalogue'],
+      ['Wikimedia Commons · Audio','Openly licensed audio files; check the licence on each file page.','https://commons.wikimedia.org/wiki/Category:Audio_files','Open audio']
+    ]},
+    culture:{title:'Cultural Center',intro:'Explore living heritage, languages, traditions, oral histories and African stories.',items:[
+      ['UNESCO Intangible Cultural Heritage','Traditions, performing arts, rituals, craftsmanship and community heritage from around the world.','https://ich.unesco.org/','Heritage archive'],
+      ['National Museums of Kenya','Kenyan heritage, exhibitions, research, museums and heritage sites across the country.','https://nmk.go.ke/','Kenya'],
+      ['African Storybook','Open-access African picture storybooks in many African languages.','https://www.africanstorybook.org/','Free stories & languages'],
+      ['Google Arts & Culture','Digital exhibitions and cultural collections from institutions worldwide.','https://artsandculture.google.com/','Global exhibitions']
+    ]},
+    museum:{title:'Museum',intro:'A digital museum for history, art, archaeology, natural history and open collections.',items:[
+      ['Kenyan Museum & Heritage Collection','Start with the National Museums of Kenya: Nairobi National Museum, Fort Jesus, Gedi, Lamu and regional heritage sites.','https://nmk.go.ke/museums-and-heritage-sites/','Kenya & East Africa'],
+      ['Smithsonian Open Access','Millions of digital collection items; CC0 assets can be reused freely. Check item labels for rights and restrictions.','https://www.si.edu/openaccess','Global · CC0 items'],
+      ['The Met Open Access','Hundreds of thousands of public-domain artwork images and collection data under CC0.','https://www.metmuseum.org/hubs/open-access','Art & history · CC0 images'],
+      ['Europeana','Cultural heritage collections from European museums, libraries, archives and galleries; rights vary by item.','https://www.europeana.eu/en','World collections'],
+      ['Wikimedia Commons','Images, audio and video files with item-level licences and source information.','https://commons.wikimedia.org/','Open media']
+    ]}
+  };
+  function buildPage(){
+    const dashboard=$('dashboard'),sidebar=$('appSidebar');if(!dashboard||!sidebar)return false;
+    if(!$('theater')){
+      const page=document.createElement('section');page.id='theater';page.className='section scope-view';
+      page.innerHTML='<div class="scope-theater-hero"><span class="badge">SCOPE ENTERTAINMENT</span><h1 class="section-title">Theater</h1><p class="sub">One destination for sports, movies, music, culture and museums — with source links and in-app viewing where providers permit it.</p></div><div id="scopeTheaterHome" class="scope-theater-grid"><button class="scope-theater-card" data-theater-category="sports"><span>⚽</span><b>Sports Center</b><small>Football · leagues · live coverage · scores</small></button><button class="scope-theater-card" data-theater-category="movies"><span>🎬</span><b>Movie Center</b><small>Films · documentaries · classic cinema</small></button><button class="scope-theater-card" data-theater-category="music"><span>🎧</span><b>Music Center</b><small>Music search · artists · listening</small></button><button class="scope-theater-card" data-theater-category="culture"><span>🌍</span><b>Cultural Center</b><small>Heritage · traditions · languages · stories</small></button><button class="scope-theater-card" data-theater-category="museum"><span>🏛️</span><b>Museum</b><small>Kenyan · African · world collections</small></button></div><div id="scopeTheaterCategory" class="hidden"></div><div id="scopeTheaterViewer" class="hidden"></div>';
+      dashboard.appendChild(page);
+      page.addEventListener('click',event=>{
+        const category=event.target.closest('[data-theater-category]');if(category)window.scopeTheaterOpenCategory(category.dataset.theaterCategory);
+        const source=event.target.closest('[data-theater-source]');if(source)window.scopeTheaterOpenSource(source.dataset.title,source.dataset.url);
+        const league=event.target.closest('[data-theater-league]');if(league)window.scopeTheaterToggleLeague(league.dataset.theaterLeague);
+      });
+    }
+    if(!sidebar.querySelector('[data-view="theater"]')){
+      const button=document.createElement('button');button.type='button';button.dataset.view='theater';button.innerHTML='<span class="ico">🎭</span><span>Theater</span>';button.setAttribute('onclick',"scopeMoreGo('theater')");
+      const library=sidebar.querySelector('[data-view="library"]');if(library)library.insertAdjacentElement('beforebegin',button);else sidebar.appendChild(button);
+    }
+    return true;
+  }
+  window.scopeTheaterOpenCategory=function(key){
+    const item=collections[key],home=$('scopeTheaterHome'),panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');if(!item||!panel)return;
+    home?.classList.add('hidden');viewer?.classList.add('hidden');panel.classList.remove('hidden');
+    const sources=item.items.map(source=>'<article class="card scope-theater-source"><div class="split"><b>'+esc(source[0])+'</b><span class="badge">'+esc(source[3])+'</span></div><p>'+esc(source[1])+'</p><button class="btn small" type="button" data-theater-source="1" data-title="'+esc(source[0])+'" data-url="'+esc(source[2])+'">Open in SCOPE ↗</button> <a class="btn secondary small" href="'+esc(source[2])+'" target="_blank" rel="noopener noreferrer">Open source directly</a></article>').join('');
+    const leaguesHtml=key==='sports'?'<div class="card"><h3>Follow leagues</h3><p class="scope-mini">Choose the competitions you follow. Your choices are saved on this device; live personalised fixtures and alerts need a sports-data connection.</p><div class="scope-theater-leagues">'+leagues.map(l=>'<button type="button" class="btn secondary small" data-theater-league="'+esc(l[0])+'">'+esc(l[0])+' <span data-league-mark="'+esc(l[0])+'">＋ Follow</span></button>').join('')+'</div></div>':'';
+    let searchHtml='';
+    if(key==='music')searchHtml='<div class="card"><h3>Search music</h3><input id="scopeMusicSearch" placeholder="Artist, song or genre"><div class="actions"><button class="btn small" type="button" onclick="scopeTheaterSearchMusic(\'jamendo\')">Search Jamendo</button><button class="btn secondary small" type="button" onclick="scopeTheaterSearchMusic(\'youtube\')">Search YouTube Music</button></div></div>';
+    if(key==='movies')searchHtml='<div class="card"><h3>Find a film</h3><input id="scopeMovieSearch" placeholder="Film title, actor or subject"><button class="btn small" type="button" onclick="scopeTheaterSearchMovies()">Search open film collections</button></div>';
+    if(key==='museum')searchHtml='<div class="card"><h3>Search collections</h3><input id="scopeMuseumSearch" placeholder="Person, place, artwork or historical subject"><div class="actions"><button class="btn small" type="button" onclick="scopeTheaterSearchMuseum(\'met\')">Search The Met</button><button class="btn secondary small" type="button" onclick="scopeTheaterSearchMuseum(\'smithsonian\')">Search Smithsonian</button></div></div>';
+    panel.innerHTML='<div class="split"><div><span class="badge">THEATER</span><h2 class="section-title">'+esc(item.title)+'</h2><p class="sub">'+esc(item.intro)+'</p></div><button class="btn secondary small" type="button" onclick="scopeTheaterHome()">← Theater</button></div>'+(item.note?'<div class="scope-theater-note">'+esc(item.note)+'</div>':'')+leaguesHtml+searchHtml+'<div class="scope-theater-sources">'+sources+'</div>';
+    if(key==='sports')window.scopeTheaterRefreshLeagues();
+  };
+  window.scopeTheaterHome=function(){$('scopeTheaterViewer')?.classList.add('hidden');$('scopeTheaterCategory')?.classList.add('hidden');$('scopeTheaterHome')?.classList.remove('hidden')};
+  window.scopeTheaterOpenSource=function(title,url){
+    const panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');if(!viewer||!/^https:\/\/[a-z0-9.-]+\//i.test(url))return;
+    panel?.classList.add('hidden');viewer.classList.remove('hidden');
+    viewer.innerHTML='<div class="split"><div><span class="badge">SCOPE VIEWER</span><h2 class="section-title">'+esc(title)+'</h2></div><button class="btn secondary small" type="button" onclick="scopeTheaterBackToCategory()">← Back</button></div><div class="scope-theater-viewer-actions"><button class="btn small" type="button" onclick="scopeTheaterFullscreen()">⛶ Full screen</button><a class="btn secondary small" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open source directly ↗</a></div><div class="scope-theater-frame-wrap"><iframe id="scopeTheaterFrame" src="'+esc(url)+'" title="'+esc(title)+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><p class="scope-mini">The source is displayed inside SCOPE when its provider permits embedding. If it blocks in-app display, use “Open source directly”; SCOPE does not bypass provider restrictions.</p>';
+  };
+  window.scopeTheaterBackToCategory=function(){$('scopeTheaterViewer')?.classList.add('hidden');$('scopeTheaterCategory')?.classList.remove('hidden')};
+  window.scopeTheaterFullscreen=function(){const frame=$('scopeTheaterFrame'),target=frame?.parentElement;if(target?.requestFullscreen)target.requestFullscreen().catch(()=>{})};
+  window.scopeTheaterSearchMusic=function(provider){
+    const query=($('scopeMusicSearch')?.value||'').trim();if(!query)return window.notify?.('Enter an artist, song or genre first.',true);
+    const url=provider==='youtube'?'https://music.youtube.com/search?q='+encodeURIComponent(query):'https://www.jamendo.com/search?q='+encodeURIComponent(query);
+    window.scopeTheaterOpenSource(provider==='youtube'?'YouTube Music search':'Jamendo search',url);
+  };
+  window.scopeTheaterSearchMovies=function(){
+    const query=($('scopeMovieSearch')?.value||'').trim();if(!query)return window.notify?.('Enter a film title or subject first.',true);
+    window.scopeTheaterOpenSource('Internet Archive film search','https://archive.org/search?query='+encodeURIComponent(query)+'&and%5B%5D=mediatype%3A%22movies%22');
+  };
+  window.scopeTheaterSearchMuseum=function(provider){
+    const query=($('scopeMuseumSearch')?.value||'').trim();if(!query)return window.notify?.('Enter a collection search first.',true);
+    const url=provider==='smithsonian'?'https://www.si.edu/search/collection-images?edan_q='+encodeURIComponent(query):'https://www.metmuseum.org/art/collection/search?search='+encodeURIComponent(query);
+    window.scopeTheaterOpenSource(provider==='smithsonian'?'Smithsonian collection search':'The Met collection search',url);
+  };
+  window.scopeTheaterToggleLeague=function(name){
+    let saved=[];try{saved=JSON.parse(localStorage.getItem('scope_theater_followed_leagues')||'[]')}catch(_){}
+    saved=Array.isArray(saved)?saved:[];saved=saved.includes(name)?saved.filter(x=>x!==name):[...saved,name];
+    try{localStorage.setItem('scope_theater_followed_leagues',JSON.stringify(saved))}catch(_){}
+    window.scopeTheaterRefreshLeagues();
+  };
+  window.scopeTheaterRefreshLeagues=function(){
+    let saved=[];try{saved=JSON.parse(localStorage.getItem('scope_theater_followed_leagues')||'[]')}catch(_){}
+    document.querySelectorAll('[data-theater-league]').forEach(button=>{
+      const name=button.dataset.theaterLeague,mark=button.querySelector('[data-league-mark]');
+      if(mark)mark.textContent=saved.includes(name)?'✓ Following':'＋ Follow';button.classList.toggle('active',saved.includes(name));
+    });
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildPage,{once:true});else buildPage();
+})();
