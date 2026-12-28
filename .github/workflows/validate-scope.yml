@@ -178,6 +178,73 @@ jobs:
             await new Promise(resolve => server.close(resolve));
           }
           NODE
+      - name: Validate SCOPE Theater and puzzle leaderboard navigation
+        timeout-minutes: 5
+        run: |
+          set -e
+          node --check public/scope-theater.js
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          import path from 'node:path';
+          import fs from 'node:fs';
+          import { createServer } from 'node:http';
+          const root = path.resolve('dist');
+          const mime = {'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.css':'text/css'};
+          const server = createServer((req,res) => {
+            const pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
+            const file = path.resolve(root, pathname === '/' ? 'index.html' : '.' + pathname);
+            if (!file.startsWith(root + path.sep) && file !== path.join(root,'index.html')) { res.writeHead(403); res.end(); return; }
+            fs.readFile(file, (error, bytes) => {
+              if (error) { res.writeHead(404); res.end(); return; }
+              res.writeHead(200, {'Content-Type':mime[path.extname(file)] || 'application/octet-stream','Cache-Control':'no-store'});
+              res.end(bytes);
+            });
+          });
+          await new Promise(resolve => server.listen(4174, '127.0.0.1', resolve));
+          const browser = await chromium.launch({headless:true});
+          const errors = [];
+          try {
+            const page = await browser.newPage();
+            page.on('pageerror', error => errors.push(error.message));
+            await page.route('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', route => route.fulfill({status:200,contentType:'application/javascript',body:''}));
+            await page.goto('http://127.0.0.1:4174/', {waitUntil:'load',timeout:20000});
+            await page.waitForFunction(() => Boolean(document.querySelector('#theater') && document.querySelector('#appSidebar [data-view="theater"]') && document.querySelector('#scopePuzzleLeaderboardPage')), {timeout:10000});
+            const state = await page.evaluate(() => {
+              const dashboard = document.querySelector('#dashboard');
+              const studio = document.querySelector('#scopePuzzleStudio');
+              return {
+                theaterExists: Boolean(document.querySelector('#theater')),
+                theaterIsScopeView: Boolean(document.querySelector('#theater')?.classList.contains('scope-view')),
+                theaterMenuItem: Boolean(document.querySelector('#appSidebar [data-view="theater"]')),
+                puzzleLeaderboardIsScopeView: Boolean(document.querySelector('#scopePuzzleLeaderboardPage')?.classList.contains('scope-view')),
+                puzzleLeaderboardInDashboard: Boolean(dashboard && document.querySelector('#scopePuzzleLeaderboardPage')?.parentElement === dashboard),
+                puzzleLeaderboardInMore: Boolean(document.querySelector('#appSidebar [data-view="scopePuzzleLeaderboardPage"]')),
+                puzzleStudioExists: Boolean(studio),
+                puzzleLeaderboardLinkInPuzzle: Boolean(studio?.querySelector('[data-open-puzzle-leaderboard]')),
+                fixedBottomNavigationExists: Boolean(document.querySelector('#mobileDock'))
+              };
+            });
+            if (!state.theaterExists || !state.theaterIsScopeView || !state.theaterMenuItem || !state.puzzleLeaderboardIsScopeView || !state.puzzleLeaderboardInDashboard || state.puzzleLeaderboardInMore || !state.fixedBottomNavigationExists) {
+              throw new Error('Theater/puzzle navigation law failed: ' + JSON.stringify(state));
+            }
+            await page.evaluate(() => window.scopeTheaterOpenCategory('museum'));
+            const museum = await page.locator('#scopeTheaterCategory').innerText();
+            if (!museum.includes('Smithsonian Open Access') || !museum.includes('National Museums of Kenya')) throw new Error('Museum catalogue is incomplete.');
+            await page.evaluate(() => window.scopeTheaterOpenSource('The Met Open Access','https://www.metmuseum.org/hubs/open-access'));
+            const viewer = await page.locator('#scopeTheaterFrame').getAttribute('src');
+            if (viewer !== 'https://www.metmuseum.org/hubs/open-access') throw new Error('In-app source viewer did not open the direct source URL.');
+            await page.evaluate(() => window.scopeTheaterOpenCategory('sports'));
+            await page.evaluate(() => window.scopeTheaterToggleLeague('Premier League'));
+            const followed = await page.evaluate(() => JSON.parse(localStorage.getItem('scope_theater_followed_leagues') || '[]'));
+            if (!followed.includes('Premier League')) throw new Error('League follow selection was not saved.');
+            if (errors.length) throw new Error('Browser JavaScript errors: ' + errors.join(' | '));
+            console.log('THEATER_AND_PUZZLE_NAV_TEST', JSON.stringify({state,museumSourceCards:6,viewer,followed,errors}));
+          } finally {
+            await browser.close();
+            server.closeAllConnections?.();
+            await new Promise(resolve => server.close(resolve));
+          }
+          NODE
       - name: Smoke-test the deployed SCOPE startup in Chromium
         if: github.event_name == 'push'
         timeout-minutes: 5

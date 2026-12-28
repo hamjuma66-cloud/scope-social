@@ -7060,21 +7060,48 @@ async function loadOpportunities() {
   box.innerHTML=(data||[]).map(p=>`<article class="card"><span class="badge">${esc(p.area||'Project')}</span><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.collaboration_url&&/^https?:\/\//i.test(p.collaboration_url)?'<div class="actions"><a class="btn secondary small" href="'+esc(p.collaboration_url)+'" target="_blank" rel="noopener noreferrer">Open project ↗</a></div>':''}</article>`).join('')||'<div class="empty">No projects yet. Share the first one!</div>'
 }
  async function loadScopeInvitationCentre() {
-  const [ {
-    data:mem
-  }, {
-    data:lb
+  const codeNode=$('scopeInvitationCode'),numberNode=$('scopeMembershipNumber'),linkNode=$('scopeInvitationLink'),boardNode=$('scopeRaceLeaderboard');
+  if(!currentUser?.id){if(codeNode)codeNode.textContent='Sign in to view your code';return}
+  if(codeNode)codeNode.textContent='Loading…';
+  try{
+    const {data:mem,error:membershipError}=await db.from('scope_memberships').select('membership_number,invitation_code').eq('user_id',currentUser.id).maybeSingle();
+    if(membershipError)throw membershipError;
+    scopeMembership=mem;
+    const code=String(mem?.invitation_code||'').trim();
+    if(numberNode)numberNode.textContent=mem?.membership_number||'—';
+    if(codeNode){codeNode.textContent=code||'Invitation code is not available yet';codeNode.onclick=null;codeNode.removeAttribute('role');codeNode.style.cursor='default'}
+    if(linkNode)linkNode.value=code?location.origin+location.pathname+'?ref='+encodeURIComponent(code):'';
+  }catch(error){
+    console.warn('SCOPE invitation details could not load:',error?.message||error);
+    if(codeNode){codeNode.textContent='Could not load invitation code · tap to retry';codeNode.setAttribute('role','button');codeNode.style.cursor='pointer';codeNode.onclick=loadScopeInvitationCentre}
+    if(linkNode)linkNode.value='';
   }
-  ]=await Promise.all([db.from('scope_memberships').select('*').eq('user_id',currentUser.id).maybeSingle(),db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(30)]); scopeMembership=mem;raceLeaderboardCache=(lb||[]).filter(r=>r.user_id!==SCOPE_OWNER_UID); $('scopeMembershipNumber').textContent=mem?.membership_number||'—';$('scopeInvitationCode').textContent=mem?.invitation_code||'—'; $('scopeInvitationLink').value=mem?.invitation_code?`${location.origin}${location.pathname}?ref=${encodeURIComponent(mem.referral_code)}`:''; $('scopeRaceLeaderboard').innerHTML=raceLeaderboardCache.map(r=>`<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>#${r.race_rank} <b>${esc(r.display_name||'Member')}</b></span><span class="gold">${r.verified_referrals} invites · ${r.race_points} pts</span></div>`).join('')||'<div class="empty">No referrals ranked yet.</div>';
+  try{
+    const {data:lb,error:leaderboardError}=await db.from('scope_race_leaderboard_visible').select('user_id,display_name,verified_referrals,race_points,race_rank').order('race_rank').limit(30);
+    if(leaderboardError)throw leaderboardError;
+    raceLeaderboardCache=(lb||[]).filter(r=>r.user_id!==SCOPE_OWNER_UID);
+    if(boardNode)boardNode.innerHTML=raceLeaderboardCache.map(r=>'<div class="split" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>#'+Number(r.race_rank)+' <b>'+esc(r.display_name||'Member')+'</b></span><span class="gold">'+Number(r.verified_referrals||0)+' invites · '+Number(r.race_points||0)+' pts</span></div>').join('')||'<div class="empty">No verified invitations have been ranked yet. Invite friends to start the SCOPE RACE.</div>';
+  }catch(error){
+    console.warn('SCOPE RACE rankings could not load:',error?.message||error);
+    if(boardNode)boardNode.innerHTML='<div class="empty">Community rankings are temporarily unavailable. Your invitation code remains available above.</div>';
+  }
 }
  function copyInvitationLink() {
-  navigator.clipboard?.writeText($('scopeInvitationLink').value).then(()=>notify('Link copied!'))
+  const value=$('scopeInvitationLink')?.value||'';
+  if(!value)return notify('Your invitation link is not available yet.',true);
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>notify('Invitation link copied!')).catch(()=>copyTextFallback(value,'Invitation link copied!'));
+  else copyTextFallback(value,'Invitation link copied!');
 }
  function copyInvitationCode() {
-  navigator.clipboard?.writeText($('scopeInvitationCode').textContent).then(()=>notify('Code copied!'))
+  const value=$('scopeInvitationCode')?.textContent?.trim()||'';
+  if(!value||value==='—'||value==='Loading…'||value.includes('Sign in')||value.includes('not available')||value.includes('Could not load'))return notify('Your invitation code is not available yet.',true);
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>notify('Invitation code copied!')).catch(()=>copyTextFallback(value,'Invitation code copied!'));
+  else copyTextFallback(value,'Invitation code copied!');
 }
  function shareInvitationWhatsApp() {
-  window.open('https://wa.me/?text='+encodeURIComponent('Join SCOPE with my invite: '+$('scopeInvitationLink').value),'_blank')
+  const value=$('scopeInvitationLink')?.value||'';
+  if(!value)return notify('Your invitation link is not available yet.',true);
+  window.open('https://wa.me/?text='+encodeURIComponent('Join SCOPE with my invite: '+value),'_blank','noopener');
 }
  /* SETTINGS & PASSWORD */
  async function loadAccountSettings() {
@@ -8748,7 +8775,7 @@ window.scopeOpenCreatorStudio=function(){
 <script id="scope-more-navigation-fix-js">
 (function(){
  'use strict';
- const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","portals","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre"]);
+ const validViews=new Set(["feed","members","messages","notifications","communities","library","opportunities","trade","portals","organizations","projects","creatorStudio","insights","badges","invitations","saved","privacyPanel","ads","support","ownerCentre","theater"]);
  window.scopeMoreGo=function(view){
   if(!currentUser)return;
   closeMoreMenu();
@@ -13174,12 +13201,27 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  function puzzleKey(){return 'scope_live_puzzle_stats_'+(window.currentUser?.id||'guest')}
  function statsNow(){try{return JSON.parse(localStorage.getItem(puzzleKey())||'{}')}catch(_){return {}}}
  function memberName(){return activeP().display_name||me()?.user_metadata?.display_name||me()?.email?.split('@')[0]||'SCOPE Member'}
- function badgeLabels(solved){
-  const out=[];if(solved>=1)out.push('🐣 First Rescue');if(solved>=5)out.push('🧩 Puzzle Apprentice');if(solved>=20)out.push('🛡️ Puzzle Guardian');if(solved>=50)out.push('👑 SCOPE Puzzle Legend');return out;
+ function badgeLabels(points,rank){
+  const p=Math.max(0,Number(points)||0),out=[];
+  if(p>=5)out.push('🐣 First Spark · 5 pts');
+  if(p>=25)out.push('🧠 Quick Thinker · 25 pts');
+  if(p>=50)out.push('🧩 Brain Builder · 50 pts');
+  if(p>=100)out.push('🥉 Bronze Solver · 100 pts');
+  if(p>=250)out.push('🥈 Silver Solver · 250 pts');
+  if(p>=500)out.push('🥇 Gold Solver · 500 pts');
+  if(p>=750)out.push('💎 Platinum Solver · 750 pts');
+  if(p>=1000)out.push('💠 Diamond Solver · 1,000 pts');
+  if(p>=2500)out.push('🚀 Mastermind · 2,500 pts');
+  if(p>=5000)out.push('👑 Grandmaster · 5,000 pts');
+  if(p>=10000)out.push('🌟 SCOPE Puzzle Legend · 10,000 pts');
+  if(rank===1)out.push('🏆 Puzzle Champion · #1');
+  else if(rank&&rank<=3)out.push('🥇 Podium Finisher · Top 3');
+  else if(rank&&rank<=10)out.push('⭐ Top Ten · Top 10');
+  return out;
  }
- function renderBadges(solved){
-  const host=$('scopePuzzleEarnedBadges');if(!host)return;const badges=badgeLabels(solved);
-  host.innerHTML=badges.length?badges.map(x=>'<span class="scope-puzzle-earned-badge">'+x+'</span>').join(''):'<span class="scope-mini">Solve puzzles to earn your first badge.</span>';
+ function renderBadges(points,rank){
+  const host=$('scopePuzzleEarnedBadges');if(!host)return;const badges=badgeLabels(points,rank);
+  host.innerHTML=badges.length?badges.map(x=>'<span class="scope-puzzle-earned-badge">'+x+'</span>').join(''):'<span class="scope-mini">Earn points to unlock your first badge. New milestones unlock more badges.</span>';
  }
  async function saveCloudScore(){
   if(!me()?.id)return;
@@ -13188,7 +13230,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   const opted=typeof window.scopePuzzleLeaderboardOptIn==='boolean'?window.scopePuzzleLeaderboardOptIn:!!old?.leaderboard_opt_in;
   const {error}=await db.from('scope_live_puzzle_scores').upsert({user_id:me().id,display_name:memberName(),score,solved_count:solved,best_streak:Number(v.best)||0,leaderboard_opt_in:opted,updated_at:new Date().toISOString()},{onConflict:'user_id'});
   if(error)throw error;
-  renderBadges(solved);if(opted)loadLeaderboard();
+  renderBadges(score);if(opted)loadLeaderboard();
  }
  async function loadLeaderboard(){
   const host=$('scopePuzzleLeaderboardRows');if(!host||!me()?.id)return;
@@ -13196,8 +13238,10 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    const {data,error}=await db.from('scope_live_puzzle_scores').select('user_id,display_name,score,solved_count,best_streak').eq('leaderboard_opt_in',true).order('score',{ascending:false}).order('solved_count',{ascending:false}).limit(15);
    if(error)throw error;
    host.replaceChildren();
-   (data||[]).forEach((row,i)=>{const line=document.createElement('div');line.className='scope-puzzle-lb-row';const name=document.createElement('b');name.textContent=(i+1)+'. '+(row.display_name||'SCOPE Member');const points=document.createElement('span');points.textContent=(Number(row.score)||0)+' pts';line.append(name,points);host.appendChild(line)});
-   if(!data?.length)host.textContent='No one has joined yet. Be the first!';
+   const rows=data||[],myIndex=rows.findIndex(row=>row.user_id===me().id);
+   renderBadges(Number(statsNow().score)||((Number(statsNow().played)||0)*5),myIndex>=0?myIndex+1:null);
+   rows.forEach((row,i)=>{const line=document.createElement('div');line.className='scope-puzzle-lb-row';const name=document.createElement('b');name.textContent=(i+1)+'. '+(row.display_name||'SCOPE Member');const points=document.createElement('span');points.textContent=(Number(row.score)||0)+' pts';line.append(name,points);host.appendChild(line)});
+   if(!rows.length)host.textContent='No one has registered for the puzzle leaderboard yet. Be the first to join!';
   }catch(e){host.textContent='Leaderboard is temporarily unavailable.';console.warn('Puzzle leaderboard:',e.message)}
  }
  window.scopeSetPuzzleLeaderboardOptIn=async function(enabled){
@@ -13218,8 +13262,8 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
     localStorage.setItem(puzzleKey(),JSON.stringify({score:solved*5,best,played:solved}));
     window.scopePuzzleLeaderboardOptIn=!!data.leaderboard_opt_in;
     const cb=$('scopePuzzleLeaderboardOptIn');if(cb)cb.checked=!!data.leaderboard_opt_in;
-    window.scopePuzzleReloadStats?.();renderBadges(solved);
-   }else{window.scopePuzzleLeaderboardOptIn=false;renderBadges(Number(local.played)||0)}
+    window.scopePuzzleReloadStats?.();renderBadges(Number(local.score)||Number(data.score)||solved*5);
+   }else{window.scopePuzzleLeaderboardOptIn=false;renderBadges(Number(local.score)||((Number(local.played)||0)*5))}
    await loadLeaderboard();
   }catch(e){console.warn('Puzzle cloud stats unavailable:',e.message)}
  }
@@ -13230,7 +13274,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    box.innerHTML='<div class="scope-puzzle-badge-heading">🏅 Your rescue badges</div><div id="scopePuzzleEarnedBadges" class="scope-puzzle-earned-badges"></div><label class="scope-puzzle-optin"><input id="scopePuzzleLeaderboardOptIn" type="checkbox"> Join the live leaderboard (optional)</label><div class="scope-puzzle-lb-title">🌍 Live SCOPE Puzzle Leaderboard</div><div id="scopePuzzleLeaderboardRows" class="scope-puzzle-lb-rows">Loading live rankings…</div><p class="scope-mini">Only members who opt in appear on this leaderboard. Your score remains private if you stay opted out.</p>';
    const score=studio.querySelector('.scope-puzzle-scoreboard');if(score)score.insertAdjacentElement('afterend',box);else studio.prepend(box);
    $('scopePuzzleLeaderboardOptIn').addEventListener('change',e=>window.scopeSetPuzzleLeaderboardOptIn(e.target.checked));
-   renderBadges(Number(statsNow().played)||0);
+   renderBadges(Number(statsNow().score)||((Number(statsNow().played)||0)*5));
   }
   const u=me();if(u?.id&&window.scopePuzzleCloudLoadedFor!==u.id){window.scopePuzzleCloudLoadedFor=u.id;loadCloudStats()}
   if(!window.scopePuzzleLeaderboardChannel&&typeof db!=='undefined'&&db.channel){
@@ -13300,12 +13344,12 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
  function install(){
   const dashboard=$('dashboard'),sidebar=$('appSidebar'),studio=$('scopePuzzleStudio');if(!dashboard||!sidebar)return;
   let page=$('scopePuzzleLeaderboardPage');
-  if(!page){page=document.createElement('section');page.id='scopePuzzleLeaderboardPage';page.className='section scope-view';page.innerHTML='<div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">Puzzle Leaderboard</h2><p class="sub">Live rankings for members who choose to participate.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\');switchFeedView(\'live\');scopeSetLiveBrowseMode(\'duo\');scopeToggleDuoPuzzleArena()">Back to puzzles</button></div><div class="card" style="margin-top:14px"><div class="scope-puzzle-badge-heading">🏅 Your rescue badges</div><div id="scopePuzzlePageBadges" class="scope-puzzle-earned-badges"></div><div class="scope-puzzle-lb-rows">Loading live rankings…</div><p class="scope-mini">Only members who opt in appear here. Your score remains private if you stay opted out.</p></div>';dashboard.appendChild(page)}
-  if(!sidebar.querySelector('[data-view="scopePuzzleLeaderboardPage"]')){const b=document.createElement('button');b.type='button';b.dataset.view='scopePuzzleLeaderboardPage';b.innerHTML='<span class="ico">🏆</span><span>Puzzle Leaderboard</span>';b.onclick=()=>{navigateScope('scopePuzzleLeaderboardPage');closeMoreMenu?.()};const anchor=sidebar.querySelector('[data-view="invitations"]');(anchor||sidebar.lastElementChild).insertAdjacentElement('afterend',b)}
+  if(!page){page=document.createElement('section');page.id='scopePuzzleLeaderboardPage';page.className='section scope-view';page.innerHTML='<div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">Puzzle Leaderboard</h2><p class="sub">Register to appear in the public rankings. Your points are saved to your SCOPE account.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\');switchFeedView(\'live\');scopeSetLiveBrowseMode(\'duo\');scopeToggleDuoPuzzleArena()">Back to puzzles</button></div><div class="card" style="margin-top:14px"><div class="scope-puzzle-badge-heading">🏅 Your rescue badges</div><div id="scopePuzzlePageBadges" class="scope-puzzle-earned-badges"></div><div class="scope-puzzle-lb-rows">Loading live rankings…</div><p class="scope-mini">Only members who opt in appear here. Your score remains private if you stay opted out.</p></div>';dashboard.appendChild(page)}
+  sidebar.querySelector('[data-view="scopePuzzleLeaderboardPage"]')?.remove()
   const oldOpt=$('scopePuzzleLeaderboardOptIn');if(oldOpt){const label=oldOpt.closest('label');if(label&&label.parentElement!==page.querySelector('.card'))page.querySelector('.card')?.insertBefore(label,page.querySelector('.scope-puzzle-lb-rows'))}
   const rows=$('scopePuzzleLeaderboardRows');if(rows&&rows.parentElement!==page.querySelector('.card')){page.querySelector('.scope-puzzle-lb-rows')?.remove();const note=page.querySelector('.card > p.scope-mini');if(note)note.before(rows);else page.querySelector('.card')?.appendChild(rows)}
   const badges=$('scopePuzzleEarnedBadges'),pageBadges=$('scopePuzzlePageBadges');if(badges&&pageBadges&&pageBadges.innerHTML!==badges.innerHTML)pageBadges.innerHTML=badges.innerHTML;
-  if(studio&&!studio.querySelector('[data-open-puzzle-leaderboard]')){const link=document.createElement('button');link.type='button';link.className='btn secondary small';link.dataset.openPuzzleLeaderboard='1';link.textContent='🏆 View full leaderboard';link.onclick=()=>navigateScope('scopePuzzleLeaderboardPage');studio.appendChild(link)}
+  if(studio){let link=studio.querySelector('[data-open-puzzle-leaderboard]');if(!link){link=document.createElement('button');link.type='button';link.className='btn secondary small';link.dataset.openPuzzleLeaderboard='1';link.textContent='🏆 View full leaderboard';link.onclick=()=>navigateScope('scopePuzzleLeaderboardPage')}const header=studio.querySelector('.split');if(header&&link.parentElement!==studio)header.insertAdjacentElement('afterend',link);else if(header&&link.previousElementSibling!==header)header.insertAdjacentElement('afterend',link);else if(!header&&!link.parentElement)studio.prepend(link)}
   const social=$('scopePuzzleSocialBoard');if(social){social.querySelector('.scope-puzzle-optin')?.remove();social.querySelector('.scope-puzzle-lb-title')?.remove();social.querySelector('#scopePuzzleLeaderboardRows')?.remove();social.querySelector('p.scope-mini')?.remove()}
   const answer=$('scopePuzzleAnswer'),row=answer?.closest('.puzzle-answer')||answer?.parentElement,header=studio?.querySelector('.split'),newButton=header?.querySelector('button[onclick*="generateScopePuzzle"]');if(newButton&&row){if(newButton.nextElementSibling!==row)row.insertAdjacentElement('beforebegin',newButton);if(newButton.textContent!=='＋ New Puzzle')newButton.textContent='＋ New Puzzle';if(!newButton.classList.contains('scope-puzzle-next-button'))newButton.classList.add('scope-puzzle-next-button')}
   if(studio&&row)row.classList.add('scope-puzzle-answer-row');
@@ -13328,3 +13372,4 @@ body.scope-app .feed-card .post-image,body.scope-app .feed-card .post-video{widt
 #scopePuzzleLeaderboardPage .scope-puzzle-lb-rows{display:grid;gap:8px}
 #scopePuzzleLeaderboardPage .scope-puzzle-lb-row{min-height:42px;align-items:center;padding:10px 12px}
 </style>
+<script src="/scope-theater.js" defer></script>
