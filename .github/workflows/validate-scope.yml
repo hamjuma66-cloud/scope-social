@@ -1,4 +1,4 @@
-name: SCOPE release validation # verify late observer isolation
+name: SCOPE release validation # verify full scripts restored
 on:
   push:
     branches:
