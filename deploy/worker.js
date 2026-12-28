@@ -643,18 +643,6 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
             }
             startupHtml = startupHtml.replace(/if\(ageError\)\{notify\('Age eligibility could not be checked\. Please try again\.',true\);return\}/, "if(ageError){scopeShowStartupRecovery('SCOPE could not verify age eligibility. Your account has not been changed. Please try again shortly.');notify('Age eligibility could not be checked. Please try again.',true);return}");
             startupHtml = startupHtml.replace(/if\(termsError\)\{notify\('Current terms acceptance could not be checked\. Please try again\.',true\);return\}/, "if(termsError){scopeShowStartupRecovery('SCOPE could not verify the current Terms acceptance. Your account has not been changed. Please try again shortly.');notify('Current terms acceptance could not be checked. Please try again.',true);return}");
-            /* Temporary SCOPE recovery isolation: disable only the recent identity/owner-verification add-on scripts while testing the startup stall. Original source remains in index.html and Git history. */
-            startupHtml = startupHtml
-                .replace(/<script id="scope-auth-profile-prompt-callback-v1">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-identity-verification-v1">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-optional-verification-and-job-discovery-v2">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-identity-owner-review-v1">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-identity-camera-and-coarse-location-v1">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-identity-verification-ui">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-verified-member-discovery">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-identity-review-centre">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-profile-save-and-puzzle-rescue-v2">[\s\S]*?<\/script>/i, "")
-                .replace(/<script id="scope-final-puzzle-leaderboard-balance-v1">[\s\S]*?<\/script>/i, "");
             /* scope-auth-first-paint-rescue: keep the signed-out login visible if startup scripts stall before DOMContentLoaded. Authentication is still enforced by Supabase. */
             startupHtml = startupHtml.replace(/<body\s+class=["\']auth-pending["\']/i, "<body");
             const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
