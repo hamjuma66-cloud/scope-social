@@ -13535,7 +13535,7 @@ body.scope-app .theatre-item video{width:100%;max-height:230px;object-fit:contai
   window.navigateScope=function(id,fromHistory){
    
    if(id==='privacyPanel')['setSecPrivacy','setSecPassword','setSecBlocked','setSecAdvanced','setSecDanger'].forEach(k=>$(k)?.classList.add('hidden'));
-   return nav.call(this,id,fromHistory);
+   const result=nav.call(this,id,fromHistory);if(id==='theater'||id==='theatre'){if(typeof renderTheatre==='function')renderTheatre()}return result;
   };
  }
  const more=window.scopeMoreGo;
