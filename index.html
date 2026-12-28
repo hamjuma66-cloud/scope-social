@@ -13978,8 +13978,8 @@ async function scopeFinishOneTimePrompt(takeAction){
  window.scopeMoreGo=route;
  window.scopeTopGo=route;
  document.addEventListener('click',function(event){
-  const top=event.target?.closest?.('[data-scope-shortcut]');
-  if(top){event.preventDefault();event.stopImmediatePropagation();route(top.dataset.scopeShortcut);return}
+  const top=event.target?.closest?.('[data-scope-shortcut],[aria-label="Open Community"],[aria-label="Open Market"]');
+  if(top){const key=top.dataset.scopeShortcut||(top.getAttribute('aria-label')==='Open Community'?'community':'market');event.preventDefault();event.stopImmediatePropagation();route(key);return}
   const item=event.target?.closest?.('#appSidebar [data-view],#mobileDock [data-view]');
   if(item){event.preventDefault();event.stopImmediatePropagation();route(item.dataset.view);return}
  },true);
