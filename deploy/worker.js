@@ -988,6 +988,14 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
                 : /<\/body>/i.test(startupHtml)
                     ? startupHtml.replace(/<\/body>/i, repairBlock + "</body>")
                     : startupHtml + repairBlock;
+            let finalHtml = repairedHtml;
+            if (!finalHtml.includes("scope-reels-smooth-player-v3")) {
+                const reelsRuntime = scopeNavigationRecovery.slice(scopeNavigationRecovery.indexOf('<style id="scope-reels-smooth-player-v3">'));
+                if (/<\/body>/i.test(finalHtml))
+                    finalHtml = finalHtml.replace(/<\/body>/i, reelsRuntime + "</body>");
+                else
+                    finalHtml += reelsRuntime;
+            }
             const headers = new Headers(assetResponse.headers);
             headers.delete("content-length");
             headers.delete("content-encoding");
@@ -995,7 +1003,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
             headers.set("Cache-Control", "no-store");
             headers.set("Content-Type", "text/html; charset=utf-8");
             headers.set("X-SCOPE-App-Shell", "2026-12-28-reels-smooth-player-v3");
-            return new Response(repairedHtml, {
+            return new Response(finalHtml, {
                 status: 200,
                 statusText: "OK",
                 headers
