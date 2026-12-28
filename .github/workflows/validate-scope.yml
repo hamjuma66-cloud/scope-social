@@ -102,7 +102,7 @@ jobs:
               emailValue: document.querySelector('#email').value,
               passwordLength: document.querySelector('#password').value.length
             }));
-            if (typed.emailValue !== 'scope-test@example.invalid' || typed.passwordLength !== 17) {
+            if (typed.emailValue !== 'scope-test@example.invalid' || typed.passwordLength !== 'harmless-test-only'.length) {
               throw new Error('Login fields did not accept typed test text: ' + JSON.stringify(typed));
             }
             console.log('LOGIN_INTERACTION_TEST', JSON.stringify({initial,typed,submitted:false}));
