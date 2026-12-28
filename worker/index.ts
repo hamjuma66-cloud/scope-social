@@ -658,7 +658,7 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
       // Always append the unified router after the app's own scripts. The earlier
       // navigation repair snapshots dashboard child IDs before deferred Geography
       // and dynamically-created Theatre pages exist, so those routes are rejected.
-      const scopeNavigationRecovery = 
+      const scopeNavigationRecovery = `
 <script id="scope-unified-navigation-router-v1">
 (function(){
  'use strict';
@@ -737,7 +737,7 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
  },true);
  document.addEventListener('keydown',function(event){if(event.key==='Escape')window.closeMoreMenu?.()});
 })();
-</script>;
+</script>`;;
       if (!startupHtml.includes("scope-unified-navigation-router-v1")) {
         startupHtml += scopeNavigationRecovery;
       }
