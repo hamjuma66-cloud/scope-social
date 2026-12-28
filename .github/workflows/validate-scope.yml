@@ -111,6 +111,73 @@ jobs:
             await browser.close();
           }
           NODE
+      - name: Test full JavaScript startup and login interaction in Chromium
+        timeout-minutes: 5
+        run: |
+          set -e
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { createServer } from 'node:http';
+          const root = path.resolve('dist');
+          const mime = {'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.css':'text/css'};
+          const server = createServer((req,res) => {
+            const pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
+            const file = path.resolve(root, pathname === '/' ? 'index.html' : '.' + pathname);
+            if (!file.startsWith(root + path.sep) && file !== path.join(root,'index.html')) { res.writeHead(403); res.end(); return; }
+            fs.readFile(file, (error, bytes) => {
+              if (error) { res.writeHead(404); res.end(); return; }
+              res.writeHead(200, {'Content-Type':mime[path.extname(file)] || 'application/octet-stream','Cache-Control':'no-store'});
+              res.end(bytes);
+            });
+          });
+          await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
+          const browser = await chromium.launch({headless:true});
+          const errors = [];
+          try {
+            const page = await browser.newPage();
+            page.on('pageerror', error => errors.push(error.message));
+            await page.route('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', route => route.fulfill({status:200,contentType:'application/javascript',body:''}));
+            const response = await page.goto('http://127.0.0.1:4173/', {waitUntil:'load',timeout:20000});
+            if (response?.status() !== 200) throw new Error('Local SCOPE page returned HTTP ' + response?.status());
+            await page.waitForFunction(() => !document.body.classList.contains('auth-pending'), {timeout:12000});
+            const state = await page.evaluate(() => {
+              const login = document.querySelector('#join');
+              const brand = document.querySelector('#authCard .auth-brand');
+              const mark = document.querySelector('#authCard .scope-mark');
+              const image = document.querySelector('#authCard #authLogoImg');
+              const markVisible = Boolean(mark && getComputedStyle(mark).display!=='none' && mark.getBoundingClientRect().width>0 && mark.getBoundingClientRect().height>0);
+              const imageVisible = Boolean(image && getComputedStyle(image).display!=='none' && image.getBoundingClientRect().width>0 && image.complete && image.naturalWidth>0);
+              return {
+                readyState:document.readyState,
+                bodyClass:document.body.className,
+                loginVisible:Boolean(login && getComputedStyle(login).display!=='none' && getComputedStyle(login).visibility!=='hidden' && login.getBoundingClientRect().height>0),
+                emailPresent:Boolean(document.querySelector('#email')),
+                passwordPresent:Boolean(document.querySelector('#password')),
+                brandVisible:Boolean(brand && getComputedStyle(brand).display!=='none' && brand.getBoundingClientRect().height>0),
+                logoVisible:markVisible || imageVisible,
+                markVisible,
+                imageVisible,
+                imageSrc:image?.getAttribute('src') || null,
+                supabaseReady:typeof window.supabase?.createClient==='function'
+              };
+            });
+            if (state.readyState!=='complete' || !state.loginVisible || !state.emailPresent || !state.passwordPresent || !state.brandVisible || !state.logoVisible || !state.supabaseReady) {
+              throw new Error('Full startup or branded login check failed: ' + JSON.stringify(state));
+            }
+            await page.locator('#email').fill('scope-test@example.invalid');
+            await page.locator('#password').fill('harmless-test-only');
+            const typed = await page.evaluate(() => ({email:document.querySelector('#email').value,passwordLength:document.querySelector('#password').value.length}));
+            if (typed.email!=='scope-test@example.invalid' || typed.passwordLength!=='harmless-test-only'.length) throw new Error('The real login controls did not accept harmless test text.');
+            if (errors.length) throw new Error('Browser JavaScript errors during startup: ' + errors.join(' | '));
+            console.log('FULL_STARTUP_TEST', JSON.stringify({state,typed,submitted:false,errors}));
+          } finally {
+            await browser.close();
+            server.closeAllConnections?.();
+            await new Promise(resolve => server.close(resolve));
+          }
+          NODE
       - name: Smoke-test the deployed SCOPE startup in Chromium
         if: github.event_name == 'push'
         timeout-minutes: 5
