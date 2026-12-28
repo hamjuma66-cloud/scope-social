@@ -13483,3 +13483,16 @@ html.scope-session-check body.auth-pending #authCard{visibility:hidden!important
  };
 })();
 </script>
+<script id="scope-profile-save-handler-capture-fix">
+(function(){
+ if(window.__scopeProfileSaveCapture)return;
+ window.__scopeProfileSaveCapture=true;
+ document.addEventListener('click',function(event){
+  const button=event.target?.closest?.('#scopeProfileEditSave');
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(typeof window.scopeSaveProfileEditPage==='function')window.scopeSaveProfileEditPage();
+ },true);
+})();
+</script>
