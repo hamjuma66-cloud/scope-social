@@ -646,6 +646,14 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
       // Keep one stable login card visible during the Supabase session restore.
       // The old late stylesheet hid it during the check, creating a login flash.
       startupHtml = startupHtml.replace(/<style\s+id=["']scope-session-restore-visibility-v2["'][\s\S]*?<\/style>/i, "");
+      // Remove the temporary full-screen layout experiment. Its 58px top offset
+      // covered SCOPE's fixed shortcuts, and its script moved existing community
+      // action buttons out of their original container. The earlier workspace CSS
+      // already uses the measured header and dock boundaries correctly.
+      startupHtml = startupHtml.replace(
+        /<!-- SCOPE Community and AI full-workspace navigation refinement -->[\\s\\S]*?<script id="scope-community-ai-workspace-v2-js">[\\s\\S]*?<\\/script>\\s*$/i,
+        ""
+      );
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
         ? startupHtml
         : startupHtml.replace(/<\/body>/i, repairBlock + "</body>");
