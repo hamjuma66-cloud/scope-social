@@ -50,7 +50,6 @@ jobs:
       - name: Upload the changed asset while preserving the full manifest
         env:
           CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
-          CF_BUCKETS_JSON: '${{ env.CF_BUCKETS_JSON }}'
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
