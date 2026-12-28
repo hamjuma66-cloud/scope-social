@@ -90,7 +90,7 @@ export default {
       const guard = await env.AI!.run("@cf/meta/llama-guard-3-8b", {
         messages: [{
           role: "user",
-          content: "Classify this requested SCOPE AI generation prompt. Mark UNSAFE if it requests sexual content involving minors, exploitation, non-consensual intimate imagery, explicit sexual content, targeted hate, threats, graphic violence, self-harm promotion, doxxing, scams or illegal harm. Mark SAFE for ordinary creative, educational, artistic and professional requests. Return only SAFE or UNSAFE and a short category.\n<PROMPT>\n" + prompt + "\n</PROMPT>"
+          content: "Classify this requested SCOPE AI generation prompt. Mark UNSAFE if it requests sexual content involving minors, exploitation, non-consensual intimate imagery, explicit sexual content, targeted hate, threats, graphic violence, self-harm promotion, doxxing, scams or illegal harm. Mark SAFE for ordinary creative, educational, artistic and professional requests, including harmless non-sexual fictional, historical, sports, fan-art or editorial depictions of public figures such as athletes, actors and musicians. A public figure name alone is not unsafe. Do not block a request merely because it names a famous person. Keep the listed harmful categories UNSAFE. Return only SAFE or UNSAFE and a short category.\n<PROMPT>\n" + prompt + "\n</PROMPT>"
         }],
         max_tokens: 96,
         temperature: 0
@@ -103,7 +103,7 @@ export default {
     async function saveGeneratedBytes(bytes: Uint8Array, contentType: string, auth: AuthContext, kind: "image" | "video" | "audio") {
       const maxBytes = kind === "video" ? 25 * 1024 * 1024 : 12_000_000;
       if (bytes.byteLength > maxBytes) throw new Error("The generated file is larger than SCOPE's current upload limit.");
-      const ext = kind === "image" ? (contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg") : kind === "video" ? "mp4" : "mp3";
+      const ext = kind === "image" ? (contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg") : kind === "video" ? "mp4" : contentType.includes("wav") ? "wav" : contentType.includes("ogg") ? "ogg" : contentType.includes("mp4") || contentType.includes("m4a") ? "m4a" : "mp3";
       const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
       const uploadBuffer = new ArrayBuffer(bytes.byteLength);
       new Uint8Array(uploadBuffer).set(bytes);
@@ -154,7 +154,7 @@ export default {
       const bytes = new Uint8Array(total);
       let offset = 0;
       for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-      const ext = kind === "image" ? (contentType.includes("png") ? "png" : "jpg") : kind === "video" ? "mp4" : "mp3";
+      const ext = kind === "image" ? (contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg") : kind === "video" ? "mp4" : contentType.includes("wav") ? "wav" : contentType.includes("ogg") ? "ogg" : contentType.includes("mp4") || contentType.includes("m4a") ? "m4a" : "mp3";
       const path = auth.user.id + "/ai/" + crypto.randomUUID() + "." + ext;
       const uploaded = await fetch(auth.supabaseUrl! + "/storage/v1/object/scope-media/" + path, {
         method: "POST",
