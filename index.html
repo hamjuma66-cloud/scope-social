@@ -2368,7 +2368,9 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
 .scope-puzzle-clock span{transition:width .35s linear}
 .scope-puzzle-danger .scope-puzzle-clock{animation:scopePuzzleWarning .5s ease-in-out infinite alternate}
 @keyframes scopePuzzleWarning{to{filter:brightness(1.8);box-shadow:0 0 18px #e65a32}}
-</style></head> <body class="auth-pending">
+</style>
+<style id="scope-status-navigation-exit-v1">#statusViewModal{z-index:540!important}header,.top-actions,.bottom-nav,.bottom-navigation,.mobile-nav,.top-nav,[data-scope-nav]{position:relative;z-index:550!important}</style>
+</head> <body class="auth-pending">
 <div id="scopeOpeningScreen" role="status" aria-live="polite">
  <img class="scope-opening-logo" src="/1798011550348.png" alt="SCOPE logo"><div class="scope-opening-name">SCOPE</div>
  <div class="scope-opening-tagline">Discover Beyond the Ordinary</div>
@@ -13718,4 +13720,8 @@ body.scope-app #reels .reel-card video{will-change:transform}
  new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
 })();
+</script>
+
+<script id="scope-status-auto-exit-navigation-v1">
+(function(){if(window.__scopeStatusAutoExitNavigationV1)return;window.__scopeStatusAutoExitNavigationV1=true;document.addEventListener('click',function(event){const modal=document.getElementById('statusViewModal');if(!modal||!modal.classList.contains('open'))return;const target=event.target&&event.target.closest?event.target.closest('header,nav,.top-actions,.bottom-nav,.bottom-navigation,.mobile-nav,.top-nav,[data-scope-nav],.nav-item,[data-view],[onclick*="navigateScope"],[onclick*="scopeShowView"],[onclick*="switchView"],[onclick*="openAiChat"]'):null;if(!target||modal.contains(target))return;try{if(typeof window.scopeStopStatusAudio==='function')window.scopeStopStatusAudio()}catch(_){}try{modal.querySelectorAll('video,audio').forEach(function(m){m.pause()})}catch(_){}try{if(typeof window.closeStatusView==='function')window.closeStatusView();else modal.classList.remove('open')}catch(_){modal.classList.remove('open')}},true)})();
 </script>
