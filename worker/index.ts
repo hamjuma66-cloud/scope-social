@@ -861,7 +861,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  function setBusy(v,busy){const el=v?._scopeLoading;if(el)el.hidden=!busy}
  function buildControls(v){
   const wrap=v.closest('.reel-video-wrap');if(!wrap||wrap.querySelector('.scope-reel-player-controls'))return;
-  v.controls=false;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.removeAttribute('disablepictureinpicture');
+  v.controls=false;v.loop=false;v.removeAttribute('loop');v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.removeAttribute('disablepictureinpicture');
   const loading=document.createElement('div');loading.className='scope-reel-loading';loading.textContent='Loading video…';loading.hidden=true;wrap.appendChild(loading);v._scopeLoading=loading;
   const retry=document.createElement('button');retry.type='button';retry.className='scope-reel-retry';retry.textContent='↻ Tap to retry';retry.hidden=true;wrap.appendChild(retry);
   retry.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();retry.hidden=true;setBusy(v,true);try{v.load();const p=v.play();p?.catch(()=>{retry.hidden=false;setBusy(v,false)})}catch(_){retry.hidden=false;setBusy(v,false)}});
@@ -888,7 +888,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
   v.addEventListener('playing',()=>{setBusy(v,false);retry.hidden=true});
   v.addEventListener('error',()=>{setBusy(v,false);if(v===active)retry.hidden=false});
   v.addEventListener('volumechange',()=>{mute.textContent=v.muted?'🔇':'🔊';mute.setAttribute('aria-label',v.muted?'Unmute video':'Mute video')});
-  v.addEventListener('ended',()=>{if(v.loop)return;const all=videos(),next=all[all.indexOf(v)+1];if(next)activate(next)});
+  v.addEventListener('ended',()=>{const all=videos(),next=all[all.indexOf(v)+1];if(next){const card=next.closest('.reel-card');card?.scrollIntoView({behavior:'smooth',block:'start'});window.setTimeout(()=>{if(isOnReels())activate(next)},280)}});
   v.addEventListener('click',e=>{if(e.target.closest('.scope-reel-player-controls,.scope-reel-retry'))return;if(v.paused){window.__scopeReelUserGesture=true;v.play().catch(()=>{})}else v.pause()});
  }
  function downloadVideo(v,button){
