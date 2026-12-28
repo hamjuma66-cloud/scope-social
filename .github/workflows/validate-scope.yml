@@ -96,6 +96,16 @@ jobs:
             if (initial.loginVisible || !initial.openingVisible || !initial.emailPresent || !initial.passwordPresent) {
               throw new Error('Opening SCOPE must appear before the login form while session restoration is pending: ' + JSON.stringify(initial));
             }
+            // Simulate a confirmed signed-out result after checking the opening screen.
+            await page.evaluate(() => {
+              document.body.classList.remove('auth-pending');
+              document.documentElement.classList.remove('scope-session-check');
+            });
+            const loginAfterResolution = await page.evaluate(() => {
+              const login=document.querySelector('#join');
+              return Boolean(login && getComputedStyle(login).visibility!=='hidden' && getComputedStyle(login).display!=='none');
+            });
+            if (!loginAfterResolution) throw new Error('Login did not appear after session restoration confirmed no saved session.');
             await page.locator('#email').fill('scope-test@example.invalid');
             await page.locator('#password').fill('harmless-test-only');
             const typed = await page.evaluate(() => ({
