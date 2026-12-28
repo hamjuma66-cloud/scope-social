@@ -640,11 +640,11 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
       );
       /* Temporary SCOPE recovery isolation: disable only the recent identity/owner-verification add-on scripts while testing the startup stall. Original source remains in index.html and Git history. */
       startupHtml = startupHtml
-        .replace(/<script id="scope-auth-profile-prompt-callback-v1">[\\s\\S]*?<\\/script>/i, "")
-        .replace(/<script id="scope-identity-verification-v1">[\\s\\S]*?<\\/script>/i, "")
-        .replace(/<script id="scope-optional-verification-and-job-discovery-v2">[\\s\\S]*?<\\/script>/i, "")
-        .replace(/<script id="scope-identity-owner-review-v1">[\\s\\S]*?<\\/script>/i, "")
-        .replace(/<script id="scope-identity-camera-and-coarse-location-v1">[\\s\\S]*?<\\/script>/i, "");
+        .replace(/<script id="scope-auth-profile-prompt-callback-v1">[\s\S]*?<\/script>/i, "")
+        .replace(/<script id="scope-identity-verification-v1">[\s\S]*?<\/script>/i, "")
+        .replace(/<script id="scope-optional-verification-and-job-discovery-v2">[\s\S]*?<\/script>/i, "")
+        .replace(/<script id="scope-identity-owner-review-v1">[\s\S]*?<\/script>/i, "")
+        .replace(/<script id="scope-identity-camera-and-coarse-location-v1">[\s\S]*?<\/script>/i, "");
       /* scope-auth-first-paint-rescue: keep the signed-out login visible if startup scripts stall before DOMContentLoaded. Authentication is still enforced by Supabase. */
       startupHtml = startupHtml.replace(/<body\s+class=["\']auth-pending["\']/i, "<body");
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
