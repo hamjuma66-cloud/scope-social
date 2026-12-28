@@ -973,7 +973,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
       let finalHtml = repairedHtml;
       if (!finalHtml.includes("scope-reels-smooth-player-v3")) {
         const reelsRuntime = scopeNavigationRecovery.slice(scopeNavigationRecovery.indexOf('<style id="scope-reels-smooth-player-v3">'));
-        if (/<\\/body>/i.test(finalHtml)) finalHtml = finalHtml.replace(/<\\/body>/i, reelsRuntime + "</body>");
+        if (/<\/body>/i.test(finalHtml)) finalHtml = finalHtml.replace(/<\/body>/i, reelsRuntime + "</body>");
         else finalHtml += reelsRuntime;
       }
       const headers = new Headers(assetResponse.headers);
