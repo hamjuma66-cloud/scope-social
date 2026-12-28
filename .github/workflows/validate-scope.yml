@@ -245,8 +245,16 @@ jobs:
             const museum = await page.locator('#scopeTheaterCategory').innerText();
             if (!museum.includes('Smithsonian Open Access') || !museum.includes('National Museums of Kenya')) throw new Error('Museum catalogue is incomplete.');
             await page.evaluate(() => window.scopeTheaterOpenSource('The Met Open Access','https://www.metmuseum.org/hubs/open-access'));
-            const viewer = await page.locator('#scopeTheaterFrame').getAttribute('src');
-            if (viewer !== 'https://www.metmuseum.org/hubs/open-access') throw new Error('In-app source viewer did not open the direct source URL.');
+            const viewer = await page.locator('#scopeTheaterViewer').innerText();
+            const externalFrameCount = await page.locator('#scopeTheaterViewer iframe').count();
+            const externalLinkCount = await page.locator('#scopeTheaterViewer a[href^="http"]').count();
+            if (!viewer.includes('does not expose an authorised in-app media player') || externalFrameCount !== 0 || externalLinkCount !== 0) throw new Error('Theatre must keep unsupported sources inside SCOPE without external redirects or iframes.');
+            await page.evaluate(() => window.scopeTheaterOpenCategory('movies'));
+            const moviePanel = await page.locator('#scopeTheaterCategory').innerText();
+            if (!moviePanel.includes('playback') || !moviePanel.includes('Search')) throw new Error('In-app Movie Center search is missing.');
+            await page.evaluate(() => window.scopeTheaterOpenCategory('music'));
+            const musicPanel = await page.locator('#scopeTheaterCategory').innerText();
+            if (!musicPanel.includes('listen') || !musicPanel.includes('Search')) throw new Error('In-app Music Center search is missing.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('sports'));
             await page.evaluate(() => window.scopeTheaterToggleLeague('Premier League'));
             const followed = await page.evaluate(() => JSON.parse(localStorage.getItem('scope_theater_followed_leagues') || '[]'));
