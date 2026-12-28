@@ -5461,7 +5461,7 @@ function watchLive(liveId){ ensureAudioUnlocked();const info=activeLiveStreams.g
   liveFacingMode=nextMode;replacement=null;
   notify(nextMode==='environment'?'Switched to Back Camera':'Switched to Front Camera');
  }catch(e){
-  if(replacement)replacement.getTracks().forEach(t=>t.stop());
+  if(replacement)replacement.getTracks().forEach(t=>{if(liveStream?.getTracks().includes(t))liveStream.removeTrack(t);t.stop()});
   if(oldTrack.readyState!=='live'){
    try{
     const restored=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:liveFacingMode}},audio:false});
