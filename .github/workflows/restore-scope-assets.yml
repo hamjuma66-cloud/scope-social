@@ -8,7 +8,7 @@ permissions:
   issues: write
 jobs:
   upload:
-    if: contains(github.event.issue.title, 'SCOPE_ASSET_RESTORE')
+    if: contains(github.event.issue.title, 'SCOPE_ASSET_RESTORE') && github.event.issue.user.login == 'hamjuma66-cloud'
     runs-on: ubuntu-latest
     steps:
       - name: Download verified SCOPE build
@@ -16,7 +16,7 @@ jobs:
         with:
           name: scope-build-output
           path: build-artifact
-          run-id: 52164059885
+          run-id: 52277956789
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Mask and redact the one-time upload token
         env:
@@ -27,8 +27,11 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
-          const jwt = (process.env.ISSUE_BODY || '').trim();
-          if (!jwt.startsWith('cfwau_')) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
+          const payload = JSON.parse((process.env.ISSUE_BODY || '').trim());
+          const jwt = String(payload.jwt || '').trim();
+          const buckets = payload.buckets;
+          if (!/^cfwau_[A-Za-z0-9._-]+$/.test(jwt)) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
+          if (!Array.isArray(buckets) || !buckets.every(bucket => Array.isArray(bucket) && bucket.every(hash => /^[a-f0-9]{32}$/.test(hash)))) throw new Error('A valid Cloudflare upload bucket list was not supplied.');
           process.stdout.write('::add-mask::' + jwt + '\n');
           const url = 'https://api.github.com/repos/' + process.env.REPOSITORY + '/issues/' + process.env.ISSUE_NUMBER;
           const response = await fetch(url, {
@@ -42,32 +45,32 @@ jobs:
             body: JSON.stringify({body:'One-time SCOPE asset upload token redacted by the recovery workflow.'})
           });
           if (!response.ok) throw new Error('Could not redact the temporary issue body: HTTP ' + response.status);
-          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\n');
+          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\nCF_BUCKETS_JSON=' + JSON.stringify(buckets) + '\n');
           NODE
       - name: Upload the changed asset while preserving the full manifest
         env:
           CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
-          CF_BUCKETS_JSON: '[["d553bdec429faf675361ec349a358abc"]]'
+          CF_BUCKETS_JSON: '${{ env.CF_BUCKETS_JSON }}'
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const jwt = process.env.CF_UPLOAD_JWT;
           const buckets = JSON.parse(process.env.CF_BUCKETS_JSON);
           const manifest = {
-            "/1798011550348.png":{"hash":"341a46a11dc5c1618ab7e5b6984412bc","size":1545273},
-            "/Screenshot_20261223_110049_Chrome.png":{"hash":"13cac8cec93144ce91f37b61335089d7","size":1036630},
-            "/child-safety.html":{"hash":"eaf5ebbbe8984f6fa003b219589596a0","size":3947},
-            "/delete-account.html":{"hash":"2d92305298587e87e1f9bbcdf30947ca","size":3646},
-            "/index.html":{"hash":"d553bdec429faf675361ec349a358abc","size":1064616},
-            "/launchericon-192x192.png":{"hash":"8905f93d05bdd21df17558cb0137968f","size":52194},
-            "/install/index.html":{"hash":"5fc523788c218ecd8b758a57b05ffdbf","size":5836},
-            "/launchericon-512x512.png":{"hash":"787889f9951777b1e3153eb3bddafb23","size":275714},
-            "/manifest.json":{"hash":"ecc3aa865102035252a9204209fa4f0b","size":1198},
-            "/privacy-policy.html":{"hash":"06d2a4d9e5e7049be67db8175a9c4701","size":6557},
-            "/scope-sw.js":{"hash":"ac73d8fe765ece273b8b51839042909e","size":1299},
-            "/service-worker.js":{"hash":"27bb132668bc3dee207530f76d43adad","size":1243},
-            "/supabase-global.js":{"hash":"3b4c1f93862fa8377cf88e817c742821","size":804088},
-            "/terms.html":{"hash":"035bf0197665bcd655ef79823735bb0e","size":5124}
+            "/1798011550348.png":{"hash":"22c1f7a2438d4a03b8ae3f95b23d8bcf","size":1545273},
+            "/Screenshot_20261223_110049_Chrome.png":{"hash":"baa38a9899f6328cf66d268c2830c85b","size":1036630},
+            "/child-safety.html":{"hash":"19a373f7894c049222f6dff0c4d12d21","size":3947},
+            "/delete-account.html":{"hash":"1333f5c4cdfceaa951ecd061d84d4b18","size":3646},
+            "/index.html":{"hash":"88e7a44f1247cf7c375a6ee42fd4eac5","size":1077841},
+            "/install/index.html":{"hash":"de3eb6db5ca0f597efa2ca3b7c95580d","size":5836},
+            "/launchericon-192x192.png":{"hash":"d8815ecec7d4184168856d66d0369a1c","size":52194},
+            "/launchericon-512x512.png":{"hash":"159b304325677f7c6ca43a6acd38c21b","size":275714},
+            "/manifest.json":{"hash":"71cdfffe9e4f84d919b08a78a708102a","size":1198},
+            "/privacy-policy.html":{"hash":"dc0e561f5c9da77469af026d5dab74c2","size":6557},
+            "/scope-sw.js":{"hash":"929b27575bce0c7f8cd3473603b19f8d","size":1299},
+            "/service-worker.js":{"hash":"74ff0cc27de73755779f368aa942c0fc","size":1243},
+            "/supabase-global.js":{"hash":"0a4940de3b709ad6c502d85d4bba808d","size":804088},
+            "/terms.html":{"hash":"39986b7d5dd121218eccfa383ef94495","size":5124}
           };
           let completion = jwt;
           for (const bucket of buckets) {
