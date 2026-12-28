@@ -87,8 +87,8 @@
   window.scopeTheaterHome=function(){$('scopeTheaterViewer')?.classList.add('hidden');$('scopeTheaterCategory')?.classList.add('hidden');$('scopeTheaterHome')?.classList.remove('hidden')};
   window.scopeTheaterLaunchGame=function(game){
     if(game==='daily'){
-      if(typeof window.navigateScope!=='function')return window.notify?.('SCOPE navigation is not ready yet.',true);
-      window.navigateScope('invitations');setTimeout(()=>$('scopePuzzleStudio')?.scrollIntoView({behavior:'smooth',block:'center'}),350);return;
+      if(typeof window.navigateScope!=='function'||typeof window.scopeSetLiveBrowseMode!=='function')return window.notify?.('SCOPE navigation is not ready yet.',true);
+      window.navigateScope('feed');window.switchFeedView?.('live');window.scopeSetLiveBrowseMode('duo');setTimeout(()=>$('scopePuzzleStudio')?.scrollIntoView({behavior:'smooth',block:'center'}),350);return;
     }
     if(game==='arena'||game==='duo'){
       if(typeof window.navigateScope!=='function'||typeof window.scopeSetLiveBrowseMode!=='function')return window.notify?.('Live activities are not ready yet. Please try again.',true);
