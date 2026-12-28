@@ -251,7 +251,8 @@ jobs:
             if (!gamePark.includes('Daily Puzzle Studio') || !gamePark.includes('Live Puzzle Arena') || !gamePark.includes('Duo Quiz & Challenges')) throw new Error('Game Park catalogue is incomplete.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('museum'));
             const museum = await page.locator('#scopeTheaterCategory').innerText();
-            if (!museum.includes('Smithsonian Open Access') || !museum.includes('National Museums of Kenya') || !museum.includes('Search pictures')) throw new Error('Museum catalogue and picture search are incomplete.');
+            if (!museum.includes('Smithsonian Open Access') || !museum.includes('National Museums of Kenya')) throw new Error('Museum catalogue is incomplete.');
+            if (await page.locator('#scopeThSearch').count() !== 1) throw new Error('Museum picture search control is missing.');
             await page.waitForSelector('#scopeThResults .scope-th-tile');
             if (await page.locator('#scopeThResults .scope-th-tile').count() !== 1) throw new Error('Museum picture gallery did not render results.');
             await page.locator('[data-th-action="gallery-view"]').first().click();
