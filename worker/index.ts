@@ -940,7 +940,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
   schedule();
  }
  function stopAll(){videos().forEach(v=>{try{v.pause()}catch(_){}});active=null}
- window.bindReelsAutoplay=bind;
+ window.bindReelsAutoplay=bind;try{bindReelsAutoplay=bind}catch(_){}
  const originalRender=window.renderReels;
  if(typeof originalRender==='function'&&!window.__scopeReelsRenderWrapped){window.__scopeReelsRenderWrapped=true;window.renderReels=function(){const result=originalRender.apply(this,arguments);schedule();return result}}
  const mo=new MutationObserver(bind);const observeList=()=>{const el=list();if(el&&!el.dataset.scopeReelsV3Observed){el.dataset.scopeReelsV3Observed='1';mo.observe(el,{childList:true,subtree:true})}};
