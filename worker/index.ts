@@ -640,6 +640,9 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
       );
 /* scope-auth-first-paint-rescue: keep the signed-out login visible if startup scripts stall before DOMContentLoaded. Authentication is still enforced by Supabase. */
       startupHtml = startupHtml.replace(/<body\s+class=["\']auth-pending["\']/i, "<body");
+      // Keep one stable login card visible during the Supabase session restore.
+      // The old late stylesheet hid it during the check, creating a login flash.
+      startupHtml = startupHtml.replace(/<style\\s+id=["']scope-session-restore-visibility-v2["'][\\s\\S]*?<\\/style>/i, "");
       const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
         ? startupHtml
         : startupHtml.replace(/<\/body>/i, repairBlock + "</body>");
