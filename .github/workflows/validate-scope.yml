@@ -116,19 +116,7 @@ jobs:
 
             const jsContext = await browser.newContext();
             const jsPage = await jsContext.newPage();
-            // Instrument a copy of the live HTML so the last script marker identifies
-            // any inline block that prevents the browser reaching DOMContentLoaded.
-            await jsPage.route(url, async route => {
-              let html = fs.readFileSync('/tmp/scope-live.html', 'utf8');
-              let index = 0;
-              html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (whole, attrs, code) => {
-                if (/\bsrc\s*=|^\s*$/.test(attrs + code)) return whole;
-                const n = index++;
-                return '<script' + attrs + '>console.log("SCOPE_SCRIPT_START_' + n + '");\n' + code + '\nconsole.log("SCOPE_SCRIPT_END_' + n + '");</script>';
-              });
-              console.log('INSTRUMENTED_INLINE_SCRIPT_COUNT', index);
-              await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
-            });
+            // Test the actual deployed page without rewriting or instrumenting its scripts.
             jsPage.setDefaultNavigationTimeout(20000);
             jsPage.on('console', msg => diagnostics.console.push(msg.type()+': '+msg.text()));
             jsPage.on('pageerror', error => diagnostics.pageErrors.push(error.message));
@@ -140,13 +128,13 @@ jobs:
             jsPage.on('load', () => { diagnostics.loadEvent=true; });
             let navigation = 'passed';
             try {
-              await jsPage.goto(url, { waitUntil: 'commit', timeout: 20000 });
+              await jsPage.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
             } catch(error) {
               navigation = 'failed: '+error.message;
             }
             let runtimeState = null;
             if(navigation==='passed') {
-              await jsPage.waitForTimeout(10000);
+              await jsPage.waitForTimeout(1000);
               try {
                 runtimeState = await Promise.race([
                 jsPage.evaluate(() => ({
