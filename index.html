@@ -7069,11 +7069,11 @@ async function loadOpportunities() {
     scopeMembership=mem;
     const code=String(mem?.invitation_code||'').trim();
     if(numberNode)numberNode.textContent=mem?.membership_number||'—';
-    if(codeNode)codeNode.textContent=code||'Invitation code is not available yet';
+    if(codeNode){codeNode.textContent=code||'Invitation code is not available yet';codeNode.onclick=null;codeNode.removeAttribute('role');codeNode.style.cursor='default'}
     if(linkNode)linkNode.value=code?location.origin+location.pathname+'?ref='+encodeURIComponent(code):'';
   }catch(error){
     console.warn('SCOPE invitation details could not load:',error?.message||error);
-    if(codeNode)codeNode.textContent='Could not load invitation code · tap to retry';
+    if(codeNode){codeNode.textContent='Could not load invitation code · tap to retry';codeNode.setAttribute('role','button');codeNode.style.cursor='pointer';codeNode.onclick=loadScopeInvitationCentre}
     if(linkNode)linkNode.value='';
   }
   try{
@@ -7094,7 +7094,7 @@ async function loadOpportunities() {
 }
  function copyInvitationCode() {
   const value=$('scopeInvitationCode')?.textContent?.trim()||'';
-  if(!value||value==='—'||value.includes('not available')||value.includes('Could not load'))return notify('Your invitation code is not available yet.',true);
+  if(!value||value==='—'||value==='Loading…'||value.includes('Sign in')||value.includes('not available')||value.includes('Could not load'))return notify('Your invitation code is not available yet.',true);
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>notify('Invitation code copied!')).catch(()=>copyTextFallback(value,'Invitation code copied!'));
   else copyTextFallback(value,'Invitation code copied!');
 }
