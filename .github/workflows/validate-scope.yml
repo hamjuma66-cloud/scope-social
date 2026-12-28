@@ -93,7 +93,7 @@ jobs:
           import fs from 'node:fs';
           const url = 'https://scope-social.hamjuma66.workers.dev/';
           const browser = await chromium.launch({ headless: true });
-          const diagnostics = { console: [], pageErrors: [], failedRequests: [], sdkStatus: null };
+          const diagnostics = { console: [], pageErrors: [], failedRequests: [], sdkStatus: null, sdkStarted: false, sdkFinished: false, domContentLoaded: false, loadEvent: false };
           try {
             const context = await browser.newContext({ javaScriptEnabled: false });
             const page = await context.newPage();
@@ -131,7 +131,11 @@ jobs:
             jsPage.on('console', msg => diagnostics.console.push(msg.type()+': '+msg.text()));
             jsPage.on('pageerror', error => diagnostics.pageErrors.push(error.message));
             jsPage.on('requestfailed', req => diagnostics.failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
+            jsPage.on('request', req => { if(req.url().includes('/supabase-global.js')) diagnostics.sdkStarted=true; });
+            jsPage.on('requestfinished', req => { if(req.url().includes('/supabase-global.js')) diagnostics.sdkFinished=true; });
             jsPage.on('response', res => { if(res.url().includes('/supabase-global.js')) diagnostics.sdkStatus=res.status(); });
+            jsPage.on('domcontentloaded', () => { diagnostics.domContentLoaded=true; });
+            jsPage.on('load', () => { diagnostics.loadEvent=true; });
             let navigation = 'passed';
             try {
               await jsPage.goto(url, { waitUntil: 'commit', timeout: 20000 });
@@ -140,6 +144,7 @@ jobs:
             }
             let runtimeState = null;
             if(navigation==='passed') {
+              await jsPage.waitForTimeout(10000);
               try {
                 await jsPage.waitForFunction(() => Boolean(document.documentElement && document.body), null, { timeout: 5000 });
                 runtimeState = await Promise.race([
