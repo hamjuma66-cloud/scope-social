@@ -645,6 +645,9 @@ window.__scopeBootFallbackTimer=window.setTimeout(function(){document.documentEl
             startupHtml = startupHtml.replace(/if\(termsError\)\{notify\('Current terms acceptance could not be checked\. Please try again\.',true\);return\}/, "if(termsError){scopeShowStartupRecovery('SCOPE could not verify the current Terms acceptance. Your account has not been changed. Please try again shortly.');notify('Current terms acceptance could not be checked. Please try again.',true);return}");
             /* scope-auth-first-paint-rescue: keep the signed-out login visible if startup scripts stall before DOMContentLoaded. Authentication is still enforced by Supabase. */
             startupHtml = startupHtml.replace(/<body\s+class=["\']auth-pending["\']/i, "<body");
+            // Keep one stable login card visible during the Supabase session restore.
+            // The old late stylesheet hid it during the check, creating a login flash.
+            startupHtml = startupHtml.replace(/<style\s+id=["']scope-session-restore-visibility-v2["'][\s\S]*?<\/style>/i, "");
             const repairedHtml = startupHtml.includes("scope-navigation-layout-haptics-repair")
                 ? startupHtml
                 : startupHtml.replace(/<\/body>/i, repairBlock + "</body>");
