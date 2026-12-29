@@ -13007,27 +13007,7 @@ body.scope-app .scope-comment{padding:6px 9px 16px!important;margin:7px 0 12px!i
 #theater{box-sizing:border-box!important;width:100%!important;max-width:100%!important;padding:12px 12px 26px!important;overflow-x:hidden!important}#theater #scopeTheaterHome,#theater #scopeTheaterCategory,#theater #scopeTheaterViewer{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 auto!important;padding:0 clamp(2px,1.2vw,10px)!important}#theater .scope-th-heading{margin:14px 0 12px!important;line-height:1.3!important;overflow-wrap:anywhere!important}#theater .scope-th-museum-section{margin:0 0 20px!important;padding:4px 0 12px!important}#theater .scope-th-museum-section h3{margin:12px 0 8px!important;line-height:1.3!important}#theater .scope-th-tools{display:flex!important;align-items:stretch!important;gap:8px!important;margin:12px 0 16px!important;width:100%!important}#theater .scope-th-tools input{flex:1 1 190px!important;width:auto!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}#theater .scope-th-tools button{flex:0 0 auto!important;max-width:100%!important;white-space:normal!important}#theater .scope-th-grid,#theater .scope-th-list,#theater .scope-th-book-grid,#theater .scope-th-mystery-grid{gap:12px!important;margin:14px 0 20px!important;min-width:0!important}#theater .scope-th-tile,#theater .scope-th-book-card,#theater .scope-th-mystery-card{box-sizing:border-box!important;min-width:0!important;padding:12px!important;overflow-wrap:anywhere!important}#theater .scope-th-tile img,#theater .scope-th-book-card img{display:block!important;width:100%!important;max-width:100%!important;margin:0 auto 8px!important}#theater .scope-th-tile b,#theater .scope-th-tile small,#theater .scope-th-book-card b,#theater .scope-th-book-card small{line-height:1.45!important;overflow-wrap:anywhere!important}#theater .scope-th-note,#theater .scope-th-empty{margin:12px 0 16px!important;padding:12px 14px!important;line-height:1.55!important}#theater .scope-th-global-bar{margin:0 -2px 16px!important}@media(max-width:480px){#theater{padding-left:10px!important;padding-right:10px!important}#theater .scope-th-tools{flex-direction:column!important}#theater .scope-th-tools input,#theater .scope-th-tools button{width:100%!important;flex:1 1 auto!important}#theater .scope-th-book-grid,#theater .scope-th-mystery-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}}
 </style>
 
-<script id="scope-remove-header-escaped-newlines-v1">
-/* Remove only the three literal escaped newline markers leaking onto the white header surface. */
-(function(){
- const stray=/^(?:\\\\n[ \\t]*){3}$/;
- function clean(){
-  const header=document.querySelector('body.scope-app header.scope-header');
-  if(!header)return;
-  Array.from(header.childNodes).forEach(function(node){
-   if(node.nodeType===Node.TEXT_NODE&&stray.test(node.nodeValue||''))node.remove();
-  });
-  header.querySelectorAll('*').forEach(function(el){
-   if(el.children.length===0&&stray.test(el.textContent||''))el.remove();
-  });
- }
- function start(){
-  clean();
-  new MutationObserver(clean).observe(document.body,{childList:true,subtree:true,characterData:true});
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();
-</script>
+
 
 </html>
 
@@ -15874,3 +15854,25 @@ body.scope-app .app-sidebar.open{
   }
 }
 </style>
+
+<script id="scope-remove-header-escaped-newlines-v1">
+/* Remove only the three literal escaped newline markers leaking onto the white header surface. */
+(function(){
+ const stray=/^(?:\\n[ \t]*){3}$/;
+ function clean(){
+  const header=document.querySelector('body.scope-app header.scope-header');
+  if(!header)return;
+  Array.from(header.childNodes).forEach(function(node){
+   if(node.nodeType===Node.TEXT_NODE&&stray.test(node.nodeValue||''))node.remove();
+  });
+  header.querySelectorAll('*').forEach(function(el){
+   if(el.children.length===0&&stray.test(el.textContent||''))el.remove();
+  });
+ }
+ function start(){
+  clean();
+  new MutationObserver(clean).observe(document.body,{childList:true,subtree:true,characterData:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
