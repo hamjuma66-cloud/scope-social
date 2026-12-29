@@ -96,7 +96,7 @@ jobs:
           const communitySend = html.slice(communitySendStart, communitySendEnd);
           assert.ok(communitySend.includes('box.appendChild(bubble)'), 'community sends must render immediately');
           assert.ok(communitySend.includes('void loadCommunityChat(cid)'), 'community transcript refresh must run in the background');
-          for (const marker of ['onlyMarkers', 'scopeProfileModal.open', 'scope-reaction-total', 'reelsList', 'lightbox-topbar', 'scopeOpenProfileMessage']) {
+          for (const marker of ['onlyMarkers', 'scopeProfileModal.open', 'scope-reaction-total', 'reelsList', 'lightbox-topbar', 'scopeOpenProfileMessage', 'member-card .post-actions button', 'comm-msg-meta b', '#chatHeaderName', 'dropdown-menu.scope-menu-open button', 'width: 100vw']) {
             assert.ok(repairs.includes(marker), 'Missing repair invariant: ' + marker);
           }
           console.log('SCOPE regression repair invariants passed.');
