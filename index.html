@@ -15581,3 +15581,155 @@ body.scope-app .scope-reaction-total .scope-reaction-stack i{filter:none!importa
 })();
 </script>
 
+
+
+<!-- SCOPE gold edge, blue phone inset and one reliable post menu for every feed card v2 -->
+<style id="scope-gold-edges-blue-status-strip-v2">
+@media(max-width:850px){
+ html body.scope-app header.scope-header{
+  position:fixed!important;top:max(24px,var(--scope-native-safe-top,env(safe-area-inset-top,0px)))!important;
+  left:0!important;right:0!important;width:100vw!important;max-width:none!important;
+  margin:0!important;box-sizing:border-box!important;border-radius:0!important;
+  border-left:2px solid #e9b94e!important;border-right:2px solid #e9b94e!important;
+  z-index:550!important;
+ }
+ body.scope-app::before{
+  content:"";display:block;position:fixed!important;z-index:560!important;
+  pointer-events:none!important;top:0!important;left:0!important;right:0!important;
+  height:max(24px,var(--scope-native-safe-top,env(safe-area-inset-top,0px)))!important;
+  background:#174f70!important;border-bottom:2px solid #8de2ff!important;
+ }
+ body.scope-app main{
+  top:var(--scope-header-bottom,150px)!important;
+ }
+}
+body.scope-app main .feed-card{
+ border-left:4px solid #e9b94e!important;
+ border-right:4px solid #e9b94e!important;
+}
+body.scope-app .scope-post-action-line{align-items:center!important;justify-content:space-between!important;gap:8px!important}
+body.scope-app .scope-post-action-line>.react-row{flex:0 0 auto!important;min-width:0!important}
+body.scope-app .scope-post-action-line .scope-reaction-total{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:34px!important;min-height:30px!important;padding:4px 10px!important;
+ margin:0 0 0 5px!important;border-radius:999px!important;
+ background:#dff4ff!important;border:1.5px solid #38a9dc!important;
+ color:#073b55!important;font-size:13px!important;font-weight:900!important;
+ line-height:1!important;box-shadow:0 1px 4px #1234!important;
+}
+body.scope-app .scope-post-action-line .scope-reaction-total b{color:#073b55!important;font-size:13px!important;font-weight:1000!important}
+body.scope-app .scope-post-action-line .scope-reaction-stack{display:inline-flex!important;align-items:center!important}
+body.scope-app .scope-post-action-line .scope-reaction-stack i{font-size:15px!important}
+body.scope-app .feed-card .more-menu-wrap{display:inline-flex!important;position:relative!important;z-index:30!important}
+body.scope-app .feed-card .more-menu-wrap>button[aria-label="Post options"]{
+ display:inline-flex!important;visibility:visible!important;opacity:1!important;
+ min-width:38px!important;min-height:38px!important;align-items:center!important;justify-content:center!important;
+ color:#174f70!important;background:#eaf6ff!important;border:1px solid #69bde2!important;
+ border-radius:10px!important;font-size:22px!important;font-weight:900!important;
+}
+body.scope-app .feed-card .dropdown-menu.scope-menu-open{
+ position:fixed!important;display:block!important;visibility:visible!important;
+ z-index:1000000!important;max-width:calc(100vw - 24px)!important;
+ max-height:min(65dvh,480px)!important;overflow-y:auto!important;
+}
+@media(max-width:850px){
+ body.scope-app #reactionsModal{
+  position:fixed!important;top:var(--scope-header-bottom,150px)!important;
+  right:0!important;bottom:var(--scope-dock-height,72px)!important;left:0!important;
+  width:100vw!important;height:auto!important;z-index:1160!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+ }
+ body.scope-app #reactionsModal .scope-modal-inner{
+  width:100%!important;max-width:none!important;min-height:100%!important;
+  margin:0!important;border-radius:0!important;box-sizing:border-box!important;
+ }
+}
+</style>
+<script id="scope-one-authoritative-post-menu-v2">
+(function(){
+ 'use strict';
+ const selector='.feed-card button[aria-label="Post options"],.feed-card button[data-scope-post-menu]';
+ function findMenu(button){
+  if(button._scopeMenuElement&&button._scopeMenuElement.isConnected)return button._scopeMenuElement;
+  const wrap=button.closest('.more-menu-wrap');
+  const menu=wrap&&wrap.querySelector('.dropdown-menu');
+  if(menu)button._scopeMenuElement=menu;
+  return menu;
+ }
+ function closeMenu(menu){
+  if(!menu)return;
+  const button=menu._scopeOwnerButton,origin=menu._scopeOriginalParent;
+  menu.classList.add('hidden');menu.classList.remove('scope-menu-open');
+  menu.style.cssText='';
+  if(origin&&origin.isConnected&&menu.parentElement!==origin)origin.appendChild(menu);
+  if(button){button.setAttribute('aria-expanded','false');button._scopeMenuElement=menu}
+  menu._scopeOwnerButton=null;menu._scopeOriginalParent=null;
+ }
+ function closeAll(except){
+  document.querySelectorAll('.dropdown-menu.scope-menu-open').forEach(menu=>{if(menu!==except)closeMenu(menu)});
+ }
+ function openMenu(button){
+  const menu=findMenu(button);
+  if(!menu){if(typeof window.notify==='function')window.notify('Post options could not be opened. Please refresh the feed.',true);return}
+  if(!menu.classList.contains('hidden')){closeMenu(menu);return}
+  closeAll(menu);
+  menu._scopeOwnerButton=button;
+  menu._scopeOriginalParent=menu.parentElement;
+  menu.classList.remove('hidden');menu.classList.add('scope-menu-open');
+  menu.style.setProperty('position','fixed','important');
+  menu.style.setProperty('display','block','important');
+  menu.style.setProperty('visibility','hidden','important');
+  menu.style.setProperty('z-index','1000000','important');
+  menu.style.setProperty('width','min(250px,calc(100vw - 24px))','important');
+  menu.style.setProperty('max-width','calc(100vw - 24px)','important');
+  menu.style.setProperty('max-height','min(65dvh,480px)','important');
+  menu.style.setProperty('overflow-y','auto','important');
+  menu.style.setProperty('left','12px','important');
+  menu.style.setProperty('top','12px','important');
+  menu.style.setProperty('right','auto','important');
+  menu.style.setProperty('bottom','auto','important');
+  document.body.appendChild(menu);
+  const rect=button.getBoundingClientRect();
+  const width=Math.min(250,window.innerWidth-24);
+  const height=Math.min(menu.getBoundingClientRect().height,window.innerHeight-24);
+  const left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12));
+  const below=window.innerHeight-rect.bottom-12;
+  const top=below>=Math.min(height,180)
+   ?Math.min(rect.bottom+6,window.innerHeight-height-12)
+   :Math.max(12,rect.top-height-6);
+  menu.style.setProperty('left',left+'px','important');
+  menu.style.setProperty('top',top+'px','important');
+  menu.style.setProperty('visibility','visible','important');
+  button.setAttribute('aria-expanded','true');
+ }
+ window.scopeTogglePostMenu=function(buttonOrId,postId){
+  let button=buttonOrId&&typeof buttonOrId==='object'?buttonOrId:null;
+  if(!button){
+   const key=String(postId||buttonOrId||'');
+   button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(b=>b.dataset.scopePostMenu===key);
+  }
+  if(button)openMenu(button);
+ };
+ /* One capture handler owns every post menu, regardless of post ownership.
+    It runs before the older inline handlers and prevents duplicate toggles. */
+ window.addEventListener('click',function(event){
+  const target=event.target;
+  const button=target&&target.closest?target.closest(selector):null;
+  if(button){
+   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+   openMenu(button);return;
+  }
+  const menuButton=target&&target.closest?target.closest('.dropdown-menu.scope-menu-open button'):null;
+  if(menuButton){
+   const menu=menuButton.closest('.dropdown-menu');
+   closeMenu(menu);
+   return; // Let the selected menu item's original action run.
+  }
+  if(target&&target.closest&&target.closest('.dropdown-menu.scope-menu-open'))return;
+  closeAll(null);
+ },true);
+ window.addEventListener('keydown',function(event){if(event.key==='Escape')closeAll(null)},true);
+ window.addEventListener('resize',function(){closeAll(null)},{passive:true});
+})();
+</script>
+
