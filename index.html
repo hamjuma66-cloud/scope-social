@@ -10980,7 +10980,7 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
 
 
 <style id="scope-navigation-and-ai-fit-fix">
-@media(max-width:850px){body.scope-app header.scope-header{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 28px)!important;left:10px!important;right:10px!important;width:auto!important;}}
+@media(max-width:850px){body.scope-app header.scope-header{position:fixed!important;top:0!important;left:10px!important;right:10px!important;width:auto!important;}}
 body.scope-app header.scope-header .scope-top-shortcuts{position:relative!important;inset:auto!important;transform:none!important;float:none!important;align-self:stretch!important;flex-shrink:0!important;z-index:1200!important}
 body.scope-app header.scope-header .scope-top-shortcuts button{box-shadow:none!important;transform:none!important;white-space:nowrap!important}
 body.scope-app #reelsSection>.scope-reel-filter-panel{display:none!important}
@@ -14674,7 +14674,7 @@ body.scope-lighting-enabled[data-scope-lighting-intensity="vivid"] header.scope-
 <style id="scope-mobile-three-fix-v1">
 /* Keep the phone status bar in its own clear strip above SCOPE navigation. */
 @media(max-width:850px){
- body.scope-app header.scope-header{top:calc(env(safe-area-inset-top,0px) + 28px)!important}
+ body.scope-app header.scope-header{top:0!important}
  body.scope-app main{top:var(--scope-header-bottom,150px)!important}
  body.scope-app main .feed-card{margin-bottom:7px!important;padding:11px!important}
  body.scope-app .reels-snap{gap:2px!important;scroll-padding:0!important}
@@ -14852,12 +14852,12 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{position:fixed!importan
  window.scopeLoadMorePosts=async function(){
   const footer=$('scopeFeedLoadMore'),button=$('scopeLoadMorePostsBtn');if(loading||finished)return;loading=true;if(button){button.disabled=true;button.textContent='Loading posts…'}
   try{
-   const start=nextOffset,{data:posts,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).range(start,start+49);if(error)throw error;
+   const start=nextOffset,{data:posts,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).range(start,start+50);if(error)throw error;
    if(!posts?.length){finished=true;if(footer)footer.innerHTML='<div class="scope-feed-end">No more posts.</div>';return}
-   nextOffset=start+posts.length;const ids=posts.map(p=>p.id);
+   const pagePosts=posts.slice(0,50),hasMore=posts.length>50;nextOffset=start+pagePosts.length;const ids=pagePosts.map(p=>p.id);
    const [rr,cr]=await Promise.all([db.from('post_reactions').select('id,post_id,user_id,reaction').in('post_id',ids),db.from('post_comments').select('id,post_id,user_id,page_id,content,created_at,audio_url,parent_id,moderation_status').in('post_id',ids).order('created_at')]);
-   scopeFeedCache=[...(scopeFeedCache||[]),...posts];window._reactions=[...(window._reactions||[]),...(rr.data||[])];window._comments=[...(window._comments||[]),...(cr.data||[])];
-   const before=window.scrollY;window.renderFeed?.();window.scrollTo({top:before,behavior:'instant'});
+   scopeFeedCache=[...(scopeFeedCache||[]),...pagePosts];window._reactions=[...(window._reactions||[]),...(rr.data||[])];window._comments=[...(window._comments||[]),...(cr.data||[])];
+   const scrollBox=document.querySelector('body.scope-app main'),before=scrollBox?.scrollTop||0;window.renderFeed?.();requestAnimationFrame(()=>{if(scrollBox)scrollBox.scrollTop=before});if(!hasMore){finished=true;const end=$('scopeFeedLoadMore');if(end)end.innerHTML='<div class="scope-feed-end">No more posts.</div>'}
   }catch(e){if(footer)footer.innerHTML='<button type="button" class="btn secondary" id="scopeLoadMorePostsBtn">↻ Try loading more</button>';$('scopeLoadMorePostsBtn')?.addEventListener('click',window.scopeLoadMorePosts);window.notify?.('More posts could not be loaded: '+(e.message||e),true)}
   finally{loading=false;if(!finished&&$('scopeLoadMorePostsBtn')){$('scopeLoadMorePostsBtn').disabled=false;$('scopeLoadMorePostsBtn').textContent='＋ Load more posts'}}
  };
@@ -14897,7 +14897,7 @@ html.scope-native-android-insets body.scope-app .scope-header{padding-top:8px!im
 <!-- Narrow regression repair: preserve full-height feed viewport and place post options in the footer. -->
 <style id="scope-feed-surface-and-bottom-menu-repair">
 @media(max-width:850px){
- html.scope-native-android-insets body.scope-app .scope-header{padding-top:0!important}
+ html.scope-native-android-insets body.scope-app .scope-header{padding-top:max(12px,env(safe-area-inset-top,0px))!important}
 }
 body.scope-app .feed-card>.split:first-of-type>.inline>.more-menu-wrap{display:none!important}
 body.scope-app .scope-post-action-line>.post-actions{align-items:center!important}
