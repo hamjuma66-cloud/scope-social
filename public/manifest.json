@@ -15,7 +15,7 @@
   ],
   "orientation": "portrait",
   "background_color": "#101827",
-  "theme_color": "#101827",
+  "theme_color": "#101b32",
   "categories": [
     "social",
     "education",
@@ -33,7 +33,7 @@
       "purpose": "any"
     },
     {
-      "src": "/1798011550348.png",
+      "src": "/launchericon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
