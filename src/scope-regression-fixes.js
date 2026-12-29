@@ -72,74 +72,72 @@
       }
     }
 
-    /* 5. All message types use the same compact speech-bubble geometry as comments. */
-    body.scope-app .chat-thread .bubble,
+    /* 5. Narrow speech bubbles: the bubble should wrap the text, not fill the row. */
     body.scope-app #chatMessages .bubble,
+    body.scope-app .chat-thread .bubble,
     body.scope-app #communityChatList .bubble,
-    body.scope-app #communityDiscussionList .bubble.comment {
-      display: table !important;
-      width: fit-content !important;
-      max-width: min(88%, 620px) !important;
-      padding: 6px 9px 14px !important;
-      margin: 6px 0 11px !important;
+    body.scope-app #communityDiscussionList .bubble.comment,
+    body.scope-app .scope-comment {
+      display: inline-block !important;
+      width: max-content !important;
+      min-width: 0 !important;
+      max-width: min(76vw, 520px) !important;
+      padding: 5px 8px 13px !important;
+      margin: 5px 0 10px !important;
       border-radius: 12px 12px 12px 3px !important;
       font-size: 15px !important;
-      line-height: 1.4 !important;
+      line-height: 1.38 !important;
       overflow-wrap: anywhere !important;
       word-break: normal !important;
       box-sizing: border-box !important;
+      flex: 0 1 auto !important;
+      align-self: flex-start !important;
     }
-    body.scope-app .chat-thread .bubble.mine,
     body.scope-app #chatMessages .bubble.mine,
+    body.scope-app .chat-thread .bubble.mine,
     body.scope-app #communityChatList .bubble.mine,
     body.scope-app #communityDiscussionList .bubble.comment.mine {
       margin-left: auto !important;
       margin-right: 0 !important;
+      align-self: flex-end !important;
       border-radius: 12px 12px 3px 12px !important;
     }
-    body.scope-app .chat-thread .bubble.theirs,
     body.scope-app #chatMessages .bubble.theirs,
+    body.scope-app .chat-thread .bubble.theirs,
     body.scope-app #communityChatList .bubble.theirs,
     body.scope-app #communityDiscussionList .bubble.comment.theirs {
       margin-left: 0 !important;
       margin-right: auto !important;
+      align-self: flex-start !important;
       border-radius: 12px 12px 12px 3px !important;
-    }
-    body.scope-app .scope-comment {
-      display: table !important;
-      width: fit-content !important;
-      max-width: min(88%, 620px) !important;
-      padding: 6px 9px 15px !important;
-      margin: 6px 0 12px !important;
-      border-radius: 12px 12px 12px 3px !important;
-      box-sizing: border-box !important;
     }
 
-    /* 10. Keep the orange reaction glyphs; remove the redundant orange container. */
+    /* 10. Reaction symbols stay orange; their enclosing pills use a separate neutral tone. */
     body.scope-app .scope-reaction-total,
     body.scope-app .scope-post-action-line .scope-reaction-total,
     body.scope-app .message-reaction-summary,
     body.scope-app .scope-comment .comment-reaction-attachment,
     body.scope-app .scope-comment .comm-react-chip,
     body.scope-app .comm-react-bar .comm-react-chip {
-      background: transparent !important;
-      border-color: transparent !important;
+      background: #343434 !important;
+      border: 1px solid #666 !important;
       box-shadow: none !important;
+      border-radius: 999px !important;
     }
     body.scope-app .scope-reaction-total,
     body.scope-app .message-reaction-summary {
-      padding: 1px 4px !important;
-      color: inherit !important;
+      padding: 2px 6px !important;
+      color: #f2f2f2 !important;
     }
     body.scope-app .scope-post-reactions .scope-star-react.active {
-      background: transparent !important;
-      border-color: transparent !important;
+      background: #343434 !important;
+      border-color: #777 !important;
       box-shadow: none !important;
     }
     body.scope-app .scope-comment .comm-react-chip,
     body.scope-app .comm-react-bar .comm-react-chip {
-      padding: 1px 4px !important;
-      color: inherit !important;
+      padding: 2px 6px !important;
+      color: #f2f2f2 !important;
     }
 
     /* 6. Reels: continuous vertical stack, standard portrait frame, compact one-line copy. */
@@ -381,10 +379,14 @@
     if (/^message$/i.test(label)) {
       event.preventDefault(); event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-      if (typeof window.scopeOpenProfileMessage === 'function') {
+      if (typeof window.openChatWith === 'function') {
+        Promise.resolve(window.openChatWith(id)).catch((error) => {
+          window.notify && window.notify('Could not open this conversation: ' + (error?.message || error), true);
+        });
+      } else if (typeof window.scopeOpenProfileMessage === 'function') {
         window.scopeOpenProfileMessage(id);
-      } else if (typeof window.openChatWith === 'function') {
-        window.openChatWith(id);
+      } else {
+        window.notify && window.notify('Messaging is temporarily unavailable. Please try again.', true);
       }
     } else if (label.includes('📞') || /voice call/i.test(button.title || '')) {
       event.preventDefault(); event.stopPropagation();
