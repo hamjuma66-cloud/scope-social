@@ -14286,3 +14286,87 @@ body.scope-app .scope-comment .comment-reaction-attachment{
  new MutationObserver(install).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+
+
+<style id="scope-puzzle-final-controls-and-celebrations-v4">
+/* Keep the close control out of the layout: a small corner icon only. */
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen{position:fixed!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen>.split,
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen .split:has(#scopePuzzleCloseBtn){position:relative!important;padding-right:44px!important;min-height:38px!important}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen #scopePuzzleCloseBtn{
+ position:absolute!important;top:2px!important;right:2px!important;left:auto!important;
+ width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;
+ margin:0!important;padding:0!important;border-radius:50%!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ font-size:0!important;line-height:1!important;z-index:100!important;
+ background:#fff!important;color:#26364b!important;border:1px solid #d7e0ea!important;
+ box-shadow:0 2px 8px #17203322!important;position:absolute!important
+}
+#scopePuzzleArenaPanel.scope-puzzle-fullscreen #scopePuzzleCloseBtn::before{content:"×";font-size:25px!important;font-weight:500!important;line-height:1!important}
+#scopePuzzleStudio .scope-tv-screen{position:relative!important;isolation:isolate!important}
+#scopePuzzleStudio #scopePuzzleCelebration{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ z-index:12!important;pointer-events:none!important;overflow:hidden!important
+}
+#scopePuzzleStudio #scopePuzzleCelebration .scope-puzzle-confetti{z-index:1!important}
+#scopePuzzleStudio #scopePuzzleCelebration .scope-puzzle-floaty{
+ position:absolute!important;bottom:-38px!important;z-index:2!important;
+ animation:scopePuzzleTVFloat 2.5s cubic-bezier(.18,.7,.25,1) forwards!important;
+ filter:drop-shadow(0 3px 5px #17203344)!important
+}
+@keyframes scopePuzzleTVFloat{
+ 0%{opacity:0;transform:translate3d(0,18px,0) scale(.45)}
+ 12%{opacity:1}
+ 82%{opacity:1}
+ 100%{opacity:0;transform:translate3d(var(--drift),-260px,0) rotate(18deg) scale(1.15)}
+}
+#scopePuzzleStudio .scope-puzzle-answer-row{position:relative!important;display:flex!important;flex-wrap:wrap!important;align-items:stretch!important;gap:8px!important}
+#scopePuzzleStudio #scopePuzzleRevealBtn{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:42px!important;padding:9px 14px!important;white-space:nowrap!important;
+ border:1px solid #d6a93e!important;border-radius:10px!important;
+ background:#fff8e6!important;color:#77520a!important;font-weight:850!important;
+ visibility:visible!important;opacity:1!important
+}
+#scopePuzzleStudio #scopePuzzleRevealBtn:disabled{opacity:.58!important}
+</style>
+<script id="scope-puzzle-final-controls-and-celebrations-v4">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function repairPuzzlePresentation(){
+  const studio=$('scopePuzzleStudio');
+  if(studio){
+   const screen=$('scopePuzzleRescueTV')?.querySelector('.scope-tv-screen');
+   const celebration=$('scopePuzzleCelebration');
+   if(screen&&celebration&&celebration.parentElement!==screen)screen.appendChild(celebration);
+   const answer=$('scopePuzzleAnswer'),row=answer?.parentElement;
+   if(row&&row.classList.contains('scope-puzzle-answer-row')){
+    let reveal=$('scopePuzzleRevealBtn');
+    if(!reveal){
+     reveal=document.createElement('button');reveal.id='scopePuzzleRevealBtn';reveal.type='button';
+     reveal.className='btn secondary';reveal.textContent='Reveal answer';
+    }
+    if(reveal.parentElement!==row)row.appendChild(reveal);
+    if(reveal.dataset.scopeRevealBound!=='yes'){
+     reveal.dataset.scopeRevealBound='yes';
+     reveal.addEventListener('click',()=>window.scopePuzzleRevealAnswer?.());
+    }
+    reveal.style.display='inline-flex';
+   }
+  }
+  const panel=$('scopePuzzleArenaPanel'),close=$('scopePuzzleCloseBtn');
+  if(panel&&close){
+   close.textContent='';
+   close.setAttribute('aria-label','Close puzzle');
+   close.setAttribute('title','Close puzzle');
+   close.type='button';
+  }
+ }
+ function boot(){repairPuzzlePresentation();const root=document.body;if(root&&!root.dataset.scopePuzzleFinalObserver){
+  root.dataset.scopePuzzleFinalObserver='yes';
+  new MutationObserver(repairPuzzlePresentation).observe(root,{childList:true,subtree:true});
+ }}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
