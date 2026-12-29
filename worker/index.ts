@@ -1114,7 +1114,6 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
         if (/<\/body>/i.test(finalHtml)) finalHtml = finalHtml.replace(/<\/body>/i, reelsRuntime + "</body>");
         else finalHtml += reelsRuntime;
       }
-      if (!/<script[^>]+id=[\"']scope-org-panels-runtime-v1[\"']/.test(finalHtml)) {
         const orgPanelPatch = `<script id="scope-org-panels-runtime-v1">
 (function(){
  const $=id=>document.getElementById(id);
@@ -1136,7 +1135,6 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
         const orgBodyClose = finalHtml.toLowerCase().lastIndexOf("</body>");
         if (orgBodyClose >= 0) finalHtml = finalHtml.slice(0, orgBodyClose) + orgPanelPatch + finalHtml.slice(orgBodyClose);
         else finalHtml += orgPanelPatch;
-      }
       const headers = new Headers();
       headers.delete("content-length");
       headers.delete("content-encoding");
