@@ -14501,7 +14501,8 @@ function mount(){
  host.querySelectorAll('[data-lab-preset]').forEach(b=>b.addEventListener('click',()=>preset(b.dataset.labPreset)));$('scopeLabPolish').addEventListener('click',()=>preset('clean'));$('scopeLabReset').addEventListener('click',()=>preset('flat'));
  $('scopeLabBpm').addEventListener('input',()=>$('scopeLabBpmValue').textContent=number('scopeLabBpm')+' BPM');
  function drum(kind,t){const out=ctx.createGain();out.gain.value=kind==='HAT'?.14:kind==='CLAP'?.24:.65;out.connect(nodes.dest);out.connect(ctx.destination);if(kind==='KICK'){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(145,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(.8,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g);g.connect(out);o.start(t);o.stop(t+.22)}else{const len=Math.floor(ctx.sampleRate*(kind==='HAT'?.05:.14)),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=buf;f.type='highpass';f.frequency.value=kind==='HAT'?6500:850;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.0001,t+(kind==='HAT'?.045:.13));s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+len/ctx.sampleRate)}}
- function stopBeat(){if(beatTimer)clearInterval(beatTimer);beatTimer=null;$('scopeLabBeatPlay').textContent='▶ Play beat'}
+ function stopBeat(){if(beatTimer)clearInterval(beatTimer);beatTimer=null;$('scopeLabBeatPlay').textContent='▶ Play beat';if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});}
+ window.scopeStopAiBeat=stopBeat;
  function beatTick(){const lines=[...seq.children];lines.forEach(line=>{const b=line.querySelectorAll('.step')[step];if(b?.classList.contains('on'))drum(line.querySelector('b').textContent,ctx.currentTime)});step=(step+1)%16}
  $('scopeLabBeatPlay').addEventListener('click',async()=>{try{init();await ctx.resume();if(beatTimer){stopBeat();return}step=0;beatTick();beatTimer=setInterval(beatTick,60000/number('scopeLabBpm')/4);$('scopeLabBeatPlay').textContent='Ⅱ Stop beat'}catch(e){status(e.message)}});
  $('scopeLabBeatClear').addEventListener('click',()=>seq.querySelectorAll('.step').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')}));
@@ -14708,3 +14709,113 @@ body.scope-app .feed-card>.split:first-of-type>.inline:last-child{margin-left:au
 body.scope-app .feed-card .more-menu-wrap{margin-left:auto!important;align-self:flex-start!important;flex:0 0 auto!important;position:relative!important;z-index:30!important;}
 body.scope-app .feed-card .more-menu-wrap>button[aria-label="Post options"]{margin-left:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:34px!important;min-height:34px!important;}
 </style>
+
+<style id="scope-chat-discussion-block-layout-v1">
+/* Keep direct chats and community discussions inside the space between SCOPE's fixed top and bottom navigation. */
+@media(max-width:850px){
+ body.scope-app #chatThreadView:not(.hidden){
+  display:flex!important;flex-direction:column!important;
+  height:calc(100dvh - 188px)!important;max-height:calc(100dvh - 188px)!important;
+  min-height:220px!important;overflow:hidden!important;min-width:0;
+ }
+ body.scope-app #chatThreadView>.split:first-child{
+  position:sticky!important;top:0!important;z-index:12!important;flex:0 0 auto!important;
+ }
+ body.scope-app #chatMessages{
+  flex:1 1 auto!important;min-height:80px!important;max-height:none!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+ }
+ body.scope-app #chatThreadView>#dmReplyBar,
+ body.scope-app #chatThreadView>#dmAudioPreview,
+ body.scope-app #chatThreadView>.inline:last-child{
+  flex:0 0 auto!important;position:sticky!important;bottom:0!important;
+  z-index:13!important;background:var(--panel,#fff)!important;
+  padding-top:6px!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app #chatThreadView>.inline:last-child input{min-width:0!important;flex:1 1 auto!important;}
+ body.scope-app #activeCommunityPanel:not(.hidden){
+  max-height:calc(100dvh - 188px)!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;min-height:0!important;
+  padding-bottom:max(10px,env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app #activeCommunityPanel>.split:first-child{
+  position:sticky!important;top:0!important;z-index:15!important;
+  background:var(--panel,#fff)!important;padding:5px 0!important;
+ }
+ body.scope-app #commPaneChats:not(.hidden),
+ body.scope-app #commPaneDiscussions:not(.hidden){
+  min-height:0!important;
+ }
+ body.scope-app #communityChatList{
+  max-height:calc(100dvh - 390px)!important;min-height:90px!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+ }
+ body.scope-app #commChatComposer{
+  position:sticky!important;bottom:0!important;z-index:14!important;
+  background:var(--panel,#fff)!important;padding:7px 0 max(8px,env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app #commChatComposer input{min-width:0!important;flex:1 1 auto!important;}
+ body.scope-app #commPaneDiscussions .scope-editbox{
+  position:sticky!important;bottom:0!important;z-index:14!important;
+  background:var(--panel,#fff)!important;
+  padding-bottom:max(12px,env(safe-area-inset-bottom))!important;
+ }
+ body.scope-app #communityDiscussionList{
+  min-height:80px!important;max-height:calc(100dvh - 440px)!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+ }
+}
+@media(min-width:851px){
+ body.scope-app #chatThreadView:not(.hidden){display:flex!important;flex-direction:column!important;max-height:calc(100vh - 170px)!important;min-height:260px!important;overflow:hidden!important}
+ body.scope-app #chatMessages{flex:1 1 auto!important;min-height:100px!important;overflow-y:auto!important}
+ body.scope-app #activeCommunityPanel:not(.hidden){max-height:calc(100vh - 170px)!important;overflow-y:auto!important}
+}
+</style>
+<script id="scope-ai-studio-stop-offscreen-media-v1">
+(function(){
+ 'use strict';
+ if(window.__scopeAiStudioMediaGuard)return;window.__scopeAiStudioMediaGuard=true;
+ const studio=()=>document.getElementById('aiStudio');
+ const stopBeat=()=>{try{if(typeof window.scopeStopAiBeat==='function')window.scopeStopAiBeat()}catch(_){}};
+ const pauseStudioAudio=()=>{const root=studio();if(root)root.querySelectorAll('audio,video').forEach(m=>{try{m.pause()}catch(_){}});stopBeat()};
+ let mediaObserver=null,beatObserver=null;
+ function bindMedia(root){
+  if(!root)return;
+  if('IntersectionObserver'in window){
+   if(!mediaObserver)mediaObserver=new IntersectionObserver(entries=>entries.forEach(e=>{const m=e.target;if(!e.isIntersecting||e.intersectionRatio<0.12){try{m.pause()}catch(_){}}}),{threshold:[0,0.12,0.35]});
+   root.querySelectorAll('audio,video').forEach(m=>{if(m.dataset.scopeStudioObserved)return;m.dataset.scopeStudioObserved='1';mediaObserver.observe(m)});
+   if(!beatObserver)beatObserver=new IntersectionObserver(entries=>entries.forEach(e=>{if(!e.isIntersecting||e.intersectionRatio<0.15)stopBeat()}),{threshold:[0,0.15,0.4]});
+   const beat=root.querySelector('#scopeLabSequencer')?.closest('.labcard');
+   if(beat&&!beat.dataset.scopeBeatObserved){beat.dataset.scopeBeatObserved='1';beatObserver.observe(beat)}
+  }
+ }
+ function active(){const root=studio();return !!root&&root.classList.contains('active')&&!document.hidden}
+ function enforce(){if(!active())pauseStudioAudio();else bindMedia(studio())}
+ function start(){
+  const root=studio();if(!root)return;
+  bindMedia(root);
+  if(window.MutationObserver&&!root.dataset.scopeMediaGuard){
+   root.dataset.scopeMediaGuard='1';
+   new MutationObserver(()=>bindMedia(root)).observe(root,{childList:true,subtree:true});
+   new MutationObserver(enforce).observe(root,{attributes:true,attributeFilter:['class']});
+  }
+  enforce();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseStudioAudio();else enforce()});
+ window.addEventListener('pagehide',pauseStudioAudio);
+ window.addEventListener('freeze',pauseStudioAudio);
+ window.addEventListener('blur',pauseStudioAudio);
+ window.addEventListener('beforeunload',pauseStudioAudio);
+ const originalNavigate=window.navigateScope;
+ if(typeof originalNavigate==='function'&&!originalNavigate.__scopeStudioMediaGuard){
+  const wrapped=function(id){if(id!=='aiStudio')pauseStudioAudio();const result=originalNavigate.apply(this,arguments);if(id==='aiStudio')setTimeout(enforce,0);return result};
+  wrapped.__scopeStudioMediaGuard=true;window.navigateScope=wrapped;
+ }
+ const originalMoreGo=window.scopeMoreGo;
+ if(typeof originalMoreGo==='function'&&!originalMoreGo.__scopeStudioMediaGuard){
+  const wrapped=function(id){if(id!=='aiStudio')pauseStudioAudio();const result=originalMoreGo.apply(this,arguments);if(id==='aiStudio')setTimeout(enforce,0);return result};
+  wrapped.__scopeStudioMediaGuard=true;window.scopeMoreGo=wrapped;
+ }
+})();
+</script>
