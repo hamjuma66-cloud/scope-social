@@ -15713,3 +15713,55 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{
 }
 </style>
 
+
+
+<!-- SCOPE post menu scroll boundary and compact single-line reel captions v1 -->
+<style id="scope-menu-scroll-boundary-and-compact-reels-v1">
+@media(max-width:850px){
+ /* Reel cards stay close together; text beneath each video uses one compact line. */
+ body.scope-app #reels .reels-snap{gap:2px!important;row-gap:2px!important;column-gap:2px!important}
+ body.scope-app #reels .reels-snap>.reel-card{margin:0!important;padding:0!important}
+ body.scope-app #reels .reel-body{padding:4px 8px!important;min-width:0!important;overflow:hidden!important}
+ body.scope-app #reels .reel-body p,
+ body.scope-app #reels .reel-body .reel-caption,
+ body.scope-app #reels .reel-body .reel-meta{
+  display:block!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:0!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.25!important;
+ }
+}
+</style>
+<script id="scope-post-menu-scroll-boundary-v1">
+(function(){
+ 'use strict';
+ function closeMenu(menu){
+  if(!menu)return;
+  const button=menu._scopeMenuButton,origin=menu._scopeMenuOrigin;
+  menu.classList.add('hidden');menu.classList.remove('scope-menu-open');
+  menu.style.cssText='';
+  if(button)button.setAttribute('aria-expanded','false');
+  if(origin&&origin.isConnected&&menu.parentElement!==origin)origin.appendChild(menu);
+  menu._scopeMenuButton=null;menu._scopeMenuOrigin=null;
+ }
+ function enforceBoundary(){
+  const header=document.querySelector('body.scope-app header.scope-header');
+  const edge=header?header.getBoundingClientRect().bottom:0;
+  document.querySelectorAll('body.scope-app .dropdown-menu.scope-menu-open').forEach(function(menu){
+   const button=menu._scopeMenuButton;
+   if(!button||!button.isConnected){closeMenu(menu);return}
+   const r=button.getBoundingClientRect();
+   if(r.bottom<=edge+1)closeMenu(menu);
+  });
+ }
+ function bind(){
+  const main=document.querySelector('body.scope-app main');
+  if(main&&!main.dataset.scopeMenuBoundaryBound){
+   main.dataset.scopeMenuBoundaryBound='1';
+   main.addEventListener('scroll',enforceBoundary,{passive:true});
+  }
+  window.addEventListener('scroll',enforceBoundary,{passive:true,capture:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+ new MutationObserver(bind).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
