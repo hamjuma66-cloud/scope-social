@@ -538,6 +538,37 @@ jobs:
             if(!runtimeState?.loginVisible) throw new Error('Login form is not visible after startup.');
             if(!runtimeState?.supabaseReady || diagnostics.sdkStatus!==200) throw new Error('Supabase SDK did not initialize.');
             if(diagnostics.pageErrors.length) throw new Error('Browser JavaScript errors: '+JSON.stringify(diagnostics.pageErrors)+' consoleErrors='+JSON.stringify(diagnostics.consoleErrors));
+            const livePuzzle = await jsPage.evaluate(async () => {
+              const puzzlePage=document.querySelector('#scopePuzzleStudioPage');
+              const studio=document.querySelector('#scopePuzzleStudio');
+              if(!puzzlePage||!studio||typeof window.generateScopePuzzle!=='function'||typeof window.scopeStopPuzzleSession!=='function')return {ready:false,hasPage:!!puzzlePage,hasStudio:!!studio,hasGenerate:typeof window.generateScopePuzzle,hasStop:typeof window.scopeStopPuzzleSession};
+              window.currentUser={id:'scope-live-ci-puzzle-member'};
+              db.rpc=async name=>name==='scope_get_seen_puzzle_ids'?{data:null,error:new Error('Live CI: force local puzzle fallback')}:{data:true,error:null};
+              window.scopePuzzleSoundOn=false;
+              puzzlePage.classList.remove('hidden');
+              puzzlePage.classList.add('active');
+              puzzlePage.style.setProperty('display','block','important');
+              await window.generateScopePuzzle();
+              const question=document.querySelector('#scopePuzzleQuestion');
+              const answer=document.querySelector('#scopePuzzleAnswer');
+              return {ready:true,question:question?.textContent?.trim(),answerEnabled:!!answer&&!answer.disabled,timer:document.querySelector('#scopePuzzleTime')?.textContent?.trim()};
+            });
+            if(!livePuzzle.ready||!livePuzzle.question||!livePuzzle.answerEnabled||!livePuzzle.timer)throw new Error('Live Daily Puzzle Studio did not render a playable question: '+JSON.stringify(livePuzzle));
+            const puzzleTimerRunning=await jsPage.evaluate(()=>document.querySelector('#scopePuzzleTime')?.textContent?.trim());
+            await jsPage.waitForTimeout(1200);
+            const puzzleTimerAfterTick=await jsPage.evaluate(()=>document.querySelector('#scopePuzzleTime')?.textContent?.trim());
+            if(puzzleTimerRunning===puzzleTimerAfterTick)throw new Error('Live puzzle timer did not start.');
+            const audioStop=await jsPage.evaluate(()=>{
+              let closed=false;
+              window.scopePuzzleAudio={state:'running',close:()=>{closed=true;return Promise.resolve()}};
+              window.scopeStopPuzzleSession('exit');
+              document.querySelector('#scopePuzzleStudioPage')?.classList.remove('active');
+              return {closed,audioCleared:window.scopePuzzleAudio===null,timer:document.querySelector('#scopePuzzleTime')?.textContent?.trim()};
+            });
+            await jsPage.waitForTimeout(1200);
+            const puzzleTimerStopped=await jsPage.evaluate(()=>document.querySelector('#scopePuzzleTime')?.textContent?.trim());
+            if(!audioStop.closed||!audioStop.audioCleared||audioStop.timer!==puzzleTimerStopped)throw new Error('Live puzzle audio/timer cleanup failed: '+JSON.stringify({audioStop,puzzleTimerStopped}));
+            console.log('LIVE_PUZZLE_CHECK',JSON.stringify({question:livePuzzle.question,timerStarted:true,audioClosed:audioStop.closed,timerStopped:true}));
             const bubbleCheck = await jsPage.evaluate(() => {
               document.body.classList.add('scope-app');
               const bubble = document.createElement('div');
