@@ -218,12 +218,14 @@
     const box=thState.galleryOnly?$('scopeThGalleryResults'):$('scopeThResults');if(!box)return;box.innerHTML='Searching museum and picture collections…';
     try{
       const [rawItems,metItems]=await Promise.all([thCommons(query,18),thState.category==='museum'?thFetchMetCollection(query):Promise.resolve([])]);
-      const misplacedBookTerms=['annals of the south african museum','annale van die suid-afrikaanse museum','sorgho and imphee','chinese and african sugar canes'];
-      const items=thState.category==='books'?rawItems:rawItems.filter(x=>!misplacedBookTerms.some(term=>String(x.title||'').toLowerCase().includes(term)));
-      if(!box.isConnected)return;thState.gallery=items;thState.metObjects=metItems;
-      if(!items.length&&!metItems.length){box.innerHTML='<div class="scope-th-empty">No pictures found. Try another subject.</div>';return}
+      const removedArchiveTerms=['annals of the south african museum','annale van die suid-afrikaanse museum','sorgho and imphee','chinese and african sugar canes','descriptive catalogue of the busts masks and skulls','sorghoimpheechin1857olco','b21534883','18227414918'];
+      const isRemovedArchiveItem=x=>{const title=String(x.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' '),id=String(x.identifier||x.id||x.archive_id||'').toLowerCase();return removedArchiveTerms.some(term=>title.includes(term.replace(/[^a-z0-9]+/g,' '))||id.includes(term))};
+      const items=rawItems.filter(x=>!isRemovedArchiveItem(x));
+      const cleanMetItems=metItems.filter(x=>!isRemovedArchiveItem(x));
+      if(!box.isConnected)return;thState.gallery=items;thState.metObjects=cleanMetItems;
+      if(!items.length&&!cleanMetItems.length){box.innerHTML='<div class="scope-th-empty">No pictures found. Try another subject.</div>';return}
       if(thState.galleryOnly){
-        const pics=metItems.map((x,i)=>({title:x.title,thumb:x.thumb,index:i,kind:'met'})).concat(items.map((x,i)=>({title:x.title,thumb:x.thumb,index:i,kind:'commons'})));
+        const pics=cleanMetItems.map((x,i)=>({title:x.title,thumb:x.thumb,index:i,kind:'met'})).concat(items.map((x,i)=>({title:x.title,thumb:x.thumb,index:i,kind:'commons'})));
         box.innerHTML=pics.length?pics.map(x=>'<button type="button" data-th-action="'+(x.kind==='met'?'met-view':'gallery-view')+'" data-index="'+x.index+'"><figure><img loading="lazy" src="'+thEscape(x.thumb)+'" alt="'+thEscape(x.title)+'"><figcaption>'+thEscape(x.title)+'</figcaption></figure></button>').join(''):'<div class="scope-th-empty">No pictures found.</div>';
         return;
       }
