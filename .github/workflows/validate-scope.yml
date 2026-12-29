@@ -460,7 +460,38 @@ jobs:
             if(!runtimeState?.loginVisible) throw new Error('Login form is not visible after startup.');
             if(!runtimeState?.supabaseReady || diagnostics.sdkStatus!==200) throw new Error('Supabase SDK did not initialize.');
             if(diagnostics.pageErrors.length) throw new Error('Browser JavaScript errors: '+diagnostics.pageErrors.join(' | '));
-            console.log('SCOPE live browser startup test passed without using member credentials.');
+            const bubbleCheck = await jsPage.evaluate(() => {
+              document.body.classList.add('scope-app');
+              const bubble = document.createElement('div');
+              bubble.className = 'bubble mine';
+              const reaction = document.createElement('span');
+              reaction.className = 'message-reaction-summary';
+              bubble.appendChild(reaction);
+              const comment = document.createElement('div');
+              comment.className = 'scope-comment';
+              const attached = document.createElement('div');
+              attached.className = 'comment-reaction-attachment';
+              comment.appendChild(attached);
+              document.body.append(bubble, comment);
+              const b = getComputedStyle(bubble), br = getComputedStyle(reaction);
+              const c = getComputedStyle(comment), cr = getComputedStyle(attached);
+              const result = {
+                bubblePaddingBottom: parseFloat(b.paddingBottom),
+                bubbleCorner: b.borderBottomRightRadius,
+                messageReactionPosition: br.position,
+                messageReactionBottom: br.bottom,
+                commentPaddingBottom: parseFloat(c.paddingBottom),
+                commentReactionPosition: cr.position,
+                commentReactionBottom: cr.bottom
+              };
+              bubble.remove(); comment.remove();
+              return result;
+            });
+            console.log('LIVE_CHAT_BUBBLE_STYLE_CHECK', JSON.stringify(bubbleCheck));
+            if (bubbleCheck.bubblePaddingBottom < 12 || bubbleCheck.messageReactionPosition !== 'absolute' || bubbleCheck.messageReactionBottom !== '-9px' || bubbleCheck.commentPaddingBottom < 16 || bubbleCheck.commentReactionPosition !== 'absolute' || bubbleCheck.commentReactionBottom !== '-11px') {
+              throw new Error('Live compact chat/comment bubble or attached reaction styling is missing: '+JSON.stringify(bubbleCheck));
+            }
+            console.log('SCOPE live browser startup and chat bubble style tests passed without using member credentials.');
             await jsContext.close();
           } finally {
             await browser.close();
