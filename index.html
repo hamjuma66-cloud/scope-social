@@ -16019,4 +16019,32 @@ body.scope-app .app-sidebar.open{
   await renderReactors(pairs.map(([userId,emoji])=>({userId,emoji})),title);
  };
 })();
-</script>
+</script><style id="scope-reaction-contrast-final-v3">
+/* Final cascade guard: older SCOPE skin rules must not wash out reaction colours. */
+body.scope-app .scope-post-action-line>.react-row .scope-reaction-total,
+body.scope-app .scope-post-action-line .scope-reaction-total,
+body.scope-app .scope-reaction-total,
+body.scope-app .message-reaction-summary{
+ background:#F4C542!important;color:#101827!important;
+ border:1.5px solid #FFE18A!important;box-shadow:0 2px 8px #F4C54255!important;
+}
+body.scope-app .scope-post-action-line .scope-reaction-total b,
+body.scope-app .scope-reaction-total b,
+body.scope-app .message-reaction-summary b{
+ color:#101827!important;font-weight:900!important;
+}
+body.scope-app .scope-post-reactions .scope-star-react.active{
+ background:#F4C542!important;color:#101827!important;
+ border-color:#FFE18A!important;
+}
+body.scope-app .comm-react-bar .comm-react-chip,
+body.scope-app .scope-comment .comm-react-chip{
+ background:#F4C542!important;color:#101827!important;
+ border-color:#FFE18A!important;font-weight:800!important;
+}
+body.scope-app .comm-react-bar .comm-react-chip.mine,
+body.scope-app .scope-comment .comm-react-chip.mine{
+ background:#DDAA24!important;color:#101827!important;
+ border-color:#FFF0B5!important;
+}
+</style>
