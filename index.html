@@ -6137,8 +6137,8 @@ function clearDmReply() {
     .then(()=>{}).catch(()=>{});
   void scopeRefreshUnreadCounts();
    let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUser.id})`).order('created_at', {
-    ascending:true
-  }); if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions((res.data||[]).map(m=>m.id)); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
+    ascending:false
+  }).limit(100); const messages=(res.data||[]).slice().reverse(); if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions(messages.map(m=>m.id)); const box=$('chatMessages'); box.innerHTML=messages.map(m=> {
     const isAudio=scopeIsVoiceMessageContent(m.content); const rxEntry=dmUserReacts[m.id]|| {
       
     },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(isAudio?'🎙 Voice message':String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(isAudio?'🎙 Voice message':String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
@@ -6672,9 +6672,9 @@ function setCommReply(text) {
   openUserMapReactorsModal(commUserReacts,msgId,'Chat Reactions')
 }
  async function loadCommunityChat(cid) {
-  const box=$('communityChatList'); const {data,error}=await db.from('community_messages').select('*').eq('community_id',cid).order('created_at',{ascending:true}).limit(100);if(error){box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return}
-  const ids=(data||[]).map(m=>m.id);if(ids.length){const rx=await db.from('community_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rx.error){box.innerHTML='<div class="empty">Reactions could not load: '+esc(rx.error.message)+'</div>';return}for(const id of ids)commUserReacts[id]={};for(const r of rx.data||[])commUserReacts[r.message_id][r.user_id]=r.emoji}
-   box.innerHTML=(data||[]).map(m=> {
+  const box=$('communityChatList'); const {data,error}=await db.from('community_messages').select('*').eq('community_id',cid).order('created_at',{ascending:false}).limit(60);if(error){box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return}
+  const messages=(data||[]).slice().reverse(); const ids=messages.map(m=>m.id);if(ids.length){const rx=await db.from('community_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rx.error){box.innerHTML='<div class="empty">Reactions could not load: '+esc(rx.error.message)+'</div>';return}for(const id of ids)commUserReacts[id]={};for(const r of rx.data||[])commUserReacts[r.message_id][r.user_id]=r.emoji}
+   box.innerHTML=messages.map(m=> {
     const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
   }).join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;
 }
@@ -6698,7 +6698,15 @@ async function sendCommunityChat() {
   if(communityAudioBlob){const path=`${currentUser.id}/community-audio/${crypto.randomUUID()}.webm`;const {error:upErr}=await scopeModeratedStorageUpload(path,communityAudioBlob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
   if(commReplyTo){content=`> ${commReplyTo}\\n${content}`;clearCommReply()}
   const body=content||'🎤 Voice message';const {error}=await db.from('community_messages').insert({community_id:cid,sender_id:currentUser.id,message:body,content:body,audio_url});if(error)throw error;
-  inp.value='';communityAudioBlob=null;$('communityAudioPreview').innerHTML='';$('communityAudioPreview').classList.add('hidden');await loadCommunityChat(cid);
+  /* Append immediately; refresh the bounded recent transcript in the background. */
+  const box=$('communityChatList');
+  if(box){
+   const bubble=document.createElement('div');bubble.className='bubble mine'+(audio_url?' community-voice-bubble':'');bubble.dataset.ownerId=currentUser.id;bubble.dataset.messageId='local-'+Date.now();bubble.dataset.text=String(body).slice(0,120);
+   const meta=document.createElement('div');meta.className='comm-msg-meta';const sender=document.createElement('span');sender.textContent=memberDisplayName(currentProfile);meta.appendChild(sender);bubble.appendChild(meta);
+   if(audio_url&&typeof renderAudioPlayer==='function'){const player=document.createElement('div');player.innerHTML=renderAudioPlayer(audio_url,'Voice Message','','comm-local-'+Date.now());bubble.appendChild(player)}else{const textNode=document.createElement('div');textNode.textContent=body;bubble.appendChild(textNode)}
+   const time=document.createElement('span');time.className='btime';time.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});bubble.appendChild(time);box.appendChild(bubble);box.scrollTop=box.scrollHeight;
+  }
+  inp.value='';communityAudioBlob=null;$('communityAudioPreview').innerHTML='';$('communityAudioPreview').classList.add('hidden');void loadCommunityChat(cid);
  }catch(e){notify('Chat error: '+e.message,true)}finally{b.disabled=false}
 }
  /* COMMUNITY DISCUSSIONS */
