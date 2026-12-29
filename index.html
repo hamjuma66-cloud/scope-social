@@ -6134,15 +6134,11 @@ function clearDmReply() {
   }
   :m); renderConversationList(); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages')); $('inboxView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('chatThreadView').classList.remove('hidden'); const prof=memberMap.get(userId)|| {
     display_name:'SCOPE Member'
-  };$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId,true);updateChatHeaderStatus(); try {
-    await db.from('direct_messages').update( {
-      read_at:nowIso
-    }).eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null)
-  }
-  catch(_) {
-    
-  }
-  await scopeRefreshUnreadCounts();
+  };$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId,true);updateChatHeaderStatus(); /* Mark read and refresh counts in parallel with the conversation fetch. */
+  void db.from('direct_messages').update({read_at:nowIso})
+    .eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null)
+    .then(()=>{}).catch(()=>{});
+  void scopeRefreshUnreadCounts();
    let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUser.id})`).order('created_at', {
     ascending:true
   }); if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions((res.data||[]).map(m=>m.id)); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
@@ -6150,7 +6146,6 @@ function clearDmReply() {
       
     },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(isAudio?'🎙 Voice message':String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(isAudio?'🎙 Voice message':String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();
-  if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions((res.data||[]).map(m=>m.id));
 }
  function closeChatThread() {
   scopeCloseMessageActions();activeChatUserId=null;$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('inboxView').classList.remove('hidden');loadMessages()
@@ -6193,7 +6188,7 @@ function clearDmReply() {
     }
     =await db.from('direct_messages').insert( {
       sender_id:currentUser.id,recipient_id:activeChatUserId,content
-    });if(error)throw error;createNotification(activeChatUserId,'New message',`${memberDisplayName(currentProfile)} sent you a message.`,'message');await openChatWith(activeChatUserId);
+    });if(error)throw error;createNotification(activeChatUserId,'New message',`${memberDisplayName(currentProfile)} sent you a message.`,'message');void openChatWith(activeChatUserId).catch(e=>notify('Message sent, but the conversation could not refresh: '+e.message,true));
   }
   catch(e) {
     notify(e.message,true)
@@ -16048,3 +16043,4 @@ body.scope-app .scope-comment .comm-react-chip.mine{
  border-color:#FFF0B5!important;
 }
 </style>
+<script type="module" src="/src/scope-regression-fixes.js"></script>
