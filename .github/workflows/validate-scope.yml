@@ -608,11 +608,13 @@ jobs:
               window.scopeStopPuzzleSession?.('exit');
               window.scopeSetLiveBrowseMode('puzzle');
               const panel=document.querySelector('#scopePuzzleArenaPanel');
+              const page=document.querySelector('#scopePuzzleArenaPage');
               const mount=document.querySelector('#scopePuzzleArenaMount');
               const studio=document.querySelector('#scopePuzzleStudio');
               const question=document.querySelector('#scopePuzzleQuestion');
               const answer=document.querySelector('#scopePuzzleAnswer');
               return {
+                pageActive:!!page&&page.classList.contains('active'),
                 panelVisible:!!panel&&!panel.classList.contains('hidden')&&getComputedStyle(panel).display!=='none',
                 studioMounted:!!mount&&!!studio&&mount.contains(studio),
                 question:question?.textContent?.trim()||'',
@@ -624,10 +626,11 @@ jobs:
             await jsPage.waitForFunction(() => {
               const q=document.querySelector('#scopePuzzleQuestion');
               const a=document.querySelector('#scopePuzzleAnswer');
-              return document.querySelector('#scopePuzzleArenaMount')?.contains(document.querySelector('#scopePuzzleStudio'))
+              return document.querySelector('#scopePuzzleArenaPage')?.classList.contains('active')
+                && document.querySelector('#scopePuzzleArenaMount')?.contains(document.querySelector('#scopePuzzleStudio'))
                 && !!q?.textContent?.trim() && !!a && !a.disabled;
             }, {timeout:10000});
-            if(!liveArenaCheck.panelVisible||!liveArenaCheck.studioMounted||!liveArenaCheck.question||!liveArenaCheck.answerEnabled||!liveArenaCheck.timerPresent) {
+            if(!liveArenaCheck.pageActive||!liveArenaCheck.panelVisible||!liveArenaCheck.studioMounted||!liveArenaCheck.question||!liveArenaCheck.answerEnabled||!liveArenaCheck.timerPresent) {
               throw new Error('Live Puzzle Arena did not mount a visible, playable puzzle: '+JSON.stringify(liveArenaCheck));
             }
             const arenaTimerBefore=await jsPage.locator('#scopePuzzleTime').innerText();
