@@ -1073,7 +1073,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
   let page=$('scopePuzzleStudioPage');
   if(!page){
    page=document.createElement('section');page.id='scopePuzzleStudioPage';page.className='section scope-view';
-   page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🧩 Daily Puzzle Studio</h2><p class="sub">Solve, learn and build your streak in a dedicated game space.</p></div><button class="btn secondary small" type="button" onclick="navigateScope('feed')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope('theaterGamePark')">← Game Park</button><div id="scopePuzzleStudioPageContent"></div>';
+   page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🧩 Daily Puzzle Studio</h2><p class="sub">Solve, learn and build your streak in a dedicated game space.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(&quot;feed&quot;)">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(&quot;theaterGamePark&quot;)">← Game Park</button><div id="scopePuzzleStudioPageContent"></div>';
    dashboard.appendChild(page);
   }
   let content=$('scopePuzzleStudioPageContent');
