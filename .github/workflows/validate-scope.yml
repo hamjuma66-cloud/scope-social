@@ -548,20 +548,24 @@ jobs:
             if(!runtimeState?.loginVisible) throw new Error('Login form is not visible after startup.');
             if(!runtimeState?.supabaseReady || diagnostics.sdkStatus!==200) throw new Error('Supabase SDK did not initialize.');
             if(diagnostics.pageErrors.length) throw new Error('Browser JavaScript errors: '+JSON.stringify(diagnostics.pageErrors)+' consoleErrors='+JSON.stringify(diagnostics.consoleErrors));
-            const livePuzzle = await jsPage.evaluate(async () => {
-              const puzzlePage=document.querySelector('#scopePuzzleStudioPage');
-              const studio=document.querySelector('#scopePuzzleStudio');
-              if(!puzzlePage||!studio||typeof window.generateScopePuzzle!=='function'||typeof window.scopeStopPuzzleSession!=='function')return {ready:false,hasPage:!!puzzlePage,hasStudio:!!studio,hasGenerate:typeof window.generateScopePuzzle,hasStop:typeof window.scopeStopPuzzleSession};
-              window.currentUser={id:'scope-live-ci-puzzle-member'};
+            const launchSetup = await jsPage.evaluate(() => {
+              currentUser={id:'scope-live-ci-puzzle-member'};
+              window.currentUser=currentUser;
               db.rpc=async name=>name==='scope_get_seen_puzzle_ids'?{data:null,error:new Error('Live CI: force local puzzle fallback')}:{data:true,error:null};
               window.scopePuzzleSoundOn=false;
-              puzzlePage.classList.remove('hidden');
-              puzzlePage.classList.add('active');
-              puzzlePage.style.setProperty('display','block','important');
-              await window.generateScopePuzzle();
+              if(typeof window.scopeTheaterOpenCategory!=='function'||typeof window.scopeTheaterLaunchGame!=='function'||typeof window.navigateScope!=='function')return {ready:false,openCategory:typeof window.scopeTheaterOpenCategory,launch:typeof window.scopeTheaterLaunchGame,navigate:typeof window.navigateScope};
+              window.navigateScope('theater');
+              window.scopeTheaterOpenCategory('gamepark');
+              return {ready:true,button:!!document.querySelector('[data-theater-game-launch="daily"]')};
+            });
+            if(!launchSetup.ready||!launchSetup.button)throw new Error('Daily Puzzle Studio launch card was not available in Game Park: '+JSON.stringify(launchSetup));
+            await jsPage.locator('[data-theater-game-launch="daily"]').click();
+            await jsPage.waitForFunction(()=>document.querySelector('#scopePuzzleStudioPage')?.classList.contains('active')&&document.querySelector('#scopePuzzleQuestion')?.textContent?.trim()&&document.querySelector('#scopePuzzleAnswer')&&!document.querySelector('#scopePuzzleAnswer').disabled);
+            const livePuzzle = await jsPage.evaluate(() => {
+              const puzzlePage=document.querySelector('#scopePuzzleStudioPage');
               const question=document.querySelector('#scopePuzzleQuestion');
               const answer=document.querySelector('#scopePuzzleAnswer');
-              return {ready:true,question:question?.textContent?.trim(),answerEnabled:!!answer&&!answer.disabled,timer:document.querySelector('#scopePuzzleTime')?.textContent?.trim()};
+              return {ready:!!puzzlePage?.classList.contains('active'),question:question?.textContent?.trim(),answerEnabled:!!answer&&!answer.disabled,timer:document.querySelector('#scopePuzzleTime')?.textContent?.trim()};
             });
             if(!livePuzzle.ready||!livePuzzle.question||!livePuzzle.answerEnabled||!livePuzzle.timer)throw new Error('Live Daily Puzzle Studio did not render a playable question: '+JSON.stringify(livePuzzle));
             const puzzleTimerRunning=await jsPage.evaluate(()=>document.querySelector('#scopePuzzleTime')?.textContent?.trim());
