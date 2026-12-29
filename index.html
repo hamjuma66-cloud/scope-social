@@ -15341,3 +15341,30 @@ body.scope-app .feed-card .scope-post-action-line>.post-actions>.more-menu-wrap>
  body.scope-app #feed #statusStrip.status-strip{margin-top:0!important;padding-top:0!important}
 }
 </style>
+
+
+<!-- SCOPE restore status-bar boundary, flush feed start and full-height bottom surface v2 -->
+<style id="scope-statusbar-boundary-and-full-height-surface-v2">
+/* Android status icons stay in their own safe strip. SCOPE starts immediately
+   after that strip; the measured header edge then anchors the feed below it. */
+@media(max-width:850px){
+ body.scope-app header.scope-header{
+  top:var(--scope-native-safe-top,env(safe-area-inset-top,0px))!important;
+  padding-top:0!important;
+  border-top:1px solid #d4e1f1!important;
+  box-sizing:border-box!important;
+ }
+ body.scope-app main{
+  top:var(--scope-header-bottom,150px)!important;
+  padding-top:0!important;
+  margin-top:0!important;
+ }
+ body.scope-app #feed #statusStrip.status-strip{
+  margin-top:0!important;
+  padding-top:0!important;
+ }
+}
+/* Fill the system navigation/safe-area strip with the dock's existing surface
+   color without changing the dock's dimensions, position, or controls. */
+html,body.scope-app{background:#08182b!important}
+</style>
