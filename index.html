@@ -14121,7 +14121,7 @@ body.scope-app .scope-comment .comment-reaction-attachment{
  document.addEventListener('DOMContentLoaded',()=>{ensureStudio()},{once:true});
  window.addEventListener('pagehide',window.scopeStopPuzzleExperience);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)window.scopeStopPuzzleExperience()});
- const observer=new MutationObserver(()=>{if($('dashboard')&&$('scopePuzzleStudio')&&!$('scopePuzzleStudioPageContent'))ensureStudio();});
+ const observer=new MutationObserver(()=>{if($('dashboard')&&$('scopePuzzleStudioPage'))ensureStudio();});
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
