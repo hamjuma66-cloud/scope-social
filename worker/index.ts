@@ -980,7 +980,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
         else finalHtml += unreadAndProfilePatch;
       }
       if (!finalHtml.includes("scope-puzzle-lifecycle-v2")) {
-        const puzzleLifecyclePatch = String.raw\`<style id="scope-puzzle-lifecycle-v2">
+        const puzzleLifecyclePatch = String.raw`<style id="scope-puzzle-lifecycle-v2">
 #scopePuzzleStudioPage{display:block;min-height:calc(100dvh - 140px);width:100%;max-width:none;padding:8px 0 28px}
 #scopePuzzleStudioPageContent{display:block!important;width:100%;min-width:0}
 #scopePuzzleStudioPage #scopePuzzleStudio{display:block!important;width:100%;max-width:none;margin:0;padding:16px;border-radius:16px}
@@ -1050,7 +1050,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  const observer=new MutationObserver(function(){if(!$('scopePuzzleStudioPageContent')||!$('scopePuzzleStudioPageContent')?.contains($('scopePuzzleStudio')))ensurePuzzlePage()});
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
-</script>\`;
+</script>`;
         if (/</body>/i.test(finalHtml)) finalHtml = finalHtml.replace(/</body>/i, puzzleLifecyclePatch + "</body>");
         else finalHtml += puzzleLifecyclePatch;
       }
