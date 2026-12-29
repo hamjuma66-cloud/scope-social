@@ -14866,6 +14866,24 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{position:fixed!importan
 })();
 </script>
 
+<script id="scope-native-window-insets-bridge-v1">
+(function(){
+ 'use strict';
+ function apply(){
+  try{
+   const bridge=window.ScopeNativeInsets;
+   if(!bridge)return;
+   const top=Math.max(0,Number(bridge.getTopInsetPx())||0);
+   const bottom=Math.max(0,Number(bridge.getBottomInsetPx())||0);
+   document.documentElement.style.setProperty('--scope-native-safe-top',top+'px');
+   document.documentElement.style.setProperty('--scope-native-safe-bottom',bottom+'px');
+  }catch(_){}
+ }
+ apply();
+ window.addEventListener('scope-native-insets',apply,{passive:true});
+ window.addEventListener('resize',apply,{passive:true});
+})();
+</script>
 <style id="scope-native-typography-and-statusbar-v1">
 /* Fixed Android-like type scale: 16px body, 14px supporting text, 12px metadata. */
 html{font-size:16px!important;-webkit-text-size-adjust:none!important;text-size-adjust:none!important}
@@ -14897,7 +14915,7 @@ html.scope-native-android-insets body.scope-app .scope-header{padding-top:8px!im
 <!-- Narrow regression repair: preserve full-height feed viewport and place post options in the footer. -->
 <style id="scope-feed-surface-and-bottom-menu-repair">
 @media(max-width:850px){
- html.scope-native-android-insets body.scope-app .scope-header{padding-top:max(12px,env(safe-area-inset-top,0px))!important}
+ html.scope-native-android-insets body.scope-app .scope-header{padding-top:max(12px,var(--scope-native-safe-top,env(safe-area-inset-top,0px)))!important} html.scope-native-android-insets body.scope-app .mobile-dock{padding-bottom:max(7px,var(--scope-native-safe-bottom,env(safe-area-inset-bottom,0px)))!important}
 }
 body.scope-app .feed-card>.split:first-of-type>.inline>.more-menu-wrap{display:none!important}
 body.scope-app .scope-post-action-line>.post-actions{align-items:center!important}
