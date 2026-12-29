@@ -14468,3 +14468,20 @@ function mount(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
 </script>
+
+<style id="scope-puzzle-remove-redundant-headers-v1">
+/* Give the actual puzzle board the full available space: remove only redundant arena navigation/title chrome. */
+#scopePuzzleArenaPage>.scope-puzzle-leaderboard-header,
+#scopePuzzleArenaPage>.split:first-child,
+#scopePuzzleArenaPage>button[onclick*="theaterGamePark"],
+#scopePuzzleArenaPage #scopePuzzleArenaPanel>.split:first-child,
+#scopePuzzleArenaPage #scopePuzzleArenaPanel>.split:nth-child(2){
+ display:none!important;
+}
+#scopePuzzleArenaPage #scopePuzzleArenaPanel #scopePuzzleArenaMount{
+ margin-top:0!important;
+}
+#scopePuzzleArenaPage #scopePuzzleArenaPanel{
+ padding-top:0!important;
+}
+</style>
