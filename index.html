@@ -15368,3 +15368,63 @@ body.scope-app .feed-card .scope-post-action-line>.post-actions>.more-menu-wrap>
    color without changing the dock's dimensions, position, or controls. */
 body.scope-app{background:#08182b!important}
 </style>
+
+
+<!-- SCOPE precise status-strip and post-menu repair -->
+<style id="scope-precise-status-and-post-menu-repair-v1">
+@media(max-width:850px){
+  /* Keep the real Android status inset, but remove every extra header offset. */
+  body.scope-app header.scope-header{
+    top:var(--scope-native-safe-top,env(safe-area-inset-top,0px))!important;
+    margin-top:0!important;
+  }
+  body.scope-app main{padding-top:0!important;margin-top:0!important}
+  body.scope-app #feed #statusStrip.status-strip{margin-top:0!important;padding-top:0!important}
+}
+/* Do not recolour the phone status-bar strip. Let the native/system surface show through. */
+body.scope-app{background:revert!important}
+</style>
+<script id="scope-reliable-post-menu-click-v1">
+(function(){
+ 'use strict';
+ function openMenu(button){
+  const wrap=button&&button.closest('.more-menu-wrap');
+  const menu=wrap&&wrap.querySelector('.dropdown-menu');
+  if(!menu){if(typeof window.notify==='function')window.notify('Post options are temporarily unavailable. Please refresh the feed.',true);return}
+  document.querySelectorAll('.feed-card .dropdown-menu').forEach(function(other){
+   if(other!==menu){other.classList.add('hidden');other.classList.remove('scope-menu-open');other.style.cssText=''}
+  });
+  const opening=menu.classList.contains('hidden');
+  menu.classList.toggle('hidden',!opening);
+  menu.classList.toggle('scope-menu-open',opening);
+  if(opening){
+   menu.style.position='fixed';menu.style.zIndex='100000';
+   menu.style.width='min(230px, calc(100vw - 24px))';
+   menu.style.maxWidth='calc(100vw - 24px)';
+   menu.style.maxHeight='min(65dvh,480px)';
+   menu.style.overflowY='auto';
+   menu.style.left='auto';menu.style.right=Math.max(12,window.innerWidth-button.getBoundingClientRect().right)+'px';
+   menu.style.top='auto';
+   menu.style.bottom=Math.max(12,window.innerHeight-button.getBoundingClientRect().top+6)+'px';
+   button.setAttribute('aria-expanded','true');
+  }else{
+   menu.style.cssText='';button.setAttribute('aria-expanded','false');
+  }
+ }
+ window.scopeTogglePostMenu=function(buttonOrId,postId){
+  let button=buttonOrId&&typeof buttonOrId==='object'?buttonOrId:null;
+  if(!button&&typeof buttonOrId==='string'){
+   button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(function(b){return b.dataset.scopePostMenu===String(buttonOrId)});
+   if(!button){const menu=document.getElementById(buttonOrId);button=menu&&menu.closest('.more-menu-wrap')?.querySelector('button[aria-label="Post options"]')}
+  }
+  if(!button&&postId)button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(function(b){return b.dataset.scopePostMenu===String(postId)});
+  if(button)openMenu(button);
+ };
+ document.addEventListener('click',function(e){
+  const button=e.target&&e.target.closest?e.target.closest('.feed-card button[aria-label="Post options"],.feed-card [data-scope-post-menu]'):null;
+  if(!button)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  openMenu(button);
+ },true);
+})();
+</script>
