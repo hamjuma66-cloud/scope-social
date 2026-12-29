@@ -14027,3 +14027,36 @@ async function scopeFinishOneTimePrompt(takeAction){
  document.addEventListener('keydown',e=>{if(e.key==='Escape')window.closeMoreMenu?.()});
 })();
 </script>
+
+<style id="scope-chat-bubble-compact-final-v1">
+/* Final precedence: keep real chat bubbles compact and reactions attached. */
+body.scope-app #chatMessages .bubble,
+body.scope-app #communityChatList .bubble,
+body.scope-app #communityDiscussionList .bubble{
+  padding:7px 10px 12px!important;
+  margin:4px 0 8px!important;
+  max-width:min(78%,560px)!important;
+  font-size:14px!important;
+  line-height:1.4!important;
+  border-radius:12px!important;
+}
+body.scope-app #chatMessages .bubble.mine,
+body.scope-app #communityChatList .bubble.mine,
+body.scope-app #communityDiscussionList .bubble.mine{border-bottom-right-radius:4px!important}
+body.scope-app #chatMessages .bubble.theirs,
+body.scope-app #communityChatList .bubble.theirs,
+body.scope-app #communityDiscussionList .bubble.theirs{border-bottom-left-radius:4px!important}
+body.scope-app #chatMessages .bubble .message-reaction-summary,
+body.scope-app #communityChatList .bubble .message-reaction-summary,
+body.scope-app #communityDiscussionList .bubble .message-reaction-summary{
+  position:absolute!important;bottom:-9px!important;z-index:4!important;
+}
+body.scope-app .scope-comment{
+  padding:7px 10px 16px!important;
+  margin:7px 0 12px!important;
+  border-radius:12px 12px 12px 4px!important;
+}
+body.scope-app .scope-comment .comment-reaction-attachment{
+  position:absolute!important;left:10px!important;bottom:-11px!important;margin:0!important;
+}
+</style>
