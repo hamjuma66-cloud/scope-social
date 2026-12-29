@@ -15139,3 +15139,24 @@ body.scope-app .feed-card .scope-post-action-line>.post-actions>.more-menu-wrap>
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
 </script>
+
+
+<!-- SCOPE mobile toast safe-area placement v1 -->
+<style id="scope-mobile-toast-safe-area-v1">
+/* Keep transient in-app messages fully visible above the fixed bottom navigation.
+   This is mobile-app-only; leave the desktop/web toast position unchanged. */
+@media(max-width:850px){
+ body.scope-app #toast.toast{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:calc(var(--scope-dock-height,80px) + env(safe-area-inset-bottom,0px) + 14px)!important;
+  transform:translateX(-50%)!important;
+  width:max-content!important;
+  max-width:min(92vw,520px)!important;
+  z-index:1205!important;
+  box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
+ }
+}
+</style>
