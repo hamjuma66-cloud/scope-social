@@ -603,6 +603,41 @@ jobs:
             const puzzleTimerStopped=await jsPage.evaluate(()=>document.querySelector('#scopePuzzleTime')?.textContent?.trim());
             if(!audioStop.closed||!audioStop.audioCleared||audioStop.timer!==puzzleTimerStopped)throw new Error('Live puzzle audio/timer cleanup failed: '+JSON.stringify({audioStop,puzzleTimerStopped}));
             console.log('LIVE_PUZZLE_CHECK',JSON.stringify({question:livePuzzle.question,timerStarted:true,audioClosed:audioStop.closed,timerStopped:true}));
+            const liveArenaCheck = await jsPage.evaluate(() => {
+              window.scopeStopPuzzleSession?.('exit');
+              window.scopeSetLiveBrowseMode('puzzle');
+              const panel=document.querySelector('#scopePuzzleArenaPanel');
+              const mount=document.querySelector('#scopePuzzleArenaMount');
+              const studio=document.querySelector('#scopePuzzleStudio');
+              const question=document.querySelector('#scopePuzzleQuestion');
+              const answer=document.querySelector('#scopePuzzleAnswer');
+              return {
+                panelVisible:!!panel&&!panel.classList.contains('hidden')&&getComputedStyle(panel).display!=='none',
+                studioMounted:!!mount&&!!studio&&mount.contains(studio),
+                question:question?.textContent?.trim()||'',
+                answerEnabled:!!answer&&!answer.disabled,
+                timerPresent:!!document.querySelector('#scopePuzzleTime')
+              };
+            });
+            await jsPage.waitForFunction(() => {
+              const q=document.querySelector('#scopePuzzleQuestion');
+              const a=document.querySelector('#scopePuzzleAnswer');
+              return document.querySelector('#scopePuzzleArenaMount')?.contains(document.querySelector('#scopePuzzleStudio'))
+                && !!q?.textContent?.trim() && !!a && !a.disabled;
+            }, {timeout:10000});
+            if(!liveArenaCheck.panelVisible||!liveArenaCheck.studioMounted||!liveArenaCheck.question||!liveArenaCheck.answerEnabled||!liveArenaCheck.timerPresent) {
+              throw new Error('Live Puzzle Arena did not mount a visible, playable puzzle: '+JSON.stringify(liveArenaCheck));
+            }
+            const arenaTimerBefore=await jsPage.locator('#scopePuzzleTime').innerText();
+            await jsPage.waitForTimeout(1200);
+            const arenaTimerRunning=await jsPage.locator('#scopePuzzleTime').innerText();
+            if(arenaTimerBefore===arenaTimerRunning)throw new Error('Live Puzzle Arena timer did not start.');
+            await jsPage.evaluate(()=>window.scopeSetLiveBrowseMode('solo'));
+            const arenaTimerAtExit=await jsPage.locator('#scopePuzzleTime').innerText();
+            await jsPage.waitForTimeout(1200);
+            const arenaTimerAfterExit=await jsPage.locator('#scopePuzzleTime').innerText();
+            if(arenaTimerAtExit!==arenaTimerAfterExit)throw new Error('Live Puzzle Arena timer continued after leaving the game.');
+            console.log('LIVE_PUZZLE_ARENA_MOUNT_CHECK',JSON.stringify({liveArenaCheck,timerStarted:true,timerStopped:true}));
             const organizationPortalCheck = await jsPage.evaluate(async () => {
               const $ = id => document.getElementById(id);
               const originalLoad = window.loadOrganizationProfiles;
