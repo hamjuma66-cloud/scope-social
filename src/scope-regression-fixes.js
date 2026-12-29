@@ -240,8 +240,8 @@
   document.head.appendChild(style);
 
   /* 1. Remove only visible escaped-newline marker leaks, not legitimate text/code. */
-  const onlyMarkers = /^(?:\\n[ \\t]*)+$/;
-  const markerRuns = /(?:\\n[ \\t]*){2,}/g;
+  const onlyMarkers = /^(?:\\n[ \t]*)+$/;
+  const markerRuns = /(?:\\n[ \t]*){2,}/g;
   function cleanTextNode(node) {
     if (!node || node.nodeType !== Node.TEXT_NODE) return;
     const parent = node.parentElement;
@@ -355,11 +355,11 @@
     }
     if (!id) {
       const card = target.closest('.member-card');
-      id = getInlineId(card, /openScopeProfile\\s*\\(\\s*['"]([^'"]+)['"]/);
+      id = getInlineId(card, /openScopeProfile\s*\(\s*['"]([^'"]+)['"]\s*\)/);
     }
     if (!id) {
       const convo = target.closest('.convo-item');
-      id = getInlineId(convo, /openChatWith\\s*\\(\\s*['"]([^'"]+)['"]/);
+      id = getInlineId(convo, /openChatWith\s*\(\s*['"]([^'"]+)['"]\s*\)/);
     }
     if (!id) return;
 
@@ -376,7 +376,7 @@
       : null;
     if (!button) return;
     const card = button.closest('.member-card');
-    const id = getInlineId(card, /openScopeProfile\\s*\\(\\s*['"]([^'"]+)['"]/);
+    const id = getInlineId(card, /openScopeProfile\s*\(\s*['"]([^'"]+)['"]\s*\)/);
     if (!id) return;
     const label = (button.textContent || '').trim();
     if (/^message$/i.test(label)) {
@@ -434,7 +434,7 @@
   }, true);
   document.addEventListener('click', function (event) {
     const close = event.target && event.target.closest
-      ? event.target.closest('#imageLightbox .lightbox-topbar button')
+      ? event.target.closest('#imageLightbox .lightbox-topbar button[onclick*=closeImageLightbox]')
       : null;
     if (close && $('imageLightbox')?.classList.contains('open')) {
       event.preventDefault();
