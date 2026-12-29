@@ -15519,3 +15519,65 @@ body.scope-app{background:var(--bg)!important}
   }
 }
 </style>
+
+
+<!-- SCOPE full-width mobile header, contrast and profile boundary + definitive post menu repair v1 -->
+<style id="scope-full-width-header-and-contrast-v1">
+@media(max-width:850px){
+ body.scope-app header.scope-header{width:100vw!important;max-width:none!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;border-radius:0!important;box-sizing:border-box!important}
+ body.scope-app .scope-header .scope-top-shortcuts{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+ body.scope-app::before{content:"";position:fixed;z-index:24;pointer-events:none;top:0;left:0;right:0;height:var(--scope-native-safe-top,env(safe-area-inset-top,0px));background:#174f70;border-bottom:2px solid #8de2ff}
+ body.scope-app header.scope-header{z-index:550!important}
+}
+body.scope-app .scope-reaction-total{display:inline-flex!important;align-items:center!important;gap:6px!important;padding:5px 10px!important;border-radius:999px!important;background:#dff6ff!important;border:1px solid #62c7ed!important;color:#073b55!important;font-weight:900!important;box-shadow:0 1px 4px #0004!important}
+body.scope-app .scope-reaction-total b{color:#073b55!important;font-weight:900!important}
+body.scope-app .scope-reaction-total .scope-reaction-stack i{filter:none!important}
+@media(max-width:850px){
+ body.scope-app #scopeProfileModal{position:fixed!important;top:var(--scope-header-bottom,150px)!important;right:0!important;bottom:var(--scope-dock-height,80px)!important;left:0!important;width:100vw!important;height:auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:540!important;padding:0!important;background:#09111f!important}
+ body.scope-app #scopeProfileModal .scope-modal-inner{width:100%!important;max-width:none!important;min-height:100%!important;height:auto!important;margin:0!important;padding:12px 14px 24px!important;border:0!important;border-radius:0!important;box-sizing:border-box!important}
+ body.scope-app #scopeProfileModal .scope-modal-inner>.split{position:sticky!important;top:0!important;z-index:5!important;background:#09111f!important;padding:8px 0 12px!important}
+}
+</style>
+<script id="scope-definitive-post-menu-repair-v1">
+(function(){
+ 'use strict';
+ function closeMenus(except){
+  document.querySelectorAll('.feed-card .dropdown-menu.scope-menu-open').forEach(function(menu){
+   if(menu===except)return;
+   menu.classList.add('hidden');menu.classList.remove('scope-menu-open');menu.style.cssText='';
+   const button=menu._scopeMenuButton,origin=menu._scopeMenuOrigin;
+   if(button)button.setAttribute('aria-expanded','false');
+   if(origin&&origin.isConnected&&menu.parentElement!==origin)origin.appendChild(menu);
+   menu._scopeMenuButton=null;menu._scopeMenuOrigin=null;
+  });
+ }
+ function toggle(button){
+  if(!button)return;
+  let menu=button._scopeMenuElement;
+  if(!menu){const wrap=button.closest('.more-menu-wrap');menu=wrap&&wrap.querySelector('.dropdown-menu');if(!menu){const card=button.closest('.feed-card');menu=card&&card.querySelector('.dropdown-menu')}if(!menu){window.notify&&window.notify('Post options could not be opened. Please refresh the feed and try again.',true);return}button._scopeMenuElement=menu}
+  const opening=menu.classList.contains('hidden');closeMenus(menu);
+  if(!opening){menu.classList.add('hidden');menu.classList.remove('scope-menu-open');menu.style.cssText='';button.setAttribute('aria-expanded','false');if(menu._scopeMenuOrigin&&menu._scopeMenuOrigin.isConnected)menu._scopeMenuOrigin.appendChild(menu);return}
+  menu._scopeMenuOrigin=menu.parentElement;menu._scopeMenuButton=button;menu.classList.remove('hidden');menu.classList.add('scope-menu-open');
+  menu.style.cssText='position:fixed!important;display:block!important;visibility:hidden!important;z-index:1000000!important;width:min(240px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:min(65dvh,480px)!important;overflow-y:auto!important;left:12px!important;right:auto!important;top:12px!important;bottom:auto!important;';
+  document.body.appendChild(menu);
+  const r=button.getBoundingClientRect(),w=Math.min(240,window.innerWidth-24),h=Math.min(menu.getBoundingClientRect().height,window.innerHeight-24);
+  const left=Math.max(12,Math.min(r.right-w,window.innerWidth-w-12)),below=window.innerHeight-r.bottom-12;
+  const top=below>=Math.min(h,180)?Math.min(r.bottom+6,window.innerHeight-h-12):Math.max(12,r.top-h-6);
+  menu.style.left=left+'px';menu.style.top=top+'px';menu.style.visibility='visible';button.setAttribute('aria-expanded','true');
+ }
+ window.scopeTogglePostMenu=function(buttonOrId,postId){
+  let button=buttonOrId&&typeof buttonOrId==='object'?buttonOrId:null;
+  if(!button){const key=String(postId||buttonOrId||'');button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(b=>b.dataset.scopePostMenu===key)}
+  toggle(button);
+ };
+ window.addEventListener('click',function(e){
+  const t=e.target,button=t&&t.closest?t.closest('.feed-card button[aria-label="Post options"],.feed-card [data-scope-post-menu]'):null;
+  if(button){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggle(button);return}
+  if(t&&t.closest&&t.closest('.dropdown-menu.scope-menu-open'))return;
+  closeMenus(null);
+ },true);
+ window.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenus(null)},true);
+ window.addEventListener('resize',function(){closeMenus(null)},{passive:true});
+})();
+</script>
+
