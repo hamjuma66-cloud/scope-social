@@ -9205,25 +9205,31 @@ function portalRestoreState(){try{if(currentUser){const x=JSON.parse(sessionStor
 function portalSetNotice(text){const n=$('scopePortalVerificationNotice');if(n)n.textContent=text}
 window.scopeLoadPortals=async function(){
  const box=$('scopePortalCategories');if(!box)return;
+ box.innerHTML='<div class="empty">Loading portal categories…</div>';
  const {data,error}=await db.from('scope_portals').select('id,category,name,requires_verification').eq('is_active',true);
  if(error){box.innerHTML='<div class="empty">Portals could not load: '+esc(error.message)+'</div>';return}
- box.innerHTML=CATS.map(c=>{const count=(data||[]).filter(p=>p.category===c.name).length;return '<button type="button" class="card" style="text-align:left;cursor:pointer;border-color:var(--line)" onclick="scopeSelectPortalCategory(\''+c.key+'\')"><div class="symbol">'+c.icon+'</div><h3>'+esc(c.name)+'</h3><p>'+esc(c.desc)+'</p><div class="split"><span class="scope-mini">'+(count?count+' active portals':'Create the first portal')+'</span><span class="gold">Explore →</span></div></button>'}).join('');
+ box.innerHTML=CATS.map(c=>{const count=(data||[]).filter(p=>p.category===c.name).length;return '<button type="button" class="card" data-portal-category="'+c.key+'" style="text-align:left;cursor:pointer;border-color:var(--line)"><div class="symbol">'+c.icon+'</div><h3>'+esc(c.name)+'</h3><p>'+esc(c.desc)+'</p><div class="split"><span class="scope-mini">'+(count?count+' active portals':'Create the first portal')+'</span><span class="gold">Explore →</span></div></button>'}).join('');
+ box.onclick=function(event){const card=event.target.closest('[data-portal-category]');if(!card)return;event.preventDefault();event.stopPropagation();window.scopeSelectPortalCategory(card.dataset.portalCategory)};
 };
 window.scopeSelectPortalCategory=function(key){
- currentCategory=CATS.find(c=>c.key===key);if(!currentCategory)return;
- $('scopePortalProfession').value='';$('scopePortalCountry').value='';$('scopePortalInstitution').value='';
- portalSaveState();
- $('scopePortalCategoryTitle').textContent=currentCategory.icon+' '+currentCategory.name;
- $('scopePortalCategoryIntro').textContent=currentCategory.desc;
- $('scopePortalProfessionLabel').textContent=key==='students'?'Select or enter your course':'Select or enter your profession / work area';
- $('scopePortalProfession').placeholder=key==='students'?'e.g. Bachelor of Technology in Medical Laboratory Science':'Choose your profession or work area';
- $('scopePortalSuggestions').innerHTML=currentCategory.examples.map(x=>'<button type="button" class="tag-btn" data-portal-suggestion="'+esc(x)+'">'+esc(x)+'</button>').join('');$('scopePortalSuggestions').querySelectorAll('[data-portal-suggestion]').forEach(b=>b.addEventListener('click',()=>{$('scopePortalProfession').value=b.dataset.portalSuggestion||''}));
- $('scopePortalInstitutionWrap').classList.toggle('hidden',key!=='students');
- $('scopePortalInstitutionLabel').textContent=key==='students'?'Institution / university *':'Institution / employer (optional)';
- $('scopePortalInstitution').placeholder=key==='students'?'Your college, university or institution':'Workplace / institution (optional)';
- $('scopePortalExtraFields').innerHTML=key==='business'?'<label>Business / organisation name *</label><input id="scopePortalOrganisation" maxlength="160" placeholder="Registered business or enterprise name">':key==='educators'?'<label>Institution / research organisation (optional)</label><input id="scopePortalOrganisation" maxlength="160" placeholder="School, university, institute or organisation">':'';
- portalSetNotice(currentCategory.verify?'This portal requires identity evidence and a face capture. Access is granted after SCOPE review.':'This portal is open to members. Your country is required for national discussions.');
- navigateScope('portalCategoryPage');
+ const selected=CATS.find(c=>c.key===key);if(!selected){notify('That portal category is unavailable. Please refresh and try again.',true);return}
+ currentCategory=selected;
+ try{
+  navigateScope('portalCategoryPage');
+  $('scopePortalProfession').value='';$('scopePortalCountry').value='';$('scopePortalInstitution').value='';
+  portalSaveState();
+  $('scopePortalCategoryTitle').textContent=selected.icon+' '+selected.name;
+  $('scopePortalCategoryIntro').textContent=selected.desc;
+  $('scopePortalProfessionLabel').textContent=key==='students'?'Select or enter your course':'Select or enter your profession / work area';
+  $('scopePortalProfession').placeholder=key==='students'?'e.g. Bachelor of Technology in Medical Laboratory Science':'Choose your profession or work area';
+  $('scopePortalSuggestions').innerHTML=selected.examples.map(x=>'<button type="button" class="tag-btn" data-portal-suggestion="'+esc(x)+'">'+esc(x)+'</button>').join('');
+  $('scopePortalSuggestions').querySelectorAll('[data-portal-suggestion]').forEach(button=>button.addEventListener('click',()=>{$('scopePortalProfession').value=button.dataset.portalSuggestion||''}));
+  $('scopePortalInstitutionWrap').classList.toggle('hidden',key!=='students');
+  $('scopePortalInstitutionLabel').textContent=key==='students'?'Institution / university *':'Institution / employer (optional)';
+  $('scopePortalInstitution').placeholder=key==='students'?'Your college, university or institution':'Workplace / institution (optional)';
+  $('scopePortalExtraFields').innerHTML=key==='business'?'<label>Business / organisation name *</label><input id="scopePortalOrganisation" maxlength="160" placeholder="Registered business or enterprise name">':key==='educators'?'<label>Institution / research organisation (optional)</label><input id="scopePortalOrganisation" maxlength="160" placeholder="School, university, institute or organisation">':'';
+  portalSetNotice(selected.verify?'This portal requires identity evidence and a face capture. Access is granted after SCOPE review.':'This portal is open to members. Your country is required for national discussions.');
+ }catch(error){console.error('SCOPE portal category:',error);notify('Portal category could not open: '+(error?.message||error),true)}
 };
 async function getOrCreatePortal(){
  const name=$('scopePortalProfession').value.trim(),country=$('scopePortalCountry').value.trim(),institution=$('scopePortalInstitution').value.trim();
