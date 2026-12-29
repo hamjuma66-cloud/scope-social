@@ -15779,3 +15779,37 @@ body.scope-app .app-sidebar.open{
   pointer-events:auto!important;
 }
 </style>
+
+<style id="scope-reels-compact-caption-final">
+/* Correct target: renderReels() fills #reelsList and uses .post-text for captions. */
+@media(max-width:850px){
+  body.scope-app #reelsList.reels-snap{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:3px!important;
+    row-gap:3px!important;
+  }
+  body.scope-app #reelsList .reel-card{
+    margin:0 0 3px!important;
+    padding:0!important;
+  }
+  body.scope-app #reelsList .reel-body{
+    min-width:0!important;
+    overflow:hidden!important;
+    padding:4px 8px!important;
+  }
+  body.scope-app #reelsList .reel-body>.post-text{
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:3px 0!important;
+    padding:0!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    overflow-wrap:normal!important;
+    line-height:1.25!important;
+  }
+}
+</style>
