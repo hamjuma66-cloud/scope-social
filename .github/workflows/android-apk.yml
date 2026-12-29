@@ -2,6 +2,12 @@ name: Build SCOPE Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -164,7 +170,7 @@ jobs:
             public void onCreate(Bundle savedInstanceState) {
               registerPlugin(ScopeMediaPermissionsPlugin.class);
               WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-              getWindow().setStatusBarColor(Color.TRANSPARENT);
+              getWindow().setStatusBarColor(Color.parseColor("#091A2D"));
               getWindow().setNavigationBarColor(Color.TRANSPARENT);
               getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#101B32")));
               super.onCreate(savedInstanceState);
