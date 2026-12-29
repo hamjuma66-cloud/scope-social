@@ -9004,7 +9004,7 @@ window.scopeOpenCreatorStudio=function(){
  function loadStats(){try{const v=JSON.parse(localStorage.getItem(userKey())||'{}');stats={score:(Number(v.played)||0)*5,streak:0,best:Number(v.best)||0,played:Number(v.played)||0}}catch(_){stats={score:0,streak:0,best:0,played:0}}renderStats()}
  function saveStats(){try{localStorage.setItem(userKey(),JSON.stringify({score:stats.score,best:stats.best,played:stats.played}))}catch(_){}renderStats()}
  function renderStats(){const map={scopePuzzleScore:stats.score,scopePuzzleStreak:stats.streak,scopePuzzleBest:stats.best};Object.keys(map).forEach(id=>{const el=$id(id);if(el)el.textContent=map[id].toLocaleString()})}
- function stopTimer(){if(timer){clearInterval(timer);timer=null}}\n window.scopeStopPuzzleTimer=stopTimer;
+ function stopTimer(){if(timer){clearInterval(timer);timer=null}}
  window.scopeStopPuzzleTimer=stopTimer; window.scopeStopPuzzleTimer=stopTimer;
  function clock(){const n=$id('scopePuzzleTime'),bar=$id('scopePuzzleClockFill');if(n)n.textContent=remaining+'s';if(bar)bar.style.width=(remaining/20*100)+'%'}
  function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'');const panel=$id('scopePuzzleArenaPanel');if(panel){panel.classList.toggle('scope-puzzle-danger',kind==='wrong'||kind==='timeout');panel.classList.toggle('scope-puzzle-winning',kind==='correct')}}
