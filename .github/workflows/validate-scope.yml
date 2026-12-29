@@ -352,9 +352,10 @@ jobs:
         timeout-minutes: 5
         run: |
           set -e
-          URL="https://scope-social.hamjuma66.workers.dev/?scopecheck=${GITHUB_SHA}"
+          BASE_URL="https://scope-social.hamjuma66.workers.dev"
+LIVE_URL="$BASE_URL/index.html?scopecheck=${GITHUB_SHA}"
           for attempt in $(seq 1 12); do
-            if curl -fsSL --compressed --connect-timeout 5 --max-time 10 "$URL/" -o /tmp/scope-live.html && grep -Fq "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
+            if curl -fsSL --compressed --connect-timeout 5 --max-time 10 "$LIVE_URL" -o /tmp/scope-live.html && grep -Fq "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
               echo "Latest startup repair is live."
               grep -Fq "scope-chat-bubble-compact-final-v1" /tmp/scope-live.html
               grep -Fq "padding:7px 10px 12px!important" /tmp/scope-live.html
@@ -367,20 +368,20 @@ jobs:
             fi
             sleep 5
           done
-          curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$URL/supabase-global.js" -o /tmp/scope-sdk.js
+          curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/supabase-global.js?scopecheck=${GITHUB_SHA}" -o /tmp/scope-sdk.js
           SDK_BYTES=$(wc -c < /tmp/scope-sdk.js)
           echo "Local Supabase SDK bytes: $SDK_BYTES"
           echo "LIVE_SCRIPT_IDS"
           grep -oE 'id="scope-[^"]+"' /tmp/scope-live.html | tail -30 || true
           test "$SDK_BYTES" -gt 700000
-          curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$URL/api/health" -o /tmp/scope-health.json
+          curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/api/health?scopecheck=${GITHUB_SHA}" -o /tmp/scope-health.json
           cat /tmp/scope-health.json
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           import fs from 'node:fs';
-          const url = 'https://scope-social.hamjuma66.workers.dev/?scopecheck=' + Date.now();
+          const url = 'https://scope-social.hamjuma66.workers.dev/index.html?scopecheck=' + Date.now();
           const browser = await chromium.launch({ headless: true });
           const diagnostics = { console: [], pageErrors: [], failedRequests: [], sdkStatus: null, sdkStarted: false, sdkFinished: false, domContentLoaded: false, loadEvent: false };
           try {
