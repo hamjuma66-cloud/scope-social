@@ -401,6 +401,24 @@ jobs:
           echo "LIVE_SCRIPT_IDS"
           grep -oE 'id="scope-[^"]+"' /tmp/scope-live.html | tail -30 || true
           test "$SDK_BYTES" -gt 700000
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          const html=fs.readFileSync('/tmp/scope-live.html','utf8');
+          const scripts=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          console.log('LIVE_SCRIPT_BLOCKS',scripts.map((m,i)=>({index:i,attrs:m[1],inlineBytes:m[2].length,src:(m[1].match(/src=["']([^"']+)/i)||[])[1]||null})));
+          for(let i=0;i<scripts.length;i++){
+            const attrs=scripts[i][1],code=scripts[i][2];
+            if(/\\bsrc\\s*=/i.test(attrs)||!code.trim())continue;
+            try{new vm.Script(code,{filename:'scope-inline-'+i+'.js'})}
+            catch(error){
+              const match=String(error.stack||'').match(/scope-inline-\\d+\\.js:(\\d+):(\\d+)/);
+              const line=match?Number(match[1]):0;
+              const lines=code.split('\\n');
+              console.log('LIVE_INLINE_SYNTAX_ERROR',JSON.stringify({index:i,attrs,message:error.message,stack:error.stack,excerpt:line?lines.slice(Math.max(0,line-3),line+2).join('\\n'):code.slice(0,1200)}));
+            }
+          }
+          NODE
           curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/api/health?scopecheck=${GITHUB_SHA}" -o /tmp/scope-health.json
           cat /tmp/scope-health.json
           npm install --no-save playwright@1.56.1
@@ -410,7 +428,7 @@ jobs:
           import fs from 'node:fs';
           const url = 'https://scope-social.hamjuma66.workers.dev/index.html?scopecheck=' + Date.now();
           const browser = await chromium.launch({ headless: true });
-          const diagnostics = { console: [], pageErrors: [], failedRequests: [], sdkStatus: null, sdkStarted: false, sdkFinished: false, domContentLoaded: false, loadEvent: false };
+          const diagnostics = { console: [], consoleErrors: [], pageErrors: [], failedRequests: [], sdkStatus: null, sdkStarted: false, sdkFinished: false, domContentLoaded: false, loadEvent: false };
           try {
             const context = await browser.newContext({ javaScriptEnabled: false });
             const page = await context.newPage();
@@ -433,8 +451,8 @@ jobs:
             const jsPage = await jsContext.newPage();
             // Test the actual deployed page without rewriting or instrumenting its scripts.
             jsPage.setDefaultNavigationTimeout(20000);
-            jsPage.on('console', msg => diagnostics.console.push(msg.type()+': '+msg.text()));
-            jsPage.on('pageerror', error => diagnostics.pageErrors.push(error.message));
+            jsPage.on('console', msg => { const line=msg.type()+': '+msg.text(); diagnostics.console.push(line); if(msg.type()==='error') diagnostics.consoleErrors.push({text:msg.text(),location:msg.location()}); });
+            jsPage.on('pageerror', error => diagnostics.pageErrors.push({message:error.message,stack:error.stack}));
             jsPage.on('requestfailed', req => diagnostics.failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
             jsPage.on('request', req => { if(req.url().includes('/supabase-global.js')) diagnostics.sdkStarted=true; });
             jsPage.on('requestfinished', req => { if(req.url().includes('/supabase-global.js')) diagnostics.sdkFinished=true; });
@@ -472,7 +490,8 @@ jobs:
                     htmlClass:document.documentElement.className,
                     authPending:document.body.classList.contains('auth-pending'),
                     loginVisible:Boolean(login&&style.display!=='none'&&style.visibility!=='hidden'&&login.getBoundingClientRect().height>0),
-                    supabaseReady:typeof window.supabase?.createClient==='function'
+                    supabaseReady:typeof window.supabase?.createClient==='function',
+                    scriptTags:[...document.scripts].map(s=>({src:s.src||null,id:s.id||null,type:s.type||'classic',inlineBytes:s.src?0:s.textContent.length}))
                   };
                 }),
                 new Promise(resolve=>setTimeout(()=>resolve({evaluation:'browser main thread did not answer'}),5000))
@@ -490,7 +509,7 @@ jobs:
             if(runtimeState?.authPending) throw new Error('Startup overlay remains active.');
             if(!runtimeState?.loginVisible) throw new Error('Login form is not visible after startup.');
             if(!runtimeState?.supabaseReady || diagnostics.sdkStatus!==200) throw new Error('Supabase SDK did not initialize.');
-            if(diagnostics.pageErrors.length) throw new Error('Browser JavaScript errors: '+diagnostics.pageErrors.join(' | '));
+            if(diagnostics.pageErrors.length) throw new Error('Browser JavaScript errors: '+JSON.stringify(diagnostics.pageErrors)+' consoleErrors='+JSON.stringify(diagnostics.consoleErrors));
             const bubbleCheck = await jsPage.evaluate(() => {
               document.body.classList.add('scope-app');
               const bubble = document.createElement('div');
