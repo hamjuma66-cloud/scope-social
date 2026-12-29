@@ -14154,3 +14154,59 @@ body.scope-app .scope-comment .comment-reaction-attachment{
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+
+
+<script id="scope-live-puzzle-arena-mount-fix-v1">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function mountLivePuzzleArena(){
+  const panel=$('scopePuzzleArenaPanel'),mount=$('scopePuzzleArenaMount'),studio=$('scopePuzzleStudio');
+  if(!panel||!mount||!studio){
+   window.notify?.('Puzzle Arena could not open because its game area is missing. Please contact SCOPE support.',true);
+   return false;
+  }
+  /* Move the single puzzle instance into the visible Live Arena. Previously the
+     Live panel generated sound while its question and answer remained on a
+     different, hidden Daily Studio page. */
+  if(studio.parentElement!==mount)mount.appendChild(studio);
+  studio.classList.remove('hidden');
+  studio.style.setProperty('display','block','important');
+  studio.style.setProperty('visibility','visible','important');
+  studio.style.setProperty('opacity','1','important');
+  studio.style.setProperty('width','100%','important');
+  studio.style.setProperty('max-width','760px','important');
+  panel.classList.remove('hidden');
+  panel.style.setProperty('display','block','important');
+  const question=$('scopePuzzleQuestion'),answer=$('scopePuzzleAnswer');
+  if(!question||!answer){
+   window.notify?.('Puzzle controls are not ready. Please reopen Puzzle Arena.',true);
+   return false;
+  }
+  window.scopePuzzleArenaNeedsNewRound=false;
+  if(typeof window.generateScopePuzzle==='function'){
+   Promise.resolve(window.generateScopePuzzle()).catch(error=>{
+    const feedback=$('scopePuzzleFeedback');
+    if(feedback)feedback.textContent='The puzzle could not load: '+(error?.message||'Please try again.');
+    console.error('SCOPE Live Puzzle Arena:',error);
+   });
+  }
+  return true;
+ }
+ window.scopeLoadPuzzleArena=mountLivePuzzleArena;
+ const previousMode=window.scopeSetLiveBrowseMode;
+ if(typeof previousMode==='function'&&!previousMode.__scopeLivePuzzleMountFix){
+  const fixedMode=function(mode){
+   const next=['solo','duo','puzzle'].includes(mode)?mode:'solo';
+   const panel=$('scopePuzzleArenaPanel');
+   if(next!=='puzzle'&&panel&&!panel.classList.contains('hidden')){
+    try{window.scopeStopPuzzleSession?.('exit')}catch(_){}
+    window.scopePuzzleArenaNeedsNewRound=true;
+   }
+   return previousMode.apply(this,arguments);
+  };
+  fixedMode.__scopeLivePuzzleMountFix=true;
+  window.scopeSetLiveBrowseMode=fixedMode;
+ }
+})();
+</script>
