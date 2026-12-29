@@ -5182,7 +5182,7 @@ function scopeHardStopMedia(el){if(!el||scopeCallMediaIds.includes(el.id))return
 function scopeRestoreMedia(el){if(!el)return;const src=el.dataset.src||el.dataset.track||'';if(src&&!el.currentSrc&&!el.src){el.src=src;el.load()}delete el.dataset.scopeHardStopped}
 function pauseAllMediaExcept(activeEl){document.querySelectorAll('audio,video').forEach(el=>{if(el!==activeEl&&!scopeCallMediaIds.includes(el.id)){try{el.pause()}catch(_){}}})}
 function bindMediaPlayback(){document.querySelectorAll('audio,video').forEach(el=>{if(el.dataset.bound||scopeCallMediaIds.includes(el.id))return;el.dataset.bound='1';el.addEventListener('play',()=>pauseAllMediaExcept(el));el.addEventListener('pointerdown',()=>scopeRestoreMedia(el),{passive:true});if(el.tagName==='VIDEO')el.addEventListener('play',()=>{el.dataset.scopeUserPlayed='1'});if(mediaObserver&&!el.classList.contains('reel-autoplay-video'))mediaObserver.observe(el)})}
-function bindReelsAutoplay(){if(!('IntersectionObserver'in window))return;if(reelsObserver)reelsObserver.disconnect();reelsObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const v=en.target;if(en.isIntersecting&&en.intersectionRatio>=0.65){if(!v.dataset.loaded){const src=v.dataset.src;if(src){v.src=src;v.dataset.loaded='1';v.preload='auto';v.load()}}v.muted=!window.scopeReelAudioUnlocked;v.volume=.95;v.playsInline=true;pauseAllMediaExcept(v);if(v.readyState>=2)v.play().catch(()=>{});else v.dataset.scopePendingPlay='1'}else{v.pause();delete v.dataset.scopePendingPlay}})},{threshold:[0.3,0.65]});document.querySelectorAll('.reel-autoplay-video').forEach(v=>reelsObserver.observe(v))}
+function bindReelsAutoplay(){if(!('IntersectionObserver'in window))return;if(reelsObserver)reelsObserver.disconnect();reelsObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const v=en.target;if(en.isIntersecting&&en.intersectionRatio>=0.65){if(!v.dataset.loaded){const src=v.dataset.src;if(src){v.src=src;v.dataset.loaded='1';v.preload='auto';v.load()}}if(v.dataset.scopeUserMuted!=='1'){v.muted=!window.scopeReelAudioUnlocked;v.defaultMuted=v.muted}v.volume=.95;v.playsInline=true;pauseAllMediaExcept(v);if(v.readyState>=2)v.play().catch(()=>{});else v.dataset.scopePendingPlay='1'}else{v.pause();delete v.dataset.scopePendingPlay}})},{threshold:[0.3,0.65]});document.querySelectorAll('.reel-autoplay-video').forEach(v=>reelsObserver.observe(v))}
 if('IntersectionObserver'in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const el=en.target;if(en.isIntersecting){if(el.tagName==='VIDEO'&&el.dataset.src&&!el.dataset.loaded){el.src=el.dataset.src;el.dataset.loaded='1';el.preload='auto';el.load()}el.dataset.scopeHasBeenVisible='1';if(el.tagName==='VIDEO'&&el.dataset.scopeUserPlayed==='1'&&el.paused)el.play().catch(()=>{})}else if(el.dataset.scopeHasBeenVisible==='1')el.pause()})},{rootMargin:'120px 0px',threshold:0.35})} function scopeToggleBackgroundTrack(url,title){const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return;let audio=document.getElementById('scopeBackgroundAudio');if(!audio){audio=document.createElement('audio');audio.id='scopeBackgroundAudio';audio.preload='auto';audio.volume=.95;audio.style.display='none';audio.addEventListener('play',()=>pauseAllMediaExcept(audio));document.body.appendChild(audio)}if(audio.dataset.track!==safe){audio.pause();audio.src=safe;audio.dataset.track=safe;audio.dataset.title=title||'Audio Track';audio.load()}if(audio.paused)audio.play().catch(()=>notify('Tap the music control again to start playback.',true));else audio.pause()} /* Audible autoplay is unlocked by the member's first interaction, then follows the visible music post. */
 let scopeMusicAutoplayUnlocked=false,scopeMusicPostObserver=null;
 function scopeInitPostMusicAutoplay(root=document){
@@ -8348,7 +8348,7 @@ window.renderReels=function(){
    b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();window.scopeReelAudioUnlocked=true;v.dataset.scopeUserMuted=v.muted?'0':'1';v.muted=!v.muted;v.defaultMuted=v.muted;v.volume=.95;b.textContent=v.muted?'🔇':'🔊';if(v.paused)v.play().catch(function(){})});
    v.parentElement.appendChild(b);
   }
-  v.play().catch(function(){v.muted=true;v.defaultMuted=true});
+  v.play().catch(function(error){if(error&&error.name==='NotAllowedError'&&!window.scopeReelAudioUnlocked){v.muted=true;v.defaultMuted=true;}});
  });
 };
 window.bindReelsAutoplay=function(){
@@ -8357,7 +8357,7 @@ window.bindReelsAutoplay=function(){
  window.reelsObserver=new IntersectionObserver(function(entries){
   entries.forEach(function(en){const v=en.target;if(en.isIntersecting&&en.intersectionRatio>=0.65){
    document.querySelectorAll('.reel-autoplay-video').forEach(function(other){if(other!==v)other.pause()});
-   v.muted=!window.scopeReelAudioUnlocked;v.volume=.95;if(v.paused)v.play().catch(function(){});
+   if(v.dataset.scopeUserMuted!=='1'){v.muted=!window.scopeReelAudioUnlocked;v.defaultMuted=v.muted}v.volume=.95;if(v.paused)v.play().catch(function(){});
   }else if(!v.paused)v.pause()});
  },{threshold:[0.3,0.65]});
  document.querySelectorAll('.reel-autoplay-video').forEach(function(v){window.reelsObserver.observe(v)});
@@ -10343,12 +10343,13 @@ body.scope-app .reel-body{padding:15px!important}
   // The Reels player is an uninterrupted vertical stream: no overlay play icon or oversized controls.
   function refineReelMedia(root){
    (root||document).querySelectorAll('.reel-autoplay-video').forEach(v=>{
-    v.removeAttribute('controls');v.controls=false;v.autoplay=false;v.removeAttribute('autoplay');v.muted=true;v.playsInline=true;
-    v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='none';
+    v.removeAttribute('controls');v.controls=false;v.autoplay=true;v.setAttribute('autoplay','');v.playsInline=true;
+    if(v.dataset.scopeUserMuted!=='1'){v.muted=!window.scopeReelAudioUnlocked;v.defaultMuted=v.muted}
+    v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';
     v.disablePictureInPicture=true;
     if(!v.dataset.scopeAutoPlayBound){
      v.dataset.scopeAutoPlayBound='1';
-     v.addEventListener('loadeddata',()=>{if(v.getBoundingClientRect().top<innerHeight&&v.getBoundingClientRect().bottom>0)v.play().catch(()=>{})});
+     v.addEventListener('loadeddata',()=>{if(v.getBoundingClientRect().top<innerHeight&&v.getBoundingClientRect().bottom>0){if(v.dataset.scopeUserMuted!=='1'){v.muted=!window.scopeReelAudioUnlocked;v.defaultMuted=v.muted}v.play().catch(()=>{})}});
     }
    });
   }
