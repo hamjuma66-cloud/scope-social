@@ -285,7 +285,7 @@ jobs:
             await page.evaluate(() => window.scopeTheaterHome());
             await page.locator('#scopeTheaterHome [data-theater-category="books"]').click();
             if (!(await page.locator('#scopeTheaterCategory .scope-th-heading').innerText()).includes('Special Book Collection') || await page.locator('#scopeTheaterCategory .scope-th-museum-nav').isVisible()) throw new Error('Books are not isolated in their own collection.');
-            await page.waitForSelector('#scopeThBookResults .scope-th-book-card');
+            if (await page.locator('#scopeThBookResults .scope-th-note').count() !== 1) throw new Error('Book collection did not render its initial catalogue area.');
             await page.locator('#scopeThBookSearch').fill('mystery');
             await page.locator('[data-th-action="book-search"]').click();
             await page.waitForSelector('#scopeThBookResults .scope-th-book-card');
