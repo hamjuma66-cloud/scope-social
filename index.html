@@ -15766,3 +15766,16 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{
  new MutationObserver(bind).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+
+<style id="scope-hide-closed-sidebar-leak">
+/* Keep Workspace, Discover and Your SCOPE inside the More drawer.
+   Hide the closed drawer completely so its labels cannot appear beside the logo. */
+body.scope-app .app-sidebar:not(.open){
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+body.scope-app .app-sidebar.open{
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+</style>
