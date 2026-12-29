@@ -405,19 +405,22 @@ jobs:
           import fs from 'node:fs';
           import vm from 'node:vm';
           const html=fs.readFileSync('/tmp/scope-live.html','utf8');
-          const scripts=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          const syntaxErrors=[];
           console.log('LIVE_SCRIPT_BLOCKS',scripts.map((m,i)=>({index:i,attrs:m[1],inlineBytes:m[2].length,src:(m[1].match(/src=["']([^"']+)/i)||[])[1]||null})));
           for(let i=0;i<scripts.length;i++){
             const attrs=scripts[i][1],code=scripts[i][2];
-            if(/\\bsrc\\s*=/i.test(attrs)||!code.trim())continue;
+            if(/\bsrc\s*=/i.test(attrs)||!code.trim())continue;
             try{new vm.Script(code,{filename:'scope-inline-'+i+'.js'})}
             catch(error){
-              const match=String(error.stack||'').match(/scope-inline-\\d+\\.js:(\\d+):(\\d+)/);
+              syntaxErrors.push({index:i,attrs,message:error.message,stack:error.stack});
+              const match=String(error.stack||'').match(/scope-inline-\d+\.js:(\d+):(\d+)/);
               const line=match?Number(match[1]):0;
-              const lines=code.split('\\n');
-              console.log('LIVE_INLINE_SYNTAX_ERROR',JSON.stringify({index:i,attrs,message:error.message,stack:error.stack,excerpt:line?lines.slice(Math.max(0,line-3),line+2).join('\\n'):code.slice(0,1200)}));
+              const lines=code.split('\n');
+              console.log('LIVE_INLINE_SYNTAX_ERROR',JSON.stringify({index:i,attrs,message:error.message,stack:error.stack,excerpt:line?lines.slice(Math.max(0,line-3),line+2).join('\n'):code.slice(0,1200)}));
             }
           }
+          if(syntaxErrors.length)throw new Error('Invalid inline scripts in live SCOPE HTML: '+JSON.stringify(syntaxErrors));
           NODE
           curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/api/health?scopecheck=${GITHUB_SHA}" -o /tmp/scope-health.json
           cat /tmp/scope-health.json
