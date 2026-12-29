@@ -15160,3 +15160,172 @@ body.scope-app .feed-card .scope-post-action-line>.post-actions>.more-menu-wrap>
  }
 }
 </style>
+
+
+<!-- SCOPE profile and status save reliability fix v1 -->
+<script id="scope-profile-status-save-reliability-v1">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const me=()=>window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
+ const activeTab=()=>typeof activeProfileTab!=='undefined'&&activeProfileTab?activeProfileTab:'professional';
+ const tagList=value=>Array.isArray(value)?value.map(x=>String(x).trim()).filter(Boolean):String(value||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const setProfileCache=profile=>{
+  try{scopeActiveProfile=profile}catch(_){}
+  try{currentProfile=profile}catch(_){}
+  window.scopeActiveProfile=profile;window.currentProfile=profile;
+  try{memberMap.set(profile.id,profile)}catch(_){}
+ };
+ const restoreProfile=async tab=>{
+  if(typeof window.loadMembers==='function')await window.loadMembers();
+  if(typeof window.openScopeProfile==='function')await window.openScopeProfile(me().id,tab);
+ };
+
+ // Save profile fields using only columns that actually exist in public.profiles.
+ // profile_privacy.updated_at remains valid and is saved separately.
+ window.scopeSaveProfileEditPage=async function(){
+  const button=$('scopeProfileEditSave'),user=me();if(!button||button.disabled)return;
+  if(!user?.id)return notify('Sign in before saving your profile.',true);
+  const v=id=>$(id)?.value.trim()||'';
+  const name=v('scopeEditDisplayName'),username=v('scopeEditUsername').replace(/^@/,'');
+  if(!name||!username)return notify('Display name and username are required.',true);
+  if(!/^[a-zA-Z0-9._]{3,30}$/.test(username))return notify('Username must be 3–30 characters and use only letters, numbers, dots or underscores.',true);
+  const email=v('scopeEditContactEmail');
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return notify('Enter a valid contact email.',true);
+  const safeUrl=id=>{const value=v(id);if(!value)return '';try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:''}catch(_){return ''}};
+  const old=(typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile)||(typeof currentProfile!=='undefined'&&currentProfile)||{};
+  const tab=activeTab();
+  const patch={
+   id:user.id,display_name:name,username,location:v('scopeEditLocation'),
+   birth_date:v('scopeEditBirthDate')||null,
+   birth_date_visibility:v('scopeEditBirthDateVisibility')==='public'?'public':'private',
+   bio:v('scopeEditBio'),occupation:v('scopeEditOccupation'),education:v('scopeEditEducation'),
+   casual_bio:v('scopeEditCasualBio'),interests:tagList(v('scopeEditInterests')),
+   casual_interests:v('scopeEditCasualInterests'),skills:tagList(v('scopeEditSkills')),
+   linkedin_url:safeUrl('scopeEditLinkedIn'),instagram_url:safeUrl('scopeEditInstagram'),
+   facebook_url:safeUrl('scopeEditFacebook'),website_url:safeUrl('scopeEditWebsite'),
+   contact_email:email,profile_completed:true,
+   auto_job_match:typeof old.auto_job_match==='boolean'?old.auto_job_match:true
+  };
+  button.disabled=true;button.textContent='Saving…';
+  try{
+   let moderation={decision:'allow'};
+   if(typeof window.scopeModerateContent==='function'){
+    moderation=await window.scopeModerateContent('profile',user.id,
+     [name,username,patch.bio,patch.occupation,patch.education,patch.casual_bio,patch.interests.join(', '),patch.casual_interests,patch.skills.join(', ')].join('\n'),
+     [],'',false,'profile');
+   }
+   // Preserve any existing privacy/owner-hidden state on ordinary edits.
+   patch.is_temporarily_hidden=moderation?.decision&&moderation.decision!=='allow'?true:!!old.is_temporarily_hidden;
+   const {data,error}=await db.from('profiles').upsert(patch,{onConflict:'id'}).select('*').single();
+   if(error)throw error;
+   const {error:privacyError}=await db.from('profile_privacy').upsert({
+    user_id:user.id,profile_visibility:$('scopeEditVisibility')?.value||'members_only',
+    show_email:!!$('scopeEditShowEmail')?.checked,updated_at:new Date().toISOString()
+   },{onConflict:'user_id'});
+   if(privacyError)throw new Error('Profile details saved, but privacy settings could not be saved: '+privacyError.message);
+   localStorage.setItem('scope_casual_interests_'+user.id,patch.casual_interests);
+   setProfileCache({...old,...data});
+   $('scopeProfileEditPage')?.classList.remove('is-open');document.body.classList.remove('scope-profile-edit-open');
+   notify(patch.is_temporarily_hidden&&!old.is_temporarily_hidden
+    ?'Profile details saved and held privately for safety review.'
+    :'Profile changes saved.');
+   await restoreProfile(tab);
+  }catch(error){notify('Profile changes could not be saved: '+(error?.message||error),true)}
+  finally{button.disabled=false;button.textContent='Save changes'}
+ };
+
+ // The profiles table has no updated_at column. Do not send one on interest saves.
+ window.saveProfileInterests=async function(kind){
+  const user=me();if(!user?.id)return notify('Sign in to save your interests.',true);
+  const pro=kind==='pro',input=$(pro?'profInterestsInput':'casualInterestsInput');
+  if(!input)return notify('Interests field is unavailable. Reopen your profile.',true);
+  const values=tagList(input.value),old=(typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile)||(typeof currentProfile!=='undefined'&&currentProfile)||{};
+  const patch=pro?{interests:values}:{casual_interests:values.join(', ')};
+  try{
+   const {data,error}=await db.from('profiles').update(patch).eq('id',user.id).select('*').single();
+   if(error)throw error;
+   setProfileCache({...old,...data});
+   if(!pro)localStorage.setItem('scope_casual_interests_'+user.id,values.join(', '));
+   notify((pro?'Professional':'Casual')+' interests saved.');
+  }catch(error){notify('Interests could not be saved: '+(error?.message||error),true)}
+ };
+
+ // Profile photo / cover uploads must not mark the member hidden.
+ // The safe-media upload already scans and approves each file before publication.
+ window.scopeUploadProfileMedia=async function(){
+  const user=me();if(!user?.id)return notify('Sign in before uploading profile files.',true);
+  const avatar=$('scopeAvatarFile')?.files[0],cover=$('scopeCoverFile')?.files[0],cv=$('scopeCvFile')?.files[0];
+  if(!avatar&&!cover&&!cv)return notify('Choose a profile photo, cover photo or CV first.',true);
+  const button=document.querySelector('#scopeProfileContent button[onclick*="scopeUploadProfileMedia"]');
+  const tab=activeTab(),old=(typeof scopeActiveProfile!=='undefined'&&scopeActiveProfile)||(typeof currentProfile!=='undefined'&&currentProfile)||{};
+  if(button){button.disabled=true;button.textContent='Saving files…'}
+  const uploaded=[];
+  try{
+   const patch={};
+   for(const [file,key] of [[avatar,'avatar_url'],[cover,'cover_url']]){
+    if(!file)continue;
+    if(!String(file.type||'').startsWith('image/'))throw new Error('Choose an image for the profile photo or cover.');
+    const extension=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    const path=user.id+'/profile/'+key+'-'+crypto.randomUUID()+'.'+extension;
+    const result=await scopeModeratedStorageUpload(path,file,{contentType:file.type,upsert:false});
+    if(result?.error)throw new Error(result.error.message||'Profile image upload failed.');
+    const publishedPath=result?.data?.path||path;
+    const publicUrl=db.storage.from('scope-media').getPublicUrl(publishedPath).data.publicUrl;
+    if(!publicUrl)throw new Error('The uploaded profile image URL could not be created.');
+    patch[key]=publicUrl;uploaded.push(publishedPath);
+   }
+   let cvResult=null;if(cv)cvResult=await scopeUploadPrivateCV(cv);
+   if(Object.keys(patch).length){
+    const {data,error}=await db.from('profiles').update(patch).eq('id',user.id).select('*').single();
+    if(error)throw error;
+    setProfileCache({...old,...data});
+   }
+   if(cvResult)notify(cvResult.aiStatus+' Extracted skills: '+(cvResult.skills.join(', ')||'No known skills found; text saved for matching.'));
+   else notify('Profile media saved.');
+   await restoreProfile(tab);
+  }catch(error){
+   if(uploaded.length){try{await db.storage.from('scope-media').remove(uploaded)}catch(_){}}
+   notify('Could not save profile files: '+(error?.message||error),true);
+  }finally{if(button){button.disabled=false;button.textContent='Save files'}}
+ };
+
+ // Store status audience values in lowercase to match the live RLS policy.
+ // Save the media_type explicitly so uploaded photos/videos are correctly classified.
+ window.submitStatusUpdate=async function(){
+  const user=me();if(!user?.id)return notify('Sign in before posting a status.',true);
+  const text=$('statusText')?.value.trim()||'',file=$('statusMediaFile')?.files?.[0]||null;
+  const audience=String($('statusAudience')?.value||'PUBLIC').toLowerCase();
+  const track=window.scopeStatusTrack||null;
+  if(!text&&!file&&!track)return notify('Add text, media, or a song to your status.',true);
+  const button=$('publishStatusBtn');if(!button||button.disabled)return;
+  button.disabled=true;button.textContent='Publishing…';
+  try{
+   const scan=await scopePreflightText(text,'status');
+   if(scan?.decision!=='allow')throw new Error('Status text was not cleared by SCOPE safety checks.');
+   let mediaUrl=null,mediaType='text';
+   if(file){
+    const mime=String(file.type||'').toLowerCase();
+    if(!mime.startsWith('image/')&&!mime.startsWith('video/'))throw new Error('Choose an image or video for your status.');
+    const extension=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
+    const path=user.id+'/statuses/'+crypto.randomUUID()+'.'+extension;
+    const result=await scopeModeratedStorageUpload(path,file,{contentType:mime});
+    if(result?.error)throw new Error(result.error.message||'Status media upload failed.');
+    mediaUrl=db.storage.from('scope-media').getPublicUrl(result?.data?.path||path).data.publicUrl;
+    mediaType=mime.startsWith('video/')?'video':'image';
+   }
+   const musicTag=track?'\n\u2063SCOPEMUSIC:'+encodeURIComponent(JSON.stringify({url:track.previewUrl,title:track.trackName+' — '+track.artistName})):'';
+   const {data,error}=await db.from('scope_status_updates').insert({
+    user_id:user.id,content:text+musicTag,media_url:mediaUrl,media_type:mediaType,audience
+   }).select('*').single();
+   if(error)throw error;if(!data)throw new Error('SCOPE did not confirm that your status was saved.');
+   $('statusText').value='';$('statusMediaFile').value='';$('statusMusicSearchInput').value='';
+   $('statusMusicSearchResults')?.classList.add('hidden');$('statusMusicSelected')?.classList.add('hidden');
+   window.scopeStatusTrack=null;$('statusModal')?.classList.remove('open');
+   if(typeof window.loadStatuses==='function')await window.loadStatuses();
+   notify('Status posted and saved. It will expire in 24 hours.');
+  }catch(error){notify('Status could not be saved: '+(error?.message||error),true)}
+  finally{button.disabled=false;button.textContent='Post Status'}
+ };
+})();
+</script>
