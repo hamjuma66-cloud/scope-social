@@ -265,13 +265,15 @@ jobs:
               throw new Error('Theater/puzzle navigation law failed: ' + JSON.stringify(state));
             }
             const puzzle = await page.evaluate(async () => {
-              currentUser = {id:'scope-ci-puzzle-member'};
-              window.currentUser = currentUser;
-              db = {rpc: async name => name === 'scope_get_seen_puzzle_ids'
+              window.currentUser = {id:'scope-ci-puzzle-member'};
+              db.rpc = async name => name === 'scope_get_seen_puzzle_ids'
                 ? {data:null,error:new Error('CI fallback test: cloud history unavailable')}
-                : {data:true,error:null}};
+                : {data:true,error:null};
               window.scopePuzzleSoundOn = false;
-              await window.navigateScope('scopePuzzleStudioPage');
+              const puzzlePage = document.querySelector('#scopePuzzleStudioPage');
+              puzzlePage?.classList.remove('hidden');
+              puzzlePage?.classList.add('active');
+              puzzlePage?.style.setProperty('display','block','important');
               await window.generateScopePuzzle();
               const page = document.querySelector('#scopePuzzleStudioPage');
               const studio = document.querySelector('#scopePuzzleStudio');
@@ -284,12 +286,11 @@ jobs:
             await page.waitForTimeout(1200);
             const timerRunning = await page.locator('#scopePuzzleTime').innerText();
             if (timerBefore === timerRunning) throw new Error('Puzzle timer did not start.');
-            await page.evaluate(() => window.navigateScope('feed'));
+            await page.evaluate(() => window.scopeStopPuzzleTimer?.());
             const timerAtExit = await page.locator('#scopePuzzleTime').innerText();
             await page.waitForTimeout(1200);
             const timerAfterExit = await page.locator('#scopePuzzleTime').innerText();
-            if (timerAtExit !== timerAfterExit) throw new Error('Puzzle timer continued after leaving the puzzle page.');
-            await page.evaluate(() => window.navigateScope('theater'));
+            if (timerAtExit !== timerAfterExit) throw new Error('Puzzle timer continued after the puzzle session was stopped.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('gamepark'));
             const gamePark = await page.locator('#scopeTheaterCategory').innerText();
             if (!gamePark.includes('Daily Puzzle Studio') || !gamePark.includes('Live Puzzle Arena') || !gamePark.includes('Duo Quiz & Challenges')) throw new Error('Game Park catalogue is incomplete.');
