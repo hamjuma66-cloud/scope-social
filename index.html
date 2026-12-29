@@ -9020,9 +9020,11 @@ window.scopeOpenCreatorStudio=function(){
  function puzzleFloaties(items){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';items.forEach(emoji=>{const el=document.createElement('span');el.className='scope-puzzle-floaty';el.textContent=emoji;el.style.left=(5+Math.random()*88)+'%';el.style.animationDelay=(Math.random()*.5)+'s';el.style.setProperty('--drift',(Math.random()*90-45)+'px');host.appendChild(el)});setTimeout(()=>{if(host)host.innerHTML=''},2800)}
  function revealButton(){let b=$id('scopePuzzleRevealBtn');if(!b){const row=$id('scopePuzzleAnswer')?.parentElement;if(row){b=document.createElement('button');b.id='scopePuzzleRevealBtn';b.type='button';b.className='btn secondary';b.textContent='Reveal answer';b.addEventListener('click',revealAnswer);row.appendChild(b)}}return b}
  function installUI(){
-  const mount=$id('scopePuzzleArenaMount'),studio=$id('scopePuzzleStudio');if(!mount||!studio)return;
-  /* Keep the puzzle interface in its dedicated full-page Studio once mounted there. */
-  if(!studio.closest('#scopePuzzleStudioPageContent'))mount.appendChild(studio);
+  const mount=$id('scopePuzzleArenaMount'),studio=$id('scopePuzzleStudio');if(!studio)return;
+  /* The full-page Studio must initialise even if the old Live mount is absent. */
+  if(mount&&!studio.closest('#scopePuzzleStudioPageContent'))mount.appendChild(studio);
+  if(studio.dataset.scopePuzzleUiInstalled==='1')return;
+  studio.dataset.scopePuzzleUiInstalled='1';
   studio.querySelector('.split')?.querySelector('h3')?.replaceChildren(document.createTextNode('Daily Live Challenge'));
   const desc=studio.querySelector('.split .sub');if(desc)desc.textContent='One question at a time. Beat the 20-second clock, earn gold points, build a streak, or reveal the answer when you need help.';
   const badge=studio.querySelector('.split .badge');if(badge)badge.textContent='LIVE CHALLENGE';
@@ -9046,12 +9048,14 @@ window.scopeOpenCreatorStudio=function(){
   if(check)check.disabled=true;
   if(reveal){reveal.disabled=true;reveal.textContent='Reveal answer'}
   feedback('Finding a new puzzle you have not seen before…','');
+  let cloudSeen=new Set();
   try{
    const member=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
    if(!member?.id)throw new Error('Sign in to save your personal no-repeat puzzle history.');
    const history=await db.rpc('scope_get_seen_puzzle_ids');
    if(history.error)throw history.error;
-   const seen=new Set(Array.isArray(history.data)?history.data:[]);
+   cloudSeen=new Set(Array.isArray(history.data)?history.data:[]);
+   const seen=cloudSeen;
    const available=bank.filter(p=>!seen.has(p.id));
    if(!available.length){
     roundState='exhausted';
@@ -9076,8 +9080,25 @@ window.scopeOpenCreatorStudio=function(){
    }
    roundState='exhausted';feedback('Another device has already reserved the remaining questions. Please start another round.','');
   }catch(error){
-   roundState='idle';feedback('Could not load a new puzzle safely: '+(error?.message||String(error)),'');
-   if(typeof notify==='function')notify('Puzzle history could not be saved. No question was issued, so repeats are prevented.',true);
+   /* Keep the Studio playable if the cloud history RPC is temporarily unavailable. */
+   const member=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
+   const localKey='scope_live_puzzle_local_seen_'+(member?.id||'guest');
+   let localSeen=new Set();
+   try{localSeen=new Set(JSON.parse(localStorage.getItem(localKey)||'[]'))}catch(_){}
+   const available=bank.filter(p=>!cloudSeen.has(p.id)&&!localSeen.has(p.id));
+   if(available.length){
+    const p=available[Math.floor(Math.random()*available.length)];
+    localSeen.add(p.id);try{localStorage.setItem(localKey,JSON.stringify([...localSeen]))}catch(_){}
+    window.scopeCurrentPuzzle=p;roundState='active';remaining=20;
+    const q=$id('scopePuzzleQuestion');if(q){q.textContent=p.q;q.classList.remove('is-changing');void q.offsetWidth;q.classList.add('is-changing')}
+    if(answer){answer.value='';answer.disabled=false}
+    if(check)check.disabled=false;
+    if(reveal){reveal.disabled=false;reveal.textContent='Reveal answer'}
+    feedback('Puzzle loaded. Cloud history is temporarily unavailable; this round is saved on this device.','');
+    puzzleSound('start');startTimer();renderStats();return;
+   }
+   roundState='exhausted';feedback('You have completed all available puzzles on this device.','');
+   if(answer)answer.disabled=true;if(check)check.disabled=true;
   }
  };
  window.checkScopePuzzleAnswer=function(){
