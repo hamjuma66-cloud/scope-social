@@ -1,3 +1,4 @@
+// SCOPE CI: validate dedicated organization page navigation
 // SCOPE CI: theatre track-row test update
 // SCOPE CI: authenticated smoke test coverage
 type Fetcher = { fetch(request: Request): Promise<Response> };
