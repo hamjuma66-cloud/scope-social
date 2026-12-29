@@ -1,0 +1,75 @@
+name: SCOPE development quality gate
+
+on:
+  push:
+    branches:
+      - scope-dev
+    paths:
+      - "index.html"
+      - "src/**"
+      - "worker/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "wrangler.jsonc"
+      - ".github/workflows/scope-dev-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scope-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and validate SCOPE (no production deployment)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check inline browser JavaScript syntax
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1]).filter(script => script.trim());
+          for (const [index, script] of scripts.entries()) {
+            new Function(script);
+            console.log(`Inline script ${index + 1}: syntax OK`);
+          }
+          console.log(`Validated ${scripts.length} inline scripts.`);
+          NODE
+
+      - name: Type-check the Cloudflare Worker
+        run: npx tsc --target ES2022 --module ESNext --lib ES2022,DOM --skipLibCheck --noEmit worker/index.ts
+
+      - name: Build production web assets
+        run: npm run build
+
+      - name: Verify build output
+        run: |
+          test -s dist/index.html
+          test -s dist/supabase-global.js
+          echo "SCOPE web build output is present."
+
+      - name: Preserve preview build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scope-dev-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
