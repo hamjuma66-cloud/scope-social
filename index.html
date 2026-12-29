@@ -15917,18 +15917,18 @@ body.scope-app .app-sidebar.open{
 }
 </style>
 
-<script id="scope-remove-header-escaped-newlines-v1">
-/* Remove only the three literal escaped newline markers leaking onto the white header surface. */
+<script id="scope-remove-escaped-newline-leaks-v2">
+/* Remove only the exact three-marker escaped-newline artifact wherever it leaks into visible app text. */
 (function(){
  const stray=/^(?:\\n[ \t]*){3}$/;
  function clean(){
-  const header=document.querySelector('body.scope-app header.scope-header');
-  if(!header)return;
-  Array.from(header.childNodes).forEach(function(node){
-   if(node.nodeType===Node.TEXT_NODE&&stray.test(node.nodeValue||''))node.remove();
-  });
-  header.querySelectorAll('*').forEach(function(el){
+  const root=document.body;
+  if(!root||!root.classList.contains('scope-app'))return;
+  Array.from(root.querySelectorAll('*')).forEach(function(el){
    if(el.children.length===0&&stray.test(el.textContent||''))el.remove();
+  });
+  Array.from(root.childNodes).forEach(function(node){
+   if(node.nodeType===Node.TEXT_NODE&&stray.test(node.nodeValue||''))node.remove();
   });
  }
  function start(){
