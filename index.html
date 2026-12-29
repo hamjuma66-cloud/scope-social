@@ -3786,6 +3786,13 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
 <div class="section scope-view" id="privacyPanel"> 
 <h2 class="section-title">Settings, Privacy & Security
 </h2>
+<div class="card" id="scope-ambient-lighting-v1" style="margin-top:12px">
+ <div class="split"><div><h3 style="margin:0">✨ Ambient Lighting & Visual Effects</h3><div class="scope-mini">Give the top and bottom navigation blocks a premium illuminated look.</div></div><label class="switch"><input id="scopeLightingEnabled" type="checkbox" aria-label="Enable ambient lighting"><span class="slider"></span></label></div>
+ <div class="field" style="margin-top:14px"><label for="scopeLightingStyle">Lighting style</label><select id="scopeLightingStyle"><option value="blue">Electric blue rays</option><option value="violet">Violet club glow</option><option value="gold">SCOPE gold beams</option><option value="aurora">Aurora blend</option><option value="pulse">Soft neon pulse</option></select></div>
+ <div class="field"><label for="scopeLightingIntensity">Brightness</label><select id="scopeLightingIntensity"><option value="soft">Soft — subtle glow</option><option value="balanced" selected>Balanced — recommended</option><option value="vivid">Vivid — stronger rays</option></select></div>
+ <div class="scope-mini" id="scopeLightingStatus" aria-live="polite">Lighting is off. Turn it on to preview your chosen effect.</div>
+</div>
+
 <div class="settings-nav-card" onclick="openLegal('terms')">
 <b>Terms & Conditions</b><span class="gold">Read ↗</span>
 </div>
@@ -14622,5 +14629,43 @@ if(typeof originalCloseCommunityView==='function')window.closeCommunityView=func
 document.addEventListener('keydown',event=>{if(event.key==='Escape')$('scopeCommunityMoreMenu')?.classList.add('hidden')});
 function watch(){if($('activeCommunityPanel')&&!$('activeCommunityPanel').classList.contains('hidden'))installCommunityMore()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
+})();
+</script>
+
+<style id="scope-ambient-lighting-v1">
+/* Navigation-only lighting: content, controls and layout remain untouched. */
+body.scope-lighting-enabled header.scope-header,body.scope-lighting-enabled nav.mobile-dock{isolation:isolate;overflow:hidden}
+body.scope-lighting-enabled header.scope-header::before,body.scope-lighting-enabled nav.mobile-dock::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.8;background:var(--scope-ray-bg);background-size:220% 220%;animation:scopeAmbientDrift 9s ease-in-out infinite alternate}
+body.scope-lighting-enabled header.scope-header{box-shadow:0 5px 24px var(--scope-ray-shadow),inset 0 -1px 0 var(--scope-ray-edge)}
+body.scope-lighting-enabled nav.mobile-dock{box-shadow:0 -5px 24px var(--scope-ray-shadow),inset 0 1px 0 var(--scope-ray-edge)}
+body.scope-lighting-enabled[data-scope-lighting="blue"]{--scope-ray-bg:radial-gradient(ellipse at 18% 0%,#168bff55,transparent 48%),radial-gradient(ellipse at 78% 100%,#36d9ff44,transparent 48%),linear-gradient(115deg,transparent 30%,#4aaaff22 48%,transparent 65%);--scope-ray-shadow:#168bff44;--scope-ray-edge:#5bcaff88}
+body.scope-lighting-enabled[data-scope-lighting="violet"]{--scope-ray-bg:radial-gradient(ellipse at 18% 0%,#a855f755,transparent 48%),radial-gradient(ellipse at 78% 100%,#ec489944,transparent 48%),linear-gradient(115deg,transparent 30%,#bd70ff22 48%,transparent 65%);--scope-ray-shadow:#a855f744;--scope-ray-edge:#d39aff88}
+body.scope-lighting-enabled[data-scope-lighting="gold"]{--scope-ray-bg:radial-gradient(ellipse at 18% 0%,#e9b94e66,transparent 48%),radial-gradient(ellipse at 78% 100%,#fff0a044,transparent 48%),linear-gradient(115deg,transparent 30%,#e9b94e22 48%,transparent 65%);--scope-ray-shadow:#e9b94e44;--scope-ray-edge:#f4d27b99}
+body.scope-lighting-enabled[data-scope-lighting="aurora"]{--scope-ray-bg:radial-gradient(ellipse at 15% 0%,#22d3ee55,transparent 48%),radial-gradient(ellipse at 78% 100%,#a78bfa55,transparent 48%),radial-gradient(ellipse at 55% 45%,#34d39933,transparent 55%);--scope-ray-shadow:#6d8cff44;--scope-ray-edge:#8bdcff88}
+body.scope-lighting-enabled[data-scope-lighting="pulse"]{--scope-ray-bg:radial-gradient(ellipse at 50% 50%,#e9b94e44,transparent 62%),linear-gradient(120deg,#e9b94e11,#58a6ff22,#e9b94e11);--scope-ray-shadow:#e9b94e33;--scope-ray-edge:#e9b94e77;animation:scopeAmbientPulse 3.5s ease-in-out infinite alternate}
+body.scope-lighting-enabled[data-scope-lighting-intensity="soft"] header.scope-header::before,body.scope-lighting-enabled[data-scope-lighting-intensity="soft"] nav.mobile-dock::before{opacity:.38}
+body.scope-lighting-enabled[data-scope-lighting-intensity="balanced"] header.scope-header::before,body.scope-lighting-enabled[data-scope-lighting-intensity="balanced"] nav.mobile-dock::before{opacity:.68}
+body.scope-lighting-enabled[data-scope-lighting-intensity="vivid"] header.scope-header::before,body.scope-lighting-enabled[data-scope-lighting-intensity="vivid"] nav.mobile-dock::before{opacity:1}
+@keyframes scopeAmbientDrift{from{background-position:0% 30%}to{background-position:100% 70%}}
+@keyframes scopeAmbientPulse{from{filter:brightness(.82)}to{filter:brightness(1.2)}}
+@media(prefers-reduced-motion:reduce){body.scope-lighting-enabled header.scope-header::before,body.scope-lighting-enabled nav.mobile-dock::before{animation:none!important}}
+</style>
+<script id="scope-ambient-lighting-controller-v1">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),enabled=$('scopeLightingEnabled'),style=$('scopeLightingStyle'),intensity=$('scopeLightingIntensity'),status=$('scopeLightingStatus');
+ if(!enabled||!style||!intensity)return;
+ const key='scope_ambient_lighting_v1';let saved={};
+ try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(_){}
+ enabled.checked=saved.enabled===true;
+ style.value=['blue','violet','gold','aurora','pulse'].includes(saved.style)?saved.style:'blue';
+ intensity.value=['soft','balanced','vivid'].includes(saved.intensity)?saved.intensity:'balanced';
+ function apply(){
+  const on=enabled.checked;document.body.classList.toggle('scope-lighting-enabled',on);
+  document.body.dataset.scopeLighting=style.value;document.body.dataset.scopeLightingIntensity=intensity.value;
+  try{localStorage.setItem(key,JSON.stringify({enabled:on,style:style.value,intensity:intensity.value}))}catch(_){}
+  if(status)status.textContent=on?'Lighting preview is on. Your choice is saved on this device.':'Lighting is off. Your selected style is saved for next time.';
+ }
+ [enabled,style,intensity].forEach(el=>el.addEventListener('change',apply));apply();
 })();
 </script>
