@@ -352,10 +352,13 @@ jobs:
         timeout-minutes: 5
         run: |
           set -e
-          URL="https://scope-social.hamjuma66.workers.dev"
+          URL="https://scope-social.hamjuma66.workers.dev/?scopecheck=${GITHUB_SHA}"
           for attempt in $(seq 1 12); do
             if curl -fsSL --compressed --connect-timeout 5 --max-time 10 "$URL/" -o /tmp/scope-live.html && grep -Fq "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
               echo "Latest startup repair is live."
+              grep -Fq "scope-chat-bubble-compact-final-v1" /tmp/scope-live.html
+              grep -Fq "padding:7px 10px 12px!important" /tmp/scope-live.html
+              echo "Latest compact chat/comment bubble CSS is live."
               break
             fi
             if [ "$attempt" -eq 36 ]; then
@@ -377,7 +380,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           import fs from 'node:fs';
-          const url = 'https://scope-social.hamjuma66.workers.dev/';
+          const url = 'https://scope-social.hamjuma66.workers.dev/?scopecheck=' + Date.now();
           const browser = await chromium.launch({ headless: true });
           const diagnostics = { console: [], pageErrors: [], failedRequests: [], sdkStatus: null, sdkStarted: false, sdkFinished: false, domContentLoaded: false, loadEvent: false };
           try {
