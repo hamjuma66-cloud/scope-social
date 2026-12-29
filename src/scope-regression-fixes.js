@@ -76,8 +76,7 @@
     body.scope-app .chat-thread .bubble,
     body.scope-app #chatMessages .bubble,
     body.scope-app #communityChatList .bubble,
-    body.scope-app #communityDiscussionList .bubble,
-    body.scope-app .scope-view .bubble {
+    body.scope-app #communityDiscussionList .bubble.comment {
       display: table !important;
       width: fit-content !important;
       max-width: min(88%, 620px) !important;
