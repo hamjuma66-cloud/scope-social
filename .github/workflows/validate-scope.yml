@@ -222,6 +222,16 @@ jobs:
           set -e
           node --check public/scope-theater.js
           node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const worker=fs.readFileSync('worker/index.ts','utf8');
+          const match=worker.match(/const SCOPE_THEATRE_SOURCE\\s*=\\s*\"([\\s\\S]*?)\"\\s*\\nconst SCOPE_INDEX_HTML\\s*=/);
+          if(!match)throw new Error('Could not read embedded Theatre source from Worker.');
+          const embedded=JSON.parse('\"'+match[1]+'\"');
+          const staticSource=fs.readFileSync('public/scope-theater.js','utf8');
+          if(staticSource!==embedded)throw new Error('Static Theatre module and Worker Theatre source are out of sync.');
+          console.log('Theatre source copies are synchronized.');
+          NODE
+          node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           import path from 'node:path';
           import fs from 'node:fs';
@@ -349,6 +359,11 @@ jobs:
             if (await page.locator('#scopeThResults .scope-th-tile').count() < 2) throw new Error('Museum picture and official artefact galleries did not render.');
             await page.locator('[data-th-action="met-view"]').first().click();
             if (await page.locator('#scopeTheaterViewer img#scopeThMedia').count() !== 1 || !(await page.locator('#scopeTheaterViewer').innerText()).includes('Public Domain')) throw new Error('Open museum artefact did not open with rights information inside SCOPE.');
+            if (await page.locator('#scopeTheaterViewer [data-th-gallery-stage]').count() !== 1 || await page.locator('#scopeTheaterViewer [data-th-picture-next]').count() !== 1) throw new Error('Picture viewer is missing swipe/next navigation controls.');
+            const pictureCountBefore=await page.locator('#scopeTheaterViewer .scope-th-gallery-nav').innerText();
+            await page.locator('#scopeTheaterViewer [data-th-picture-next]').click();
+            const pictureCountAfter=await page.locator('#scopeTheaterViewer .scope-th-gallery-nav').innerText();
+            if(!pictureCountBefore.includes('1 /')||!pictureCountAfter.includes('2 /'))throw new Error('Picture viewer next navigation did not advance to the next image.');
             if (await page.locator('#scopeTheaterGlobalBar').isHidden()) throw new Error('Theatre controls disappeared on the artefact viewer.');
             await page.evaluate(() => window.scopeTheaterBackToCategory());
             await page.locator('[data-th-action="museum-tab"][data-tab="gallery"]').click();
@@ -387,11 +402,14 @@ jobs:
             await page.locator('#scopeThSearch').fill('test music');
             await page.locator('[data-th-action="archive-search"]').click();
             await page.waitForSelector('#scopeThResults .scope-th-tile');
+            await page.waitForSelector('#scopeThResults .scope-th-track-row');
+            if (await page.locator('#scopeThResults .scope-th-track-row').count() !== 1) throw new Error('Music search did not render one clean track row.');
             await page.locator('[data-th-action="archive-play"]').click();
-            if (await page.locator('#scopeTheaterViewer audio#scopeThMedia').count() !== 1) throw new Error('Music did not open in the in-app audio player.');
+            if (await page.locator('#scopeThResults .scope-th-track-row audio').count() !== 1) throw new Error('Music play button did not create the inline audio player.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('sports'));
             const sportsPanel = await page.locator('#scopeTheaterCategory').innerText();
-            if (!sportsPanel.includes('Follow competition') || !sportsPanel.includes('Your followed competitions')) throw new Error('Sports Center follow controls are missing.');
+            if (!sportsPanel.includes('Follow competition') || !sportsPanel.includes('Following') || !sportsPanel.includes('Basketball') || !sportsPanel.includes('Rugby') || !sportsPanel.includes('Athletics')) throw new Error('Sports Center is missing multi-sport discovery or follow controls.');
+            if (await page.locator('#scopeTheaterCategory [data-th-action="sports-category"]').count() < 12) throw new Error('Sports Center must offer multiple sports, not football alone.');
             await page.waitForFunction(() => document.querySelector('#scopeThResults')?.innerText.includes('Nairobi FC'));
             const scores = await page.locator('#scopeThResults').innerText();
             if (!scores.includes('2 : 1') || !scores.includes('Mombasa FC')) throw new Error('Sports match-centre score cards did not render.');
@@ -399,6 +417,7 @@ jobs:
             await page.locator('[data-th-action="follow-league"]').click();
             const followed = await page.evaluate(() => JSON.parse(localStorage.getItem('scope_theater_followed_leagues') || '[]'));
             if (!followed.includes('LaLiga')) throw new Error('League follow selection was not saved.');
+            if (!(await page.locator('[data-th-action="follow-league"]').innerText()).includes('Following')) throw new Error('Follow button did not change to Following after selection.');
             if (errors.length) throw new Error('Browser JavaScript errors: ' + errors.join(' | '));
             console.log('THEATER_AND_PUZZLE_NAV_TEST', JSON.stringify({state,museumSourceCards:6,viewer,followed,errors}));
           } finally {
@@ -585,6 +604,31 @@ jobs:
             const puzzleTimerStopped=await jsPage.evaluate(()=>document.querySelector('#scopePuzzleTime')?.textContent?.trim());
             if(!audioStop.closed||!audioStop.audioCleared||audioStop.timer!==puzzleTimerStopped)throw new Error('Live puzzle audio/timer cleanup failed: '+JSON.stringify({audioStop,puzzleTimerStopped}));
             console.log('LIVE_PUZZLE_CHECK',JSON.stringify({question:livePuzzle.question,timerStarted:true,audioClosed:audioStop.closed,timerStopped:true}));
+            const organizationPortalCheck = await jsPage.evaluate(async () => {
+              const $ = id => document.getElementById(id);
+              const originalLoad = window.loadOrganizationProfiles;
+              window.loadOrganizationProfiles = async () => {};
+              window.navigateScope('organizations');
+              window.openOrganizationCreate();
+              const createVisible = !!$('orgCreatePanel') && !$('orgCreatePanel').classList.contains('hidden');
+              window.openOrganizationExplore();
+              const exploreVisible = !!$('orgExplorePanel') && !$('orgExplorePanel').classList.contains('hidden');
+              const originalFrom = db.from.bind(db);
+              db.from = table => table === 'scope_portals'
+                ? {select:()=>({eq:async()=>({data:[],error:null})})}
+                : originalFrom(table);
+              window.navigateScope('portals');
+              await window.scopeLoadPortals();
+              const studentCard = document.querySelector('[data-portal-category="students"]');
+              studentCard?.click();
+              const portalCategoryActive = !!$('portalCategoryPage')?.classList.contains('active');
+              const portalCategoryTitle = $('scopePortalCategoryTitle')?.textContent || '';
+              db.from = originalFrom;
+              if (typeof originalLoad === 'function') window.loadOrganizationProfiles = originalLoad;
+              return {createVisible,exploreVisible,studentCardFound:!!studentCard,portalCategoryActive,portalCategoryTitle};
+            });
+            if(!organizationPortalCheck.createVisible||!organizationPortalCheck.exploreVisible||!organizationPortalCheck.studentCardFound||!organizationPortalCheck.portalCategoryActive||!organizationPortalCheck.portalCategoryTitle.includes('Students')) throw new Error('Organization panels or portal category navigation failed: '+JSON.stringify(organizationPortalCheck));
+            console.log('LIVE_ORGANIZATIONS_PORTALS_CHECK',JSON.stringify(organizationPortalCheck));
             const bubbleCheck = await jsPage.evaluate(() => {
               document.body.classList.add('scope-app');
               const bubble = document.createElement('div');
