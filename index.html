@@ -14122,7 +14122,7 @@ body.scope-app .scope-comment .comment-reaction-attachment{
   let page=$('scopePuzzleStudioPage');
   if(!page){page=document.createElement('section');page.id='scopePuzzleStudioPage';page.className='section scope-view';page.innerHTML='<div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🧩 Daily Puzzle Studio</h2><p class="sub">Solve brain teasers, beat the clock and earn points.</p></div><button class="btn secondary small" type="button" onclick="navigateScope(\'feed\')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope(\'theaterGamePark\')">← Game Park</button><div id="scopePuzzleStudioPageContent"></div>';dashboard.appendChild(page)}
   let target=$('scopePuzzleStudioPageContent');if(!target){target=document.createElement('div');target.id='scopePuzzleStudioPageContent';page.appendChild(target)}
-  const studio=$('scopePuzzleStudio');if(studio&&studio.parentElement!==target)target.appendChild(studio);
+  const studio=$('scopePuzzleStudio');const arenaPage=$('scopePuzzleArenaPage'),arenaMount=$('scopePuzzleArenaMount'),arenaPanel=$('scopePuzzleArenaPanel');if(studio&&arenaPage?.classList.contains('active')&&arenaMount?.contains(studio)&&arenaPanel&&!arenaPanel.classList.contains('hidden'))return true;if(studio&&studio.parentElement!==target)target.appendChild(studio);
   if(studio){studio.classList.remove('hidden');studio.style.setProperty('display','block','important');studio.style.setProperty('visibility','visible','important');studio.style.setProperty('opacity','1','important');}
   page.style.width='100%';page.style.minHeight='calc(100dvh - 145px)';
   return !!studio;
@@ -14151,24 +14151,41 @@ body.scope-app .scope-comment .comment-reaction-attachment{
  document.addEventListener('DOMContentLoaded',()=>{ensureStudio()},{once:true});
  window.addEventListener('pagehide',window.scopeStopPuzzleExperience);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)window.scopeStopPuzzleExperience()});
- const observer=new MutationObserver(()=>{if($('dashboard')&&$('scopePuzzleStudioPage'))ensureStudio();});
+ const observer=new MutationObserver(()=>{if($('scopePuzzleArenaPage')?.classList.contains('active'))return;if($('dashboard')&&$('scopePuzzleStudioPage'))ensureStudio();});
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 
 
-<script id="scope-live-puzzle-arena-mount-fix-v2">
+<script id="scope-live-puzzle-arena-mount-fix-v3">
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
+ function ensureArenaPage(){
+  const dashboard=$('dashboard');if(!dashboard)return null;
+  let page=$('scopePuzzleArenaPage');
+  if(!page){
+   page=document.createElement('section');
+   page.id='scopePuzzleArenaPage';
+   page.className='section scope-view';
+   page.innerHTML='<div class="actions" style="margin-bottom:10px"><button id="scopePuzzleArenaPageBack" type="button" class="btn secondary small">← Back</button></div><div id="scopePuzzleArenaPageMount"></div>';
+   dashboard.appendChild(page);
+  }
+  const pageMount=$('scopePuzzleArenaPageMount'),panel=$('scopePuzzleArenaPanel');
+  if(pageMount&&panel&&panel.parentElement!==pageMount)pageMount.appendChild(panel);
+  const back=$('scopePuzzleArenaPageBack');
+  if(back&&!back.dataset.scopeBound){back.dataset.scopeBound='1';back.addEventListener('click',()=>window.scopeSetLiveBrowseMode?.('solo'))}
+  return page;
+ }
  function mountPuzzlePage(){
   const panel=$('scopePuzzleArenaPanel'),mount=$('scopePuzzleArenaMount'),studio=$('scopePuzzleStudio');
   if(!panel||!mount||!studio){
    window.notify?.('Puzzle Arena could not open because its game area is missing. Please contact SCOPE support.',true);
    return false;
   }
-  const page=$('scopePuzzleArenaPage');
-  if(page&&!page.classList.contains('active'))window.navigateScope?.('scopePuzzleArenaPage');
+  const page=ensureArenaPage();
+  if(!page)return false;
+  if(!page.classList.contains('active'))window.navigateScope?.('scopePuzzleArenaPage');
   if(studio.parentElement!==mount)mount.appendChild(studio);
   studio.classList.remove('hidden');
   studio.style.setProperty('display','block','important');
@@ -14199,6 +14216,10 @@ body.scope-app .scope-comment .comment-reaction-attachment{
  }
  window.scopeLoadPuzzleArena=mountPuzzlePage;
  window.scopeOpenPuzzleArenaPage=function(){
+  const active=document.querySelector('#dashboard > .scope-view.active');
+  if(active&&active.id!=='scopePuzzleArenaPage')window.scopePuzzleArenaReturnTo=active.id;
+  else if(!window.scopePuzzleArenaReturnTo)window.scopePuzzleArenaReturnTo='theaterGamePark';
+  if(!ensureArenaPage())return false;
   window.navigateScope?.('scopePuzzleArenaPage');
   return mountPuzzlePage();
  };
@@ -14214,7 +14235,9 @@ body.scope-app .scope-comment .comment-reaction-attachment{
    }
    if(page&&page.classList.contains('active')){
     try{window.scopeStopPuzzleSession?.('exit')}catch(_){}
-    window.navigateScope?.('feed');
+    const back=window.scopePuzzleArenaReturnTo||'theaterGamePark';
+    window.scopePuzzleArenaReturnTo=null;
+    window.navigateScope?.(back);
     return true;
    }
    return previousMode.apply(this,arguments);
