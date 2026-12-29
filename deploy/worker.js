@@ -1136,29 +1136,6 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
                 else
                     finalHtml += reelsRuntime;
             }
-            const orgPanelPatch = `<script id="scope-org-panels-runtime-v1">
-(function(){
- const $=id=>document.getElementById(id);
- function show(which){
-  const landing=$('orgLanding'),create=$('orgCreatePanel'),explore=$('orgExplorePanel');
-  if(!landing||!create||!explore){window.notify?.('Organization controls are not ready. Refresh and try again.',true);return false}
-  landing.classList.toggle('hidden',which!=='landing');
-  create.classList.toggle('hidden',which!=='create');
-  explore.classList.toggle('hidden',which!=='explore');
-  if(which==='explore'&&typeof window.loadOrganizationProfiles==='function')Promise.resolve(window.loadOrganizationProfiles()).catch(e=>window.notify?.('Organizations could not load: '+e.message,true));
-  if(which==='create')document.getElementById('orgName')?.focus?.();
-  return true;
- }
- window.openOrganizationCreate=()=>show('create');
- window.openOrganizationExplore=()=>show('explore');
- window.backToOrganizationChoices=()=>show('landing');
-})();
-</script>`;
-            const orgBodyClose = finalHtml.toLowerCase().lastIndexOf("</body>");
-            if (orgBodyClose >= 0)
-                finalHtml = finalHtml.slice(0, orgBodyClose) + orgPanelPatch + finalHtml.slice(orgBodyClose);
-            else
-                finalHtml += orgPanelPatch;
             const headers = new Headers();
             headers.delete("content-length");
             headers.delete("content-encoding");
