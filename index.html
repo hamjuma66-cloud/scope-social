@@ -1,9 +1,18 @@
 
 <!doctype html> <html lang="en" class="scope-session-check"> <head> 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"> <!-- SCOPE APP INSTALLATION --> 
-<link rel="manifest" href="/manifest.json"> 
-<meta name="theme-color" content="#ffffff"> 
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> <!-- SCOPE APP INSTALLATION --> 
+<link rel="manifest" href="/manifest.json">
+<script id="scope-pwa-service-worker-registration">
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+      .catch(function (error) { console.error("SCOPE service worker registration failed:", error); });
+  }, { once: true });
+}
+</script>
+ 
+<meta name="theme-color" content="#101b32"> 
 <meta name="apple-mobile-web-app-capable" content="yes"> 
 <meta name="apple-mobile-web-app-title" content="SCOPE"> 
 <meta name="apple-mobile-web-app-status-bar-style" content="default"> 
@@ -14484,4 +14493,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #scopePuzzleArenaPage #scopePuzzleArenaPanel{
  padding-top:0!important;
 }
+</style>
+
+<style id="scope-android-safe-area-v1">
+/* Android TWA and mobile-browser safe areas: preserve the existing responsive SCOPE layout. */
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;padding-bottom:env(safe-area-inset-bottom)}
+body.scope-app header.scope-header{padding-top:max(12px,env(safe-area-inset-top))!important}
+body.scope-app .mobile-dock{padding-bottom:max(7px,env(safe-area-inset-bottom))!important}
+body.scope-app main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+#scopeOpeningScreen{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+@media(max-width:850px){body.scope-app header.scope-header{width:100%;max-width:100%;box-sizing:border-box}body.scope-app main{width:100%;max-width:100%;box-sizing:border-box}}
 </style>
