@@ -15707,8 +15707,9 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{
  body.scope-app::after{right:8px!important;left:auto!important}
  /* The post frames use blue, not gold; do not alter their contents or spacing. */
  body.scope-app main .feed-card{
-  border-left:2px solid #38a9dc!important;
-  border-right:2px solid #38a9dc!important;
+  /* Restore the original 4px frame thickness; only the colour changes to blue. */
+  border-left:4px solid #38a9dc!important;
+  border-right:4px solid #38a9dc!important;
  }
 }
 </style>
