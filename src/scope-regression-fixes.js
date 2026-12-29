@@ -92,7 +92,7 @@
     body.scope-app .chat-thread .bubble.mine,
     body.scope-app #chatMessages .bubble.mine,
     body.scope-app #communityChatList .bubble.mine,
-    body.scope-app #communityDiscussionList .bubble.mine {
+    body.scope-app #communityDiscussionList .bubble.comment.mine {
       margin-left: auto !important;
       margin-right: 0 !important;
       border-radius: 12px 12px 3px 12px !important;
@@ -100,7 +100,7 @@
     body.scope-app .chat-thread .bubble.theirs,
     body.scope-app #chatMessages .bubble.theirs,
     body.scope-app #communityChatList .bubble.theirs,
-    body.scope-app #communityDiscussionList .bubble.theirs {
+    body.scope-app #communityDiscussionList .bubble.comment.theirs {
       margin-left: 0 !important;
       margin-right: auto !important;
       border-radius: 12px 12px 12px 3px !important;
