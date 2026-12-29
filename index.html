@@ -15075,7 +15075,7 @@ body.scope-app #messages #aiChatThreadView #scopeAiSavedChatsPanel[hidden]{displ
   const history=head.querySelector('.scope-ai-history-actions');
   const saved=view.querySelector('#scopeAiSavedChatsPanel');
   [history,quick,attach,voiceStatus,saved,view.querySelector('#scopeAiAttachmentStatus')].forEach(el=>{if(el)menu.appendChild(el)});
-  compose.insertBefore(trigger,compose.querySelector('.scope-ai-send-icon'));
+  const sendIcon=compose.querySelector('.scope-ai-send-icon');const sendAnchor=sendIcon?Array.from(compose.children).find(child=>child===sendIcon||child.contains(sendIcon)):null;if(sendAnchor)compose.insertBefore(trigger,sendAnchor);else compose.appendChild(trigger);
   compose.appendChild(menu);
   document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==trigger){menu.hidden=true;trigger.setAttribute('aria-expanded','false')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){menu.hidden=true;trigger.setAttribute('aria-expanded','false')}});
