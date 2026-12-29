@@ -15428,3 +15428,67 @@ body.scope-app{background:var(--bg)!important}
  },true);
 })();
 </script>
+
+
+<!-- SCOPE final measured header-to-status alignment v2 -->
+<style id="scope-final-measured-status-start-v2">
+@media(max-width:850px){
+  /* Anchor the scrolling workspace to the actual bottom edge of the fixed top block. */
+  body.scope-app main{
+    position:fixed!important;
+    top:var(--scope-header-bottom,150px)!important;
+    margin-top:0!important;
+    padding-top:0!important;
+    scroll-padding-top:0!important;
+  }
+  /* The status row is the first item in Feed: no section or row offset above it. */
+  body.scope-app main #feed{
+    margin-top:0!important;
+    padding-top:0!important;
+  }
+  body.scope-app main #feed #statusStrip.status-strip{
+    position:relative!important;
+    top:0!important;
+    margin-top:0!important;
+    padding-top:0!important;
+    transform:none!important;
+  }
+}
+</style>
+<script id="scope-live-header-bottom-measure-v2">
+(function(){
+ 'use strict';
+ function syncScopeTopEdge(){
+  if(!document.body.classList.contains('scope-app'))return;
+  const header=document.querySelector('body.scope-app header.scope-header');
+  const main=document.querySelector('body.scope-app main');
+  if(!header||!main)return;
+  const rect=header.getBoundingClientRect();
+  const edge=Math.max(0,Math.ceil(rect.bottom));
+  if(edge>0){
+   document.documentElement.style.setProperty('--scope-header-bottom',edge+'px');
+   main.style.setProperty('top',edge+'px','important');
+  }
+ }
+ let queued=false;
+ function queueSync(){
+  if(queued)return;
+  queued=true;
+  requestAnimationFrame(function(){queued=false;syncScopeTopEdge()});
+ }
+ queueSync();
+ window.addEventListener('load',queueSync,{passive:true});
+ window.addEventListener('pageshow',queueSync,{passive:true});
+ window.addEventListener('resize',queueSync,{passive:true});
+ window.addEventListener('orientationchange',queueSync,{passive:true});
+ document.addEventListener('transitionend',function(e){
+  if(e.target&&e.target.matches&&e.target.matches('header.scope-header'))queueSync();
+ },true);
+ if('ResizeObserver'in window){
+  const header=document.querySelector('header.scope-header');
+  if(header){const observer=new ResizeObserver(queueSync);observer.observe(header)}
+ }
+ const bodyObserver=new MutationObserver(queueSync);
+ bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
