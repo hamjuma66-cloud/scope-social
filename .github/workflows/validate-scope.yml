@@ -551,6 +551,8 @@ jobs:
             const launchSetup = await jsPage.evaluate(() => {
               currentUser={id:'scope-live-ci-puzzle-member'};
               window.currentUser=currentUser;
+              document.body.classList.add('scope-app');
+              document.querySelector('#dashboard')?.classList.remove('hidden');
               db.rpc=async name=>name==='scope_get_seen_puzzle_ids'?{data:null,error:new Error('Live CI: force local puzzle fallback')}:{data:true,error:null};
               window.scopePuzzleSoundOn=false;
               if(typeof window.scopeTheaterOpenCategory!=='function'||typeof window.scopeTheaterLaunchGame!=='function'||typeof window.navigateScope!=='function')return {ready:false,openCategory:typeof window.scopeTheaterOpenCategory,launch:typeof window.scopeTheaterLaunchGame,navigate:typeof window.navigateScope};
