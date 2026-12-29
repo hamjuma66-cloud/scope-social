@@ -1136,8 +1136,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
                 else
                     finalHtml += reelsRuntime;
             }
-            if (!/<script[^>]+id=[\"']scope-org-panels-runtime-v1[\"']/.test(finalHtml)) {
-                const orgPanelPatch = `<script id="scope-org-panels-runtime-v1">
+            const orgPanelPatch = `<script id="scope-org-panels-runtime-v1">
 (function(){
  const $=id=>document.getElementById(id);
  function show(which){
@@ -1155,12 +1154,11 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  window.backToOrganizationChoices=()=>show('landing');
 })();
 </script>`;
-                const orgBodyClose = finalHtml.toLowerCase().lastIndexOf("</body>");
-                if (orgBodyClose >= 0)
-                    finalHtml = finalHtml.slice(0, orgBodyClose) + orgPanelPatch + finalHtml.slice(orgBodyClose);
-                else
-                    finalHtml += orgPanelPatch;
-            }
+            const orgBodyClose = finalHtml.toLowerCase().lastIndexOf("</body>");
+            if (orgBodyClose >= 0)
+                finalHtml = finalHtml.slice(0, orgBodyClose) + orgPanelPatch + finalHtml.slice(orgBodyClose);
+            else
+                finalHtml += orgPanelPatch;
             const headers = new Headers();
             headers.delete("content-length");
             headers.delete("content-encoding");
