@@ -347,7 +347,9 @@ jobs:
               echo "Latest startup repair is live."
               grep -Fq "scope-chat-bubble-compact-final-v1" /tmp/scope-live.html
               grep -Fq "padding:7px 10px 12px!important" /tmp/scope-live.html
-              echo "Latest compact chat/comment bubble CSS is live."
+              grep -Fq "scope-unread-counts-runtime-v1" /tmp/scope-live.html
+              grep -Fq "scope-profile-post-spacing-runtime-v1" /tmp/scope-live.html
+              echo "Unread-count and profile-spacing runtime patches are live."
               break
             fi
             if [ "$attempt" -eq 12 ]; then
