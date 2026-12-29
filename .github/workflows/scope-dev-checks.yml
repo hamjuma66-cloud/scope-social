@@ -96,6 +96,15 @@ jobs:
           const communitySend = html.slice(communitySendStart, communitySendEnd);
           assert.ok(communitySend.includes('box.appendChild(bubble)'), 'community sends must render immediately');
           assert.ok(communitySend.includes('void loadCommunityChat(cid)'), 'community transcript refresh must run in the background');
+          const editStart = html.indexOf('async function scopeEditPost(id)');
+          const editEnd = html.indexOf('/* FOUNDER / OWNER + AUTHOR DELETE POST */', editStart);
+          assert.ok(editStart >= 0 && editEnd > editStart, 'in-app post editor must exist');
+          const editor = html.slice(editStart, editEnd);
+          assert.ok(editor.includes('scopePostEditDialog') && editor.includes('scopePostEditSave'), 'post edit must use an in-app editor');
+          assert.ok(!editor.includes('prompt('), 'post edit must not show browser prompt / development-host title');
+          assert.ok(repairs.includes('width: max-content !important'), 'message bubbles must tightly wrap text');
+          assert.ok(repairs.includes('background: #343434 !important'), 'reaction containers must contrast with orange icons');
+          assert.ok(repairs.includes('Promise.resolve(window.openChatWith(id))'), 'member Message action must open the chat directly');
           for (const marker of ['onlyMarkers', 'scopeProfileModal.open', 'scope-reaction-total', 'reelsList', 'lightbox-topbar', 'scopeOpenProfileMessage', 'member-card .post-actions button', 'comm-msg-meta b', '#chatHeaderName', 'dropdown-menu.scope-menu-open button', 'width: 100vw']) {
             assert.ok(repairs.includes(marker), 'Missing repair invariant: ' + marker);
           }
