@@ -664,11 +664,19 @@ jobs:
               studentCard?.click();
               const portalCategoryActive = !!$('portalCategoryPage')?.classList.contains('active');
               const portalCategoryTitle = $('scopePortalCategoryTitle')?.textContent || '';
+              window.navigateScope('portals');
+              await window.scopeLoadPortals();
+              const organizationCard = document.querySelector('[data-portal-category="organizations"]');
+              organizationCard?.click();
+              const organizationCategoryActive = !!$('portalCategoryPage')?.classList.contains('active');
+              const organizationCategoryTitle = $('scopePortalCategoryTitle')?.textContent || '';
+              const organizationNameFieldPresent = !!$('scopePortalOrganisation');
+              const organizationTypeLabel = $('scopePortalProfessionLabel')?.textContent || '';
               db.from = originalFrom;
               if (typeof originalLoad === 'function') window.loadOrganizationProfiles = originalLoad;
-              return {createPageActive,createFormPresent,explorePageActive,exploreDirectoryPresent,studentCardFound:!!studentCard,portalCategoryActive,portalCategoryTitle};
+              return {createPageActive,createFormPresent,explorePageActive,exploreDirectoryPresent,studentCardFound:!!studentCard,portalCategoryActive,portalCategoryTitle,organizationCardFound:!!organizationCard,organizationCategoryActive,organizationCategoryTitle,organizationNameFieldPresent,organizationTypeLabel};
             });
-            if(!organizationPortalCheck.createPageActive||!organizationPortalCheck.createFormPresent||!organizationPortalCheck.explorePageActive||!organizationPortalCheck.exploreDirectoryPresent||!organizationPortalCheck.studentCardFound||!organizationPortalCheck.portalCategoryActive||!organizationPortalCheck.portalCategoryTitle.includes('Students')) throw new Error('Organization panels or portal category navigation failed: '+JSON.stringify(organizationPortalCheck));
+            if(!organizationPortalCheck.createPageActive||!organizationPortalCheck.createFormPresent||!organizationPortalCheck.explorePageActive||!organizationPortalCheck.exploreDirectoryPresent||!organizationPortalCheck.studentCardFound||!organizationPortalCheck.portalCategoryActive||!organizationPortalCheck.portalCategoryTitle.includes('Students')||!organizationPortalCheck.organizationCardFound||!organizationPortalCheck.organizationCategoryActive||!organizationPortalCheck.organizationCategoryTitle.includes('Organizations')||!organizationPortalCheck.organizationNameFieldPresent||!organizationPortalCheck.organizationTypeLabel.includes('organization type')) throw new Error('Organization panels or portal category navigation failed: '+JSON.stringify(organizationPortalCheck));
             console.log('LIVE_ORGANIZATIONS_PORTALS_CHECK',JSON.stringify(organizationPortalCheck));
             const bubbleCheck = await jsPage.evaluate(() => {
               document.body.classList.add('scope-app');
