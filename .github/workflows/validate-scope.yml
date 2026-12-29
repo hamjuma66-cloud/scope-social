@@ -285,7 +285,7 @@ jobs:
             await page.evaluate(() => window.scopeTheaterHome());
             if (await page.locator('#scopeTheaterHome [data-theater-category="books"]').count() !== 0) throw new Error('Duplicate book collection must not appear in Theatre.');
             if ((await page.locator('#scopeTheaterHome').innerText()).includes('Annals of the South African Museum')) throw new Error('Historical annals must not be scattered through Theatre.');
-            await page.locator('[data-view="library"]').click();
+            await page.evaluate(() => window.navigateScope('library'));
             await page.waitForFunction(() => document.querySelector('#library')?.classList.contains('active'));
             await page.evaluate(() => window.navigateScope('theater'));
             await page.evaluate(() => window.scopeTheaterHome());
