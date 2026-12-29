@@ -741,8 +741,10 @@ jobs:
               const card=document.createElement('article');card.className='feed-card';
               card.innerHTML='<div class="scope-post-action-line"><div class="react-row"><button class="scope-reaction-total"><span class="scope-reaction-stack">⭐</span><b>12</b></button></div></div>';
               host.appendChild(card);
-              const pill=card.querySelector('.scope-reaction-total'),pillStyle=getComputedStyle(pill),cardStyle=getComputedStyle(card),strip=getComputedStyle(document.body,'::before');
-              const visuals={leftGold:cardStyle.borderLeftColor==='rgb(233, 185, 78)',rightGold:cardStyle.borderRightColor==='rgb(233, 185, 78)',countVisible:pillStyle.backgroundColor==='rgb(223, 244, 255)'||pillStyle.backgroundColor==='rgb(223, 244, 255)',topLineWhite:strip.backgroundColor==='rgb(255, 255, 255)',topLineHeight:parseFloat(strip.height)};
+              const pill=card.querySelector('.scope-reaction-total'),pillStyle=getComputedStyle(pill),cardStyle=getComputedStyle(card);
+              const strip=getComputedStyle(document.documentElement,'::before');
+              const leftRail=getComputedStyle(document.body,'::before'),rightRail=getComputedStyle(document.body,'::after');
+              const visuals={postLeftBlue:cardStyle.borderLeftColor==='rgb(56, 169, 220)',postRightBlue:cardStyle.borderRightColor==='rgb(56, 169, 220)',countVisible:pillStyle.backgroundColor==='rgb(223, 244, 255)',topLineWhite:strip.backgroundColor==='rgb(255, 255, 255)',topLineHeight:parseFloat(strip.height),topLineEmpty:strip.content==='""',leftGoldRail:leftRail.width==='2px'&&leftRail.position==='fixed',rightGoldRail:rightRail.width==='2px'&&rightRail.position==='fixed'};
               card.remove();
               return {own,other,visuals};
             });
@@ -750,7 +752,7 @@ jobs:
             for(const result of [postMenuCheck.own,postMenuCheck.other]){
               if(!result.opened||!result.inViewport||!result.actionRan||!result.closed)throw new Error('Post options failed for '+result.kind+' post: '+JSON.stringify(result));
             }
-            if(!postMenuCheck.visuals.leftGold||!postMenuCheck.visuals.rightGold||!postMenuCheck.visuals.countVisible||!postMenuCheck.visuals.topLineWhite||postMenuCheck.visuals.topLineHeight!==2)throw new Error('SCOPE gold edges, visible reaction count or blue phone status strip failed: '+JSON.stringify(postMenuCheck.visuals));
+            if(!postMenuCheck.visuals.postLeftBlue||!postMenuCheck.visuals.postRightBlue||!postMenuCheck.visuals.countVisible||!postMenuCheck.visuals.topLineWhite||postMenuCheck.visuals.topLineHeight!==2||!postMenuCheck.visuals.topLineEmpty||!postMenuCheck.visuals.leftGoldRail||!postMenuCheck.visuals.rightGoldRail)throw new Error('SCOPE blue post frames, continuous gold rails, visible reaction count or clean 2px white top line failed: '+JSON.stringify(postMenuCheck.visuals));
             console.log('SCOPE live browser startup and chat bubble style tests passed without using member credentials.');
             await jsContext.close();
           } finally {
