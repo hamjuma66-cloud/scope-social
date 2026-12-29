@@ -620,6 +620,7 @@ jobs:
                 timerPresent:!!document.querySelector('#scopePuzzleTime')
               };
             });
+            console.log('LIVE_ARENA_INITIAL',JSON.stringify(liveArenaCheck));
             await jsPage.waitForFunction(() => {
               const q=document.querySelector('#scopePuzzleQuestion');
               const a=document.querySelector('#scopePuzzleAnswer');
