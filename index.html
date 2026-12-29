@@ -14890,3 +14890,64 @@ html.scope-native-android-insets body.scope-app .scope-header{padding-top:8px!im
  }catch(_){}
 })();
 </script>
+
+
+<!-- Narrow regression repair: preserve full-height feed viewport and place post options in the footer. -->
+<style id="scope-feed-surface-and-bottom-menu-repair">
+@media(max-width:850px){
+ html.scope-native-android-insets body.scope-app .scope-header{padding-top:0!important}
+}
+body.scope-app .feed-card>.split:first-of-type>.inline>.more-menu-wrap{display:none!important}
+body.scope-app .scope-post-action-line>.post-actions{align-items:center!important}
+body.scope-app .scope-post-action-line>.post-actions>.more-menu-wrap{display:inline-flex!important;position:relative!important;flex:0 0 auto!important;margin-left:4px!important;align-self:center!important}
+body.scope-app .scope-post-action-line>.post-actions>.more-menu-wrap>button[aria-label="Post options"]{min-width:34px!important;min-height:34px!important;padding:4px 9px!important}
+body.scope-app .feed-card .dropdown-menu.scope-menu-open{position:fixed!important;top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;z-index:99999!important;width:min(230px,calc(100vw - 24px))!important;max-height:min(65dvh,480px)!important;overflow-y:auto!important}
+</style>
+<script id="scope-feed-surface-and-bottom-menu-repair">
+(function(){
+ 'use strict';
+ function relocate(root){
+  (root||document).querySelectorAll('.feed-card').forEach(card=>{
+   const wrap=card.querySelector(':scope>.split:first-of-type .more-menu-wrap');
+   const actions=card.querySelector(':scope>.scope-post-action-line>.post-actions');
+   if(wrap&&actions&&!actions.contains(wrap))actions.appendChild(wrap);
+  });
+ }
+ function install(){
+  relocate(document);
+  const feed=document.getElementById('feedList');
+  if(feed&&!feed.dataset.scopeBottomMenuObserver&&'MutationObserver'in window){
+   feed.dataset.scopeBottomMenuObserver='1';
+   new MutationObserver(()=>relocate(feed)).observe(feed,{childList:true,subtree:true});
+  }
+  const prior=window.renderFeed;
+  if(typeof prior==='function'&&!prior.__scopeBottomMenuRepair){
+   const wrapped=function(){const result=prior.apply(this,arguments);relocate(document);return result};
+   wrapped.__scopeBottomMenuRepair=true;window.renderFeed=wrapped;
+  }
+ }
+ window.scopeTogglePostMenu=function(button,postId){
+  if(typeof button==='string'){postId=button;button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(b=>b.dataset.scopePostMenu===String(postId))}
+  const wrap=button?.closest('.more-menu-wrap'),menu=wrap?.querySelector('.dropdown-menu');
+  if(!menu){window.notify?.('Post options could not be opened. Please refresh and try again.',true);return}
+  document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>{if(m!==menu){m.classList.add('hidden');m.classList.remove('scope-menu-open');m.style.cssText=''}});
+  const opening=menu.classList.contains('hidden');
+  menu.classList.toggle('hidden',!opening);menu.classList.toggle('scope-menu-open',opening);
+  button.setAttribute('aria-expanded',String(opening));
+  if(opening){
+   menu.style.visibility='hidden';
+   menu.style.width=Math.min(230,window.innerWidth-24)+'px';
+   menu.style.left='auto';menu.style.right=Math.max(12,window.innerWidth-button.getBoundingClientRect().right)+'px';
+   menu.style.top='auto';menu.style.bottom=Math.max(12,window.innerHeight-button.getBoundingClientRect().top+6)+'px';
+   menu.style.visibility='';
+  }else{menu.style.cssText='';button.setAttribute('aria-expanded','false')}
+ };
+ document.addEventListener('click',function(e){
+  if(e.target.closest('.feed-card .more-menu-wrap'))return;
+  document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>{m.classList.add('hidden');m.classList.remove('scope-menu-open');m.style.cssText=''});
+  document.querySelectorAll('.feed-card button[aria-label="Post options"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+ },true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>{m.classList.add('hidden');m.classList.remove('scope-menu-open');m.style.cssText=''})});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
+</script>
