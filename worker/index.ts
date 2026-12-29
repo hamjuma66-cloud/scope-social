@@ -1051,7 +1051,8 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>`;
-        if (/</body>/i.test(finalHtml)) finalHtml = finalHtml.replace(/</body>/i, puzzleLifecyclePatch + "</body>");
+        const puzzleBodyClose = finalHtml.toLowerCase().lastIndexOf("</body>");
+        if (puzzleBodyClose >= 0) finalHtml = finalHtml.slice(0, puzzleBodyClose) + puzzleLifecyclePatch + finalHtml.slice(puzzleBodyClose);
         else finalHtml += puzzleLifecyclePatch;
       }
       if (!finalHtml.includes("scope-reels-smooth-player-v3")) {
