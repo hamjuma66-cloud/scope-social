@@ -4127,7 +4127,7 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
 <div class="scope-race-note">SCOPE RACE recognises verified community-building referrals. Your verified invitations and progress remain visible here.</div>
 <div id="scopeRaceLeaderboard" class="empty">Loading rankings…
 </div>
-<div class="scope-race-note"><b>🧩 Daily brain challenge</b><div class="scope-mini">The interactive SCOPE Live Puzzle Arena is now part of Live. Your personal score and streak are saved on this device.</div><button class="btn small" type="button" onclick="navigateScope('feed');switchFeedView('live');scopeSetLiveBrowseMode('duo');scopeToggleDuoPuzzleArena()">Open Puzzle Arena ↗</button></div>
+<div class="scope-race-note"><b>🧩 Daily brain challenge</b><div class="scope-mini">The interactive SCOPE Live Puzzle Arena is now part of Live. Your personal score and streak are saved on this device.</div><button class="btn small" type="button" onclick="navigateScope('feed');switchFeedView('live');scopeSetLiveBrowseMode('puzzle')">Open Puzzle Arena ↗</button></div>
 <div class="scope-puzzle-card" id="scopePuzzleStudio"><div class="split"><div><span class="badge">SCOPE CHALLENGE</span><h3 style="margin:6px 0">Daily Puzzle Studio</h3><p class="sub">A fresh brain teaser for members. Generate another puzzle whenever you want.</p></div><button class="btn secondary small" type="button" onclick="generateScopePuzzle()">New puzzle</button></div><div id="scopePuzzleQuestion" style="font-weight:700;margin-top:10px">Tap “New puzzle” to generate a challenge.</div><div class="puzzle-answer"><input id="scopePuzzleAnswer" autocomplete="off" placeholder="Your answer"><button class="btn" type="button" onclick="checkScopePuzzleAnswer()">Check</button></div><div id="scopePuzzleFeedback" class="scope-mini" aria-live="polite"></div></div> 
 </div> 
 </section> <!-- SAVED --> 
@@ -10397,35 +10397,50 @@ body.scope-app .reel-body{padding:15px!important}
 })();
 </script>
 
-<script id="scope-live-two-modes-only">
+<script id="scope-live-three-independent-modes">
 (function(){
  const $=id=>document.getElementById(id);
- const puzzleTab=$('scopePuzzleLiveTab'),duoPanel=$('scopeDuelPanel'),puzzlePanel=$('scopePuzzleArenaPanel');
- if(puzzleTab)puzzleTab.remove();
- if(duoPanel&&puzzlePanel&&puzzlePanel.parentElement!==duoPanel){
-  const controls=document.createElement('div');
-  controls.className='scope-duo-extra-tools';
-  controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
-  controls.innerHTML='<button type="button" class="btn secondary small" onclick="scopeToggleDuoPuzzleArena()">🧩 Open Puzzle Arena</button>';
-  const heading=duoPanel.querySelector('.split');
-  if(heading)heading.insertAdjacentElement('afterend',controls);else duoPanel.prepend(controls);
-  puzzlePanel.classList.add('hidden');
-  duoPanel.appendChild(puzzlePanel);
+ const bar=document.querySelector('#liveSection .feed-pref-bar');
+ const panel=$('scopePuzzleArenaPanel');
+ const active=$('activeLivesList');
+ // Puzzle Arena is a first-class Live mode, never nested inside Duo Live.
+ if(bar&&!$('scopePuzzleLiveTab')){
+  const tab=document.createElement('button');
+  tab.type='button';tab.className='feed-pref-pill';tab.id='scopePuzzleLiveTab';
+  tab.textContent='🧩 Puzzle Arena';
+  tab.addEventListener('click',()=>window.scopeSetLiveBrowseMode('puzzle'));
+  bar.appendChild(tab);
+ }
+ if(panel&&active&&panel.parentElement!==active.parentElement)active.insertAdjacentElement('afterend',panel);
+ if(panel){
+  panel.classList.add('hidden');
+  const head=panel.querySelector('.split');
+  if(head&&!$('scopePuzzleArenaClose')){
+   const close=document.createElement('button');
+   close.type='button';close.id='scopePuzzleArenaClose';close.className='btn secondary small';
+   close.textContent='✕ Close Puzzle Arena';
+   close.addEventListener('click',()=>window.scopeSetLiveBrowseMode('solo'));
+   head.appendChild(close);
+  }
  }
  window.scopeToggleDuoPuzzleArena=function(){
-  const panel=$('scopePuzzleArenaPanel');if(!panel)return;
-  const opening=panel.classList.contains('hidden');
-  panel.classList.toggle('hidden',!opening);
-  if(opening&&!window.scopeCurrentPuzzle&&typeof window.generateScopePuzzle==='function')window.generateScopePuzzle();
+  window.scopeSetLiveBrowseMode('puzzle');
  };
  window.scopeSetLiveBrowseMode=function(mode){
-  const duo=mode==='duo';
-  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',duo));
+  const selected=['solo','duo','puzzle'].includes(mode)?mode:'solo';
+  const solo=selected==='solo',duo=selected==='duo',puzzle=selected==='puzzle';
+  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',!solo));
   $('scopeDuelPanel')?.classList.toggle('hidden',!duo);
-  $('scopeSoloLiveTab')?.classList.toggle('active',!duo);
+  $('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
+  $('scopeSoloLiveTab')?.classList.toggle('active',solo);
   $('scopeDuoLiveTab')?.classList.toggle('active',duo);
-  $('scopePuzzleArenaPanel')?.classList.add('hidden');
+  $('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
+  if(solo&&typeof renderActiveLivesList==='function')renderActiveLivesList();
   if(duo&&typeof scopeLoadDuels==='function')scopeLoadDuels();
+  if(puzzle){
+   if(typeof scopeLoadPuzzleArena==='function')scopeLoadPuzzleArena();
+   else if(!window.scopeCurrentPuzzle&&typeof window.generateScopePuzzle==='function')window.generateScopePuzzle();
+  }
  };
 })();
 </script>
