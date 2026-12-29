@@ -14567,7 +14567,7 @@ function installCommunityHub(){
  if(!hub){
   hub=document.createElement('div');hub.id='scopeCommunityHub';
   hub.innerHTML='<button type="button" class="scope-community-choice" data-community-destination="chats"><span class="scope-community-icon">💬</span><strong>Messaging</strong><span>Casual community conversations and voice messages.</span></button><button type="button" class="scope-community-choice" data-community-destination="discussions"><span class="scope-community-icon">🗣️</span><strong>Discussions</strong><span>Focused topics, questions, meetings and replies.</span></button><button type="button" class="scope-community-choice" data-community-destination="posts"><span class="scope-community-icon">📝</span><strong>Community Posts</strong><span>Share updates, photos and longer community posts.</span></button>';
-  const tabs=panel.querySelector('.tabs');panel.insertBefore(hub,tabs||panel.querySelector('#commPaneChats'));
+  const tabs=panel.querySelector('.tabs');panel.prepend(hub);
   hub.addEventListener('click',event=>{const button=event.target.closest('[data-community-destination]');if(button)window.scopeCommunityOpenPane(button.dataset.communityDestination)});
  }
  panel.querySelector('.tabs')?.classList.add('hidden');
