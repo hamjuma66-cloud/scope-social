@@ -15387,50 +15387,53 @@ body.scope-app{background:var(--bg)!important}
 <script id="scope-reliable-post-menu-click-v1">
 (function(){
  'use strict';
- function openMenu(button){
-  const wrap=button&&button.closest('.more-menu-wrap');
+ const selector='.feed-card button[aria-label="Post options"],.feed-card button[data-scope-post-menu]';
+ function findMenu(button){
+  if(button._scopeMenuElement&&button._scopeMenuElement.isConnected)return button._scopeMenuElement;
+  const wrap=button.closest('.more-menu-wrap');
   const menu=wrap&&wrap.querySelector('.dropdown-menu');
-  if(!menu){if(typeof window.notify==='function')window.notify('Post options are temporarily unavailable. Please refresh the feed.',true);return}
-  document.querySelectorAll('.feed-card .dropdown-menu').forEach(function(other){
-   if(other!==menu){other.classList.add('hidden');other.classList.remove('scope-menu-open');other.style.cssText=''}
-  });
-  const opening=menu.classList.contains('hidden');
-  menu.classList.toggle('hidden',!opening);
-  menu.classList.toggle('scope-menu-open',opening);
-  if(opening){
-   menu.style.position='fixed';menu.style.zIndex='100000';
-   menu.style.width='min(230px, calc(100vw - 24px))';
-   menu.style.maxWidth='calc(100vw - 24px)';
-   menu.style.maxHeight='min(65dvh,480px)';
-   menu.style.overflowY='auto';
-   menu.style.left='auto';menu.style.right=Math.max(12,window.innerWidth-button.getBoundingClientRect().right)+'px';
-   menu.style.top='auto';
-   menu.style.bottom=Math.max(12,window.innerHeight-button.getBoundingClientRect().top+6)+'px';
-   button.setAttribute('aria-expanded','true');
-  }else{
-   menu.style.cssText='';button.setAttribute('aria-expanded','false');
-  }
+  if(menu)button._scopeMenuElement=menu;
+  return menu;
+ }
+ function closeMenu(menu){
+  if(!menu)return;
+  const button=menu._scopeOwnerButton,origin=menu._scopeOriginalParent;
+  menu.classList.add('hidden');menu.classList.remove('scope-menu-open');menu.style.cssText='';
+  if(origin&&origin.isConnected&&menu.parentElement!==origin)origin.appendChild(menu);
+  if(button){button.setAttribute('aria-expanded','false');button._scopeMenuElement=menu}
+  menu._scopeOwnerButton=null;menu._scopeOriginalParent=null;
+ }
+ function closeAll(except){document.querySelectorAll('.dropdown-menu.scope-menu-open').forEach(menu=>{if(menu!==except)closeMenu(menu)})}
+ function openMenu(button){
+  const menu=findMenu(button);
+  if(!menu){if(typeof window.notify==='function')window.notify('Post options could not be opened. Please refresh the feed.',true);return}
+  if(!menu.classList.contains('hidden')){closeMenu(menu);return}
+  closeAll(menu);
+  menu._scopeOwnerButton=button;menu._scopeOriginalParent=menu.parentElement;
+  menu.classList.remove('hidden');menu.classList.add('scope-menu-open');
+  [['position','fixed'],['display','block'],['visibility','hidden'],['z-index','1000000'],['width','min(250px,calc(100vw - 24px))'],['max-width','calc(100vw - 24px)'],['max-height','min(65dvh,480px)'],['overflow-y','auto'],['left','12px'],['top','12px'],['right','auto'],['bottom','auto']].forEach(([k,v])=>menu.style.setProperty(k,v,'important'));
+  document.body.appendChild(menu);
+  const rect=button.getBoundingClientRect(),width=Math.min(250,window.innerWidth-24),height=Math.min(menu.getBoundingClientRect().height,window.innerHeight-24);
+  const left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12)),below=window.innerHeight-rect.bottom-12;
+  const top=below>=Math.min(height,180)?Math.min(rect.bottom+6,window.innerHeight-height-12):Math.max(12,rect.top-height-6);
+  menu.style.setProperty('left',left+'px','important');menu.style.setProperty('top',top+'px','important');menu.style.setProperty('visibility','visible','important');
+  button.setAttribute('aria-expanded','true');
  }
  window.scopeTogglePostMenu=function(buttonOrId,postId){
   let button=buttonOrId&&typeof buttonOrId==='object'?buttonOrId:null;
-  if(!button&&typeof buttonOrId==='string'){
-   button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(function(b){return b.dataset.scopePostMenu===String(buttonOrId)});
-   if(!button){const menu=document.getElementById(buttonOrId);button=menu&&menu.closest('.more-menu-wrap')?.querySelector('button[aria-label="Post options"]')}
-  }
-  if(!button&&postId)button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(function(b){return b.dataset.scopePostMenu===String(postId)});
+  if(!button){const key=String(postId||buttonOrId||'');button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(b=>b.dataset.scopePostMenu===key)}
   if(button)openMenu(button);
  };
- /* Capture at window level before older document-level handlers can swallow
-    or reverse the menu click. This is the single authoritative post-menu opener. */
- window.addEventListener('click',function(e){
-  const target=e.target;
-  const button=target&&target.closest?target.closest('.feed-card button[aria-label="Post options"],.feed-card [data-scope-post-menu]'):null;
-  if(!button)return;
-  e.preventDefault();
-  e.stopPropagation();
-  e.stopImmediatePropagation();
-  openMenu(button);
+ window.addEventListener('click',function(event){
+  const target=event.target,button=target&&target.closest?target.closest(selector):null;
+  if(button){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();openMenu(button);return}
+  const item=target&&target.closest?target.closest('.dropdown-menu.scope-menu-open button'):null;
+  if(item){closeMenu(item.closest('.dropdown-menu'));return}
+  if(target&&target.closest&&target.closest('.dropdown-menu.scope-menu-open'))return;
+  closeAll(null);
  },true);
+ window.addEventListener('keydown',function(event){if(event.key==='Escape')closeAll(null)},true);
+ window.addEventListener('resize',function(){closeAll(null)},{passive:true});
 })();
 </script>
 
@@ -15645,91 +15648,5 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{
  }
 }
 </style>
-<script id="scope-one-authoritative-post-menu-v2">
-(function(){
- 'use strict';
- const selector='.feed-card button[aria-label="Post options"],.feed-card button[data-scope-post-menu]';
- function findMenu(button){
-  if(button._scopeMenuElement&&button._scopeMenuElement.isConnected)return button._scopeMenuElement;
-  const wrap=button.closest('.more-menu-wrap');
-  const menu=wrap&&wrap.querySelector('.dropdown-menu');
-  if(menu)button._scopeMenuElement=menu;
-  return menu;
- }
- function closeMenu(menu){
-  if(!menu)return;
-  const button=menu._scopeOwnerButton,origin=menu._scopeOriginalParent;
-  menu.classList.add('hidden');menu.classList.remove('scope-menu-open');
-  menu.style.cssText='';
-  if(origin&&origin.isConnected&&menu.parentElement!==origin)origin.appendChild(menu);
-  if(button){button.setAttribute('aria-expanded','false');button._scopeMenuElement=menu}
-  menu._scopeOwnerButton=null;menu._scopeOriginalParent=null;
- }
- function closeAll(except){
-  document.querySelectorAll('.dropdown-menu.scope-menu-open').forEach(menu=>{if(menu!==except)closeMenu(menu)});
- }
- function openMenu(button){
-  const menu=findMenu(button);
-  if(!menu){if(typeof window.notify==='function')window.notify('Post options could not be opened. Please refresh the feed.',true);return}
-  if(!menu.classList.contains('hidden')){closeMenu(menu);return}
-  closeAll(menu);
-  menu._scopeOwnerButton=button;
-  menu._scopeOriginalParent=menu.parentElement;
-  menu.classList.remove('hidden');menu.classList.add('scope-menu-open');
-  menu.style.setProperty('position','fixed','important');
-  menu.style.setProperty('display','block','important');
-  menu.style.setProperty('visibility','hidden','important');
-  menu.style.setProperty('z-index','1000000','important');
-  menu.style.setProperty('width','min(250px,calc(100vw - 24px))','important');
-  menu.style.setProperty('max-width','calc(100vw - 24px)','important');
-  menu.style.setProperty('max-height','min(65dvh,480px)','important');
-  menu.style.setProperty('overflow-y','auto','important');
-  menu.style.setProperty('left','12px','important');
-  menu.style.setProperty('top','12px','important');
-  menu.style.setProperty('right','auto','important');
-  menu.style.setProperty('bottom','auto','important');
-  document.body.appendChild(menu);
-  const rect=button.getBoundingClientRect();
-  const width=Math.min(250,window.innerWidth-24);
-  const height=Math.min(menu.getBoundingClientRect().height,window.innerHeight-24);
-  const left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12));
-  const below=window.innerHeight-rect.bottom-12;
-  const top=below>=Math.min(height,180)
-   ?Math.min(rect.bottom+6,window.innerHeight-height-12)
-   :Math.max(12,rect.top-height-6);
-  menu.style.setProperty('left',left+'px','important');
-  menu.style.setProperty('top',top+'px','important');
-  menu.style.setProperty('visibility','visible','important');
-  button.setAttribute('aria-expanded','true');
- }
- window.scopeTogglePostMenu=function(buttonOrId,postId){
-  let button=buttonOrId&&typeof buttonOrId==='object'?buttonOrId:null;
-  if(!button){
-   const key=String(postId||buttonOrId||'');
-   button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(b=>b.dataset.scopePostMenu===key);
-  }
-  if(button)openMenu(button);
- };
- /* One capture handler owns every post menu, regardless of post ownership.
-    It runs before the older inline handlers and prevents duplicate toggles. */
- window.addEventListener('click',function(event){
-  const target=event.target;
-  const button=target&&target.closest?target.closest(selector):null;
-  if(button){
-   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-   openMenu(button);return;
-  }
-  const menuButton=target&&target.closest?target.closest('.dropdown-menu.scope-menu-open button'):null;
-  if(menuButton){
-   const menu=menuButton.closest('.dropdown-menu');
-   closeMenu(menu);
-   return; // Let the selected menu item's original action run.
-  }
-  if(target&&target.closest&&target.closest('.dropdown-menu.scope-menu-open'))return;
-  closeAll(null);
- },true);
- window.addEventListener('keydown',function(event){if(event.key==='Escape')closeAll(null)},true);
- window.addEventListener('resize',function(){closeAll(null)},{passive:true});
-})();
-</script>
+
 
