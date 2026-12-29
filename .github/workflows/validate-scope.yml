@@ -472,7 +472,10 @@ jobs:
               const attached = document.createElement('div');
               attached.className = 'comment-reaction-attachment';
               comment.appendChild(attached);
-              document.body.append(bubble, comment);
+              const chatHost = document.createElement('div');
+              chatHost.id = 'chatMessages';
+              chatHost.appendChild(bubble);
+              document.body.append(chatHost, comment);
               const b = getComputedStyle(bubble), br = getComputedStyle(reaction);
               const c = getComputedStyle(comment), cr = getComputedStyle(attached);
               const result = {
@@ -484,7 +487,7 @@ jobs:
                 commentReactionPosition: cr.position,
                 commentReactionBottom: cr.bottom
               };
-              bubble.remove(); comment.remove();
+              chatHost.remove(); comment.remove();
               return result;
             });
             console.log('LIVE_CHAT_BUBBLE_STYLE_CHECK', JSON.stringify(bubbleCheck));
