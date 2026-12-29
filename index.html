@@ -13179,7 +13179,8 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    if(!postId&&oldMenu)postId=oldMenu.closest('.feed-card')?.querySelector('[data-scope-post-menu]')?.dataset.scopePostMenu;
   }
   if(!button&&postId)button=restoreMenuButton(postId);
-  let wrap=button?.closest('.more-menu-wrap'),menu=wrap?.querySelector('.dropdown-menu');
+  const wrap=button?.closest('.more-menu-wrap');
+  let menu=wrap?.querySelector('.dropdown-menu');
   if(!menu&&button&&postId){
    let post=(scopeFeedCache||[]).find(p=>String(p.id)===String(postId));
    if(!post){const result=await db.from('posts').select('*').eq('id',postId).maybeSingle();if(!result.error&&result.data){post=result.data;scopeFeedCache=[...(scopeFeedCache||[]).filter(p=>String(p.id)!==String(postId)),post]}}
@@ -13196,8 +13197,29 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
    }
   }
   if(!menu){notify('This post menu could not be rebuilt. Please reopen the feed and try once more.',true);return}
-  document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden')});
-  menu.classList.toggle('hidden');button?.setAttribute('aria-expanded',String(!menu.classList.contains('hidden')));
+  const closeMenu=()=>{
+   menu.classList.add('hidden');menu.style.position='';menu.style.left='';menu.style.right='';menu.style.top='';menu.style.width='';menu.style.maxWidth='';menu.style.maxHeight='';menu.style.overflowY='';menu.style.visibility='';
+   button?.setAttribute('aria-expanded','false');
+  };
+  if(!menu.classList.contains('hidden')){closeMenu();return}
+  document.querySelectorAll('.feed-card .dropdown-menu').forEach(m=>{
+   if(m!==menu){m.classList.add('hidden');m.style.position='';m.style.left='';m.style.right='';m.style.top='';m.style.visibility=''}
+  });
+  menu.classList.remove('hidden');
+  menu.style.position='fixed';menu.style.zIndex='1000';menu.style.width='min(230px, calc(100vw - 24px))';menu.style.maxWidth='calc(100vw - 24px)';
+  menu.style.maxHeight='calc(100vh - 24px)';menu.style.overflowY='auto';menu.style.right='auto';menu.style.visibility='hidden';
+  const r=button.getBoundingClientRect(),card=button.closest('.feed-card'),cardRect=card?.getBoundingClientRect();
+  const width=menu.getBoundingClientRect().width,height=menu.getBoundingClientRect().height;
+  const preferLeft=cardRect?((r.left+r.right)/2>(cardRect.left+cardRect.right)/2):r.left>window.innerWidth/2;
+  let left=preferLeft?r.left-width-8:r.right+8;
+  if(preferLeft&&left<12)left=r.right+8;
+  if(!preferLeft&&left+width>window.innerWidth-12)left=r.left-width-8;
+  left=Math.max(12,Math.min(left,window.innerWidth-width-12));
+  let top=r.bottom+6;
+  if(top+height>window.innerHeight-12)top=r.top-height-6;
+  top=Math.max(12,Math.min(top,window.innerHeight-height-12));
+  menu.style.left=left+'px';menu.style.top=top+'px';menu.style.visibility='';
+  button.setAttribute('aria-expanded','true');
  };
  async function scopeCreateAiJobSearchProfile(profile,cv){
   const fallback={summary:'',keywords:[],job_titles:[],skills:[],qualifications:[]};
