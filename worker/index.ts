@@ -977,6 +977,16 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
           ? startupHtml.replace(/<\/body>/i, repairBlock + "</body>")
           : startupHtml + repairBlock;
       let finalHtml = repairedHtml;
+      /* The static app shell may already contain the navigation-repair marker,
+         which correctly suppresses the full CSS block. Keep the Live Puzzle
+         Arena mount fix independent so older static assets still receive it. */
+      const puzzleMountFixStart = repairBlock.indexOf('<script id="scope-live-puzzle-arena-mount-fix-v1">');
+      if (puzzleMountFixStart >= 0 && !finalHtml.includes('scope-live-puzzle-arena-mount-fix-v1')) {
+        finalHtml += "\\n" + repairBlock.slice(puzzleMountFixStart);
+      }
+      if (!finalHtml.includes('scope-puzzle-arena-always-inject-v1')) {
+        finalHtml += '<script id="scope-puzzle-arena-always-inject-v1">window.scopePuzzleArenaMountFixReady=!!window.scopeLoadPuzzleArena;</script>';
+      }
       const geographyScriptTag = '<script src="/geography.js" defer>';
       if (finalHtml.includes(geographyScriptTag) && finalHtml.includes('let scopePromptSelectedUsers')) {
         finalHtml = finalHtml.replace(geographyScriptTag, '<script src="/geography.js" defer></script>\n<script id="scope-one-time-prompts-runtime-v1">');
