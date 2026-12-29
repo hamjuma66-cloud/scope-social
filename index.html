@@ -5743,10 +5743,7 @@ function renderPostCardHtml(p,prefix='feed'){ const page=p.page_id?scopePagesByI
 "> ${isRepost?`<div class="repost-header">🔁 ${esc(memberDisplayName(prof))} reposted</div>`:''}${!isAuthor&&!followingIds.has(p.user_id)?'<div class="suggested-post-label">Suggested for you</div>':''} <div class="split"> <div class="byline" onclick="scopeOpenPostAuthor(${scopeJsArg(p.page_id||'')},${scopeJsArg(p.user_id)})">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div style="min-width:0"><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div> <div class="inline" style="gap:6px"> <span class="badge ${
   isCasual?'casual':''
 }
-">${isCasual?'Casual':'Professional'}</span> <div class="more-menu-wrap"> <button type="button" class="btn secondary small" title="Post options" aria-expanded="false" onclick="event.stopPropagation();scopeTogglePostMenu(this,${scopeJsArg(p.id)})" aria-label="Post options" data-scope-post-menu="${esc(p.id)}">⋮</button> <div id="pmenu-${
-  domId
-}
-" class="dropdown-menu hidden"> ${isAuthor?`<button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openPostInsights(${scopeJsArg(p.id)})">📊 Private Insights</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeEditPost(${scopeJsArg(p.id)})">✏️ Edit</button>`:`<button title="Report this post" aria-label="Report this post" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openReportModal(${scopeJsArg(p.id)})">⚑ Report Post</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Not interested</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Remove from feed</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');toggleBlockUser(${scopeJsArg(p.user_id)})">Block this member</button>`} <button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeToggleSavedPost(${scopeJsArg(p.id)})">☆ Save / Unsave Post</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeSharePost(${scopeJsArg(p.id)})">↗ Share / Copy Link</button> ${canDelete?`<button style="color:var(--red)" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');deletePost(${scopeJsArg(p.id)})">🗑 Delete Post</button>`:''} </div> </div> </div> </div> ${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div><div class="post-text">${formatPostText(orig.content||'')}</div>${renderPostMedia(orig.video_url||orig.image_url,orig.video_url&&orig.image_url!==orig.video_url?orig.image_url:'')}</div>`:`${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId):''}<div class="post-text post-template post-template-${['plain','sunset','ocean','lavender','forest','midnight'].includes(p.post_template)?p.post_template:'plain'}"><span class="post-template-content">${formatPostText(p.content||'')}</span></div>${renderPostMedia(media,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}`} <div class="scope-post-action-line">${renderReactionRow(p.id,domId)} <div class="post-actions"> <button class="btn secondary small" onclick="openPostComments(${scopeJsArg(domId)})">💬 Comment · ${comments.length}</button> <button class="btn secondary small" onclick="repostPost(${scopeJsArg(p.id)})">🔁 Repost</button> ${isAuthor?`<button class="btn secondary small" onclick="openPostInsights(${scopeJsArg(p.id)})">📊 Insights</button>`:''} </div></div> ${renderCommentsBoxHtml(p.id,domId)} </article>`; } function replyToComment(domId,handle,parentId){const input=$('scope-comment-'+domId);if(!input)return;window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};window.scopeCommentReplyParents[domId]=parentId||null;const hint=$('comment-reply-hint-'+domId);if(hint){hint.textContent='Replying to '+handle;hint.classList.remove('hidden')}input.value='@'+handle+' '+input.value;input.focus()} async function deleteComment(id){
+">${isCasual?'Casual':'Professional'}</span> <div class="more-menu-wrap"> <button type="button" class="btn secondary small" title="Post options" aria-expanded="false" onclick="event.stopPropagation();scopeTogglePostMenu(this,${scopeJsArg(p.id)})" aria-label="Post options" data-scope-post-menu="${esc(p.id)}">⋮</button> <div id="pmenu-${domId}" class="dropdown-menu hidden"> ${isAuthor?`<button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openPostInsights(${scopeJsArg(p.id)})">📊 Private Insights</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeEditPost(${scopeJsArg(p.id)})">✏️ Edit</button>`:`<button title="Report this post" aria-label="Report this post" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openReportModal(${scopeJsArg(p.id)})">⚑ Report Post</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Not interested</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Remove from feed</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');toggleBlockUser(${scopeJsArg(p.user_id)})">Block this member</button>`} <button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeToggleSavedPost(${scopeJsArg(p.id)})">☆ Save / Unsave Post</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeSharePost(${scopeJsArg(p.id)})">↗ Share / Copy Link</button> ${canDelete?`<button style="color:var(--red)" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');deletePost(${scopeJsArg(p.id)})">🗑 Delete Post</button>`:''} </div> </div> </div> </div> ${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div><div class="post-text">${formatPostText(orig.content||'')}</div>${renderPostMedia(orig.video_url||orig.image_url,orig.video_url&&orig.image_url!==orig.video_url?orig.image_url:'')}</div>`:`${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId):''}<div class="post-text post-template post-template-${['plain','sunset','ocean','lavender','forest','midnight'].includes(p.post_template)?p.post_template:'plain'}"><span class="post-template-content">${formatPostText(p.content||'')}</span></div>${renderPostMedia(media,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}`} <div class="scope-post-action-line">${renderReactionRow(p.id,domId)} <div class="post-actions"> <button class="btn secondary small" onclick="openPostComments(${scopeJsArg(domId)})">💬 Comment · ${comments.length}</button> <button class="btn secondary small" onclick="repostPost(${scopeJsArg(p.id)})">🔁 Repost</button> ${isAuthor?`<button class="btn secondary small" onclick="openPostInsights(${scopeJsArg(p.id)})">📊 Insights</button>`:''} </div></div> ${renderCommentsBoxHtml(p.id,domId)} </article>`; } function replyToComment(domId,handle,parentId){const input=$('scope-comment-'+domId);if(!input)return;window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};window.scopeCommentReplyParents[domId]=parentId||null;const hint=$('comment-reply-hint-'+domId);if(hint){hint.textContent='Replying to '+handle;hint.classList.remove('hidden')}input.value='@'+handle+' '+input.value;input.focus()} async function deleteComment(id){
  if(!currentUser||!id||!confirm('Delete this comment?'))return;
  try{
   let q=db.from('post_comments').delete().eq('id',id);
@@ -6062,14 +6059,28 @@ async function scopeAddComment(postId,domId) {
   if(!currentUser)return;
   const p=scopeFeedCache.find(x=>x.id===id);
   if(!p||p.user_id!==currentUser.id){notify('You can only edit your own post.',true);return}
-  const next=prompt('Edit caption / post:',p.content||'');
-  if(next===null||!next.trim()||next.trim()===(p.content||''))return;
-  try{
-   const {error}=await db.from('posts').update({content:next.trim()}).eq('id',id).eq('user_id',currentUser.id);
-   if(error)throw error;
-   notify('Post updated.');
-   await loadFeed();
-  }catch(e){notify('Could not update post: '+e.message,true)}
+  document.getElementById('scopePostEditDialog')?.remove();
+  const overlay=document.createElement('div');
+  overlay.id='scopePostEditDialog';
+  overlay.style.cssText='position:fixed;inset:0;z-index:2200;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
+  overlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="scopePostEditTitle" style="width:min(560px,100%);max-height:85dvh;overflow:auto;background:var(--card,#fff);color:var(--text,#171717);border:1px solid var(--border,#777);border-radius:16px;padding:16px;box-sizing:border-box;box-shadow:0 18px 60px rgba(0,0,0,.4)"><h3 id="scopePostEditTitle" style="margin:0 0 12px">Edit post</h3><textarea id="scopePostEditText" rows="7" maxlength="12000" style="display:block;width:100%;min-height:150px;resize:vertical;box-sizing:border-box;padding:12px;border:1px solid var(--border,#888);border-radius:10px;background:var(--input-bg,transparent);color:inherit;font:inherit;line-height:1.45"></textarea><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button type="button" class="btn secondary" id="scopePostEditCancel">Cancel</button><button type="button" class="btn" id="scopePostEditSave">Save changes</button></div></section>';
+  document.body.appendChild(overlay);
+  const input=overlay.querySelector('#scopePostEditText');
+  input.value=p.content||'';
+  overlay.querySelector('#scopePostEditCancel').onclick=()=>overlay.remove();
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+  overlay.querySelector('#scopePostEditSave').onclick=async()=>{
+   const next=input.value.trim(),save=overlay.querySelector('#scopePostEditSave');
+   if(!next){notify('A post cannot be empty.',true);return}
+   if(next===(p.content||'')){overlay.remove();return}
+   save.disabled=true;save.textContent='Saving…';
+   try{
+    const {error}=await db.from('posts').update({content:next}).eq('id',id).eq('user_id',currentUser.id);
+    if(error)throw error;
+    p.content=next;overlay.remove();notify('Post updated.');await loadFeed();
+   }catch(e){save.disabled=false;save.textContent='Save changes';notify('Could not update post: '+e.message,true)}
+  };
+  input.focus();
 }
  /* FOUNDER / OWNER + AUTHOR DELETE POST */
  async function deletePost(id) {
@@ -6134,23 +6145,18 @@ function clearDmReply() {
   }
   :m); renderConversationList(); document.querySelectorAll('#dashboard>.scope-view,main>section.scope-view').forEach(x=>x.classList.toggle('active',x.id==='messages')); $('inboxView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('chatThreadView').classList.remove('hidden'); const prof=memberMap.get(userId)|| {
     display_name:'SCOPE Member'
-  };$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId,true);updateChatHeaderStatus(); try {
-    await db.from('direct_messages').update( {
-      read_at:nowIso
-    }).eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null)
-  }
-  catch(_) {
-    
-  }
-  await scopeRefreshUnreadCounts();
+  };$('chatHeaderName').textContent=memberDisplayName(prof);$('chatHeaderAvatar').innerHTML=avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',userId,true);updateChatHeaderStatus(); /* Mark read and refresh counts in parallel with the conversation fetch. */
+  void db.from('direct_messages').update({read_at:nowIso})
+    .eq('sender_id',userId).eq('recipient_id',currentUser.id).is('read_at',null)
+    .then(()=>{}).catch(()=>{});
+  void scopeRefreshUnreadCounts();
    let res=await db.from('direct_messages').select('id,sender_id,recipient_id,content,created_at,read_at,delivered_at').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUser.id})`).order('created_at', {
-    ascending:true
-  }); if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions((res.data||[]).map(m=>m.id)); const box=$('chatMessages'); box.innerHTML=(res.data||[]).map(m=> {
+    ascending:false
+  }).limit(100); const messages=(res.data||[]).slice().reverse(); if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions(messages.map(m=>m.id)); const box=$('chatMessages'); box.innerHTML=messages.map(m=> {
     const isAudio=scopeIsVoiceMessageContent(m.content); const rxEntry=dmUserReacts[m.id]|| {
       
     },rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showDmReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${m.sender_id===currentUser.id?'mine':'theirs'} ${isAudio?'dm-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${m.sender_id}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(isAudio?'🎙 Voice message':String(m.content||'').slice(0,120))}" ondblclick="setDmReply(${esc(JSON.stringify(isAudio?'🎙 Voice message':String(m.content||'').slice(0,80)))})">${isAudio?renderAudioPlayer(m.content,'Voice Message','','dm-'+m.id):esc(m.content)}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.sender_id===currentUser.id?messageTickHtml(m):''}</span></div>`;
   }).join('')||'<div class="empty">Say hi! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;bindMediaPlayback();
-  if(!res.error&&typeof window.scopeLoadDmReactions==='function')await window.scopeLoadDmReactions((res.data||[]).map(m=>m.id));
 }
  function closeChatThread() {
   scopeCloseMessageActions();activeChatUserId=null;$('chatThreadView').classList.add('hidden');$('aiChatThreadView').classList.add('hidden');$('inboxView').classList.remove('hidden');loadMessages()
@@ -6193,7 +6199,7 @@ function clearDmReply() {
     }
     =await db.from('direct_messages').insert( {
       sender_id:currentUser.id,recipient_id:activeChatUserId,content
-    });if(error)throw error;createNotification(activeChatUserId,'New message',`${memberDisplayName(currentProfile)} sent you a message.`,'message');await openChatWith(activeChatUserId);
+    });if(error)throw error;createNotification(activeChatUserId,'New message',`${memberDisplayName(currentProfile)} sent you a message.`,'message');void openChatWith(activeChatUserId).catch(e=>notify('Message sent, but the conversation could not refresh: '+e.message,true));
   }
   catch(e) {
     notify(e.message,true)
@@ -6680,9 +6686,9 @@ function setCommReply(text) {
   openUserMapReactorsModal(commUserReacts,msgId,'Chat Reactions')
 }
  async function loadCommunityChat(cid) {
-  const box=$('communityChatList'); const {data,error}=await db.from('community_messages').select('*').eq('community_id',cid).order('created_at',{ascending:true}).limit(100);if(error){box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return}
-  const ids=(data||[]).map(m=>m.id);if(ids.length){const rx=await db.from('community_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rx.error){box.innerHTML='<div class="empty">Reactions could not load: '+esc(rx.error.message)+'</div>';return}for(const id of ids)commUserReacts[id]={};for(const r of rx.data||[])commUserReacts[r.message_id][r.user_id]=r.emoji}
-   box.innerHTML=(data||[]).map(m=> {
+  const box=$('communityChatList'); const {data,error}=await db.from('community_messages').select('*').eq('community_id',cid).order('created_at',{ascending:false}).limit(60);if(error){box.innerHTML='<div class="empty">Chat error: '+esc(error.message)+'</div>';return}
+  const messages=(data||[]).slice().reverse(); const ids=messages.map(m=>m.id);if(ids.length){const rx=await db.from('community_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rx.error){box.innerHTML='<div class="empty">Reactions could not load: '+esc(rx.error.message)+'</div>';return}for(const id of ids)commUserReacts[id]={};for(const r of rx.data||[])commUserReacts[r.message_id][r.user_id]=r.emoji}
+   box.innerHTML=messages.map(m=> {
     const senderId=m.sender_id||m.user_id,prof=memberMap.get(senderId)||{display_name:'Member'},isMe=senderId===currentUser.id,msgText=m.content||m.message||'',isAudio=!!m.audio_url; const rxEntry=commUserReacts[m.id]||{},rxVals=Object.values(rxEntry),rxSummary=rxVals.length?`<button class="message-reaction-summary" onclick="showCommMsgReactors('${m.id}')">${[...new Set(rxVals)].join(' ')} ${rxVals.length}</button>`:''; return `<div class="bubble ${isMe?'mine':'theirs'} ${isAudio?'community-voice-bubble':''}" data-message-id="${m.id}" data-owner-id="${senderId}" data-is-audio="${isAudio?'true':'false'}" data-text="${esc(String(msgText).slice(0,120))}" onpointerdown="scopeCommSwipeStart(event,this)" onpointerup="scopeCommSwipeEnd(event,this)" onpointercancel="scopeCommSwipeCancel(this)" ondblclick="setCommReply(${esc(JSON.stringify(String(msgText).slice(0,80)))})"><div class="comm-msg-meta"><span>${esc(memberDisplayName(prof))}</span></div>${isAudio?renderAudioPlayer(m.audio_url,'Voice Message','','comm-'+m.id):`<div>${esc(msgText)}</div>`}${rxSummary}<span class="btime">${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`;
   }).join('')||'<div class="empty">Start the casual chat! Swipe left or double-tap any message to reply.</div>'; box.scrollTop=box.scrollHeight;
 }
@@ -6706,7 +6712,15 @@ async function sendCommunityChat() {
   if(communityAudioBlob){const path=`${currentUser.id}/community-audio/${crypto.randomUUID()}.webm`;const {error:upErr}=await scopeModeratedStorageUpload(path,communityAudioBlob,{contentType:'audio/webm'});if(upErr)throw upErr;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl}
   if(commReplyTo){content=`> ${commReplyTo}\\n${content}`;clearCommReply()}
   const body=content||'🎤 Voice message';const {error}=await db.from('community_messages').insert({community_id:cid,sender_id:currentUser.id,message:body,content:body,audio_url});if(error)throw error;
-  inp.value='';communityAudioBlob=null;$('communityAudioPreview').innerHTML='';$('communityAudioPreview').classList.add('hidden');await loadCommunityChat(cid);
+  /* Append immediately; refresh the bounded recent transcript in the background. */
+  const box=$('communityChatList');
+  if(box){
+   const bubble=document.createElement('div');bubble.className='bubble mine'+(audio_url?' community-voice-bubble':'');bubble.dataset.ownerId=currentUser.id;bubble.dataset.messageId='local-'+Date.now();bubble.dataset.text=String(body).slice(0,120);
+   const meta=document.createElement('div');meta.className='comm-msg-meta';const sender=document.createElement('span');sender.textContent=memberDisplayName(currentProfile);meta.appendChild(sender);bubble.appendChild(meta);
+   if(audio_url&&typeof renderAudioPlayer==='function'){const player=document.createElement('div');player.innerHTML=renderAudioPlayer(audio_url,'Voice Message','','comm-local-'+Date.now());bubble.appendChild(player)}else{const textNode=document.createElement('div');textNode.textContent=body;bubble.appendChild(textNode)}
+   const time=document.createElement('span');time.className='btime';time.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});bubble.appendChild(time);box.appendChild(bubble);box.scrollTop=box.scrollHeight;
+  }
+  inp.value='';communityAudioBlob=null;$('communityAudioPreview').innerHTML='';$('communityAudioPreview').classList.add('hidden');void loadCommunityChat(cid);
  }catch(e){notify('Chat error: '+e.message,true)}finally{b.disabled=false}
 }
  /* COMMUNITY DISCUSSIONS */
@@ -16048,3 +16062,4 @@ body.scope-app .scope-comment .comm-react-chip.mine{
  border-color:#FFF0B5!important;
 }
 </style>
+<script type="module" src="/src/scope-regression-fixes.js"></script>

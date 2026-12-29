@@ -1,0 +1,120 @@
+name: SCOPE development quality gate
+
+on:
+  push:
+    branches:
+      - scope-dev
+    paths:
+      - "index.html"
+      - "src/**"
+      - "worker/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "wrangler.jsonc"
+      - ".github/workflows/scope-dev-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scope-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and validate SCOPE (no production deployment)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check inline browser JavaScript syntax
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+            .map(match => match[1]).filter(script => script.trim());
+          for (const [index, script] of scripts.entries()) {
+            new Function(script);
+            console.log(`Inline script ${index + 1}: syntax OK`);
+          }
+          console.log(`Validated ${scripts.length} inline scripts.`);
+          NODE
+
+      - name: Type-check the Cloudflare Worker
+        run: npx tsc --target ES2022 --module ESNext --lib ES2022,DOM --skipLibCheck --noEmit worker/index.ts
+
+      - name: Build production web assets
+        run: npm run build
+
+      - name: Verify build output
+        run: |
+          test -s dist/index.html
+          test -s dist/supabase-global.js
+          echo "SCOPE web build output is present."
+
+      - name: Check SCOPE regression repair invariants
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const repairs = fs.readFileSync('src/scope-regression-fixes.js', 'utf8');
+          assert.ok(html.includes('src="/src/scope-regression-fixes.js"'), 'repair module must be loaded');
+          assert.ok(html.includes('id="pmenu-${domId}"'), 'post menu IDs must be whitespace-free');
+          assert.ok(!html.includes('id="pmenu-${\n  domId'), 'broken multiline post menu ID must not return');
+          const chatStart = html.indexOf('async function openChatWith(userId)');
+          const chatEnd = html.indexOf('function closeChatThread()', chatStart);
+          assert.ok(chatStart >= 0 && chatEnd > chatStart, 'openChatWith must exist');
+          const chat = html.slice(chatStart, chatEnd);
+          assert.ok(!chat.includes('await scopeRefreshUnreadCounts()'), 'unread counts must not block chat opening');
+          assert.equal(chat.split('await window.scopeLoadDmReactions').length - 1, 1, 'DM reactions must load once');
+          const sendStart = html.indexOf('async function sendActiveChatMessage()');
+          const sendEnd = html.indexOf('Long-press message reactions', sendStart);
+          const send = html.slice(sendStart, sendEnd);
+          assert.ok(send.includes('void openChatWith(activeChatUserId)'), 'message sending must not wait for full thread reload');
+          assert.ok(chat.includes('ascending:false') && chat.includes('.limit(100)'), 'DM history must be bounded to recent messages');
+          const communityStart = html.indexOf('async function loadCommunityChat(cid)');
+          const communityEnd = html.indexOf('async function toggleCommunityAudioRecord()', communityStart);
+          const community = html.slice(communityStart, communityEnd);
+          assert.ok(community.includes('ascending:false') && community.includes('.limit(60)'), 'community history must be bounded to recent messages');
+          const communitySendStart = html.indexOf('async function sendCommunityChat()');
+          const communitySendEnd = html.indexOf('COMMUNITY DISCUSSIONS', communitySendStart);
+          const communitySend = html.slice(communitySendStart, communitySendEnd);
+          assert.ok(communitySend.includes('box.appendChild(bubble)'), 'community sends must render immediately');
+          assert.ok(communitySend.includes('void loadCommunityChat(cid)'), 'community transcript refresh must run in the background');
+          const editStart = html.indexOf('async function scopeEditPost(id)');
+          const editEnd = html.indexOf('/* FOUNDER / OWNER + AUTHOR DELETE POST */', editStart);
+          assert.ok(editStart >= 0 && editEnd > editStart, 'in-app post editor must exist');
+          const editor = html.slice(editStart, editEnd);
+          assert.ok(editor.includes('scopePostEditDialog') && editor.includes('scopePostEditSave'), 'post edit must use an in-app editor');
+          assert.ok(!editor.includes('prompt('), 'post edit must not show browser prompt / development-host title');
+          assert.ok(repairs.includes('width: max-content !important'), 'message bubbles must tightly wrap text');
+          assert.ok(repairs.includes('background: #343434 !important'), 'reaction containers must contrast with orange icons');
+          assert.ok(repairs.includes('Promise.resolve(window.openChatWith(id))'), 'member Message action must open the chat directly');
+          for (const marker of ['onlyMarkers', 'scopeProfileModal.open', 'scope-reaction-total', 'reelsList', 'lightbox-topbar', 'scopeOpenProfileMessage', 'member-card .post-actions button', 'comm-msg-meta b', '#chatHeaderName', 'dropdown-menu.scope-menu-open button', 'width: 100vw']) {
+            assert.ok(repairs.includes(marker), 'Missing repair invariant: ' + marker);
+          }
+          console.log('SCOPE regression repair invariants passed.');
+          NODE
+
+      - name: Preserve preview build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scope-dev-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
