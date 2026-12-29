@@ -1019,15 +1019,46 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  'use strict';
  const $=id=>document.getElementById(id);
  const puzzlePages=new Set(['scopePuzzleStudioPage','scopePuzzleArenaPage','scopePuzzleLeaderboardPage']);
+ let puzzleActive=false,puzzleAudio=null;
+ try{Object.defineProperty(window,'scopePuzzleAudio',{configurable:true,get(){return puzzleAudio},set(value){if(value&&!puzzleActive){try{value.close?.()}catch(_){}return}puzzleAudio=value}})}catch(_){}
  function stopPuzzle(reason){
+  puzzleActive=false;
   try{window.scopeStopPuzzleTimer?.()}catch(_){}
-  const ctx=window.scopePuzzleAudio;
-  if(ctx&&ctx.state!=='closed'){try{ctx.close()}catch(_){}}
-  window.scopePuzzleAudio=null;
+  try{if(window.scopePuzzleCartoonTimer){clearInterval(window.scopePuzzleCartoonTimer);window.scopePuzzleCartoonTimer=null}}catch(_){}
+  try{if(window.scopePuzzleCelebrationTimer){clearTimeout(window.scopePuzzleCelebrationTimer);window.scopePuzzleCelebrationTimer=null}}catch(_){}
+  try{const ctx=puzzleAudio||window.scopePuzzleAudio;if(ctx&&ctx.state!=='closed')ctx.close?.().catch?.(()=>{})}catch(_){}
+  puzzleAudio=null;
+  try{const host=$('scopePuzzleCelebration');if(host)host.replaceChildren()}catch(_){}
   if(reason==='hidden'||reason==='exit'){
    const feedback=$('scopePuzzleFeedback');
-   if(feedback&&$('scopePuzzleStudioPage')?.classList.contains('active'))feedback.textContent='Puzzle paused. Start a new puzzle when you return.';
+   if(feedback)feedback.textContent='Puzzle paused. Start a new puzzle when you return.';
   }
+ }
+ window.scopeStopPuzzleSession=stopPuzzle;
+ window.scopeStopPuzzleExperience=stopPuzzle;
+ const originalGeneratePuzzle=window.generateScopePuzzle;
+ if(typeof originalGeneratePuzzle==='function'&&!originalGeneratePuzzle.__scopePuzzleLifecycle){
+  const wrappedGeneratePuzzle=async function(){
+   puzzleActive=true;
+   try{const result=await originalGeneratePuzzle.apply(this,arguments);if(!window.scopeCurrentPuzzle)puzzleActive=false;return result}
+   catch(error){puzzleActive=false;stopPuzzle('error');throw error}
+  };
+  wrappedGeneratePuzzle.__scopePuzzleLifecycle=true;window.generateScopePuzzle=wrappedGeneratePuzzle;
+ }
+ const originalCheckPuzzle=window.checkScopePuzzleAnswer;
+ if(typeof originalCheckPuzzle==='function'&&!originalCheckPuzzle.__scopePuzzleLifecycle){
+  const wrappedCheckPuzzle=function(){return originalCheckPuzzle.apply(this,arguments)};
+  wrappedCheckPuzzle.__scopePuzzleLifecycle=true;window.checkScopePuzzleAnswer=wrappedCheckPuzzle;
+ }
+ const originalSwitchFeed=window.switchFeedView;
+ if(typeof originalSwitchFeed==='function'&&!originalSwitchFeed.__scopePuzzleLifecycle){
+  const wrappedSwitchFeed=function(tab){stopPuzzle('exit');return originalSwitchFeed.apply(this,arguments)};
+  wrappedSwitchFeed.__scopePuzzleLifecycle=true;window.switchFeedView=wrappedSwitchFeed;
+ }
+ const originalLiveMode=window.scopeSetLiveBrowseMode;
+ if(typeof originalLiveMode==='function'&&!originalLiveMode.__scopePuzzleLifecycle){
+  const wrappedLiveMode=function(mode){if(mode!=='puzzle')stopPuzzle('exit');return originalLiveMode.apply(this,arguments)};
+  wrappedLiveMode.__scopePuzzleLifecycle=true;window.scopeSetLiveBrowseMode=wrappedLiveMode;
  }
  function ensurePuzzlePage(){
   const dashboard=$('dashboard'),studio=$('scopePuzzleStudio');
