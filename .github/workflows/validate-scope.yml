@@ -609,9 +609,11 @@ jobs:
               window.loadOrganizationProfiles = async () => {};
               window.navigateScope('organizations');
               window.openOrganizationCreate();
-              const createVisible = !!$('orgCreatePanel') && !$('orgCreatePanel').classList.contains('hidden');
+              const createPageActive = !!$('orgCreatePage')?.classList.contains('active');
+              const createFormPresent = !!$('orgCreatePageMount')?.querySelector('#orgProfileName');
               window.openOrganizationExplore();
-              const exploreVisible = !!$('orgExplorePanel') && !$('orgExplorePanel').classList.contains('hidden');
+              const explorePageActive = !!$('orgExplorePage')?.classList.contains('active');
+              const exploreDirectoryPresent = !!$('orgExplorePageMount')?.querySelector('#organizationDirectory');
               const originalFrom = db.from.bind(db);
               db.from = table => table === 'scope_portals'
                 ? {select:()=>({eq:async()=>({data:[],error:null})})}
@@ -624,9 +626,9 @@ jobs:
               const portalCategoryTitle = $('scopePortalCategoryTitle')?.textContent || '';
               db.from = originalFrom;
               if (typeof originalLoad === 'function') window.loadOrganizationProfiles = originalLoad;
-              return {createVisible,exploreVisible,studentCardFound:!!studentCard,portalCategoryActive,portalCategoryTitle};
+              return {createPageActive,createFormPresent,explorePageActive,exploreDirectoryPresent,studentCardFound:!!studentCard,portalCategoryActive,portalCategoryTitle};
             });
-            if(!organizationPortalCheck.createVisible||!organizationPortalCheck.exploreVisible||!organizationPortalCheck.studentCardFound||!organizationPortalCheck.portalCategoryActive||!organizationPortalCheck.portalCategoryTitle.includes('Students')) throw new Error('Organization panels or portal category navigation failed: '+JSON.stringify(organizationPortalCheck));
+            if(!organizationPortalCheck.createPageActive||!organizationPortalCheck.createFormPresent||!organizationPortalCheck.explorePageActive||!organizationPortalCheck.exploreDirectoryPresent||!organizationPortalCheck.studentCardFound||!organizationPortalCheck.portalCategoryActive||!organizationPortalCheck.portalCategoryTitle.includes('Students')) throw new Error('Organization panels or portal category navigation failed: '+JSON.stringify(organizationPortalCheck));
             console.log('LIVE_ORGANIZATIONS_PORTALS_CHECK',JSON.stringify(organizationPortalCheck));
             const bubbleCheck = await jsPage.evaluate(() => {
               document.body.classList.add('scope-app');
