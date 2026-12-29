@@ -1,4 +1,5 @@
 name: SCOPE release validation # verify full scripts restored
+# Rebuild Worker after document-body puzzle injection repair.
 on:
   push:
     branches:
