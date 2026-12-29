@@ -353,7 +353,7 @@ jobs:
         run: |
           set -e
           BASE_URL="https://scope-social.hamjuma66.workers.dev"
-LIVE_URL="$BASE_URL/index.html?scopecheck=${GITHUB_SHA}"
+          LIVE_URL="$BASE_URL/index.html?scopecheck=${GITHUB_SHA}"
           for attempt in $(seq 1 12); do
             if curl -fsSL --compressed --connect-timeout 5 --max-time 10 "$LIVE_URL" -o /tmp/scope-live.html && grep -Fq "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
               echo "Latest startup repair is live."
@@ -362,7 +362,7 @@ LIVE_URL="$BASE_URL/index.html?scopecheck=${GITHUB_SHA}"
               echo "Latest compact chat/comment bubble CSS is live."
               break
             fi
-            if [ "$attempt" -eq 36 ]; then
+            if [ "$attempt" -eq 12 ]; then
               echo "Timed out waiting for the deployed startup repair."
               exit 1
             fi
