@@ -323,7 +323,7 @@ jobs:
             const museum = await page.locator('#scopeTheaterCategory').innerText();
             const museumContainsBookCollection = museum.includes('Digital Library') || museum.includes('Special Book Collection');
             await page.evaluate(() => window.scopeTheaterOpenBooks());
-            await page.locator('#scopeThBookQuery').fill('African history');
+            await page.locator('#scopeThBookSearch').fill('African history');
             await page.locator('[data-th-action="book-search"]').click();
             await page.waitForSelector('#scopeThBookResults .scope-th-book-card');
             const visibleBooks = await page.locator('#scopeThBookResults').innerText();
