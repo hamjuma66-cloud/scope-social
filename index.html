@@ -15420,10 +15420,15 @@ body.scope-app{background:var(--bg)!important}
   if(!button&&postId)button=Array.from(document.querySelectorAll('[data-scope-post-menu]')).find(function(b){return b.dataset.scopePostMenu===String(postId)});
   if(button)openMenu(button);
  };
- document.addEventListener('click',function(e){
-  const button=e.target&&e.target.closest?e.target.closest('.feed-card button[aria-label="Post options"],.feed-card [data-scope-post-menu]'):null;
+ /* Capture at window level before older document-level handlers can swallow
+    or reverse the menu click. This is the single authoritative post-menu opener. */
+ window.addEventListener('click',function(e){
+  const target=e.target;
+  const button=target&&target.closest?target.closest('.feed-card button[aria-label="Post options"],.feed-card [data-scope-post-menu]'):null;
   if(!button)return;
-  e.preventDefault();e.stopImmediatePropagation();
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
   openMenu(button);
  },true);
 })();
