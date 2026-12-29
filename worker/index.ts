@@ -1033,6 +1033,8 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  }
  window.scopeStopPuzzleSession=stopPuzzle;
  window.scopeStopPuzzleExperience=stopPuzzle;
+ window.scopeOpenPuzzleArenaPage=function(){ensurePuzzlePage();if(typeof window.navigateScope==='function')window.navigateScope('scopePuzzleStudioPage');if(!window.scopeCurrentPuzzle&&typeof window.generateScopePuzzle==='function')window.generateScopePuzzle()};
+ window.scopeToggleDuoPuzzleArena=window.scopeOpenPuzzleArenaPage;
  const originalGeneratePuzzle=window.generateScopePuzzle;
  if(typeof originalGeneratePuzzle==='function'&&!originalGeneratePuzzle.__scopePuzzleLifecycle){
   const wrappedGeneratePuzzle=async function(){
