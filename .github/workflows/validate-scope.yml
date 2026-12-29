@@ -561,7 +561,7 @@ jobs:
             const audioStop=await jsPage.evaluate(()=>{
               let closed=false;
               window.scopePuzzleAudio={state:'running',close:()=>{closed=true;return Promise.resolve()}};
-              window.scopeStopPuzzleSession('exit');
+              window.dispatchEvent(new Event('pagehide'));
               document.querySelector('#scopePuzzleStudioPage')?.classList.remove('active');
               return {closed,audioCleared:window.scopePuzzleAudio===null,timer:document.querySelector('#scopePuzzleTime')?.textContent?.trim()};
             });
