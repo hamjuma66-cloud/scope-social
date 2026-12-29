@@ -1155,7 +1155,11 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  window.backToOrganizationChoices=()=>show('landing');
 })();
 </script>`;
-                finalHtml = finalHtml.replace(/<\/body>/i, orgPanelPatch + "</body>");
+                const orgBodyClose = finalHtml.toLowerCase().lastIndexOf("</body>");
+                if (orgBodyClose >= 0)
+                    finalHtml = finalHtml.slice(0, orgBodyClose) + orgPanelPatch + finalHtml.slice(orgBodyClose);
+                else
+                    finalHtml += orgPanelPatch;
             }
             const headers = new Headers();
             headers.delete("content-length");
