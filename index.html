@@ -5641,7 +5641,7 @@ async function scopeSharePost(postId){
  const p=scopeFeedCache.find(x=>x.id===postId),url=location.origin+location.pathname+'#post='+encodeURIComponent(postId),shareData={title:'SCOPE post',text:String(p?.content||'Discover this post on SCOPE').slice(0,180),url};
  try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(url);notify('Post link copied.')}}catch(e){if(e.name!=='AbortError')copyTextFallback(url,'Post link copied.')}
 }
-function scopeTogglePostMenu(button,postId){const wrap=button?.closest('.more-menu-wrap'),menu=wrap?.querySelector('.dropdown-menu');document.querySelectorAll('.feed-card .dropdown-menu').forEach(el=>{if(el!==menu){el.classList.add('hidden');el.style.position='';el.style.left='';el.style.right='';el.style.top='';}});if(!menu){notify('Post menu could not be found. Refresh the feed and try again.',true);return}const opening=menu.classList.contains('hidden');menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));if(opening){menu.style.position='fixed';menu.style.width='min(220px, calc(100vw - 24px))';menu.style.minWidth='0';menu.style.maxWidth='calc(100vw - 24px)';menu.style.right='auto';menu.style.left='12px';menu.style.top='12px';const r=button.getBoundingClientRect(),w=menu.getBoundingClientRect().width,h=menu.getBoundingClientRect().height;menu.style.left=Math.max(12,Math.min(r.right-w,window.innerWidth-w-12))+'px';menu.style.top=Math.max(12,Math.min(r.bottom+6,window.innerHeight-h-12))+'px';}}
+function scopeTogglePostMenuLegacy(button,postId){const wrap=button?.closest('.more-menu-wrap'),menu=wrap?.querySelector('.dropdown-menu');document.querySelectorAll('.feed-card .dropdown-menu').forEach(el=>{if(el!==menu){el.classList.add('hidden');el.style.position='';el.style.left='';el.style.right='';el.style.top='';}});if(!menu){notify('Post menu could not be found. Refresh the feed and try again.',true);return}const opening=menu.classList.contains('hidden');menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));if(opening){menu.style.position='fixed';menu.style.width='min(220px, calc(100vw - 24px))';menu.style.minWidth='0';menu.style.maxWidth='calc(100vw - 24px)';menu.style.right='auto';menu.style.left='12px';menu.style.top='12px';const r=button.getBoundingClientRect(),w=menu.getBoundingClientRect().width,h=menu.getBoundingClientRect().height;menu.style.left=Math.max(12,Math.min(r.right-w,window.innerWidth-w-12))+'px';menu.style.top=Math.max(12,Math.min(r.bottom+6,window.innerHeight-h-12))+'px';}}
 function openPostComments(domId){document.querySelectorAll(".feed-card .dropdown-menu").forEach(el=>el.classList.add("hidden"));const panel=document.getElementById("scope-comments-"+domId);if(!panel){notify("Comments panel could not be found. Refresh the feed and try again.",true);return}panel.classList.remove("hidden");panel.style.display="block";panel.scrollIntoView({behavior:"smooth",block:"nearest"});const input=document.getElementById("scope-comment-"+domId);if(input)setTimeout(()=>input.focus({preventScroll:true}),180)}
 function scopeToggleComments(domId){const panel=$('scope-comments-'+domId);if(!panel)return;panel.classList.toggle('hidden');if(!panel.classList.contains('hidden')){panel.scrollIntoView({behavior:'smooth',block:'nearest'});const input=$('scope-comment-'+domId);if(input)input.focus({preventScroll:true})}}
 function renderCommentsBoxHtml(postId,domId){
@@ -13217,10 +13217,7 @@ body.scope-app #messages .card{padding:15px!important;margin-bottom:12px!importa
   menu.style.maxHeight='calc(100vh - 24px)';menu.style.overflowY='auto';menu.style.right='auto';menu.style.visibility='hidden';
   const r=button.getBoundingClientRect(),card=button.closest('.feed-card'),cardRect=card?.getBoundingClientRect();
   const width=menu.getBoundingClientRect().width,height=menu.getBoundingClientRect().height;
-  const preferLeft=cardRect?((r.left+r.right)/2>(cardRect.left+cardRect.right)/2):r.left>window.innerWidth/2;
-  let left=preferLeft?r.left-width-8:r.right+8;
-  if(preferLeft&&left<12)left=r.right+8;
-  if(!preferLeft&&left+width>window.innerWidth-12)left=r.left-width-8;
+  let left=r.right-width;
   left=Math.max(12,Math.min(left,window.innerWidth-width-12));
   let top=r.bottom+6;
   if(top+height>window.innerHeight-12)top=r.top-height-6;
@@ -14703,4 +14700,11 @@ body.scope-lighting-enabled[data-scope-lighting-intensity="vivid"]{--scope-ray-o
 /* Standard 100% text rendering; prevent browser auto-resizing text unpredictably. */
 html{font-size:16px!important;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
 body.scope-app{font-size:16px!important;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
+</style>
+<style id="scope-post-menu-final-right-alignment">
+/* Keep post options at the far right of each post header; the active handler anchors its menu to this button. */
+body.scope-app .feed-card>.split:first-of-type{display:flex!important;align-items:flex-start!important;width:100%!important;}
+body.scope-app .feed-card>.split:first-of-type>.inline:last-child{margin-left:auto!important;flex:0 0 auto!important;justify-content:flex-end!important;}
+body.scope-app .feed-card .more-menu-wrap{margin-left:auto!important;align-self:flex-start!important;flex:0 0 auto!important;position:relative!important;z-index:30!important;}
+body.scope-app .feed-card .more-menu-wrap>button[aria-label="Post options"]{margin-left:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:34px!important;min-height:34px!important;}
 </style>
