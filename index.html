@@ -15104,3 +15104,38 @@ body.scope-app #messages #aiChatThreadView #scopeAiSavedChatsPanel[hidden]{displ
  }
 }
 </style>
+
+
+<!-- SCOPE post options: place every member post menu at the lower-right action row -->
+<style id="scope-all-member-post-menus-bottom-right-v1">
+body.scope-app .feed-card .scope-post-action-line>.post-actions{display:flex!important;align-items:center!important;flex-wrap:wrap!important;width:100%!important;gap:7px!important}
+body.scope-app .feed-card .scope-post-action-line>.post-actions>.more-menu-wrap{display:inline-flex!important;position:relative!important;flex:0 0 auto!important;align-self:center!important;margin-left:auto!important;margin-right:0!important}
+body.scope-app .feed-card>.split:first-of-type>.inline>.more-menu-wrap{display:none!important}
+body.scope-app .feed-card .scope-post-action-line>.post-actions>.more-menu-wrap>button[aria-label="Post options"]{min-width:34px!important;min-height:34px!important;padding:4px 9px!important}
+</style>
+<script id="scope-relocate-all-member-post-menus-bottom-right-v1">
+(function(){
+ 'use strict';
+ function relocateAll(root){
+  (root||document).querySelectorAll('.feed-card').forEach(card=>{
+   const wrap=card.querySelector('.more-menu-wrap:has(>button[aria-label="Post options"])');
+   const actions=card.querySelector('.scope-post-action-line .post-actions');
+   if(wrap&&actions&&wrap.parentElement!==actions)actions.appendChild(wrap);
+  });
+ }
+ function install(){
+  relocateAll(document);
+  const feed=document.getElementById('feedList');
+  if(feed&&!feed.dataset.scopeAllPostMenusBottomRight&&'MutationObserver'in window){
+   feed.dataset.scopeAllPostMenusBottomRight='1';
+   new MutationObserver(()=>relocateAll(feed)).observe(feed,{childList:true,subtree:true});
+  }
+  const prior=window.renderFeed;
+  if(typeof prior==='function'&&!prior.__scopeAllPostMenusBottomRight){
+   const wrapped=function(){const result=prior.apply(this,arguments);relocateAll(document);return result};
+   wrapped.__scopeAllPostMenusBottomRight=true;window.renderFeed=wrapped;
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
+</script>
