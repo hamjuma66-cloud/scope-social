@@ -329,6 +329,16 @@ jobs:
             const visibleBooks = await page.locator('#scopeThBookResults').innerText();
             if (['Annals of the South African Museum','Sorgho and imphee','Descriptive catalogue of the busts'].some(title => visibleBooks.toLowerCase().includes(title.toLowerCase()))) throw new Error('Blocked archival books are still visible in SCOPE: ' + visibleBooks);
             if (await page.locator('#scopeThBookResults .scope-th-book-card').count() !== 2) throw new Error('Book catalogue did not retain the two safe test books after removing blocked records.');
+            await page.evaluate(() => localStorage.setItem('scope_th_book_shelf',JSON.stringify([
+              {id:'18227414918',title:'Annals of the South African Museum'},
+              {id:'sorghoimpheechin1857olco',ia:'sorghoimpheechin1857olco',title:'Sorgho and imphee'},
+              {id:'b21534883',ia:'b21534883',title:'Descriptive catalogue of the busts masks and skulls'},
+              {id:'safe-shelf-book',title:'Safe Shelf Book',author:'Test Author'}
+            ])));
+            await page.locator('[data-th-action="book-shelf"]').click();
+            await page.waitForFunction(() => document.querySelector('#scopeThBookResults')?.innerText.includes('Safe Shelf Book'));
+            const shelfState=await page.evaluate(()=>({text:document.querySelector('#scopeThBookResults')?.innerText||'',saved:JSON.parse(localStorage.getItem('scope_th_book_shelf')||'[]')}));
+            if (['Annals of the South African Museum','Sorgho and imphee','Descriptive catalogue of the busts'].some(title => shelfState.text.toLowerCase().includes(title.toLowerCase())) || shelfState.saved.length!==1 || shelfState.saved[0].id!=='safe-shelf-book') throw new Error('Blocked archive records remained on My Shelf: '+JSON.stringify(shelfState));
             await page.evaluate(() => window.scopeTheaterOpenCategory('museum'));
             const museumMysteries = await page.locator('#scopeThMuseumMysteries').textContent();
             const museumTimeline = await page.locator('#scopeThMuseumTimeline').textContent();
