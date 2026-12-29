@@ -14247,3 +14247,42 @@ body.scope-app .scope-comment .comment-reaction-attachment{
  }
 })();
 </script>
+
+
+<style id="scope-puzzle-expanded-rescue-tv-v3">
+/* Wider rescue television with the live puzzle displayed inside, directly under the cartoon. */
+#scopePuzzleStudio #scopePuzzleRescueTV{width:100%!important;max-width:100%!important;margin:12px 0 16px!important;text-align:center!important}
+#scopePuzzleStudio .scope-tv-shell{width:100%!important;max-width:100%!important;padding:clamp(10px,2.5vw,18px)!important;border-width:8px!important;border-radius:clamp(18px,3vw,28px)!important}
+#scopePuzzleStudio .scope-tv-screen{min-height:0!important;padding:clamp(12px,3vw,22px)!important;margin:10px 0!important}
+#scopePuzzleStudio .scope-tv-character{min-height:clamp(130px,27vw,230px)!important}
+#scopePuzzleStudio .scope-tv-face{font-size:clamp(76px,15vw,128px)!important}
+#scopePuzzleStudio .scope-tv-tears{top:clamp(70px,13vw,120px)!important;font-size:clamp(20px,3vw,28px)!important}
+#scopePuzzleStudio .scope-tv-caption{font-size:clamp(12px,2vw,15px)!important;padding:6px 13px!important}
+#scopePuzzleStudio #scopePuzzleQuestion{display:block!important;width:100%!important;margin:14px 0 2px!important;padding:14px clamp(12px,3vw,22px)!important;border:2px solid #d6a93e!important;border-radius:13px!important;background:#fff!important;color:#172033!important;text-align:center!important;font-size:clamp(17px,3.4vw,23px)!important;line-height:1.5!important;font-weight:800!important;overflow-wrap:anywhere!important;white-space:pre-wrap!important;box-shadow:0 4px 14px #10233a22!important}
+#scopePuzzleStudio .scope-tv-status{font-size:clamp(12px,2vw,15px)!important}
+#scopePuzzleStudio .scope-tv-controls{font-size:11px!important}
+</style>
+<script id="scope-puzzle-question-inside-tv-v3">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function placeQuestionInsideTV(){
+  const studio=$('scopePuzzleStudio'),question=$('scopePuzzleQuestion'),tv=$('scopePuzzleRescueTV');
+  if(!studio||!question||!tv)return;
+  const screen=tv.querySelector('.scope-tv-screen'),character=tv.querySelector('.scope-tv-character');
+  if(!screen||!character)return;
+  if(question.parentElement!==screen||question.previousElementSibling!==character)character.insertAdjacentElement('afterend',question);
+  question.setAttribute('aria-live','polite');
+ }
+ function install(){
+  placeQuestionInsideTV();
+  const studio=$('scopePuzzleStudio');
+  if(studio&&!studio.dataset.scopeTvQuestionObserver){
+   studio.dataset.scopeTvQuestionObserver='1';
+   new MutationObserver(()=>placeQuestionInsideTV()).observe(studio,{childList:true,subtree:true});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+ new MutationObserver(install).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
