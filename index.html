@@ -3978,6 +3978,19 @@ body.scope-app .feed-card .post-text.post-template-plain{background:transparent!
 <button class="btn" id="saveSettingsBtn" style="margin-top:12px" onclick="savePrivacy()">Save Privacy & Settings
 </button> 
 </div> 
+<div class="settings-nav-card" onclick="toggleSettingsSection('setSecEmail')">
+<div><b>✉️ Change email address</b><div class="scope-mini">Update your sign-in email with password verification and email confirmation.</div></div><span class="gold">▾</span>
+</div>
+<div id="setSecEmail" class="card hidden" style="margin-top:8px">
+ <div class="scope-mini" style="margin-bottom:10px">Current email: <b id="scopeCurrentEmail">Loading…</b></div>
+ <label for="scopeNewEmail">New email address</label>
+ <input id="scopeNewEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your new email address">
+ <label for="scopeEmailCurrentPassword" style="margin-top:10px">Current password (security check)</label>
+ <input id="scopeEmailCurrentPassword" type="password" autocomplete="current-password" placeholder="Confirm your current password">
+ <div class="scope-mini" style="margin-top:9px">SCOPE will send verification email(s) before changing your sign-in address. Your current email remains active until confirmation is complete.</div>
+ <div class="actions" style="margin-top:12px"><button class="btn" id="scopeChangeEmailBtn" type="button" onclick="scopeRequestEmailChange()">Verify & Change Email</button></div>
+ <div id="scopeEmailChangeStatus" class="scope-mini" aria-live="polite" style="margin-top:8px"></div>
+</div>
 <div class="settings-nav-card" onclick="toggleSettingsSection('setSecPassword')"> 
 <div>
 <b>🔑 Security & Password</b>
@@ -7189,6 +7202,7 @@ async function loadOpportunities() {
  /* SETTINGS & PASSWORD */
  async function loadAccountSettings() {
   try {
+    if($('scopeCurrentEmail'))$('scopeCurrentEmail').textContent=currentUser?.email||'Not available';
     const  {
       data
     }
@@ -7220,6 +7234,28 @@ async function loadOpportunities() {
   }catch(e){notify('Settings error: '+e.message,true)}
   finally{b.disabled=false}
 }
+ async function scopeRequestEmailChange(){
+  const nextEmail=$('scopeNewEmail')?.value.trim().toLowerCase()||'';
+  const password=$('scopeEmailCurrentPassword')?.value||'';
+  const status=$('scopeEmailChangeStatus');
+  const button=$('scopeChangeEmailBtn');
+  const currentEmail=String(currentUser?.email||'').trim().toLowerCase();
+  if(!currentUser||!currentEmail){notify('Sign in again before changing your email.',true);return}
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){notify('Enter a valid new email address.',true);$('scopeNewEmail')?.focus();return}
+  if(nextEmail===currentEmail){notify('That is already your current email address.',true);return}
+  if(!password){notify('Enter your current password to verify this request.',true);$('scopeEmailCurrentPassword')?.focus();return}
+  if(button)button.disabled=true;if(status)status.textContent='Verifying your account…';
+  try{
+    const {error:verifyError}=await db.auth.signInWithPassword({email:currentEmail,password});
+    if(verifyError)throw new Error('Current password could not be verified. No email change was requested.');
+    const {error}=await db.auth.updateUser({email:nextEmail},{emailRedirectTo:location.origin+location.pathname});
+    if(error)throw error;
+    $('scopeEmailCurrentPassword').value='';$('scopeNewEmail').value='';
+    if(status)status.textContent='Verification email(s) requested. Check your current and new inboxes, including spam. Your sign-in email will change only after the required confirmation is completed.';
+    notify('Email change requested. Complete the verification sent by email.');
+  }catch(e){if(status)status.textContent='Email change was not completed.';notify(e?.message||'Could not request email change.',true)}
+  finally{if(button)button.disabled=false}
+ }
  async function updateUserPassword() {
   const oldPw=$('currentPasswordInput').value,pw=$('newPasswordInput').value,cf=$('confirmPasswordInput').value; if(!oldPw) {
     notify('Enter your current password first to verify your identity.',true);return
