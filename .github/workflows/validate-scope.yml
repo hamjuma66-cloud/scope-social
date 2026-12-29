@@ -440,7 +440,12 @@ jobs:
               grep -Fq "padding:7px 10px 12px!important" /tmp/scope-live.html
               grep -Fq "scope-unread-counts-runtime-v1" /tmp/scope-live.html
               grep -Fq "scope-profile-post-spacing-runtime-v1" /tmp/scope-live.html
-              echo "Unread-count and profile-spacing runtime patches are live."
+              grep -Fq "View more posts" /tmp/scope-live.html
+              grep -Fq "No more posts." /tmp/scope-live.html
+              grep -Fq "scrollsMain" /tmp/scope-live.html
+              grep -Fq "top:0!important" /tmp/scope-live.html
+              ! grep -Fq "top:calc(env(safe-area-inset-top,0px) + 28px)!important" /tmp/scope-live.html
+              echo "Mobile header spacing and View more posts pagination are live."
               break
             fi
             if [ "$attempt" -eq 12 ]; then
