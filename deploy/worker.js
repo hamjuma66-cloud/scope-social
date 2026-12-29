@@ -999,6 +999,84 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
                 else
                     finalHtml += unreadAndProfilePatch;
             }
+            if (!finalHtml.includes("scope-puzzle-lifecycle-v2")) {
+                const puzzleLifecyclePatch = String.raw `<style id="scope-puzzle-lifecycle-v2">
+#scopePuzzleStudioPage{display:block;min-height:calc(100dvh - 140px);width:100%;max-width:none;padding:8px 0 28px}
+#scopePuzzleStudioPageContent{display:block!important;width:100%;min-width:0}
+#scopePuzzleStudioPage #scopePuzzleStudio{display:block!important;width:100%;max-width:none;margin:0;padding:16px;border-radius:16px}
+#scopePuzzleStudioPage #scopePuzzleQuestion{display:block;min-height:90px;padding:18px;margin:14px 0;border:1px solid #e4c46d;border-radius:14px;background:#fff9e9;color:#172033;font-size:clamp(18px,4vw,24px);line-height:1.5}
+#scopePuzzleStudioPage .scope-puzzle-answer-row{display:flex;gap:8px;flex-wrap:wrap}
+#scopePuzzleStudioPage .scope-puzzle-answer-row input{flex:1;min-width:150px;background:#fff;color:#172033;border:1px solid #cbd5e1}
+#scopePuzzleStudioPage .scope-puzzle-scoreboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#scopePuzzleStudioPage .scope-puzzle-stat{display:flex;flex-direction:column;align-items:center;padding:12px 5px;border:1px solid #e5e7eb;border-radius:12px;background:#f8fafc;color:#172033}
+#scopePuzzleStudioPage .scope-puzzle-stat strong{font-size:22px;color:#a87912}
+#scopePuzzleStudioPage .scope-puzzle-clock{height:9px;background:#e5e7eb}
+#scopePuzzleStudioPage .scope-puzzle-clock span{display:block;height:100%;width:100%;background:#d6a638}
+@media(max-width:520px){#scopePuzzleStudioPage #scopePuzzleStudio{padding:12px}}
+</style>
+<script id="scope-puzzle-lifecycle-runtime-v2">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const puzzlePages=new Set(['scopePuzzleStudioPage','scopePuzzleArenaPage','scopePuzzleLeaderboardPage']);
+ function stopPuzzle(reason){
+  try{window.scopeStopPuzzleTimer?.()}catch(_){}
+  const ctx=window.scopePuzzleAudio;
+  if(ctx&&ctx.state!=='closed'){try{ctx.close()}catch(_){}}
+  window.scopePuzzleAudio=null;
+  if(reason==='hidden'||reason==='exit'){
+   const feedback=$('scopePuzzleFeedback');
+   if(feedback&&$('scopePuzzleStudioPage')?.classList.contains('active'))feedback.textContent='Puzzle paused. Start a new puzzle when you return.';
+  }
+ }
+ function ensurePuzzlePage(){
+  const dashboard=$('dashboard'),studio=$('scopePuzzleStudio');
+  if(!dashboard||!studio)return false;
+  let page=$('scopePuzzleStudioPage');
+  if(!page){
+   page=document.createElement('section');page.id='scopePuzzleStudioPage';page.className='section scope-view';
+   page.innerHTML='<div class="scope-puzzle-leaderboard-header"><div><span class="badge">SCOPE CHALLENGE</span><h2 class="section-title">🧩 Daily Puzzle Studio</h2><p class="sub">Solve, learn and build your streak in a dedicated game space.</p></div><button class="btn secondary small" type="button" onclick="navigateScope('feed')">✕ Close</button></div><button class="btn secondary small" type="button" onclick="navigateScope('theaterGamePark')">← Game Park</button><div id="scopePuzzleStudioPageContent"></div>';
+   dashboard.appendChild(page);
+  }
+  let content=$('scopePuzzleStudioPageContent');
+  if(!content){content=document.createElement('div');content.id='scopePuzzleStudioPageContent';page.appendChild(content)}
+  if(!content.contains(studio))content.appendChild(studio);
+  studio.classList.remove('hidden');studio.style.setProperty('display','block','important');
+  return true;
+ }
+ window.scopeEnsurePuzzlePage=ensurePuzzlePage;
+ window.scopeStopPuzzleSession=stopPuzzle;
+ const originalNavigate=window.navigateScope;
+ if(typeof originalNavigate==='function'&&!originalNavigate.__scopePuzzleLifecycle){
+  const wrappedNavigate=function(id){
+   if(!puzzlePages.has(id))stopPuzzle('exit');
+   else ensurePuzzlePage();
+   return originalNavigate.apply(this,arguments);
+  };
+  wrappedNavigate.__scopePuzzleLifecycle=true;window.navigateScope=wrappedNavigate;
+ }
+ const originalLaunch=window.scopeTheaterLaunchGame;
+ if(typeof originalLaunch==='function'&&!originalLaunch.__scopePuzzleLifecycle){
+  const wrappedLaunch=function(game){
+   if(game==='daily')ensurePuzzlePage();
+   return originalLaunch.apply(this,arguments);
+  };
+  wrappedLaunch.__scopePuzzleLifecycle=true;window.scopeTheaterLaunchGame=wrappedLaunch;
+ }
+ document.addEventListener('visibilitychange',function(){if(document.hidden)stopPuzzle('hidden')});
+ window.addEventListener('pagehide',function(){stopPuzzle('exit')});
+ window.addEventListener('freeze',function(){stopPuzzle('hidden')});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensurePuzzlePage,{once:true});else ensurePuzzlePage();
+ const observer=new MutationObserver(function(){if(!$('scopePuzzleStudioPageContent')||!$('scopePuzzleStudioPageContent')?.contains($('scopePuzzleStudio')))ensurePuzzlePage()});
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>`;
+                const puzzleBodyClose = finalHtml.toLowerCase().lastIndexOf("</body>");
+                if (puzzleBodyClose >= 0)
+                    finalHtml = finalHtml.slice(0, puzzleBodyClose) + puzzleLifecyclePatch + finalHtml.slice(puzzleBodyClose);
+                else
+                    finalHtml += puzzleLifecyclePatch;
+            }
             if (!finalHtml.includes("scope-reels-smooth-player-v3")) {
                 const reelsRuntime = scopeNavigationRecovery.slice(scopeNavigationRecovery.indexOf('<style id="scope-reels-smooth-player-v3">'));
                 if (/<\/body>/i.test(finalHtml))
