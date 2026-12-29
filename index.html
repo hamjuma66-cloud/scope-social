@@ -14370,3 +14370,40 @@ body.scope-app .scope-comment .comment-reaction-attachment{
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
+
+
+<style id="scope-puzzle-tv-win-celebration-v1">
+#scopePuzzleStudio .scope-tv-screen{overflow:hidden!important}
+#scopePuzzleStudio #scopePuzzleTvWin{
+ position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%) scale(.75)!important;
+ width:min(90%,420px)!important;z-index:20!important;display:none!important;
+ padding:12px 16px!important;border:2px solid #e5bd51!important;border-radius:16px!important;
+ background:linear-gradient(135deg,#fff8d9,#fff)!important;color:#6a4800!important;
+ text-align:center!important;font-size:clamp(18px,4vw,27px)!important;font-weight:1000!important;
+ box-shadow:0 10px 30px #15223844!important;pointer-events:none!important
+}
+#scopePuzzleStudio #scopePuzzleTvWin.show{display:block!important;animation:scopePuzzleTvWinPop .45s cubic-bezier(.2,.8,.2,1) both!important}
+#scopePuzzleStudio #scopePuzzleTvWin small{display:block;margin-top:4px;font-size:12px!important;font-weight:800!important}
+@keyframes scopePuzzleTvWinPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-4deg)}70%{opacity:1;transform:translate(-50%,-50%) scale(1.07) rotate(2deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
+</style>
+<script id="scope-puzzle-tv-win-celebration-v1">
+(function(){
+ const $=id=>document.getElementById(id);
+ let hideTimer=null;
+ function watch(){
+  const screen=$('scopePuzzleRescueTV')?.querySelector('.scope-tv-screen'),feedback=$('scopePuzzleFeedback');
+  if(!screen||!feedback||feedback.dataset.scopeTvWinWatcher)return;
+  feedback.dataset.scopeTvWinWatcher='yes';
+  let banner=$('scopePuzzleTvWin');
+  if(!banner){banner=document.createElement('div');banner.id='scopePuzzleTvWin';banner.innerHTML='🎉 CONGRATULATIONS!<small>You rescued your friend!</small>';screen.appendChild(banner)}
+  const show=()=>{
+   if(!feedback.classList.contains('correct'))return;
+   banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');
+   clearTimeout(hideTimer);hideTimer=setTimeout(()=>banner.classList.remove('show'),3200);
+  };
+  new MutationObserver(show).observe(feedback,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
+ new MutationObserver(watch).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
