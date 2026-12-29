@@ -1120,7 +1120,13 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  function ensurePuzzlePage(){
   const dashboard=$('dashboard'),studio=$('scopePuzzleStudio');
   if(!dashboard||!studio)return false;
-  const arenaMount=$('scopePuzzleArenaMount'),arenaPanel=$('scopePuzzleArenaPanel');
+  const arenaMount=$('scopePuzzleArenaMount'),arenaPanel=$('scopePuzzleArenaPanel'),arenaPage=$('scopePuzzleArenaPage');
+  if(arenaPage?.classList.contains('active')&&arenaMount&&arenaPanel){
+   if(!arenaMount.contains(studio))arenaMount.appendChild(studio);
+   studio.classList.remove('hidden');studio.style.setProperty('display','block','important');
+   arenaPanel.classList.remove('hidden');arenaPanel.style.setProperty('display','block','important');
+   return true;
+  }
   if(arenaMount&&arenaPanel&&arenaMount.contains(studio)&&!arenaPanel.classList.contains('hidden'))return true;
   let page=$('scopePuzzleStudioPage');
   if(!page){
