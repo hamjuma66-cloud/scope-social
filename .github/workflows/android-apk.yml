@@ -211,7 +211,9 @@ jobs:
                   Insets safeBars = windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                   );
-                  view.setPadding(left, safeBars.top, right, Math.max(bottom, safeBars.bottom));
+                  // Keep the WebView at full usable size; do not inset/pad the entire app surface.
+                  // The SCOPE header already positions itself below the Android status bar.
+                  view.setPadding(left, 0, right, 0);
                   return windowInsets;
                 });
                 ViewCompat.requestApplyInsets(content);
