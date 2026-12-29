@@ -1044,7 +1044,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  window.scopeStopPuzzleSession=stopPuzzle;
  window.scopeStopPuzzleExperience=stopPuzzle;
  window.scopeOpenPuzzleArenaPage=function(){ensurePuzzlePage();if(typeof window.navigateScope==='function')window.navigateScope('scopePuzzleStudioPage');if(!window.scopeCurrentPuzzle&&typeof window.generateScopePuzzle==='function')window.generateScopePuzzle()};
- window.scopeToggleDuoPuzzleArena=window.scopeOpenPuzzleArenaPage;
+ window.scopeToggleDuoPuzzleArena=function(){if(typeof window.scopeSetLiveBrowseMode==='function')return window.scopeSetLiveBrowseMode('puzzle');return window.scopeOpenPuzzleArenaPage()};
  const originalGeneratePuzzle=window.generateScopePuzzle;
  if(typeof originalGeneratePuzzle==='function'&&!originalGeneratePuzzle.__scopePuzzleLifecycle){
   const wrappedGeneratePuzzle=async function(){
@@ -1079,6 +1079,8 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  function ensurePuzzlePage(){
   const dashboard=$('dashboard'),studio=$('scopePuzzleStudio');
   if(!dashboard||!studio)return false;
+  const arenaMount=$('scopePuzzleArenaMount'),arenaPanel=$('scopePuzzleArenaPanel');
+  if(arenaMount&&arenaPanel&&arenaMount.contains(studio)&&!arenaPanel.classList.contains('hidden'))return true;
   let page=$('scopePuzzleStudioPage');
   if(!page){
    page=document.createElement('section');page.id='scopePuzzleStudioPage';page.className='section scope-view';
