@@ -401,7 +401,6 @@ jobs:
             await page.evaluate(() => window.scopeTheaterOpenCategory('music'));
             await page.locator('#scopeThSearch').fill('test music');
             await page.locator('[data-th-action="archive-search"]').click();
-            await page.waitForSelector('#scopeThResults .scope-th-tile');
             await page.waitForSelector('#scopeThResults .scope-th-track-row');
             if (await page.locator('#scopeThResults .scope-th-track-row').count() !== 1) throw new Error('Music search did not render one clean track row.');
             await page.locator('[data-th-action="archive-play"]').click();
