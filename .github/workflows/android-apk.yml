@@ -187,8 +187,8 @@ jobs:
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
-            private volatile int scopeTopInsetPx = 0;
-            private volatile int scopeBottomInsetPx = 0;
+            private volatile int scopeTopInsetCssPx = 0;
+            private volatile int scopeBottomInsetCssPx = 0;
 
             @Override
             public void onCreate(Bundle savedInstanceState) {
@@ -211,9 +211,9 @@ jobs:
               if (webView != null) {
                 webView.addJavascriptInterface(new Object() {
                   @JavascriptInterface
-                  public int getTopInsetPx() { return scopeTopInsetPx; }
+                  public int getTopInsetPx() { return scopeTopInsetCssPx; }
                   @JavascriptInterface
-                  public int getBottomInsetPx() { return scopeBottomInsetPx; }
+                  public int getBottomInsetPx() { return scopeBottomInsetCssPx; }
                 }, "ScopeNativeInsets");
               }
               if (content != null) {
@@ -225,8 +225,8 @@ jobs:
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                   );
                   // Keep the WebView full-size; pass safe areas only to the fixed top and bottom navigation.
-                  scopeTopInsetPx = safeBars.top;
-                  scopeBottomInsetPx = safeBars.bottom;
+                  scopeTopInsetCssPx = Math.round(safeBars.top / getResources().getDisplayMetrics().density);
+                  scopeBottomInsetCssPx = Math.round(safeBars.bottom / getResources().getDisplayMetrics().density);
                   view.setPadding(left, 0, right, 0);
                   if (webView != null) {
                     webView.evaluateJavascript("window.dispatchEvent(new Event('scope-native-insets'))", null);
