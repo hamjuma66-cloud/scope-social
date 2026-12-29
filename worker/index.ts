@@ -977,15 +977,22 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
           ? startupHtml.replace(/<\/body>/i, repairBlock + "</body>")
           : startupHtml + repairBlock;
       let finalHtml = repairedHtml;
-      /* The static app shell may already contain the navigation-repair marker,
-         which correctly suppresses the full CSS block. Keep the Live Puzzle
-         Arena mount fix independent so older static assets still receive it. */
+      /* The static shell can contain a stale copy of the patch after </html>.
+         Keep the executable repair inside the document body, after the app scripts. */
       const puzzleMountFixStart = repairBlock.indexOf('<script id="scope-live-puzzle-arena-mount-fix-v1">');
-      if (puzzleMountFixStart >= 0 && !finalHtml.includes('scope-live-puzzle-arena-mount-fix-v1')) {
-        finalHtml += "\\n" + repairBlock.slice(puzzleMountFixStart);
-      }
-      if (!finalHtml.includes('scope-puzzle-arena-always-inject-v1')) {
-        finalHtml += '<script id="scope-puzzle-arena-always-inject-v1">window.scopePuzzleArenaMountFixReady=!!window.scopeLoadPuzzleArena;</script>';
+      const puzzleMountFixMarker = 'id="scope-live-puzzle-arena-mount-fix-v1"';
+      const puzzleMountFixPosition = finalHtml.indexOf(puzzleMountFixMarker);
+      const lastBodyClose = finalHtml.toLowerCase().lastIndexOf('</body>');
+      const lastHtmlClose = finalHtml.toLowerCase().lastIndexOf('</html>');
+      const lastDocumentClose = Math.max(lastBodyClose, lastHtmlClose);
+      if (puzzleMountFixStart >= 0 && (puzzleMountFixPosition < 0 || (lastDocumentClose >= 0 && puzzleMountFixPosition > lastDocumentClose))) {
+        const puzzleMountFix = repairBlock.slice(puzzleMountFixStart);
+        if (puzzleMountFixPosition >= 0) finalHtml = finalHtml.slice(0, puzzleMountFixPosition);
+        const bodyClose = finalHtml.toLowerCase().lastIndexOf('</body>');
+        if (bodyClose >= 0) finalHtml = finalHtml.slice(0, bodyClose) + finalHtml.slice(bodyClose + 7);
+        const htmlClose = finalHtml.toLowerCase().lastIndexOf('</html>');
+        if (htmlClose >= 0) finalHtml = finalHtml.slice(0, htmlClose) + finalHtml.slice(htmlClose + 7);
+        finalHtml += "\\n" + puzzleMountFix + '\\n<script id="scope-puzzle-arena-always-inject-v1">window.scopePuzzleArenaMountFixReady=!!window.scopeLoadPuzzleArena;</script>\\n</body></html>';
       }
       const geographyScriptTag = '<script src="/geography.js" defer>';
       if (finalHtml.includes(geographyScriptTag) && finalHtml.includes('let scopePromptSelectedUsers')) {
