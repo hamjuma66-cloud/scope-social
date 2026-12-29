@@ -15650,3 +15650,30 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{
 </style>
 
 
+
+
+<!-- SCOPE restore original upper block and make only the top white hairline visible -->
+<style id="scope-top-hairline-and-original-header-v1">
+@media(max-width:850px){
+ body.scope-app::before{
+  content:""!important;display:block!important;position:fixed!important;
+  top:0!important;left:0!important;right:0!important;width:100vw!important;
+  height:2px!important;min-height:2px!important;max-height:2px!important;
+  padding:0!important;margin:0!important;
+  background:#fff!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;z-index:1300!important;pointer-events:none!important;
+ }
+ html body.scope-app header.scope-header{
+  position:fixed!important;top:8px!important;left:10px!important;right:10px!important;
+  width:auto!important;max-width:none!important;margin:0!important;
+  border-radius:17px!important;box-sizing:border-box!important;
+  border-left:1.5px solid #e9b94e!important;
+  border-right:1.5px solid #e9b94e!important;
+  z-index:1200!important;
+ }
+ body.scope-app main{
+  top:var(--scope-header-bottom,150px)!important;
+ }
+}
+</style>
+
