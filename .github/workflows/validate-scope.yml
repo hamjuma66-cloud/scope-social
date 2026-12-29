@@ -297,11 +297,14 @@ jobs:
             await page.evaluate(() => window.scopeTheaterOpenCategory('museum'));
             const museum = await page.locator('#scopeTheaterCategory').innerText();
             const museumContainsBookCollection = museum.includes('Digital Library') || museum.includes('Special Book Collection');
-            await page.locator('[data-th-action="museum-tab"][data-tab="books"]').click();
+            await page.evaluate(() => window.scopeTheaterOpenBooks());
+            await page.locator('#scopeThBookSearch').fill('African history');
+            await page.locator('[data-th-action="book-search"]').click();
             await page.waitForSelector('#scopeThBookResults .scope-th-book-card');
             const visibleBooks = await page.locator('#scopeThBookResults').innerText();
             if (['Annals of the South African Museum','Sorgho and imphee','Descriptive catalogue of the busts'].some(title => visibleBooks.toLowerCase().includes(title.toLowerCase()))) throw new Error('Blocked archival books are still visible in SCOPE: ' + visibleBooks);
-            await page.locator('[data-th-action="museum-tab"][data-tab="objects"]').click();
+            if (await page.locator('#scopeThBookResults .scope-th-book-card').count() !== 2) throw new Error('Book catalogue did not retain the two safe test books after removing blocked records.');
+            await page.evaluate(() => window.scopeTheaterOpenCategory('museum'));
             const museumMysteries = await page.locator('#scopeThMuseumMysteries').textContent();
             const museumTimeline = await page.locator('#scopeThMuseumTimeline').textContent();
             if (!museum.includes('Walk through history') || museumContainsBookCollection || !museumMysteries.includes('Curious Mysteries') || !museumTimeline.includes('Walk through time')) throw new Error('Museum must retain its history, mysteries and timeline while keeping the book collection separate.');
