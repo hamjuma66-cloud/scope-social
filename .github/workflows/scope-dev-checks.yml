@@ -73,19 +73,19 @@ jobs:
           import assert from 'node:assert/strict';
           const html = fs.readFileSync('index.html', 'utf8');
           const repairs = fs.readFileSync('src/scope-regression-fixes.js', 'utf8');
-          assert.match(html, /src="\\/src\\/scope-regression-fixes\\.js"/);
-          assert.match(html, /id="pmenu-\\$\\{domId\\}"/);
-          assert.doesNotMatch(html, /id="pmenu-\\$\\{\\s*domId\\s*\\}/);
+          assert.ok(html.includes('src="/src/scope-regression-fixes.js"'), 'repair module must be loaded');
+          assert.ok(html.includes('id="pmenu-${domId}"'), 'post menu IDs must be whitespace-free');
+          assert.ok(!html.includes('id="pmenu-${\n  domId'), 'broken multiline post menu ID must not return');
           const chatStart = html.indexOf('async function openChatWith(userId)');
           const chatEnd = html.indexOf('function closeChatThread()', chatStart);
           assert.ok(chatStart >= 0 && chatEnd > chatStart, 'openChatWith must exist');
           const chat = html.slice(chatStart, chatEnd);
-          assert.doesNotMatch(chat, /await scopeRefreshUnreadCounts\\(\\)/);
-          assert.equal((chat.match(/scopeLoadDmReactions/g) || []).length, 1, 'DM reactions must load once');
+          assert.ok(!chat.includes('await scopeRefreshUnreadCounts()'), 'unread counts must not block chat opening');
+          assert.equal(chat.split('scopeLoadDmReactions').length - 1, 1, 'DM reactions must load once');
           const sendStart = html.indexOf('async function sendActiveChatMessage()');
           const sendEnd = html.indexOf('Long-press message reactions', sendStart);
           const send = html.slice(sendStart, sendEnd);
-          assert.match(send, /void openChatWith\\(activeChatUserId\\)/);
+          assert.ok(send.includes('void openChatWith(activeChatUserId)'), 'message sending must not wait for full thread reload');
           for (const marker of ['onlyMarkers', 'scopeProfileModal.open', 'scope-reaction-total', 'reelsList', 'lightbox-topbar', 'scopeOpenProfileMessage']) {
             assert.ok(repairs.includes(marker), 'Missing repair invariant: ' + marker);
           }
