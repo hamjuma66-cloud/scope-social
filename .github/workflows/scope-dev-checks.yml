@@ -81,7 +81,7 @@ jobs:
           assert.ok(chatStart >= 0 && chatEnd > chatStart, 'openChatWith must exist');
           const chat = html.slice(chatStart, chatEnd);
           assert.ok(!chat.includes('await scopeRefreshUnreadCounts()'), 'unread counts must not block chat opening');
-          assert.equal(chat.split('scopeLoadDmReactions').length - 1, 1, 'DM reactions must load once');
+          assert.equal(chat.split('await window.scopeLoadDmReactions').length - 1, 1, 'DM reactions must load once');
           const sendStart = html.indexOf('async function sendActiveChatMessage()');
           const sendEnd = html.indexOf('Long-press message reactions', sendStart);
           const send = html.slice(sendStart, sendEnd);
