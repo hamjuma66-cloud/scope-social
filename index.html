@@ -11501,7 +11501,7 @@ body.scope-app #activeCommunityPanel #activeCommunityMeta{max-width:100%!importa
   const header=document.querySelector('body.scope-app header.scope-header');
   const dock=document.querySelector('body.scope-app .mobile-dock');
   if(header){
-   const bottom=Math.max(0,Math.ceil(header.getBoundingClientRect().bottom+8));
+   const bottom=Math.max(0,Math.ceil(header.getBoundingClientRect().bottom));
    document.documentElement.style.setProperty('--scope-header-bottom',bottom+'px');
   }
   let dockHeight=0;
@@ -15088,3 +15088,19 @@ body.scope-app #messages #aiChatThreadView #scopeAiSavedChatsPanel[hidden]{displ
  }
 })();
 </script>
+
+<!-- SCOPE exact header-to-status spacing correction v1 -->
+<style id="scope-exact-header-to-status-spacing-v1">
+/* Keep the top navigation exactly where it is. Remove only the empty strip
+   between its lower edge and the first feed status cards. */
+@media(max-width:850px){
+ body.scope-app main{
+  top:var(--scope-header-bottom,150px)!important;
+  padding-top:0!important;
+ }
+ body.scope-app #feed #statusStrip.status-strip{
+  margin-top:0!important;
+  padding-top:0!important;
+ }
+}
+</style>
