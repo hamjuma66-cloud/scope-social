@@ -717,6 +717,39 @@ jobs:
             if (bubbleCheck.bubblePaddingBottom < 12 || bubbleCheck.messageReactionPosition !== 'absolute' || bubbleCheck.messageReactionBottom !== '-9px' || bubbleCheck.commentPaddingBottom < 16 || bubbleCheck.commentReactionPosition !== 'absolute' || bubbleCheck.commentReactionBottom !== '-11px') {
               throw new Error('Live compact chat/comment bubble or attached reaction styling is missing: '+JSON.stringify(bubbleCheck));
             }
+
+            const postMenuCheck = await jsPage.evaluate(() => {
+              document.body.classList.add('scope-app');
+              const host=document.querySelector('main')||document.body;
+              const runOne=(kind)=>{
+                const card=document.createElement('article');card.className='feed-card';
+                card.innerHTML='<div class="split"><div class="inline"><div class="more-menu-wrap"><button type="button" aria-label="Post options" data-scope-post-menu="qa-'+kind+'">⋮</button><div class="dropdown-menu hidden"><button type="button" onclick="window.__scopeMenuAction=\''+kind+'\'">'+(kind==='own'?'Edit own post':'Report member post')+'</button></div></div></div></div><div class="scope-post-action-line"><div class="react-row"><button class="scope-reaction-total"><span class="scope-reaction-stack">⭐</span><b>12</b></button></div></div>';
+                host.appendChild(card);
+                const button=card.querySelector('[data-scope-post-menu]'),menu=card.querySelector('.dropdown-menu'),item=menu.querySelector('button');
+                button.click();
+                const opened=!menu.classList.contains('hidden')&&menu.parentElement===document.body&&getComputedStyle(menu).display!=='none';
+                const visibleRect=menu.getBoundingClientRect();
+                const inViewport=visibleRect.width>0&&visibleRect.height>0&&visibleRect.left>=0&&visibleRect.right<=innerWidth+1&&visibleRect.top>=0&&visibleRect.bottom<=innerHeight+1;
+                item.click();
+                const actionRan=window.__scopeMenuAction===kind;
+                const closed=menu.classList.contains('hidden')&&menu.parentElement===button.closest('.more-menu-wrap');
+                card.remove();
+                return {kind,opened,inViewport,actionRan,closed};
+              };
+              const own=runOne('own'),other=runOne('other');
+              const card=document.createElement('article');card.className='feed-card';
+              card.innerHTML='<div class="scope-post-action-line"><div class="react-row"><button class="scope-reaction-total"><span class="scope-reaction-stack">⭐</span><b>12</b></button></div></div>';
+              host.appendChild(card);
+              const pill=card.querySelector('.scope-reaction-total'),pillStyle=getComputedStyle(pill),cardStyle=getComputedStyle(card),strip=getComputedStyle(document.body,'::before');
+              const visuals={leftGold:cardStyle.borderLeftColor==='rgb(233, 185, 78)',rightGold:cardStyle.borderRightColor==='rgb(233, 185, 78)',countVisible:pillStyle.backgroundColor==='rgb(223, 244, 255)'||pillStyle.backgroundColor==='rgb(223, 244, 255)',stripBlue:strip.backgroundColor==='rgb(23, 79, 112)',stripHeight:parseFloat(strip.height)};
+              card.remove();
+              return {own,other,visuals};
+            });
+            console.log('SCOPE_POST_MENU_AND_VISUAL_CHECK',JSON.stringify(postMenuCheck));
+            for(const result of [postMenuCheck.own,postMenuCheck.other]){
+              if(!result.opened||!result.inViewport||!result.actionRan||!result.closed)throw new Error('Post options failed for '+result.kind+' post: '+JSON.stringify(result));
+            }
+            if(!postMenuCheck.visuals.leftGold||!postMenuCheck.visuals.rightGold||!postMenuCheck.visuals.countVisible||!postMenuCheck.visuals.stripBlue||postMenuCheck.visuals.stripHeight<24)throw new Error('SCOPE gold edges, visible reaction count or blue phone status strip failed: '+JSON.stringify(postMenuCheck.visuals));
             console.log('SCOPE live browser startup and chat bubble style tests passed without using member credentials.');
             await jsContext.close();
           } finally {
