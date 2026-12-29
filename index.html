@@ -9005,7 +9005,7 @@ window.scopeOpenCreatorStudio=function(){
  function saveStats(){try{localStorage.setItem(userKey(),JSON.stringify({score:stats.score,best:stats.best,played:stats.played}))}catch(_){}renderStats()}
  function renderStats(){const map={scopePuzzleScore:stats.score,scopePuzzleStreak:stats.streak,scopePuzzleBest:stats.best};Object.keys(map).forEach(id=>{const el=$id(id);if(el)el.textContent=map[id].toLocaleString()})}
  function stopTimer(){if(timer){clearInterval(timer);timer=null}}
- window.scopeStopPuzzleTimer=stopTimer; window.scopeStopPuzzleTimer=stopTimer;
+ window.scopeStopPuzzleTimer=stopTimer;
  function clock(){const n=$id('scopePuzzleTime'),bar=$id('scopePuzzleClockFill');if(n)n.textContent=remaining+'s';if(bar)bar.style.width=(remaining/20*100)+'%'}
  function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'');const panel=$id('scopePuzzleArenaPanel');if(panel){panel.classList.toggle('scope-puzzle-danger',kind==='wrong'||kind==='timeout');panel.classList.toggle('scope-puzzle-winning',kind==='correct')}}
  function confetti(){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';for(let i=0;i<28;i++){const p=document.createElement('i');p.className='scope-puzzle-confetti';p.style.left=(Math.random()*100)+'%';p.style.animationDelay=(Math.random()*.35)+'s';p.style.transform='rotate('+(Math.random()*180)+'deg)';host.appendChild(p)}setTimeout(()=>{if(host)host.innerHTML=''},1700)}
@@ -12314,7 +12314,7 @@ body.scope-app #commInviteModal .scope-modal-inner{background:#fff!important;col
   g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
   o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+duration+.02)
  }
- function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;musicOn=false;const b=$('scopePuzzleMusicToggle');if(b){b.textContent='♫ Music off';b.setAttribute('aria-pressed','false')}}
+ function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;musicOn=false;try{if(audio&&audio.state!=='closed')audio.close()}catch(_){}audio=null;const b=$('scopePuzzleMusicToggle');if(b){b.textContent='♫ Music off';b.setAttribute('aria-pressed','false')}}
  window.scopeStopPuzzleMusic=stopMusic;
  function startMusic(){
   const c=ctx();if(!c)return;musicOn=true;let step=0;
