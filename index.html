@@ -14199,11 +14199,24 @@ body.scope-app .scope-comment .comment-reaction-attachment{
   const fixedMode=function(mode){
    const next=['solo','duo','puzzle'].includes(mode)?mode:'solo';
    const panel=$('scopePuzzleArenaPanel');
-   if(next!=='puzzle'&&panel&&!panel.classList.contains('hidden')){
+   const mount=$('scopePuzzleArenaMount');
+   const studio=$('scopePuzzleStudio');
+   if(next==='puzzle'){
+    /* Mount the real interactive game before the base mode renders. This keeps
+       its question, answer, timer, score and reveal controls inside the visible
+       Live Puzzle Arena instead of leaving them on the hidden Daily Studio. */
+    const mounted=mountLivePuzzleArena();
+    previousMode.apply(this,arguments);
+    return mounted;
+   }
+   if(panel&&!panel.classList.contains('hidden')){
     try{window.scopeStopPuzzleSession?.('exit')}catch(_){}
     window.scopePuzzleArenaNeedsNewRound=true;
    }
-   return previousMode.apply(this,arguments);
+   const result=previousMode.apply(this,arguments);
+   const home=$('scopePuzzleStudioPageContent');
+   if(home&&studio&&mount?.contains(studio))home.appendChild(studio);
+   return result;
   };
   fixedMode.__scopeLivePuzzleMountFix=true;
   window.scopeSetLiveBrowseMode=fixedMode;
