@@ -177,6 +177,8 @@ jobs:
           import android.graphics.drawable.ColorDrawable;
           import android.os.Bundle;
           import android.view.View;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
           import androidx.core.graphics.Insets;
           import androidx.core.view.ViewCompat;
           import androidx.core.view.WindowCompat;
@@ -185,6 +187,9 @@ jobs:
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+            private volatile int scopeTopInsetPx = 0;
+            private volatile int scopeBottomInsetPx = 0;
+
             @Override
             public void onCreate(Bundle savedInstanceState) {
               registerPlugin(ScopeMediaPermissionsPlugin.class);
@@ -202,18 +207,30 @@ jobs:
               }
 
               View content = findViewById(android.R.id.content);
+              WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+              if (webView != null) {
+                webView.addJavascriptInterface(new Object() {
+                  @JavascriptInterface
+                  public int getTopInsetPx() { return scopeTopInsetPx; }
+                  @JavascriptInterface
+                  public int getBottomInsetPx() { return scopeBottomInsetPx; }
+                }, "ScopeNativeInsets");
+              }
               if (content != null) {
                 final int left = content.getPaddingLeft();
                 final int right = content.getPaddingRight();
-                final int bottom = content.getPaddingBottom();
                 content.setBackgroundColor(Color.parseColor("#101B32"));
                 ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
                   Insets safeBars = windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                   );
-                  // Keep the WebView at full usable size; do not inset/pad the entire app surface.
-                  // The SCOPE header already positions itself below the Android status bar.
+                  // Keep the WebView full-size; pass safe areas only to the fixed top and bottom navigation.
+                  scopeTopInsetPx = safeBars.top;
+                  scopeBottomInsetPx = safeBars.bottom;
                   view.setPadding(left, 0, right, 0);
+                  if (webView != null) {
+                    webView.evaluateJavascript("window.dispatchEvent(new Event('scope-native-insets'))", null);
+                  }
                   return windowInsets;
                 });
                 ViewCompat.requestApplyInsets(content);
