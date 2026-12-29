@@ -86,6 +86,16 @@ jobs:
           const sendEnd = html.indexOf('Long-press message reactions', sendStart);
           const send = html.slice(sendStart, sendEnd);
           assert.ok(send.includes('void openChatWith(activeChatUserId)'), 'message sending must not wait for full thread reload');
+          assert.ok(chat.includes('ascending:false') && chat.includes('.limit(100)'), 'DM history must be bounded to recent messages');
+          const communityStart = html.indexOf('async function loadCommunityChat(cid)');
+          const communityEnd = html.indexOf('async function toggleCommunityAudioRecord()', communityStart);
+          const community = html.slice(communityStart, communityEnd);
+          assert.ok(community.includes('ascending:false') && community.includes('.limit(60)'), 'community history must be bounded to recent messages');
+          const communitySendStart = html.indexOf('async function sendCommunityChat()');
+          const communitySendEnd = html.indexOf('COMMUNITY DISCUSSIONS', communitySendStart);
+          const communitySend = html.slice(communitySendStart, communitySendEnd);
+          assert.ok(communitySend.includes('box.appendChild(bubble)'), 'community sends must render immediately');
+          assert.ok(communitySend.includes('void loadCommunityChat(cid)'), 'community transcript refresh must run in the background');
           for (const marker of ['onlyMarkers', 'scopeProfileModal.open', 'scope-reaction-total', 'reelsList', 'lightbox-topbar', 'scopeOpenProfileMessage']) {
             assert.ok(repairs.includes(marker), 'Missing repair invariant: ' + marker);
           }
