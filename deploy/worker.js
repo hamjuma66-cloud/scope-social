@@ -1100,7 +1100,20 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
  }
  const originalLiveMode=window.scopeSetLiveBrowseMode;
  if(typeof originalLiveMode==='function'&&!originalLiveMode.__scopePuzzleLifecycle){
-  const wrappedLiveMode=function(mode){if(mode!=='puzzle')stopPuzzle('exit');return originalLiveMode.apply(this,arguments)};
+  const wrappedLiveMode=function(mode){
+   if(mode!=='puzzle')stopPuzzle('exit');
+   const result=originalLiveMode.apply(this,arguments);
+   if(mode==='puzzle'){
+    const mount=$('scopePuzzleArenaMount'),studio=$('scopePuzzleStudio'),panel=$('scopePuzzleArenaPanel');
+    if(mount&&studio&&panel&&!mount.contains(studio)){
+     try{window.scopeLoadPuzzleArena?.()}catch(_){}
+     if(!mount.contains(studio))mount.appendChild(studio);
+    }
+    if(panel){panel.classList.remove('hidden');panel.style.setProperty('display','block','important')}
+    if(studio){studio.classList.remove('hidden');studio.style.setProperty('display','block','important')}
+   }
+   return result;
+  };
   wrappedLiveMode.__scopePuzzleLifecycle=true;window.scopeSetLiveBrowseMode=wrappedLiveMode;
  }
  function ensurePuzzlePage(){
