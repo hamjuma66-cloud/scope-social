@@ -9007,7 +9007,8 @@ window.scopeOpenCreatorStudio=function(){
  function revealButton(){let b=$id('scopePuzzleRevealBtn');if(!b){const row=$id('scopePuzzleAnswer')?.parentElement;if(row){b=document.createElement('button');b.id='scopePuzzleRevealBtn';b.type='button';b.className='btn secondary';b.textContent='Reveal answer';b.addEventListener('click',revealAnswer);row.appendChild(b)}}return b}
  function installUI(){
   const mount=$id('scopePuzzleArenaMount'),studio=$id('scopePuzzleStudio');if(!mount||!studio)return;
-  mount.appendChild(studio);
+  /* Keep the puzzle interface in its dedicated full-page Studio once mounted there. */
+  if(!studio.closest('#scopePuzzleStudioPageContent'))mount.appendChild(studio);
   studio.querySelector('.split')?.querySelector('h3')?.replaceChildren(document.createTextNode('Daily Live Challenge'));
   const desc=studio.querySelector('.split .sub');if(desc)desc.textContent='One question at a time. Beat the 20-second clock, earn gold points, build a streak, or reveal the answer when you need help.';
   const badge=studio.querySelector('.split .badge');if(badge)badge.textContent='LIVE CHALLENGE';
