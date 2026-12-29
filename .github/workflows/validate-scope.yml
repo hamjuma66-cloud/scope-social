@@ -56,6 +56,31 @@ jobs:
           fi
       - name: Check inline application JavaScript syntax
         run: node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for(const script of scripts) new Function(script); console.log('Inline JavaScript syntax OK');"
+      - name: Check Worker-injected browser JavaScript syntax
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          const source=fs.readFileSync('worker/index.ts','utf8');
+          const compile=(name,code)=>{if(!code.trim())throw new Error(name+' is empty');new vm.Script(code,{filename:name});console.log(name+' syntax OK')};
+          const theatreStart=source.indexOf('const SCOPE_THEATRE_SOURCE = ');
+          const theatreEnd=source.indexOf('"\nconst SCOPE_INDEX_HTML = "',theatreStart);
+          if(theatreStart<0||theatreEnd<0)throw new Error('SCOPE_THEATRE_SOURCE was not found');
+          const theatreLiteral=source.slice(theatreStart+'const SCOPE_THEATRE_SOURCE = '.length,theatreEnd+1);
+          compile('SCOPE_THEATRE_SOURCE.js',JSON.parse(theatreLiteral));
+          const navStart=source.indexOf('const scopeNavigationRecovery = ');
+          const tick=String.fromCharCode(96);
+          const navEnd=source.indexOf(tick+';',navStart);
+          if(navStart<0||navEnd<0)throw new Error('scopeNavigationRecovery was not found');
+          const nav=source.slice(source.indexOf(tick,navStart)+1,navEnd);
+          const navScripts=[...nav.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
+          if(!navScripts.length)throw new Error('No scripts found in scopeNavigationRecovery');
+          navScripts.forEach((code,i)=>compile('scopeNavigationRecovery-'+i+'.js',code));
+          const puzzleStart=source.indexOf('<script id="scope-puzzle-lifecycle-runtime-v2">');
+          const puzzleEnd=source.indexOf('</script>',puzzleStart);
+          if(puzzleStart<0||puzzleEnd<0)throw new Error('Puzzle lifecycle runtime was not found');
+          compile('scope-puzzle-lifecycle-runtime.js',source.slice(puzzleStart+'<script id="scope-puzzle-lifecycle-runtime-v2">'.length,puzzleEnd));
+          NODE
       - name: Upload deployable build artifact
         uses: actions/upload-artifact@v4
         with:
