@@ -14635,7 +14635,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <style id="scope-ambient-lighting-v1">
 /* Navigation-only lighting: content, controls and layout remain untouched. */
 body.scope-lighting-enabled header.scope-header,body.scope-lighting-enabled nav.mobile-dock{isolation:isolate;overflow:hidden}
-body.scope-lighting-enabled header.scope-header::before,body.scope-lighting-enabled nav.mobile-dock::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.8;background:var(--scope-ray-bg);background-size:220% 220%;animation:scopeAmbientDrift 9s ease-in-out infinite alternate}
+body.scope-lighting-enabled header.scope-header>* ,body.scope-lighting-enabled nav.mobile-dock>*{position:relative;z-index:1}
+body.scope-lighting-enabled header.scope-header::before,body.scope-lighting-enabled nav.mobile-dock::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.8;background:var(--scope-ray-bg);background-size:220% 220%;animation:scopeAmbientDrift 9s ease-in-out infinite alternate}
 body.scope-lighting-enabled header.scope-header{box-shadow:0 5px 24px var(--scope-ray-shadow),inset 0 -1px 0 var(--scope-ray-edge)}
 body.scope-lighting-enabled nav.mobile-dock{box-shadow:0 -5px 24px var(--scope-ray-shadow),inset 0 1px 0 var(--scope-ray-edge)}
 body.scope-lighting-enabled[data-scope-lighting="blue"]{--scope-ray-bg:radial-gradient(ellipse at 18% 0%,#168bff55,transparent 48%),radial-gradient(ellipse at 78% 100%,#36d9ff44,transparent 48%),linear-gradient(115deg,transparent 30%,#4aaaff22 48%,transparent 65%);--scope-ray-shadow:#168bff44;--scope-ray-edge:#5bcaff88}
