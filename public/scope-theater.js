@@ -102,8 +102,10 @@
   };
   window.scopeTheaterLaunchGame=function(game){
     if(game==='daily'){
-      if(typeof window.navigateScope!=='function'||typeof window.scopeSetLiveBrowseMode!=='function')return window.notify?.('SCOPE navigation is not ready yet.',true);
-      window.navigateScope('feed');window.switchFeedView?.('live');window.scopeSetLiveBrowseMode('duo');setTimeout(()=>$('scopePuzzleStudio')?.scrollIntoView({behavior:'smooth',block:'center'}),350);return;
+      if(typeof window.navigateScope!=='function'||!$('scopePuzzleStudioPage'))return window.notify?.('Daily Puzzle Studio is still loading. Please try again in a moment.',true);
+      window.navigateScope('scopePuzzleStudioPage');
+      if(!window.scopeCurrentPuzzle&&typeof window.generateScopePuzzle==='function')window.generateScopePuzzle();
+      return;
     }
     if(game==='arena'||game==='duo'){
       if(typeof window.navigateScope!=='function'||typeof window.scopeSetLiveBrowseMode!=='function')return window.notify?.('Live activities are not ready yet. Please try again.',true);
