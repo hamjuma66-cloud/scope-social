@@ -9005,7 +9005,7 @@ window.scopeOpenCreatorStudio=function(){
  function saveStats(){try{localStorage.setItem(userKey(),JSON.stringify({score:stats.score,best:stats.best,played:stats.played}))}catch(_){}renderStats()}
  function renderStats(){const map={scopePuzzleScore:stats.score,scopePuzzleStreak:stats.streak,scopePuzzleBest:stats.best};Object.keys(map).forEach(id=>{const el=$id(id);if(el)el.textContent=map[id].toLocaleString()})}
  function stopTimer(){if(timer){clearInterval(timer);timer=null}}
- window.scopeStopPuzzleTimer=stopTimer;
+ window.scopeStopPuzzleTimer=stopTimer;window.scopeStartPuzzleTimer=()=>{if(roundState==='active'&&window.scopeCurrentPuzzle)startTimer()};window.scopePuzzleTimerIsRunning=()=>!!timer;window.scopePuzzleRoundState=()=>roundState;
  function clock(){const n=$id('scopePuzzleTime'),bar=$id('scopePuzzleClockFill');if(n)n.textContent=remaining+'s';if(bar)bar.style.width=(remaining/20*100)+'%'}
  function feedback(message,kind){const el=$id('scopePuzzleFeedback');if(!el)return;el.textContent=message;el.className='scope-puzzle-feedback'+(kind?' '+kind:'');const panel=$id('scopePuzzleArenaPanel');if(panel){panel.classList.toggle('scope-puzzle-danger',kind==='wrong'||kind==='timeout');panel.classList.toggle('scope-puzzle-winning',kind==='correct')}}
  function confetti(){const host=$id('scopePuzzleCelebration');if(!host)return;host.innerHTML='';for(let i=0;i<28;i++){const p=document.createElement('i');p.className='scope-puzzle-confetti';p.style.left=(Math.random()*100)+'%';p.style.animationDelay=(Math.random()*.35)+'s';p.style.transform='rotate('+(Math.random()*180)+'deg)';host.appendChild(p)}setTimeout(()=>{if(host)host.innerHTML=''},1700)}
@@ -14182,7 +14182,12 @@ body.scope-app .scope-comment .comment-reaction-attachment{
    window.notify?.('Puzzle controls are not ready. Please reopen Puzzle Arena.',true);
    return false;
   }
-  if(typeof window.generateScopePuzzle==='function'){
+  const activePuzzle=!!window.scopeCurrentPuzzle&&!!question.textContent.trim()
+   &&window.scopePuzzleRoundState?.()==='active'&&!answer.disabled;
+  if(activePuzzle){
+   if(typeof window.scopeResumePuzzleSession==='function')window.scopeResumePuzzleSession();
+   else if(!window.scopePuzzleTimerIsRunning?.())window.scopeStartPuzzleTimer?.();
+  }else if(typeof window.generateScopePuzzle==='function'){
    Promise.resolve(window.generateScopePuzzle()).catch(error=>{
     const feedback=$('scopePuzzleFeedback');
     if(feedback)feedback.textContent='The puzzle could not load: '+(error?.message||'Please try again.');
