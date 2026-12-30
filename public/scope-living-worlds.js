@@ -225,5 +225,11 @@
  else inject();
  const observer=new MutationObserver(()=>{if($('liveSection')&&!$('scopeLivingWorldsTab'))inject()});
  observer.observe(document.documentElement,{childList:true,subtree:true});
+ const originalNavigate=window.navigateScope;
+ if(typeof originalNavigate==='function'&&!originalNavigate.__scopeWorldExitGuard){
+  const guardedNavigate=function(target){if(joined&&target!=='live')leave();return originalNavigate.apply(this,arguments)};
+  guardedNavigate.__scopeWorldExitGuard=true;
+  window.navigateScope=guardedNavigate;
+ }
  window.scopeLivingWorldsLeave=leave;
 })();
