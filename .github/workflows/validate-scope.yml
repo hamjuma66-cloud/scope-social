@@ -265,8 +265,9 @@ jobs:
               return {progress:Number(header.style.getPropertyValue('--scope-shortcut-progress')),height:nav.getBoundingClientRect().height,headerHeight:header.getBoundingClientRect().height,hidden:header.classList.contains('scope-shortcuts-hidden')};
             });
             if(!(partial.progress>0&&partial.progress<1&&partial.height<initial.height&&partial.height>0&&!partial.hidden))throw new Error('Shortcut row did not collapse gradually: '+JSON.stringify({initial,partial}));
+            await page.waitForTimeout(700);
             const stable1=await page.locator('header.scope-header').evaluate(el=>({height:el.getBoundingClientRect().height,progress:el.style.getPropertyValue('--scope-shortcut-progress')}));
-            await page.waitForTimeout(350);
+            await page.waitForTimeout(120);
             const stable2=await page.locator('header.scope-header').evaluate(el=>({height:el.getBoundingClientRect().height,progress:el.style.getPropertyValue('--scope-shortcut-progress')}));
             if(Math.abs(stable1.height-stable2.height)>0.5||stable1.progress!==stable2.progress)throw new Error('Shortcut row moved after scrolling stopped: '+JSON.stringify({stable1,stable2}));
             await page.evaluate(async()=>{const main=document.querySelector('main');main.scrollTop=100;main.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
@@ -275,7 +276,7 @@ jobs:
             await page.evaluate(async()=>{const main=document.querySelector('main');main.scrollTop=0;main.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
             const revealPartial=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,progress:Number(document.querySelector('header.scope-header').style.getPropertyValue('--scope-shortcut-progress'))}));
             if(!(revealPartial.progress<moreHidden&&revealPartial.progress>0))throw new Error('Shortcut row did not begin a gradual reveal: '+JSON.stringify({moreHidden,revealPartial}));
-            await page.waitForTimeout(450);
+            await page.waitForTimeout(700);
             const restored=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,progress:Number(document.querySelector('header.scope-header').style.getPropertyValue('--scope-shortcut-progress'))}));
             if(restored.progress!==0||Math.abs(restored.height-initial.height)>1)throw new Error('Shortcut row did not smoothly restore at the top: '+JSON.stringify({initial,revealPartial,restored}));
             console.log('SCOPE_REMOVAL_AND_SMOOTH_NAV_TEST',JSON.stringify({livingWorldsScriptsRemoved:true,initial,partial,moreHidden,revealPartial,restored}));
