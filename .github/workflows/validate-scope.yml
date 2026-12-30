@@ -57,6 +57,12 @@ jobs:
           fi
       - name: Check inline application JavaScript syntax
         run: node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for(const script of scripts) new Function(script); console.log('Inline JavaScript syntax OK');"
+      - name: Check external browser JavaScript syntax
+        run: |
+          find public -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+            echo "$file syntax OK"
+          done
       - name: Check Worker-injected browser JavaScript syntax
         run: |
           node --input-type=module <<'NODE'
