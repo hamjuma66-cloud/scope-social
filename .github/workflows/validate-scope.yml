@@ -240,6 +240,50 @@ jobs:
             await new Promise(resolve => server.close(resolve));
           }
           NODE
+      - name: Test SCOPE Race Episode One role, movement, clues and scoring
+        timeout-minutes: 3
+        run: |
+          set -e
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser=await chromium.launch({headless:true});
+          try {
+            const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><section id="liveSection"></section><main><div id="dashboard"></div></main></body></html>');
+            await page.evaluate(()=>{
+              window.hidePuzzleTab=()=>{};
+              window.navigateScope=()=>true;
+              window.scopeOpenPuzzleArenaPage=()=>true;
+            });
+            await page.addScriptTag({path:'dist/scope-living-world-pages.js'});
+            await page.waitForSelector('#lwRoleSelect');
+            await page.evaluate(()=>window.scopeSetLiveBrowseMode('worlds'));
+            await page.locator('#lwRoleSelect').selectOption('detective');
+            if(!(await page.locator('#lwRoleBrief').innerText()).includes('150 points'))throw new Error('Detective role brief or bonus is missing.');
+            await page.locator('#lwExplore').click();
+            await page.waitForFunction(()=>document.querySelector('#lwEpisodes')?.classList.contains('active'));
+            await page.locator('[data-lw-episode="1"]').click();
+            await page.waitForFunction(()=>document.querySelector('#lwGame')?.classList.contains('active'));
+            const opening=await page.evaluate(()=>({role:document.querySelector('#lwRoleName')?.textContent,objective:document.querySelector('#lwMissionText')?.textContent,score:document.querySelector('#lwScore')?.textContent}));
+            if(opening.role!=='Detective'||!opening.objective.includes('Investigate')||opening.score!=='0')throw new Error('Selected role was not carried into the playable episode: '+JSON.stringify(opening));
+            await page.locator('#lwObjective').click();
+            await page.locator('[data-lw-move="-1"]').click();
+            await page.locator('[data-lw-move="-1"]').click();
+            await page.locator('[data-lw-move="-1"]').click();
+            await page.locator('[data-lw-move="-1"]').click();
+            await page.locator('[data-lw-move="-1"]').click();
+            await page.locator('#lwObjective').click();
+            for(let i=0;i<10;i++)await page.locator('[data-lw-move="1"]').click();
+            await page.locator('#lwObjective').click();
+            const discoveries=await page.evaluate(()=>({count:document.querySelector('#lwFindCount')?.textContent,score:document.querySelector('#lwScore')?.textContent,progress:document.querySelector('#lwProgressBar')?.style.width}));
+            if(discoveries.count!=='3 / 3 clues'||discoveries.score!=='450'||discoveries.progress!=='100%')throw new Error('Clue discovery or role-based scoring failed: '+JSON.stringify(discoveries));
+            await page.locator('#lwObjective').click();
+            await page.locator('[data-lw-answer="1"]').click();
+            const result=await page.evaluate(()=>({score:document.querySelector('#lwScore')?.textContent,feedback:document.querySelector('#lwFeedback')?.textContent,saveButton:document.querySelector('#lwChallenge .lw-gold')?.textContent}));
+            if(result.score!=='700'||!result.feedback.includes('awakens')||!result.saveButton?.includes('Complete episode'))throw new Error('Episode One challenge or final score failed: '+JSON.stringify(result));
+            console.log('EPISODE_ONE_PLAYTEST',JSON.stringify({opening,discoveries,result}));
+          } finally { await browser.close(); }
+          NODE
       - name: Test mobile shortcut scrolling and focused comments layout
         timeout-minutes: 3
         run: |
