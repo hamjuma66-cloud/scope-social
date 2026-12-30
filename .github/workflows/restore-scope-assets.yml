@@ -23,18 +23,15 @@ jobs:
           import fs from 'node:fs/promises';
           const payload = JSON.parse(process.env.ISSUE_BODY || '{}');
           const mode = payload.mode || 'upload';
-          let jwt = '';
           if (mode === 'deploy_only') {
             const completion = payload.completion_jwt;
             if (typeof completion !== 'string' || !completion.startsWith('eyJ')) throw new Error('A valid Cloudflare completion token is required.');
-            jwt = completion;
             process.stdout.write('::add-mask::' + completion + '\n');
             await fs.writeFile('completion.jwt', completion, { mode: 0o600 });
-          await fs.appendFile(process.env.GITHUB_ENV, 'CF_COMPLETION_JWT=' + completion + '\n');
             await fs.appendFile(process.env.GITHUB_ENV, 'CF_COMPLETION_JWT=' + completion + '\n');
             await fs.appendFile(process.env.GITHUB_OUTPUT, 'mode=deploy_only\n');
           } else if (mode === 'upload') {
-            jwt = payload.upload_jwt;
+            const jwt = payload.upload_jwt;
             const runId = String(payload.artifact_run_id || '');
             const manifest = payload.manifest;
             const buckets = payload.buckets;
@@ -60,11 +57,9 @@ jobs:
           const response = await fetch(url, {
             method: 'PATCH',
             headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ body: 'One-time SCOPE asset upload token, manifest and bucket list redacted by the recovery workflow.' })
+            body: JSON.stringify({ body: 'One-time SCOPE asset authorization payload redacted by the recovery workflow.' })
           });
           if (!response.ok) throw new Error('Could not redact the temporary issue body: HTTP ' + response.status);
-          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\nCF_MANIFEST_JSON=' + JSON.stringify(manifest) + '\nCF_BUCKETS_JSON=' + JSON.stringify(buckets) + '\n');
-          await fs.appendFile(process.env.GITHUB_OUTPUT, 'artifact_run_id=' + runId + '\n');
           NODE
       - name: Download verified SCOPE build
         if: steps.payload.outputs.mode == 'upload'
@@ -98,7 +93,9 @@ jobs:
               const relative = entry[0].replace(/^\/+/, '');
               const bytes = await fs.readFile('build-artifact/dist/' + relative);
               if (bytes.length !== entry[1].size) throw new Error('Asset size mismatch for ' + relative);
-              const dot = relative.lastIndexOf('.'); const slash = relative.lastIndexOf('/'); const extension = dot > slash ? relative.slice(dot + 1).toLowerCase() : '';
+              const dot = relative.lastIndexOf('.');
+              const slash = relative.lastIndexOf('/');
+              const extension = dot > slash ? relative.slice(dot + 1).toLowerCase() : '';
               const actualHash = crypto.createHash('sha256').update(bytes.toString('base64') + extension).digest('hex').slice(0, 32);
               if (actualHash !== hash) throw new Error('Asset hash mismatch for ' + relative);
               form.append(hash, new Blob([bytes.toString('base64')], { type: mime(relative) }), hash);
@@ -113,6 +110,7 @@ jobs:
           if (buckets.length && completion === jwt) throw new Error('Cloudflare did not return the final completion token.');
           process.stdout.write('::add-mask::' + completion + '\n');
           await fs.writeFile('completion.jwt', completion, { mode: 0o600 });
+          await fs.appendFile(process.env.GITHUB_ENV, 'CF_COMPLETION_JWT=' + completion + '\n');
           console.log('SCOPE static assets uploaded and verified.');
           NODE
       - name: Deploy SCOPE static assets to Cloudflare
@@ -133,13 +131,14 @@ jobs:
           const response = await fetch(url, {
             method: 'PATCH',
             headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ assets: { jwt }, annotations: { 'workers/message': 'SCOPE dedicated pages, full-width fixed navigation and football destinations' } })
+            body: JSON.stringify({ assets: { jwt }, annotations: { 'workers/message': 'SCOPE dedicated pages, fixed navigation and football destinations' } })
           });
           const data = await response.json();
           if (!response.ok || !data.success) throw new Error('Cloudflare deployment failed: ' + JSON.stringify(data.errors || data));
           console.log('SCOPE deployed as Worker version ' + data.result?.number + ' (' + data.result?.id + ').');
           NODE
       - name: Save one-time completion token for deployment
+        if: always() && env.CF_COMPLETION_JWT != ''
         uses: actions/upload-artifact@v4
         with:
           name: scope-assets-completion
