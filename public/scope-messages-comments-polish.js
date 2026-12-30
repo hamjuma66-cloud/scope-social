@@ -46,7 +46,8 @@
    const result=original.call(this,index);
    const button=Array.from(document.querySelectorAll('[onclick*="scopeSpeakAiReply"]')).find(b=>(b.getAttribute('onclick')||'').includes('('+index+')'));
    if(button){button.textContent='⏹';button.setAttribute('aria-label','Stop audio')}
-   try{await result}catch(_){}\n   if(window.speechSynthesis){const poll=setInterval(()=>{if(speakingIndex!==index){clearInterval(poll);return}if(!window.speechSynthesis.speaking&&!window.speechSynthesis.pending){speakingIndex=null;clearInterval(poll);if(button){button.textContent='🔊';button.setAttribute('aria-label','Listen to SCOPE AI reply')}}},300)}
+   try{await result}catch(_){}
+   if(window.speechSynthesis){const poll=setInterval(()=>{if(speakingIndex!==index){clearInterval(poll);return}if(!window.speechSynthesis.speaking&&!window.speechSynthesis.pending){speakingIndex=null;clearInterval(poll);if(button){button.textContent='🔊';button.setAttribute('aria-label','Listen to SCOPE AI reply')}}},300)}
    if(window.speechSynthesis&&!window.speechSynthesis.speaking) {if(speakingIndex===index){speakingIndex=null;if(button){button.textContent='🔊';button.setAttribute('aria-label','Listen to SCOPE AI reply')}}}
   };
   wrapped.__scopeToggleAudio=true;window.scopeSpeakAiReply=wrapped;
