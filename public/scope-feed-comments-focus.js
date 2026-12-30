@@ -94,6 +94,10 @@
     overlay.classList.add('open');
     stage.scrollTop = 0;
     stage.setAttribute('aria-label', 'Post preview and comments');
+    window.requestAnimationFrame(() => {
+      const panelTop = panel.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
+      stage.scrollTop = Math.max(0, panelTop);
+    });
     const input = panel.querySelector('input[id^="scope-comment-"]');
     if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 80);
     else overlay.querySelector('#scopeFocusedCommentsClose').focus({ preventScroll: true });
