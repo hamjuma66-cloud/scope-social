@@ -496,3 +496,124 @@
     window.navigateScope = wrapped;
   }
 })();
+
+
+/* SCOPE profile scroll + direct-message handoff hardening (Dec 30). */
+(function () {
+  'use strict';
+  const style = document.createElement('style');
+  style.id = 'scope-profile-scroll-and-dm-handoff-v2';
+  style.textContent = `
+    /* Profile is one continuous scroll surface between the fixed app bars. */
+    body.scope-app #scopeProfileModal.open {
+      position: fixed !important;
+      inset: var(--scope-header-bottom, 150px) 0 var(--scope-dock-height, 80px) 0 !important;
+      display: block !important;
+      width: 100vw !important;
+      height: auto !important;
+      max-height: none !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior-y: contain !important;
+      touch-action: pan-y !important;
+      align-items: initial !important;
+      justify-content: initial !important;
+      box-sizing: border-box !important;
+    }
+    body.scope-app #scopeProfileModal.open > .scope-modal-inner {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+      min-height: 100% !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 12px 14px 28px !important;
+      overflow: visible !important;
+      border-radius: 0 !important;
+      box-sizing: border-box !important;
+    }
+    body.scope-app #scopeProfileModal.open #scopeProfileContent {
+      display: block !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 12px 0 30px !important;
+      touch-action: pan-y !important;
+    }
+    body.scope-app #scopeProfileModal.open #scopeProfileContent > * {
+      max-width: 100% !important;
+    }
+    /* Direct-message thread has a bounded history scroller and a fixed composer row. */
+    @media (max-width: 850px) {
+      body.scope-app #messages #chatThreadView {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: hidden !important;
+      }
+      body.scope-app #messages #chatThreadView.hidden {
+        display: none !important;
+      }
+      body.scope-app #messages #chatThreadView #chatMessages {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        height: 0 !important;
+        max-height: none !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+      }
+      body.scope-app #messages #chatThreadView > .inline:has(#chatInput) {
+        flex: 0 0 auto !important;
+        position: relative !important;
+        z-index: 2 !important;
+        background: #091426 !important;
+        padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* A profile's Message action must always open that exact member's DM thread. */
+  document.addEventListener('click', function (event) {
+    const button = event.target && event.target.closest
+      ? event.target.closest('#scopeProfileContent .post-actions button, .member-card .post-actions button')
+      : null;
+    if (!button || !/^message$/i.test((button.textContent || '').trim())) return;
+    const modal = document.getElementById('scopeProfileModal');
+    const card = button.closest('.member-card');
+    const id = (modal && modal.dataset.scopeProfileId) ||
+      (card && getInlineId(card, /openScopeProfile\\s*\\(\\s*['"]([^'"]+)['"]\\s*\\)/));
+    if (!id || !window.currentUser || id === window.currentUser.id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    const run = async function () {
+      try {
+        if (typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
+        if (typeof window.openChatWith !== 'function') throw new Error('Messaging is not ready. Please try again.');
+        await window.openChatWith(id);
+        document.querySelectorAll('#dashboard>.scope-view, main>section.scope-view')
+          .forEach(view => view.classList.toggle('active', view.id === 'messages'));
+        document.getElementById('inboxView')?.classList.add('hidden');
+        document.getElementById('aiChatThreadView')?.classList.add('hidden');
+        document.getElementById('chatThreadView')?.classList.remove('hidden');
+        const input = document.getElementById('chatInput');
+        if (input) input.focus({ preventScroll: true });
+      } catch (error) {
+        window.notify && window.notify('Could not open this conversation: ' + (error && error.message || error), true);
+      }
+    };
+    void run();
+  }, true);
+})();
