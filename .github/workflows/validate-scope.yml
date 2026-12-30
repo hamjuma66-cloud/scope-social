@@ -583,7 +583,7 @@ jobs:
                 exit 1
               fi
               ! grep -Fq "scopeLivingWorldsTab" /tmp/scope-live.html
-              curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/scope-final-quality-pass.js?scopecheck=\${GITHUB_SHA}" -o /tmp/scope-nav.js
+              curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/scope-final-quality-pass.js?scopecheck=${GITHUB_SHA}" -o /tmp/scope-nav.js
               grep -Fq "COLLAPSE_DISTANCE=150" /tmp/scope-nav.js
               grep -Fq "scope-shortcut-progress" /tmp/scope-nav.js
               echo "Living Worlds is removed and progressive shortcut navigation is deployed."
