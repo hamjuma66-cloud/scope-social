@@ -295,13 +295,15 @@
   async function openDirectMessage(id) {
     let me = window.currentUser || null;
     try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) me = currentUser; } catch (_) {}
-    if (!id || !me || id === me.id) return false;
+    if (!id || (me && id === me.id)) return false;
     if (typeof window.openChatWith !== 'function') {
       window.notify && window.notify('Messaging is temporarily unavailable. Please try again.', true);
       return false;
     }
     try {
-      if (typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
+      const profile = $('scopeProfileModal');
+      if (profile && profile.classList.contains('open') && typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
+      if (typeof window.navigateScope === 'function') window.navigateScope('messages');
       await window.openChatWith(id);
       document.querySelectorAll('#dashboard>.scope-view, main>section.scope-view')
         .forEach(view => view.classList.toggle('active', view.id === 'messages'));
@@ -396,7 +398,8 @@
       : null;
     if (!button) return;
     const card = button.closest('.member-card');
-    const id = getInlineId(card, /openScopeProfile\s*\(\s*['"]([^'"]+)['"]\s*\)/);
+    const id = getInlineId(button, /openChatWith\s*\(\s*['"]([^'"]+)['"]\s*\)/) ||
+      getInlineId(card, /openScopeProfile\s*\(\s*['"]([^'"]+)['"]\s*\)/);
     if (!id) return;
     const label = (button.textContent || '').trim();
     if (/^message$/i.test(label)) {
