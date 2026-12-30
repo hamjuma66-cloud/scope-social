@@ -10866,6 +10866,18 @@ body.scope-app .reel-body{padding:15px!important}
 </script>
 
 
+<style id="scope-top-block-surrounding-surface">
+/* Colour only the exposed surface surrounding the fixed top block; leave the block itself untouched. */
+@media(max-width:850px){
+ body.scope-app header.scope-header{isolation:isolate!important}
+ body.scope-app header.scope-header::before{
+  content:""!important;position:absolute!important;
+  inset:-30px -10px -10px!important;
+  z-index:-1!important;pointer-events:none!important;
+  background:#10263e!important;
+ }
+}
+</style>
 <style id="scope-mobile-restoration-layout">
 @media(max-width:850px){
  html:has(body.scope-app),body.scope-app{height:100%!important;min-height:100%!important;overflow:hidden!important}
