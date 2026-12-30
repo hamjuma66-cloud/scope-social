@@ -16733,3 +16733,34 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
 }
 </style>
 
+<style id="scope-final-shortcut-uncover-fix">
+@media(max-width:850px){
+ body.scope-app header.scope-header{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;padding-bottom:10px!important;
+ }
+ /* Remove the oversized decorative base layer that can sit over the shortcut rail. */
+ body.scope-app header.scope-header::before,
+ body.scope-app header.scope-header::after{
+  content:none!important;display:none!important;
+ }
+ body.scope-app header.scope-header>.brand-wrap,
+ body.scope-app header.scope-header>.top-actions{
+  position:relative!important;z-index:2!important;
+ }
+ body.scope-app header.scope-header>.scope-top-shortcuts{
+  position:relative!important;z-index:2147483001!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  width:100%!important;height:auto!important;min-height:42px!important;max-height:none!important;
+  margin:0!important;padding:7px 0 0!important;overflow:visible!important;
+  transform:none!important;visibility:visible!important;opacity:1!important;
+ }
+ body.scope-app header.scope-header>.scope-top-shortcuts button{
+  position:relative!important;z-index:2147483002!important;
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  min-height:40px!important;height:40px!important;max-height:none!important;
+  transform:none!important;
+ }
+}
+</style>
