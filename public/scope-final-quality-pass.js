@@ -84,9 +84,8 @@
         'body.scope-app #appSidebar.open{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}',
         'body.scope-app .sidebar-backdrop.open{display:block!important;top:var(--scope-header-bottom,64px)!important;bottom:var(--scope-dock-height,72px)!important;z-index:1190!important}',
         'body.scope-app header.scope-header{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100vw!important;max-width:none!important;border-radius:0!important;z-index:1200!important;transform:none!important}',
-        'body.scope-app header.scope-header .scope-top-shortcuts{max-height:90px;opacity:1;transform:translateY(0);transition:max-height .18s ease,opacity .16s ease,transform .18s ease;overflow:hidden!important}',
-        'body.scope-app header.scope-header.scope-shortcuts-hidden .scope-top-shortcuts{max-height:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;transform:translateY(-8px)!important;overflow:hidden!important;pointer-events:none!important}',
-        'body.scope-app header.scope-header.scope-shortcuts-hidden{gap:0!important}',
+        'body.scope-app header.scope-header .scope-top-shortcuts{overflow:hidden!important;transition:none!important;will-change:height,opacity,transform;transform-origin:top center}',
+        'body.scope-app header.scope-header .scope-top-shortcuts{backface-visibility:hidden!important;contain:layout paint!important}',
     'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay:not(.hidden),body.scope-app #scopeTheaterViewer.scope-theater-page-overlay:not(.hidden){position:fixed!important;inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,72px)!important;z-index:1190!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important;padding:14px 14px 26px!important;background:#fff!important;color:#172033!important;box-sizing:border-box!important;border:0!important;border-radius:0!important}',
         'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay:not(.hidden) *,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay:not(.hidden) *{max-width:100%}',
         'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay .split,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay .split{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:9px!important;flex-wrap:wrap!important;margin-bottom:12px!important;padding:8px 0 12px!important;border-bottom:1px solid #e2e8f0!important;background:#fff!important}',
@@ -215,42 +214,92 @@
   }
   function installNavigationPolish(){
     const header=document.querySelector('header.scope-header');
+    const nav=header?.querySelector('.scope-top-shortcuts');
     const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
     if(more){more.setAttribute('aria-label','Open More menu');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true')}
-    if(!header||header.dataset.scopeShortcutScrollBound==='1')return;
+    if(!header||!nav||header.dataset.scopeShortcutScrollBound==='1')return;
     header.dataset.scopeShortcutScrollBound='1';
+
+    /* Scroll-linked collapse: the shortcut row follows the user's actual scroll
+       distance. It never snaps between two states, and the header/main boundary
+       is measured after each visual frame so the workspace cannot jump. */
+    const style=getComputedStyle(nav);
+    const metrics={
+      height:Math.max(0,nav.getBoundingClientRect().height),
+      paddingTop:parseFloat(style.paddingTop)||0,
+      paddingBottom:parseFloat(style.paddingBottom)||0,
+      borderTop:parseFloat(style.borderTopWidth)||0,
+      gap:parseFloat(getComputedStyle(header).rowGap||getComputedStyle(header).gap)||0
+    };
+    const COLLAPSE_DISTANCE=150;
     const positions=new WeakMap();
+    let progress=0,frame=0;
+
+    nav.style.setProperty('box-sizing','border-box','important');
+    nav.style.setProperty('overflow','hidden','important');
+    nav.style.setProperty('transition','none','important');
+    nav.style.setProperty('will-change','height,opacity,transform','important');
+
+    function applyProgress(){
+      const eased=progress*progress*(3-2*progress);
+      const remaining=1-eased;
+      const height=metrics.height*remaining;
+      nav.style.setProperty('height',height.toFixed(3)+'px','important');
+      nav.style.setProperty('max-height',height.toFixed(3)+'px','important');
+      nav.style.setProperty('min-height','0px','important');
+      nav.style.setProperty('padding-top',(metrics.paddingTop*remaining).toFixed(3)+'px','important');
+      nav.style.setProperty('padding-bottom',(metrics.paddingBottom*remaining).toFixed(3)+'px','important');
+      nav.style.setProperty('border-top-width',(metrics.borderTop*remaining).toFixed(3)+'px','important');
+      nav.style.setProperty('opacity',remaining.toFixed(4),'important');
+      nav.style.setProperty('transform','translate3d(0,'+(-8*eased).toFixed(3)+'px,0)','important');
+      nav.style.setProperty('pointer-events',eased>=0.995?'none':'auto','important');
+      header.style.setProperty('gap',(metrics.gap*remaining).toFixed(3)+'px','important');
+      header.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
+      document.documentElement.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
+      header.classList.toggle('scope-shortcuts-hidden',eased>=0.995);
+    }
+    function queueFrame(){
+      if(frame)return;
+      frame=requestAnimationFrame(function(){
+        frame=0;
+        applyProgress();
+        syncViewportVars();
+        if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay();
+      });
+    }
     const handleScroll=event=>{
-      const target=event.target===document||event.target===window?document.scrollingElement:event.target;
-      if(!target||target===header||target===header.querySelector('.scope-top-shortcuts'))return;
-      const y=target===document.scrollingElement?window.scrollY:target.scrollTop;
+      const root=document.scrollingElement||document.documentElement;
+      const target=event.target===document||event.target===window?root:event.target;
+      if(!target||target===header||target===nav||header.contains(target))return;
+      const y=target===root?window.scrollY:target.scrollTop;
       if(!Number.isFinite(y))return;
-      const previous=positions.has(target)?positions.get(target):0;
-      if(y<18||y<previous-2)header.classList.remove('scope-shortcuts-hidden');
-      else if(y>previous+2&&y>18)header.classList.add('scope-shortcuts-hidden');
+      const previous=positions.get(target);
       positions.set(target,y);
-      window.requestAnimationFrame(()=>{syncViewportVars();if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay()});
+      if(previous===undefined)return;
+      const delta=y-previous;
+      if(Math.abs(delta)<0.5)return;
+      if(y<=0.5)progress=0;
+      else progress=Math.max(0,Math.min(1,progress+delta/COLLAPSE_DISTANCE));
+      queueFrame();
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
     window.addEventListener('scroll',handleScroll,{passive:true});
-    const main=document.querySelector('body.scope-app main');
-    if(main)main.addEventListener('scroll',handleScroll,{passive:true});
-    let lastTouchY=null;
-    document.addEventListener('touchstart',event=>{lastTouchY=event.touches?.[0]?.clientY??null},{capture:true,passive:true});
-    document.addEventListener('touchmove',event=>{
-      const y=event.touches?.[0]?.clientY;if(y==null||lastTouchY==null)return;
-      const delta=y-lastTouchY;lastTouchY=y;if(Math.abs(delta)<5)return;
-      if(delta<0)header.classList.add('scope-shortcuts-hidden');
-      else if(delta>0)header.classList.remove('scope-shortcuts-hidden');
-      window.requestAnimationFrame(()=>{syncViewportVars();if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay()});
-    },{capture:true,passive:true});
-    document.addEventListener('wheel',event=>{
-      if(Math.abs(event.deltaY)<4)return;
-      if(event.deltaY>0)header.classList.add('scope-shortcuts-hidden');
-      else if(event.deltaY<0)header.classList.remove('scope-shortcuts-hidden');
-      window.requestAnimationFrame(syncViewportVars);
-    },{capture:true,passive:true});
     header.classList.remove('scope-shortcuts-hidden');
+    applyProgress();
+    syncViewportVars();
+
+    window.addEventListener('resize',function(){
+      if(progress===0){
+        const next=getComputedStyle(nav);
+        metrics.height=Math.max(0,nav.getBoundingClientRect().height);
+        metrics.paddingTop=parseFloat(next.paddingTop)||0;
+        metrics.paddingBottom=parseFloat(next.paddingBottom)||0;
+        metrics.borderTop=parseFloat(next.borderTopWidth)||0;
+        metrics.gap=parseFloat(getComputedStyle(header).rowGap||getComputedStyle(header).gap)||0;
+        applyProgress();
+      }
+      queueFrame();
+    },{passive:true});
   }
   function watchNavigationHeader(){
     const bind=()=>{

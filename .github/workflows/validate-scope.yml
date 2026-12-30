@@ -240,52 +240,43 @@ jobs:
             await new Promise(resolve => server.close(resolve));
           }
           NODE
-      - name: Test SCOPE Race story mystery, instructions, evidence, hints and dialogue
+      - name: Verify Living Worlds removal and smooth shortcut collapse
         timeout-minutes: 3
         run: |
           set -e
           node --input-type=module <<'NODE'
+          import fs from 'node:fs';
           import { chromium } from 'playwright';
+          const html=fs.readFileSync('dist/index.html','utf8');
+          if(/<script[^>]+src=["'][^"']*scope-living-world(?:s|-pages)\.js/i.test(html)) throw new Error('Living Worlds scripts are still loaded by SCOPE Social.');
+          if(/scopeLivingWorldsTab|Living Worlds/i.test(html)) throw new Error('Living Worlds entry remains in the SCOPE Social document.');
           const browser=await chromium.launch({headless:true});
-          try {
+          try{
             const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><section id="liveSection"><div class="feed-pref-bar"><button id="scopeDuoLiveTab" type="button">Duo</button></div></section><main><div id="dashboard"></div></main></body></html>');
-            await page.evaluate(()=>{window.hidePuzzleTab=()=>{};window.navigateScope=()=>true;window.scopeOpenPuzzleArenaPage=()=>true});
-            await page.addScriptTag({path:'dist/scope-living-worlds.js'});
-            await page.addScriptTag({path:'dist/scope-living-world-pages.js'});
-            await page.waitForSelector('#scopeLivingWorldsTab');
-            await page.locator('#scopeLivingWorldsTab').click();
-            await page.waitForFunction(()=>document.querySelector('#lwIntro')?.classList.contains('active'));
-            await page.locator('[data-role="detective"]').click();
-            if(!(await page.locator('#lwRoleBrief').innerText()).includes('Lead the investigation'))throw new Error('Detective-specific objective is missing.');
-            await page.locator('#lwExplore').click();
-            await page.waitForFunction(()=>document.querySelector('#lwEpisodes')?.classList.contains('active'));
-            await page.locator('[data-lw-episode="1"]').click();
-            await page.waitForFunction(()=>document.querySelector('#lwEpisode')?.classList.contains('active'));
-            const instruction=await page.locator('#lwInstructor').innerText();
-            if(!instruction.includes('Welcome to Blackthorn Manor')||!instruction.includes('Next instruction'))throw new Error('Sequential instructor opening did not appear.');
-            for(let i=0;i<5;i++)await page.locator('#lwInstructor [data-next]').click();
-            await page.locator('#lwInstructor [data-start]').click();
-            await page.locator('#lwPanel [data-hint]').click();
-            const hint=await page.locator('#lwHintResult').innerText();
-            if(!hint.includes('blue ink')||!hint.includes('1 test credit used'))throw new Error('Clue hint did not consume and return a test credit.');
-            await page.locator('#lwPanel [data-inspect="glass"]').click();
-            await page.locator('#lwEpisode [data-tab="people"]').click();
-            if(!(await page.locator('#lwPanel').innerText()).includes('Mara Vale'))throw new Error('Witness dialogue did not render.');
-            await page.locator('#lwPanel [data-speak]').first().click();
-            await page.locator('#lwEpisode [data-tab="evidence"]').click();
-            await page.locator('#lwPanel [data-inspect="photo"]').click();
-            await page.locator('#lwEpisode [data-tab="journal"]').click();
-            if(!(await page.locator('#lwPanel').innerText()).includes('Broken glass'))throw new Error('Collected evidence was not added to the casebook.');
-            await page.locator('#lwPanel [data-accuse]').click();
-            await page.locator('#lwPanel [data-answer="0"]').click();
-            if(!(await page.locator('#lwFinalFeedback').innerText()).includes('not supported'))throw new Error('Incorrect accusation was not rejected.');
-            await page.locator('#lwPanel [data-answer="1"]').click();
-            if(!(await page.locator('#lwFinalFeedback').innerText()).includes('CASE SOLVED'))throw new Error('Correct accusation did not solve the case.');
-            const layout=await page.evaluate(()=>({width:document.querySelector('#lwEpisode').getBoundingClientRect().width,scrollWidth:document.querySelector('#lwEpisode').scrollWidth,bodyScrollWidth:document.body.scrollWidth}));
-            if(layout.scrollWidth>layout.width+1||layout.bodyScrollWidth>390)throw new Error('Story page overflows mobile viewport: '+JSON.stringify(layout));
-            console.log('STORY_MYSTERY_TEST',JSON.stringify({role:'detective',instructions:5,evidence:2,hint:'1 test credit',dialogue:'rendered',casebook:'passed',accusation:'passed',layout}));
-          } finally { await browser.close(); }
+            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><header class="scope-header" style="display:flex;flex-direction:column;gap:8px;padding:8px"><div class="brand-wrap" style="height:52px">SCOPE</div><nav class="scope-top-shortcuts" style="height:52px;min-height:52px;padding:7px 0;border-top:1px solid #53657b">Reels · Live · Community · Profile · Market</nav></header><main style="position:fixed;top:120px;bottom:64px;left:0;right:0;overflow-y:auto"><div style="height:1800px">Scrollable feed</div></main><nav id="mobileDock" style="position:fixed;left:0;right:0;bottom:0;height:64px">Feed · People · Chats · Alerts · More</nav></body></html>');
+            await page.addScriptTag({path:'dist/scope-final-quality-pass.js'});
+            await page.waitForFunction(()=>document.querySelector('header.scope-header')?.dataset.scopeShortcutScrollBound==='1');
+            const initial=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,header:document.querySelector('header.scope-header').getBoundingClientRect().height}));
+            const partial=await page.evaluate(async()=>{
+              const main=document.querySelector('main');main.dispatchEvent(new Event('scroll'));
+              main.scrollTop=45;main.dispatchEvent(new Event('scroll'));
+              await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+              const nav=document.querySelector('.scope-top-shortcuts'),header=document.querySelector('header.scope-header');
+              return {progress:Number(header.style.getPropertyValue('--scope-shortcut-progress')),height:nav.getBoundingClientRect().height,headerHeight:header.getBoundingClientRect().height,hidden:header.classList.contains('scope-shortcuts-hidden')};
+            });
+            if(!(partial.progress>0&&partial.progress<1&&partial.height<initial.height&&partial.height>0&&!partial.hidden))throw new Error('Shortcut row did not collapse gradually: '+JSON.stringify({initial,partial}));
+            const stable1=await page.locator('header.scope-header').evaluate(el=>({height:el.getBoundingClientRect().height,progress:el.style.getPropertyValue('--scope-shortcut-progress')}));
+            await page.waitForTimeout(350);
+            const stable2=await page.locator('header.scope-header').evaluate(el=>({height:el.getBoundingClientRect().height,progress:el.style.getPropertyValue('--scope-shortcut-progress')}));
+            if(Math.abs(stable1.height-stable2.height)>0.5||stable1.progress!==stable2.progress)throw new Error('Shortcut row moved after scrolling stopped: '+JSON.stringify({stable1,stable2}));
+            await page.evaluate(async()=>{const main=document.querySelector('main');main.scrollTop=100;main.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+            const moreHidden=await page.locator('header.scope-header').evaluate(el=>Number(el.style.getPropertyValue('--scope-shortcut-progress')));
+            if(!(moreHidden>partial.progress))throw new Error('Shortcut collapse did not progress with additional upward scrolling.');
+            await page.evaluate(async()=>{const main=document.querySelector('main');main.scrollTop=0;main.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+            const restored=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,progress:Number(document.querySelector('header.scope-header').style.getPropertyValue('--scope-shortcut-progress'))}));
+            if(restored.progress!==0||Math.abs(restored.height-initial.height)>1)throw new Error('Shortcut row did not smoothly restore at the top: '+JSON.stringify({initial,restored}));
+            console.log('SCOPE_REMOVAL_AND_SMOOTH_NAV_TEST',JSON.stringify({livingWorldsScriptsRemoved:true,initial,partial,moreHidden,restored}));
+          }finally{await browser.close()}
           NODE
       - name: Test mobile shortcut scrolling and focused comments layout
         timeout-minutes: 3
@@ -340,12 +331,12 @@ jobs:
             if(!open.open||!open.scrollable||open.bubbleBackground!=='rgb(18, 59, 103)'||open.bubbleText!=='rgb(255, 255, 255)'||open.bubbleWidth>=open.stageWidth||!open.previewPresent||!open.previewAboveComments||open.previewBackground!=='rgb(30, 80, 120)'||open.stageBackground!=='rgb(255, 255, 255)'||!open.closeSticky||!open.dockClear) {
               throw new Error('Focused comments layout failed: '+JSON.stringify(open));
             }
-            await page.evaluate(()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=140;stage.dispatchEvent(new Event('scroll'))});
-            const hidden=await page.locator('header.scope-header').evaluate(el=>el.classList.contains('scope-shortcuts-hidden'));
-            if(!hidden)throw new Error('Shortcut strip did not hide when the comments page scrolled upward.');
-            await page.evaluate(()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'))});
-            const restored=await page.locator('header.scope-header').evaluate(el=>!el.classList.contains('scope-shortcuts-hidden'));
-            if(!restored)throw new Error('Shortcut strip did not reappear when scrolling back down.');
+            await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(r));stage.scrollTop=140;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+            const hidden=await page.locator('header.scope-header').evaluate(el=>{const nav=el.querySelector('.scope-top-shortcuts');const progress=Number(el.style.getPropertyValue('--scope-shortcut-progress'));return progress>0&&progress<1&&nav.getBoundingClientRect().height>0&&nav.getBoundingClientRect().height<52});
+            if(!hidden)throw new Error('Shortcut strip did not progressively collapse during comments scrolling.');
+            await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+            const restored=await page.locator('header.scope-header').evaluate(el=>Number(el.style.getPropertyValue('--scope-shortcut-progress'))===0);
+            if(!restored)throw new Error('Shortcut strip did not fully reappear when scrolling back to the top.');
             await page.locator('#scopeFocusedCommentsClose').click();
             await page.locator('#scopeFocusedCommentsOverlay').waitFor({state:'detached',timeout:5000});
             const closed=(await page.locator('#scopeFocusedCommentsOverlay').count())===0;
