@@ -16769,3 +16769,34 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
  }
 }
 </style>
+
+<!-- SCOPE MOBILE TOP SHORTCUT VISIBILITY RESTORE -->
+<style id="scope-mobile-top-shortcuts-final-visibility">
+@media(max-width:850px){
+ body.scope-app header.scope-header{
+  position:relative!important;z-index:1300!important;isolation:isolate!important;
+  overflow:visible!important;clip-path:none!important;
+ }
+ body.scope-app header.scope-header::before{
+  z-index:0!important;pointer-events:none!important;background:#091a2d!important;
+ }
+ body.scope-app header.scope-header>.brand-wrap,
+ body.scope-app header.scope-header>.top-actions,
+ body.scope-app header.scope-header>.scope-top-shortcuts{
+  position:relative!important;z-index:1301!important;visibility:visible!important;opacity:1!important;
+ }
+ body.scope-app header.scope-header>.scope-top-shortcuts{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  width:100%!important;min-height:48px!important;height:auto!important;max-height:none!important;
+  margin:0!important;padding:7px 0 0!important;overflow:visible!important;
+  transform:none!important;clip-path:none!important;visibility:visible!important;opacity:1!important;
+  pointer-events:auto!important;
+ }
+ body.scope-app header.scope-header>.scope-top-shortcuts button{
+  position:relative!important;z-index:1302!important;display:flex!important;
+  min-width:0!important;min-height:42px!important;height:42px!important;max-height:none!important;
+  visibility:visible!important;opacity:1!important;transform:none!important;
+  pointer-events:auto!important;
+ }
+}
+</style>
