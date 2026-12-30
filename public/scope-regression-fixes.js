@@ -876,8 +876,15 @@
           if (!video.dataset.loaded && video.dataset.src) {
             video.src = video.dataset.src;
             video.dataset.loaded = '1';
-            video.preload = 'metadata';
+            video.preload = 'auto';
             video.load();
+          }
+          const nextVideo = videos[videos.indexOf(video) + 1];
+          if (nextVideo && !nextVideo.dataset.loaded && nextVideo.dataset.src) {
+            nextVideo.src = nextVideo.dataset.src;
+            nextVideo.dataset.loaded = '1';
+            nextVideo.preload = 'metadata';
+            nextVideo.load();
           }
           video.muted = !window.scopeReelAudioUnlocked || video.dataset.scopeUserMuted === '1';
           video.defaultMuted = video.muted;
