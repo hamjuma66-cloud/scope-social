@@ -13,7 +13,7 @@ function page(id,title,body){
  const dash=$('dashboard');if(!dash)return null;let el=$(id);
  if(!el){el=document.createElement('section');el.id=id;el.className='section scope-view';dash.appendChild(el)}
  el.innerHTML='<div class="lw-page-head"><button type="button" class="lw-back" data-lw-back>← Back</button><div><small>SCOPE ORIGINAL · THE LOST CITY</small><h2>'+title+'</h2></div></div>'+body;
- el.querySelector('[data-lw-back]')?.addEventListener('click',()=>nav(id==='lwIntro'?'live':id==='lwEpisodes'?'lwIntro':id==='lwGame'?'lwEpisodes':'lwEpisodes'));
+ el.querySelector('[data-lw-back]')?.addEventListener('click',()=>{if(id==='lwGame')stop();nav(id==='lwIntro'?'live':id==='lwEpisodes'?'lwIntro':id==='lwGame'?'lwEpisodes':'lwEpisodes')});
  return el;
 }
 function build(){
@@ -132,7 +132,7 @@ function init(){
  const old=window.scopeSetLiveBrowseMode;
  window.scopeSetLiveBrowseMode=function(mode){if(mode==='worlds'){loadProgress().then(renderCards);$('scopeLivingWorldsPanel')?.classList.add('hidden');nav('lwIntro');return true}if(mode==='puzzle'){return window.scopeOpenPuzzleArenaPage?.()}return old?.apply(this,arguments)};
  const oldNav=window.navigateScope;
- if(typeof oldNav==='function'&&!oldNav.__lwPageExit){const wrap=function(id){if(id!=='lwGame')stop();return oldNav.apply(this,arguments)};wrap.__lwPageExit=true;window.navigateScope=wrap}
+ if(typeof oldNav==='function'&&!oldNav.__lwPageExit){const wrap=function(id){if(!String(id).startsWith('lw'))stop();return oldNav.apply(this,arguments)};wrap.__lwPageExit=true;window.navigateScope=wrap}
  hidePuzzleTab();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
