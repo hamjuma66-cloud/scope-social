@@ -59,7 +59,8 @@ function build(){
  $('lwExplore')?.addEventListener('click',()=>{loadProgress().then(()=>{renderCards();nav('lwEpisodes')})});
  $('lwLockedReturn')?.addEventListener('click',()=>nav('lwEpisodes'));
  $('lwGameEpisodes')?.addEventListener('click',()=>{stop();nav('lwEpisodes')});
- $('lwObjective')?.addEventListener('click',interactNearby);\n $('lwGame')?.querySelectorAll('[data-lw-move]').forEach(b=>b.addEventListener('click',()=>moveCharacter(Number(b.dataset.lwMove))));
+ $('lwObjective')?.addEventListener('click',interactNearby);
+ $('lwGame')?.querySelectorAll('[data-lw-move]').forEach(b=>b.addEventListener('click',()=>moveCharacter(Number(b.dataset.lwMove))));
  $('lwEpisodes')?.querySelector('#lwEpisodeCards')?.addEventListener('click',e=>{const b=e.target.closest('[data-lw-episode]');if(b)openEpisode(Number(b.dataset.lwEpisode))});
 
  $('lwChallenge')?.addEventListener('click',chooseAnswer);
