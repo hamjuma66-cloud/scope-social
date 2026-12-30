@@ -126,8 +126,8 @@
       position:fixed!important;
       inset:var(--scope-header-bottom, 0px) 0 var(--scope-dock-height, 72px) 0!important;
       z-index:1450!important;
-      background:#fff!important;
-      color:#172033!important;
+      background:#101b32!important;
+      color:#f8fafc!important;
       flex-direction:column!important;
       min-height:0!important;
       overflow:hidden!important;
@@ -145,8 +145,8 @@
       align-items:center!important;
       justify-content:space-between!important;
       padding:2px 12px!important;
-      background:#fff!important;
-      color:#172033!important;
+      background:#101b32!important;
+      color:#f8fafc!important;
       border:0!important;
       box-shadow:none!important;
       font-size:15px!important;
@@ -162,7 +162,7 @@
       border:0!important;
       border-radius:50%!important;
       background:transparent!important;
-      color:#172033!important;
+      color:#f8fafc!important;
       box-shadow:none!important;
       font-size:25px!important;
       line-height:1!important;
@@ -249,14 +249,13 @@
       max-width:100%!important;
       min-width:0!important;
       margin:0!important;
-      padding:9px 0 12px!important;
+      padding:11px 13px!important;
       border:0!important;
-      border-bottom:1px solid #e6eaf0!important;
-      border-radius:0!important;
+      border-radius:13px!important;
       outline:0!important;
       box-shadow:none!important;
-      background:transparent!important;
-      color:#172033!important;
+      background:#173653!important;
+      color:#f8fafc!important;
       overflow-wrap:anywhere!important;
       box-sizing:border-box!important;
     }
@@ -265,7 +264,7 @@
     #scopeFocusedCommentsStage .scope-comment .scope-mini,
     #scopeFocusedCommentsStage .scope-comment .comment-actions,
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
-      color:#172033!important;
+      color:#f8fafc!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-reaction-attachment,
     #scopeFocusedCommentsStage .scope-comment .comm-react-chip {
@@ -273,7 +272,7 @@
       border:0!important;
       border-radius:0!important;
       box-shadow:none!important;
-      color:#172033!important;
+      color:#f8fafc!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
       background:transparent!important;
