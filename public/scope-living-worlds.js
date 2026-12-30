@@ -138,7 +138,7 @@
  async function enter(){
   const me=user(),client=database();
   if(!me?.id||!client?.channel){alert('Please sign in again before entering Living Worlds.');return}
-  if(joined){render();return}
+  if(joined){render();loadEpisodeProgress();return}
   selectedRole=$('scopeWorldRole')?.value||selectedRole;
   $('scopeWorldEnterBtn').disabled=true;
   $('scopeWorldEnterBtn').textContent='Connecting…';
@@ -160,6 +160,7 @@
    $('scopeWorldEnterBtn').disabled=false;
    $('scopeWorldLeaveBtn').classList.remove('hidden');
    render();
+   loadEpisodeProgress();
   }catch(error){
    if(channel){try{await client.removeChannel(channel)}catch(_){}}
    channel=null;joined=false;
@@ -320,6 +321,7 @@
  window.scopeSetLiveBrowseMode=function(mode){
   if(mode==='worlds'){
    if(joined)render();
+   loadEpisodeProgress();
    const section=$('liveSection');if(!section)return;
    ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList','scopeDuelPanel','scopePuzzleArenaPanel'].forEach(id=>$(id)?.classList.add('hidden'));
    $(ROOT_ID)?.classList.remove('hidden');
