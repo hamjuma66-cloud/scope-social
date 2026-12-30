@@ -105,22 +105,23 @@
       font-size:18px; font-weight:700;
     }
     .scope-focused-comments-stage {
-      flex:1 1 auto; min-height:0; overflow:hidden;
-      display:flex; flex-direction:column; padding-top:7px;
+      flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+      display:block; padding-top:7px; overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
     }
     .scope-focused-comments-card {
-      display:flex!important; flex:1 1 auto!important;
+      display:flex!important; flex:0 0 auto!important;
       flex-direction:column!important; min-height:0!important;
-      max-height:100%!important; height:100%!important;
-      overflow:hidden!important; margin:0!important;
+      max-height:none!important; height:auto!important;
+      overflow:visible!important; margin:0!important;
+      border:0!important; box-shadow:none!important;
       box-sizing:border-box!important;
     }
     .scope-focused-comments-card > .scope-editbox[id^="scope-comments-"] {
-      display:flex!important; flex:1 1 auto!important;
+      display:flex!important; flex:0 0 auto!important;
       flex-direction:column!important; min-height:0!important;
-      max-height:none!important; overflow-y:auto!important;
-      overscroll-behavior:contain!important;
-      -webkit-overflow-scrolling:touch!important;
+      max-height:none!important; height:auto!important; overflow:visible!important;
+      border:0!important; box-shadow:none!important;
       padding:8px 4px max(16px,env(safe-area-inset-bottom))!important;
       margin:0!important;
     }
