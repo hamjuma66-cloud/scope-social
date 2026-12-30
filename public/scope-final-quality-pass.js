@@ -63,7 +63,15 @@
         '.scope-football-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:12px 14px!important;border-bottom:1px solid #e2e8f0!important;background:#fff!important}.scope-football-head h2{font-size:18px!important;margin:3px 0!important;color:#172033!important}',
         '.scope-football-content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:14px 14px 26px!important;background:#fff!important;color:#172033!important}',
         '.scope-football-status{margin:14px 0!important;padding:14px!important;border-left:3px solid #d5b15c!important;background:#f8fafc!important;color:#172033!important;line-height:1.55!important}',
-        '.scope-football-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:9px 14px!important;border-radius:10px!important;background:#14243b!important;color:#fff!important;font-weight:700!important}'
+        '.scope-football-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:9px 14px!important;border-radius:10px!important;background:#14243b!important;color:#fff!important;font-weight:700!important}',
+    'body.scope-app #mobileDock>button:last-child{display:flex!important;visibility:visible!important;opacity:1!important;flex:1 1 0!important;align-items:center!important;justify-content:center!important;gap:4px!important;pointer-events:auto!important}',
+        'body.scope-app #mobileDock>button:last-child span{display:inline!important;visibility:visible!important}',
+        'body.scope-app #appSidebar{z-index:1300!important}',
+        'body.scope-app #appSidebar.open{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}',
+        'body.scope-app .sidebar-backdrop.open{display:block!important;z-index:1290!important}',
+        'body.scope-app header.scope-header .scope-top-shortcuts{max-height:90px;opacity:1;transform:translateY(0);transition:max-height .18s ease,opacity .16s ease,transform .18s ease;overflow:hidden!important}',
+        'body.scope-app header.scope-header.scope-shortcuts-hidden .scope-top-shortcuts{max-height:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;transform:translateY(-8px)!important;overflow:hidden!important;pointer-events:none!important}',
+        'body.scope-app header.scope-header.scope-shortcuts-hidden{gap:0!important}'
   ].join('\n');
   const st=document.createElement('style');st.id='scope-final-quality-pass-v1-style';st.textContent=css;document.head.appendChild(st);
 
@@ -203,9 +211,50 @@
     }
   }
 
+  function installNavigationPolish(){
+    const header=document.querySelector('body.scope-app header.scope-header');
+    const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
+    if(more){more.setAttribute('aria-label','Open More menu');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true')}
+    if(!header||header.dataset.scopeShortcutScrollBound==='1')return;
+    header.dataset.scopeShortcutScrollBound='1';
+    const positions=new WeakMap();
+    const handleScroll=event=>{
+      const target=event.target===document?document.scrollingElement:event.target;
+      if(!target||target===header||target===header.querySelector('.scope-top-shortcuts'))return;
+      const y=target===document.scrollingElement?window.scrollY:target.scrollTop;
+      if(!Number.isFinite(y))return;
+      const previous=positions.has(target)?positions.get(target):y;
+      if(y<28||y<previous-4)header.classList.remove('scope-shortcuts-hidden');
+      else if(y>previous+4&&y>72)header.classList.add('scope-shortcuts-hidden');
+      positions.set(target,y);
+    };
+    document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
+    window.addEventListener('scroll',handleScroll,{passive:true});
+    header.classList.remove('scope-shortcuts-hidden');
+  }
+  function installLegacyRoutes(){
+    const route=()=>{
+      const hash=(location.hash||'').toLowerCase();
+      const aliases={'#creator-studio':'creatorStudio','#creatorstudio':'creatorStudio','#theater-library':'theater','#theater':'theater','#scope=creator-studio':'creatorStudio'};
+      const view=aliases[hash];if(!view||window.__scopeLegacyRouteBusy)return;
+      window.__scopeLegacyRouteBusy=true;
+      window.setTimeout(()=>{try{window.scopeMoreGo?.(view)}finally{window.__scopeLegacyRouteBusy=false}},0);
+    };
+    if(!window.__scopeLegacyRoutesBound){window.__scopeLegacyRoutesBound=true;window.addEventListener('hashchange',route);route()}
+  }
+  function labelAlertsRefresh(){
+    const alerts=$('notifications');
+    alerts?.querySelectorAll('button').forEach(button=>{
+      const label=(button.textContent||'').trim();
+      if((label==='↻'||label==='⟳'||label==='Refresh')&&!button.getAttribute('aria-label')){
+        button.setAttribute('aria-label','Refresh notifications');button.setAttribute('title','Refresh notifications');
+      }
+    });
+  }
+
   function install(){
-    syncViewportVars();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
-    document.querySelectorAll('.scope-tv-face').forEach(el=>{if(!el.closest('#scopePuzzleRescueTV'))el.remove()});
+    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
+    const theaterTitle=$('theater')?.querySelector('.section-title');if(theaterTitle)theaterTitle.textContent='Theater & Sceneries';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
   const originalNavigate=window.navigateScope;
