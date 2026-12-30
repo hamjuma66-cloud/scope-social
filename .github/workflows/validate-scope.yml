@@ -587,6 +587,12 @@ jobs:
           for attempt in $(seq 1 12); do
             if curl -fsSL --compressed --connect-timeout 5 --max-time 10 "$LIVE_URL" -o /tmp/scope-live.html && grep -Fq "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
               echo "Latest startup repair is live."
+              grep -Fq "scope-living-world-pages.js?v=20261230-episode1-playable" /tmp/scope-live.html
+              curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/scope-living-world-pages.js?v=20261230-episode1-playable" -o /tmp/scope-episode1.js
+              grep -Fq "lwRoleSelect" /tmp/scope-episode1.js
+              grep -Fq "rolePoints" /tmp/scope-episode1.js
+              grep -Fq "Investigate every piece of evidence" /tmp/scope-episode1.js
+              echo "Episode One role selection and scoring assets are live."
               grep -Fq "scope-chat-bubble-compact-final-v1" /tmp/scope-live.html
               grep -Fq "padding:7px 10px 12px!important" /tmp/scope-live.html
               grep -Fq "scope-unread-counts-runtime-v1" /tmp/scope-live.html
