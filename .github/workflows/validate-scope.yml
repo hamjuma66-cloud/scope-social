@@ -331,12 +331,12 @@ jobs:
             if(!open.open||!open.scrollable||open.bubbleBackground!=='rgb(18, 59, 103)'||open.bubbleText!=='rgb(255, 255, 255)'||open.bubbleWidth>=open.stageWidth||!open.previewPresent||!open.previewAboveComments||open.previewBackground!=='rgb(30, 80, 120)'||open.stageBackground!=='rgb(255, 255, 255)'||!open.closeSticky||!open.dockClear) {
               throw new Error('Focused comments layout failed: '+JSON.stringify(open));
             }
-            await page.evaluate(()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=140;stage.dispatchEvent(new Event('scroll'))});
-            const hidden=await page.locator('header.scope-header').evaluate(el=>el.classList.contains('scope-shortcuts-hidden'));
-            if(!hidden)throw new Error('Shortcut strip did not hide when the comments page scrolled upward.');
-            await page.evaluate(()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'))});
-            const restored=await page.locator('header.scope-header').evaluate(el=>!el.classList.contains('scope-shortcuts-hidden'));
-            if(!restored)throw new Error('Shortcut strip did not reappear when scrolling back down.');
+            await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(r));stage.scrollTop=140;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+            const hidden=await page.locator('header.scope-header').evaluate(el=>{const nav=el.querySelector('.scope-top-shortcuts');const progress=Number(el.style.getPropertyValue('--scope-shortcut-progress'));return progress>0&&progress<1&&nav.getBoundingClientRect().height>0&&nav.getBoundingClientRect().height<52});
+            if(!hidden)throw new Error('Shortcut strip did not progressively collapse during comments scrolling.');
+            await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+            const restored=await page.locator('header.scope-header').evaluate(el=>Number(el.style.getPropertyValue('--scope-shortcut-progress'))===0);
+            if(!restored)throw new Error('Shortcut strip did not fully reappear when scrolling back to the top.');
             await page.locator('#scopeFocusedCommentsClose').click();
             await page.locator('#scopeFocusedCommentsOverlay').waitFor({state:'detached',timeout:5000});
             const closed=(await page.locator('#scopeFocusedCommentsOverlay').count())===0;
