@@ -672,7 +672,11 @@
   style.id = 'scope-finalisation-layout-v1';
   style.textContent = `
     @media (max-width: 850px) {
+      html, body.scope-app {
+        background: #101b32 !important;
+      }
       body.scope-app header.scope-header {
+        background: #101b32 !important;
         top: 0 !important;
         left: 0 !important;
         right: 0 !important;
@@ -687,7 +691,7 @@
         opacity: 1 !important;
         overflow: hidden !important;
         transform: translateY(0) !important;
-        transition: max-height 180ms ease, opacity 150ms ease, transform 180ms ease, margin 180ms ease !important;
+        transition: max-height 260ms cubic-bezier(.22,.7,.2,1), opacity 220ms ease, transform 260ms cubic-bezier(.22,.7,.2,1) !important;
         will-change: max-height, opacity, transform;
       }
       body.scope-app header.scope-header.scope-shortcuts-collapsed .scope-top-shortcuts {
@@ -699,11 +703,11 @@
         pointer-events: none !important;
       }
       body.scope-app header.scope-header {
-        transition: padding-bottom 180ms ease, gap 180ms ease !important;
+        transition: none !important;
       }
       body.scope-app header.scope-header.scope-shortcuts-collapsed {
         gap: 0 !important;
-        padding-bottom: 7px !important;
+        padding-bottom: 10px !important;
       }
       body.scope-app #reelsList.reels-snap {
         scroll-snap-type: none !important;
@@ -791,6 +795,8 @@
       positions.set(target, now);
       if (previous === undefined) return;
       const delta = now - previous;
+      /* A focused comments scroll must never toggle the shortcut row. */
+      if (document.getElementById('scopeFocusedCommentsOverlay')?.classList.contains('open')) return;
       if (target === main && now <= 8) {
         accumulated = 0;
         header.classList.remove('scope-shortcuts-collapsed');
