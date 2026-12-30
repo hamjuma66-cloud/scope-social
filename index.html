@@ -16756,3 +16756,28 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
  }
 }
 </style>
+
+
+<style id="scope-web-top-shortcuts-full-row-fix-2026-12-31">
+/* Web and mobile web: keep all five primary shortcuts inside the visible header width. */
+body.scope-app header.scope-header{
+  width:100%!important;max-width:none!important;min-width:0!important;
+  box-sizing:border-box!important;overflow:visible!important;
+}
+body.scope-app header.scope-header>.scope-top-shortcuts,
+body.scope-app header.scope-header nav.scope-top-shortcuts{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  align-items:stretch!important;justify-content:stretch!important;
+  flex:0 0 auto!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:6px 0!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+}
+body.scope-app header.scope-header>.scope-top-shortcuts>button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;white-space:nowrap!important;
+}
+</style>
