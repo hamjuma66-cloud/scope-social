@@ -817,6 +817,7 @@
     const videos = Array.from(document.querySelectorAll('#reelsSection .reel-autoplay-video, #reelsList .reel-autoplay-video'));
     videos.forEach(function (video) {
       video.pause();
+      video.dataset.scopeReelActive = '0';
       video.preload = 'none';
       video.playsInline = true;
       video.loop = true;
@@ -838,6 +839,7 @@
             return Math.abs(a.getBoundingClientRect().top) - Math.abs(b.getBoundingClientRect().top);
           })[0];
           videos.forEach(function (video) {
+            video.dataset.scopeReelActive = video === visible ? '1' : '0';
             if (video !== visible) video.pause();
           });
           if (visible) {
@@ -865,7 +867,7 @@
       entries.forEach(function (entry) {
         const video = entry.target;
         if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-          videos.forEach(function (other) { if (other !== video) other.pause(); });
+          videos.forEach(function (other) { other.dataset.scopeReelActive = other === video ? '1' : '0'; if (other !== video) other.pause(); });
           if (!video.dataset.loaded && video.dataset.src) {
             video.src = video.dataset.src;
             video.dataset.loaded = '1';
@@ -875,27 +877,19 @@
           video.muted = !window.scopeReelAudioUnlocked || video.dataset.scopeUserMuted === '1';
           video.defaultMuted = video.muted;
           const playWhenReady = function () {
-            if (video.isConnected && !document.hidden && entry.isIntersecting) video.play().catch(function () {});
+            if (video.isConnected && !document.hidden && video.dataset.scopeReelActive === '1') video.play().catch(function () {});
           };
           if (video.readyState >= 2) playWhenReady();
           else {
             video.addEventListener('canplay', playWhenReady, { once: true });
           }
         } else {
+          video.dataset.scopeReelActive = '0';
           video.pause();
         }
       });
     }, { threshold: [0.2, 0.6, 0.85] });
     videos.forEach(function (video) { window.reelsObserver.observe(video); });
   };
-  const oldRenderReels = window.renderReels;
-  if (typeof oldRenderReels === 'function' && !oldRenderReels.__scopeStablePlayback) {
-    const stableRender = function () {
-      const result = oldRenderReels.apply(this, arguments);
-      requestAnimationFrame(function () { window.bindReelsAutoplay(); });
-      return result;
-    };
-    stableRender.__scopeStablePlayback = true;
-    window.renderReels = stableRender;
-  }
+
 })();
