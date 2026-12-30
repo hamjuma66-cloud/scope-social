@@ -16285,3 +16285,62 @@ body.scope-app #scopePostEditDialog #scopePostEditSave {
   border:1px solid #B8860B !important;
 }
 </style>
+
+
+<!-- SCOPE Reels: icon-only actions and continuous back-to-back cards -->
+<style id="scope-reels-icon-actions-continuous-v1">
+body.scope-app #reelsList.reels-snap{
+ gap:0!important;row-gap:0!important;column-gap:0!important;
+ scroll-snap-type:y mandatory!important;scroll-padding:0!important;
+}
+body.scope-app #reelsList>.reel-card{
+ margin:0!important;padding:0!important;border-radius:0!important;
+ border-left:0!important;border-right:0!important;
+ border-top:0!important;border-bottom:1px solid rgba(212,175,55,.35)!important;
+ box-shadow:none!important;scroll-snap-align:start!important;
+ scroll-snap-stop:always!important;min-height:0!important;
+}
+body.scope-app #reelsList>.reel-card .reel-video-wrap{
+ min-height:0!important;max-height:76dvh!important;
+}
+body.scope-app #reelsList>.reel-card .reel-video-wrap video{
+ display:block!important;width:100%!important;height:auto!important;
+ max-height:76dvh!important;object-fit:contain!important;
+}
+body.scope-app #reelsList>.reel-card .reel-body{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ column-gap:10px!important;row-gap:5px!important;padding:7px 10px 9px!important;
+}
+body.scope-app #reelsList>.reel-card .reel-body>.byline,
+body.scope-app #reelsList>.reel-card .reel-body>.post-text,
+body.scope-app #reelsList>.reel-card .reel-body>.scope-comments-box,
+body.scope-app #reelsList>.reel-card .reel-body>[id^="scope-comments-"]{
+ flex:0 0 100%!important;width:100%!important;min-width:0!important;
+}
+body.scope-app #reelsList>.reel-card .reel-body>.scope-post-reactions{
+ display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;
+ margin:0!important;gap:5px!important;
+}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions{
+ display:inline-flex!important;align-items:center!important;flex:1 1 auto!important;
+ flex-wrap:nowrap!important;gap:8px!important;margin:0!important;padding:0!important;
+ min-width:0!important;
+}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 34px!important;width:34px!important;min-width:34px!important;
+ height:34px!important;min-height:34px!important;padding:0!important;
+ font-size:0!important;line-height:1!important;border-radius:50%!important;
+}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button::before{
+ font-size:19px!important;line-height:1!important;
+}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button[onclick*="scopeToggleComments"]::before{content:"▢";font-size:23px!important}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button[onclick*="repostPost"]::before{content:"🔁";font-size:18px!important}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button[onclick*="scopeSharePost"]::before{content:"↗";font-size:23px!important}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button[onclick*="openReportModal"]::before{content:"⚑"}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button[onclick*="deletePost"]::before{content:"⌫"}
+body.scope-app #reelsList>.reel-card .reel-body>.post-actions button:focus-visible{
+ outline:2px solid #d6ad45!important;outline-offset:2px!important;
+}
+</style>
