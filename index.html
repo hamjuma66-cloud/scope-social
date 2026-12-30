@@ -9367,17 +9367,7 @@ window.scopeOpenCreatorStudio=function(){
   const b=$id('scopePuzzleRevealBtn');if(b){b.disabled=true;b.textContent='Answer revealed'}
  }
  window.scopePuzzleRevealAnswer=revealAnswer; window.scopePuzzleReloadStats=loadStats;
- window.scopeSetLiveBrowseMode=function(mode){
-  const duo=mode==='duo',puzzle=mode==='puzzle';
-  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$id(id)?.classList.toggle('hidden',duo||puzzle));
-  $id('scopeDuelPanel')?.classList.toggle('hidden',!duo);
-  $id('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
-  $id('scopeSoloLiveTab')?.classList.toggle('active',!duo&&!puzzle);
-  $id('scopeDuoLiveTab')?.classList.toggle('active',duo);
-  $id('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
-  if(duo&&window.scopeLoadDuels)scopeLoadDuels();
-  if(puzzle){if(!window.scopePuzzleArenaReady)loadStats();if(!window.scopeCurrentPuzzle)window.generateScopePuzzle()}
- };
+ // Live navigation is controlled by the Solo/Duo-only controller at the end of this file.
  const baseReactionRender=window.scopeRenderStatusReaction;
  window.scopeToggleStatusReaction=async function(){
   if(!scopeActiveStatusId||!currentUser)return;
