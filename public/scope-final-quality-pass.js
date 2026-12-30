@@ -249,6 +249,39 @@
     };
     if(!window.__scopeLegacyRoutesBound){window.__scopeLegacyRoutesBound=true;window.addEventListener('hashchange',route);route()}
   }
+  function guardStaleOwnLiveSessions(){
+    if(typeof activeLiveStreams==='undefined'||typeof currentUser==='undefined'||!currentUser?.id)return;
+    const activeTracks=typeof liveStream!=='undefined'&&liveStream&&liveStream.getTracks().some(track=>track.readyState==='live');
+    const ownLiveId=typeof myLiveId!=='undefined'?myLiveId:null;
+    for(const [id,info] of activeLiveStreams.entries()){
+      if(info?.hostId===currentUser.id&&(id!==ownLiveId||!activeTracks))activeLiveStreams.delete(id);
+    }
+    if(!activeLiveStreams.__scopeOwnSessionFilter){
+      const originalSet=activeLiveStreams.set;
+      activeLiveStreams.set=function(key,value){
+        const user=typeof currentUser!=='undefined'?currentUser:null;
+        const ownId=typeof myLiveId!=='undefined'?myLiveId:null;
+        const tracks=typeof liveStream!=='undefined'&&liveStream&&liveStream.getTracks().some(track=>track.readyState==='live');
+        if(user?.id&&value?.hostId===user.id&&(key!==ownId||!tracks))return this;
+        return originalSet.call(this,key,value);
+      };
+      Object.defineProperty(activeLiveStreams,'__scopeOwnSessionFilter',{value:true});
+    }
+  }
+  function installLiveSessionGuard(){
+    guardStaleOwnLiveSessions();
+    const render=window.renderActiveLivesList;
+    if(typeof render==='function'&&!render.__scopeOwnSessionGuard){
+      const wrapped=function(){guardStaleOwnLiveSessions();return render.apply(this,arguments)};
+      wrapped.__scopeOwnSessionGuard=true;window.renderActiveLivesList=wrapped;
+    }
+    const load=window.scopeLoadActiveLiveSessions;
+    if(typeof load==='function'&&!load.__scopeOwnSessionGuard){
+      const wrapped=async function(){guardStaleOwnLiveSessions();const result=await load.apply(this,arguments);guardStaleOwnLiveSessions();window.renderActiveLivesList?.();return result};
+      wrapped.__scopeOwnSessionGuard=true;window.scopeLoadActiveLiveSessions=wrapped;
+    }
+  }
+
   function labelAlertsRefresh(){
     const alerts=$('notifications');
     alerts?.querySelectorAll('button').forEach(button=>{
@@ -297,7 +330,7 @@
   }
 
   function install(){
-    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
+    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
     const theaterTitle=$('theater')?.querySelector('.section-title');if(theaterTitle)theaterTitle.textContent='Theater & Sceneries';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
@@ -314,6 +347,7 @@
         if(view==='reels')scanReels(document);
         if(view==='feed'||view==='reels')patchReplyButtons(document);
         if(view==='notifications')labelAlertsRefresh();
+        if(view==='feed'&&typeof activeFeedTab!=='undefined'&&activeFeedTab==='live')installLiveSessionGuard();
         if(view==='feed'&&fromHistory&&priorSearchRoute){
           try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage'},'',location.pathname+location.search+priorSearchRoute)}catch(_){}
           restoreSceneryRoute();
