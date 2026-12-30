@@ -1,6 +1,6 @@
 {
-  "appId": "com.scope.social",
-  "appName": "SCOPE",
+  "appId": "com.scope.social.test",
+  "appName": "SCOPE Test",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "android": {
