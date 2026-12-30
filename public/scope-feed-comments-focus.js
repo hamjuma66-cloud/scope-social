@@ -83,7 +83,7 @@
 
     const overlay = ensureOverlay();
     const stage = overlay.querySelector('#scopeFocusedCommentsStage');
-    stage.replaceChildren(panel);
+    stage.replaceChildren(makePostPreview(card), panel);
     panel.classList.remove('hidden');
     panel.classList.add('scope-focused-comments-active');
     panel.style.display = 'block';
