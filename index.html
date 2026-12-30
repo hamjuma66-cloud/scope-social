@@ -2894,7 +2894,7 @@ body.scope-app .scope-comment .comment-reaction-attachment{position:absolute!imp
 <div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!
 </div>
 </div> 
-
+<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div class="split" style="margin-top:8px"><span class="scope-mini">Dedicated full-screen game view</span><button type="button" class="btn secondary small" onclick="navigateScope('theaterGamePark')">← Game Park</button></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
 </div> 
 </div> <!-- PRIVATE INSIGHTS PAGE --> 
 <section class="section scope-view" id="creatorStudio">
@@ -10671,26 +10671,67 @@ body.scope-app .reel-body{padding:15px!important}
    if(view==='liveView'){if(typeof scopeSetLiveBrowseMode==='function')scopeSetLiveBrowseMode('solo');if(typeof renderActiveLivesList==='function')renderActiveLivesList();if(typeof scopeLoadDuels==='function')scopeLoadDuels()}
   });
  }
- // Live mode handling is defined once below and permits Solo or Duo only.
+ // Keep Solo, Duo and the existing Puzzle Arena as distinct Live modes.
+ const originalLiveMode=window.scopeSetLiveBrowseMode;
+ window.scopeSetLiveBrowseMode=function(mode){
+  const duo=mode==='duo',puzzle=mode==='puzzle';
+  ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',duo||puzzle));
+  $('scopeDuelPanel')?.classList.toggle('hidden',!duo);
+  $('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
+  $('scopeSoloLiveTab')?.classList.toggle('active',mode==='solo');
+  $('scopeDuoLiveTab')?.classList.toggle('active',duo);
+  $('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
+  if(puzzle&&typeof scopeLoadPuzzleArena==='function')scopeLoadPuzzleArena();
+  if(!['solo','duo','puzzle'].includes(mode)&&typeof originalLiveMode==='function')originalLiveMode(mode);
+ };
 })();
 </script>
 
-<script id="scope-live-two-modes-only-v1">
+<script id="scope-live-three-independent-modes">
 (function(){
- 'use strict';
  const $=id=>document.getElementById(id);
- $('scopePuzzleLiveTab')?.remove();$('scopePuzzleArenaPanel')?.remove();$('scopePuzzleArenaClose')?.remove();
- window.scopeToggleDuoPuzzleArena=undefined;
+ const bar=document.querySelector('#liveSection .feed-pref-bar');
+ const panel=$('scopePuzzleArenaPanel');
+ const active=$('activeLivesList');
+ // Puzzle Arena is a first-class Live mode, never nested inside Duo Live.
+ if(bar&&!$('scopePuzzleLiveTab')){
+  const tab=document.createElement('button');
+  tab.type='button';tab.className='feed-pref-pill';tab.id='scopePuzzleLiveTab';
+  tab.textContent='🧩 Puzzle Arena';
+  tab.addEventListener('click',()=>window.scopeSetLiveBrowseMode('puzzle'));
+  bar.appendChild(tab);
+ }
+ if(panel&&active&&panel.parentElement!==active.parentElement)active.insertAdjacentElement('afterend',panel);
+ if(panel){
+  panel.classList.add('hidden');
+  const head=panel.querySelector('.split');
+  if(head&&!$('scopePuzzleArenaClose')){
+   const close=document.createElement('button');
+   close.type='button';close.id='scopePuzzleArenaClose';close.className='btn secondary small';
+   close.textContent='✕ Close Puzzle Arena';
+   close.addEventListener('click',()=>window.scopeSetLiveBrowseMode('solo'));
+   head.appendChild(close);
+  }
+ }
+ window.scopeToggleDuoPuzzleArena=function(){
+  window.scopeSetLiveBrowseMode('puzzle');
+ };
  window.scopeSetLiveBrowseMode=function(mode){
-  const duo=mode==='duo',solo=!duo;
+  const selected=['solo','duo','puzzle'].includes(mode)?mode:'solo';
+  const solo=selected==='solo',duo=selected==='duo',puzzle=selected==='puzzle';
   ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',!solo));
   $('scopeDuelPanel')?.classList.toggle('hidden',!duo);
-  $('scopeSoloLiveTab')?.classList.toggle('active',solo);$('scopeDuoLiveTab')?.classList.toggle('active',duo);
-  if(solo&&typeof window.renderActiveLivesList==='function')window.renderActiveLivesList();
-  if(duo&&typeof window.scopeLoadDuels==='function')window.scopeLoadDuels();
+  $('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
+  $('scopeSoloLiveTab')?.classList.toggle('active',solo);
+  $('scopeDuoLiveTab')?.classList.toggle('active',duo);
+  $('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
+  if(solo&&typeof renderActiveLivesList==='function')renderActiveLivesList();
+  if(duo&&typeof scopeLoadDuels==='function')scopeLoadDuels();
+  if(puzzle){
+   if(typeof scopeLoadPuzzleArena==='function')scopeLoadPuzzleArena();
+   else if(!window.scopeCurrentPuzzle&&typeof window.generateScopePuzzle==='function')window.generateScopePuzzle();
+  }
  };
- // Remove any stale controls left by an older cached page version.
- $('scopePuzzleLiveTab')?.remove();$('scopePuzzleArenaPanel')?.remove();
 })();
 </script>
 <script id="scope-native-runtime-support">
@@ -16592,7 +16633,6 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
 <script src="/scope-performance-observer.js?v=1" defer></script>
 <script src="/scope-mobile-stability.js?v=1" defer></script>
 <script src="/scope-profile-theater-boundaries.js?v=20261230-p3" defer></script>
-
 
 <style id="scope-final-fixed-five-shortcuts-and-two-live-modes-v1">
 @media(max-width:850px){
