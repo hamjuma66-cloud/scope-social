@@ -9,6 +9,9 @@ on:
       - "index.html"
       - "public/scope-regression-fixes.js"
       - "public/scope-feed-comments-focus.js"
+      - "public/scope-final-quality-pass.js"
+      - "public/scope-theater.js"
+      - "public/scope-messages-comments-polish.js"
       - ".github/workflows/android-apk.yml"
 
 permissions:
