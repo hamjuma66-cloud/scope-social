@@ -1194,6 +1194,133 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
             const scopeReactorViewerPatch = '<script id="scope-reaction-viewer-and-visibility-v2">(function(){\'use strict\';async function ensureProfiles(ids){const missing=[...new Set(ids.filter(id=>id&&id!==SCOPE_OWNER_UID&&!memberMap.has(id)))].slice(0,100);if(!missing.length||!db)return;try{const {data,error}=await db.from(\'profiles\').select(\'*\').in(\'id\',missing);if(!error)(data||[]).forEach(p=>memberMap.set(p.id,p))}catch(error){console.warn(\'SCOPE reactor profile lookup:\',error)}}async function renderReactors(entries,title){const modal=$(\'reactionsModal\'),box=$(\'reactionsModalList\');if(!modal||!box)return;$(\'reactionsModalTitle\').textContent=title+\' (\'+entries.length+\')\';modal.classList.add(\'open\');box.innerHTML=\'<div class="empty">Loading people who reacted…</div>\';await ensureProfiles(entries.map(x=>x.userId));box.replaceChildren();if(!entries.length){box.innerHTML=\'<div class="empty">No reactions yet.</div>\';return}entries.forEach(entry=>{const id=entry.userId,privateOwner=id===SCOPE_OWNER_UID&&currentUser?.id!==SCOPE_OWNER_UID,prof=privateOwner?{display_name:\'SCOPE\'}:(memberMap.get(id)||{display_name:\'SCOPE Member\'}),name=memberDisplayName(prof),row=document.createElement(\'div\');row.className=\'reactor-item\';row.innerHTML=\'<div class="inline" style="gap:10px">\'+avatarHtml(privateOwner?\'\':memberImage(prof),name,\'scope-avatar\',privateOwner?\'\':id)+\'<div><b>\'+esc(name)+\'</b><div class="scope-mini">\'+(privateOwner?\'\':\'@\'+esc(prof.username||\'member\'))+\'</div></div></div><span style="font-size:20px">\'+esc(entry.emoji||\'👍\')+\'</span>\';if(!privateOwner){row.setAttribute(\'role\',\'button\');row.tabIndex=0;const open=()=>{modal.classList.remove(\'open\');openScopeProfile(id)};row.addEventListener(\'click\',open);row.addEventListener(\'keydown\',event=>{if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();open()}})}box.appendChild(row)})}window.openReactionsModal=async function(postId){const list=(window._reactions||[]).filter(r=>String(r.post_id)===String(postId));await renderReactors(list.map(r=>({userId:r.user_id,emoji:(REACTIONS.find(x=>x.key===r.reaction)||{}).emoji||\'👍\'})),\'Reactions\')};window.openUserMapReactorsModal=async function(mapObj,itemId,title=\'Reactions\'){const pairs=Object.entries(mapObj?.[itemId]||{});await renderReactors(pairs.map(([userId,emoji])=>({userId,emoji})),title)}})();</script>';
             if (!finalHtml.includes("scope-reaction-viewer-and-visibility-v2"))
                 finalHtml += scopeReactorViewerPatch;
+            const scopeReelReportNavigationPatch = `<style id="scope-reel-report-navigation-v1">
+#reportModal.scope-modal.open{position:fixed!important;inset:var(--scope-report-top,0px) 0 var(--scope-report-bottom,0px) 0!important;width:100vw!important;height:auto!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;padding:12px max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))!important;background:#07111fef!important;z-index:540!important}
+#reportModal.scope-modal.open>.scope-modal-inner{display:block!important;width:min(100%,560px)!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;margin:0 auto!important;padding:12px 14px 18px!important;border:1px solid #b88b37!important;border-radius:16px!important;background:#091426!important;box-shadow:0 12px 38px #0008!important}
+#reportModal.scope-modal.open .scope-modal-inner>.split{position:sticky!important;top:0!important;z-index:8!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:8px 0 12px!important;background:#091426!important;border-bottom:1px solid #46536a!important}
+#reportModal.scope-modal.open #submitReportBtn{position:sticky;bottom:0;z-index:5;margin-top:12px;box-shadow:0 -6px 14px #091426aa}
+</style><script id="scope-reel-report-navigation-v1">(function(){
+'use strict';
+const modal=document.getElementById('reportModal');if(!modal||modal.dataset.scopeNavReady==='1')return;modal.dataset.scopeNavReady='1';
+let reportHistoryOpen=false;
+function measure(){
+ const header=document.querySelector('header.scope-header,body.scope-app header,.scope-header');
+ const dock=document.querySelector('#mobileDock,.mobile-dock');
+ const top=header?Math.max(0,Math.ceil(header.getBoundingClientRect().bottom)):0;
+ const bottom=dock&&getComputedStyle(dock).display!=='none'?Math.max(0,Math.ceil(innerHeight-dock.getBoundingClientRect().top)):0;
+ modal.style.setProperty('--scope-report-top',top+'px');modal.style.setProperty('--scope-report-bottom',bottom+'px');
+}
+function openFrame(){
+ measure();modal.classList.add('open');
+ if(!reportHistoryOpen){history.pushState(Object.assign({},history.state||{},{scopeReportModal:true}),'','#scope-report');reportHistoryOpen=true}
+}
+function closeFrame(fromPop){
+ modal.classList.remove('open');
+ if(reportHistoryOpen){reportHistoryOpen=false;if(!fromPop&&history.state&&history.state.scopeReportModal)history.back()}
+}
+window.scopeCloseReelReport=()=>closeFrame(false);
+const originalOpen=window.openReportModal;
+if(typeof originalOpen==='function'){
+ window.openReportModal=function(){const result=originalOpen.apply(this,arguments);openFrame();return result};
+}
+document.addEventListener('click',function(event){
+ if(event.target===modal&&modal.classList.contains('open')){event.preventDefault();event.stopPropagation();closeFrame(false);return}
+ const close=event.target.closest&&event.target.closest('#reportModal .scope-modal-inner>.split button');
+ if(close&&modal.classList.contains('open')){event.preventDefault();event.stopPropagation();closeFrame(false)}
+},true);
+document.addEventListener('keydown',function(event){if(event.key==='Escape'&&modal.classList.contains('open')){event.preventDefault();closeFrame(false)}},true);
+window.addEventListener('popstate',function(){if(reportHistoryOpen&&modal.classList.contains('open'))closeFrame(true)});
+window.addEventListener('resize',measure,{passive:true});
+window.addEventListener('orientationchange',()=>setTimeout(measure,80),{passive:true});
+const originalSubmit=window.submitReport;
+if(typeof originalSubmit==='function'){
+ window.submitReport=async function(){const result=await originalSubmit.apply(this,arguments);if(!modal.classList.contains('open'))closeFrame(false);return result};
+}
+const closeButton=modal.querySelector('.scope-modal-inner>.split button');
+if(closeButton){closeButton.type='button';closeButton.setAttribute('aria-label','Close report and return to Reels');closeButton.textContent='Close ✕'}
+const observer=new MutationObserver(()=>{if(modal.classList.contains('open'))measure()});
+observer.observe(modal,{attributes:true,attributeFilter:['class']});
+})();</script>`;
+            if (!finalHtml.includes("scope-reel-report-navigation-v1")) {
+                const scopeReportClose = finalHtml.toLowerCase().lastIndexOf("</body>");
+                if (scopeReportClose >= 0)
+                    finalHtml = finalHtml.slice(0, scopeReportClose) + scopeReelReportNavigationPatch + finalHtml.slice(scopeReportClose);
+                else
+                    finalHtml += scopeReelReportNavigationPatch;
+            }
+            const scopeMessagingAndBubblePatch = `<style id="scope-profile-message-and-neutral-bubble-v4">
+/* Keep the profile screen between the fixed top and bottom navigation blocks. */
+body.scope-app #scopeProfileModal.open{position:fixed!important;inset:var(--scope-profile-top,0px) 0 var(--scope-profile-bottom,0px)!important;width:100vw!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;box-sizing:border-box!important;align-items:initial!important;justify-content:initial!important}
+body.scope-app #scopeProfileModal.open>.scope-modal-inner{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:100%!important;max-height:none!important;margin:0!important;padding:12px 14px 28px!important;overflow:visible!important;border-radius:0!important;box-sizing:border-box!important}
+body.scope-app #scopeProfileModal.open #scopeProfileContent{display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:12px 0 30px!important;touch-action:pan-y!important}
+body.scope-app #scopeProfileModal.open #scopeProfileContent>*{max-width:100%!important}
+/* Compact, distinct comment bubbles; keep replies and their controls inside each bubble. */
+body.scope-app .scope-comment{display:table!important;width:fit-content!important;max-width:min(88%,620px)!important;min-width:0!important;margin:9px 0 16px!important;padding:9px 12px 20px!important;background:#101d31!important;border:1px solid #40516a!important;border-radius:14px!important;box-sizing:border-box!important;position:relative!important}
+body.scope-app .scope-comment>.inline,body.scope-app .scope-comment>.post-text,body.scope-app .scope-comment>.comment-actions{max-width:100%!important;overflow-wrap:anywhere!important;word-break:normal!important}
+body.scope-app .scope-comment .post-text{white-space:pre-wrap!important;line-height:1.42!important}
+body.scope-app .scope-comment .comment-reaction-attachment{background:#202b3b!important;border:1px solid #65748a!important;box-shadow:none!important}
+body.scope-app .scope-comment .comm-react-chip,body.scope-app .comm-react-bar .comm-react-chip{background:transparent!important;color:#f3f6fb!important;border-color:transparent!important;box-shadow:none!important}
+body.scope-app .scope-reaction-total,body.scope-app .scope-post-action-line .scope-reaction-total,body.scope-app .message-reaction-summary,body.scope-app .scope-comment .comment-reaction-attachment{background:#202b3b!important;color:#f3f6fb!important;border:1px solid #65748a!important;box-shadow:none!important}
+body.scope-app .scope-reaction-total b,body.scope-app .message-reaction-summary b{color:#f3f6fb!important}
+body.scope-app .scope-post-reactions .scope-star-react.active{background:#263449!important;color:#f3f6fb!important;border:1px solid #91a0b5!important;box-shadow:none!important}
+@media(max-width:420px){body.scope-app .scope-comment{max-width:94%!important}}
+</style><script id="scope-profile-message-and-neutral-bubble-v4">(function(){
+'use strict';
+const profile=document.getElementById('scopeProfileModal');
+function measureProfile(){
+ if(!profile)return;
+ const header=document.querySelector('header.scope-header,body.scope-app header,.scope-header');
+ const dock=document.querySelector('#mobileDock,.mobile-dock');
+ const top=header?Math.max(0,Math.ceil(header.getBoundingClientRect().bottom)):0;
+ const bottom=dock&&getComputedStyle(dock).display!=='none'?Math.max(0,Math.ceil(innerHeight-dock.getBoundingClientRect().top)):0;
+ profile.style.setProperty('--scope-profile-top',top+'px');
+ profile.style.setProperty('--scope-profile-bottom',bottom+'px');
+}
+function signedInUser(){
+ try{if(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)return currentUser}catch(_){}
+ return window.currentUser&&window.currentUser.id?window.currentUser:null;
+}
+window.scopeOpenProfileMessage=async function(userId){
+ const me=signedInUser();
+ if(!me||!me.id){window.notify?.('Please log in to message SCOPE members.',true);return false}
+ if(!userId||userId===me.id){window.notify?.('Choose another member to start a conversation.',true);return false}
+ try{
+  if(typeof memberMap!=='undefined'&&!memberMap.has(userId)){
+   const result=await db.from('profiles').select('*').eq('id',userId).maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data)throw new Error('This member profile is not available.');
+   memberMap.set(userId,result.data);
+  }
+  if(typeof window.closeScopeProfile==='function')window.closeScopeProfile();
+  if(typeof window.openChatWith!=='function')throw new Error('Messaging is still loading. Please try again.');
+  await window.openChatWith(userId);
+  return true;
+ }catch(error){window.notify?.('Could not open this conversation: '+(error?.message||error),true);return false}
+};
+/* Intercept only the profile Message control so its click cannot trigger the profile/card surface. */
+document.addEventListener('click',function(event){
+ const button=event.target&&event.target.closest&&event.target.closest('#scopeProfileModal button[onclick*="scopeOpenProfileMessage"]');
+ if(!button)return;
+ const match=(button.getAttribute('onclick')||'').match(/scopeOpenProfileMessage\\(['"]([^'"]+)['"]\\)/);
+ if(!match)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ window.scopeOpenProfileMessage(match[1]);
+},true);
+if(profile){
+ const observer=new MutationObserver(()=>{if(profile.classList.contains('open'))measureProfile()});
+ observer.observe(profile,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('resize',measureProfile,{passive:true});
+ window.addEventListener('orientationchange',()=>setTimeout(measureProfile,80),{passive:true});
+ measureProfile();
+}
+})();</script>`;
+            if (!finalHtml.includes("scope-profile-message-and-neutral-bubble-v4")) {
+                const scopeMessagingEnd = finalHtml.toLowerCase().lastIndexOf("</body>");
+                if (scopeMessagingEnd >= 0)
+                    finalHtml = finalHtml.slice(0, scopeMessagingEnd) + scopeMessagingAndBubblePatch + finalHtml.slice(scopeMessagingEnd);
+                else
+                    finalHtml += scopeMessagingAndBubblePatch;
+            }
             const headers = new Headers();
             headers.delete("content-length");
             headers.delete("content-encoding");
