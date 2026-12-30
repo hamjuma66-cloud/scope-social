@@ -133,6 +133,5 @@
     }
     .scope-focused-post-placeholder { pointer-events:none; }
   `;
-  `;
   document.head.appendChild(style);
 })();
