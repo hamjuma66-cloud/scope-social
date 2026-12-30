@@ -255,8 +255,8 @@
       border-radius:13px!important;
       outline:0!important;
       box-shadow:none!important;
-      background:#EAF0F6!important;
-      color:#152536!important;
+      background:#173653!important;
+      color:#F8FAFC!important;
       overflow-wrap:anywhere!important;
       box-sizing:border-box!important;
     }
