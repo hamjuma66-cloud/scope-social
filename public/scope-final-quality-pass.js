@@ -18,8 +18,8 @@
     'body.scope-app #chatMessages .bubble.theirs,body.scope-app .chat-thread .bubble.theirs,body.scope-app #communityChatList .bubble.theirs,body.scope-app #communityDiscussionList .bubble.theirs{background:#eef2f6!important;color:#172033!important;border:1px solid #d5dde7!important}',
     'body.scope-app #chatMessages .bubble.mine,body.scope-app .chat-thread .bubble.mine,body.scope-app #communityChatList .bubble.mine,body.scope-app #communityDiscussionList .bubble.mine{background:#173653!important;color:#fff!important;border:1px solid #2c587b!important}',
     'body.scope-app #chatMessages .bubble *,body.scope-app .chat-thread .bubble *,body.scope-app #communityChatList .bubble *,body.scope-app #communityDiscussionList .bubble *{color:inherit!important;-webkit-text-fill-color:currentColor!important}',
-    'body.scope-app .scope-editbox .scope-comment{background:#f1f3f6!important;color:#172033!important;border:1px solid #d5dce5!important;border-radius:13px 13px 13px 4px!important;max-width:min(82vw,560px)!important;padding:9px 12px 12px!important;margin:7px 0 10px!important;line-height:1.45!important}',
-    'body.scope-app .scope-editbox .scope-comment *{color:#172033!important;-webkit-text-fill-color:#172033!important}',
+    'body.scope-app .scope-editbox .scope-comment{background:#173653!important;color:#f8fafc!important;border:0!important;border-radius:12px 12px 12px 3px!important;max-width:min(82vw,560px)!important;padding:9px 12px 12px!important;margin:7px 0 10px!important;line-height:1.45!important;box-shadow:none!important}',
+    'body.scope-app .scope-editbox .scope-comment *{color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important}',
     '#scopeFocusedCommentsOverlay.open{position:fixed!important;left:0!important;right:0!important;top:var(--scope-header-bottom,0px)!important;bottom:var(--scope-dock-height,0px)!important;z-index:1490!important;display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;background:#fff!important;color:#172033!important;overflow:hidden!important;pointer-events:auto!important}',
     '#scopeFocusedCommentsOverlay .scope-focused-comments-top{flex:0 0 48px!important;min-height:48px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:#fff!important;color:#172033!important;border-bottom:1px solid #e5eaf0!important}',
     '#scopeFocusedCommentsOverlay #scopeFocusedCommentsStage{display:flex!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;overflow-y:auto!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#172033!important}',
@@ -295,6 +295,7 @@
       if(y<28||y<previous-4)header.classList.remove('scope-shortcuts-hidden');
       else if(y>previous+4&&y>72)header.classList.add('scope-shortcuts-hidden');
       positions.set(target,y);
+      window.requestAnimationFrame(()=>{syncViewportVars();if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay()});
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
     window.addEventListener('scroll',handleScroll,{passive:true});
