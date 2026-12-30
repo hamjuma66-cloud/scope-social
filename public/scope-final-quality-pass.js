@@ -234,6 +234,8 @@
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
     window.addEventListener('scroll',handleScroll,{passive:true});
+    const main=document.querySelector('body.scope-app main');
+    if(main)main.addEventListener('scroll',handleScroll,{passive:true});
     header.classList.remove('scope-shortcuts-hidden');
   }
   function installLegacyRoutes(){
