@@ -118,7 +118,7 @@ jobs:
         run: |
           set -e
           npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           import fs from 'node:fs';
@@ -522,7 +522,7 @@ jobs:
           curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/api/health?scopecheck=${GITHUB_SHA}" -o /tmp/scope-health.json
           cat /tmp/scope-health.json
           npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           import fs from 'node:fs';
