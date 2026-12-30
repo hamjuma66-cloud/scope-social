@@ -938,7 +938,7 @@
           min-height 180ms cubic-bezier(.2,.75,.25,1),
           max-height 180ms cubic-bezier(.2,.75,.25,1),
           flex-basis 180ms cubic-bezier(.2,.75,.25,1),
-          opacity 220ms ease !important;
+          opacity 140ms ease !important;
       }
       body.scope-app header.scope-header.scope-shortcuts-collapsed .scope-top-shortcuts {
         flex: 0 0 0px !important;
