@@ -220,9 +220,9 @@
     if(!header||!nav||header.dataset.scopeShortcutScrollBound==='1')return;
     header.dataset.scopeShortcutScrollBound='1';
 
-    /* Scroll-linked collapse: the shortcut row follows the user's actual scroll
-       distance. It never snaps between two states, and the header/main boundary
-       is measured after each visual frame so the workspace cannot jump. */
+    /* Smooth scroll-linked collapse: a separate target is eased toward frame by frame,
+       filtering tiny reversals so the shortcut row never jitters or snaps. The header/main
+       boundary is measured after each visual frame to keep the workspace stable. */
     const style=getComputedStyle(nav);
     const metrics={
       height:Math.max(0,nav.getBoundingClientRect().height),
