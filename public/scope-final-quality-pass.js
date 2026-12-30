@@ -161,9 +161,28 @@
     document.querySelectorAll('.scope-tv-face').forEach(el=>{if(!el.closest('#scopePuzzleRescueTV'))el.remove()});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
-  const observer=new MutationObserver(records=>{if(records.some(r=>r.addedNodes&&r.addedNodes.length))install()});
-  observer.observe(document.documentElement,{childList:true,subtree:true});
-  document.addEventListener('click',e=>{if(e.target.closest?.('.feed-card .post-actions button[onclick*="openPostComments"]'))setTimeout(fixCommentsOverlay,60)},true);
-  document.addEventListener('click',e=>{if(e.target.closest?.('#scopeFocusedCommentsClose'))setTimeout(()=>{document.body.style.overflow=''},0)},true);
+  const originalNavigate=window.navigateScope;
+  if(typeof originalNavigate==='function'&&!originalNavigate.__scopeFinalQualityWrapped){
+    const wrapped=function(view){
+      const result=originalNavigate.apply(this,arguments);
+      window.setTimeout(()=>{
+        syncViewportVars();
+        if(view==='creatorStudio')ensureCreatorEarnings();
+        if(view==='theater')ensureSceneryPages();
+        if(view==='reels')scanReels(document);
+        if(view==='feed'||view==='reels')patchReplyButtons(document);
+      },180);
+      return result;
+    };
+    wrapped.__scopeFinalQualityWrapped=true;window.navigateScope=wrapped;
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest?.('.feed-card .post-actions button[onclick*="openPostComments"]')){
+      window.setTimeout(()=>{fixCommentsOverlay();patchReplyButtons(document)},80);
+    }
+  },true);
+  document.addEventListener('click',e=>{if(e.target.closest?.('#scopeFocusedCommentsClose'))window.setTimeout(()=>{document.body.style.overflow=''},0)},true);
+  const feedRoot=$('feedPosts')||$('feedList')||$('feed');
+  if(feedRoot&&'MutationObserver'in window)new MutationObserver(()=>patchReplyButtons(feedRoot)).observe(feedRoot,{childList:true,subtree:true});
   window.scopeOpenScenerySearch=openScenerySearch;
 })();
