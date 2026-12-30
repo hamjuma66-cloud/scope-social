@@ -11,6 +11,9 @@ on:
 permissions:
   contents: write
   actions: read
+concurrency:
+  group: scope-release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -33,7 +36,14 @@ jobs:
             echo "Lockfile is already current."
           else
             git commit -m "Regenerate lockfile without Netlify dependencies"
-            git push origin "HEAD:${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+            for attempt in 1 2 3 4; do
+              git fetch origin "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}:refs/remotes/origin/${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+              git rebase "origin/${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+              if git push origin "HEAD:${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"; then exit 0; fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not push regenerated lockfile after four synchronized attempts."
+            exit 1
           fi
       - run: npm ci
       - name: Build static application
@@ -53,7 +63,14 @@ jobs:
             echo "Compiled Worker module is unchanged."
           else
             git commit -m "Build deployable Worker release module"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            for attempt in 1 2 3 4; do
+              git fetch origin "${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+              git rebase "origin/${GITHUB_REF_NAME}"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not push compiled Worker module after four synchronized attempts."
+            exit 1
           fi
       - name: Check inline application JavaScript syntax
         run: node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for(const script of scripts) new Function(script); console.log('Inline JavaScript syntax OK');"
