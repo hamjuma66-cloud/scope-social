@@ -1226,6 +1226,55 @@ observer.observe(modal,{attributes:true,attributeFilter:['class']});
           if (scopeReportClose >= 0) finalHtml = finalHtml.slice(0, scopeReportClose) + scopeReelReportNavigationPatch + finalHtml.slice(scopeReportClose);
           else finalHtml += scopeReelReportNavigationPatch;
         }
+        const scopeMessagingAndBubblePatch = `<style id="scope-profile-message-and-neutral-bubble-v3">
+/* Compact, distinct comment bubbles; keep replies and their controls inside each bubble. */
+body.scope-app .scope-comment{display:table!important;width:fit-content!important;max-width:min(88%,620px)!important;min-width:0!important;margin:9px 0 16px!important;padding:9px 12px 20px!important;background:#101d31!important;border:1px solid #40516a!important;border-radius:14px!important;box-sizing:border-box!important;position:relative!important}
+body.scope-app .scope-comment>.inline,body.scope-app .scope-comment>.post-text,body.scope-app .scope-comment>.comment-actions{max-width:100%!important;overflow-wrap:anywhere!important;word-break:normal!important}
+body.scope-app .scope-comment .post-text{white-space:pre-wrap!important;line-height:1.42!important}
+body.scope-app .scope-comment .comment-reaction-attachment{background:#202b3b!important;border:1px solid #65748a!important;box-shadow:none!important}
+body.scope-app .scope-comment .comm-react-chip,body.scope-app .comm-react-bar .comm-react-chip{background:transparent!important;color:#f3f6fb!important;border-color:transparent!important;box-shadow:none!important}
+body.scope-app .scope-reaction-total,body.scope-app .scope-post-action-line .scope-reaction-total,body.scope-app .message-reaction-summary,body.scope-app .scope-comment .comment-reaction-attachment{background:#202b3b!important;color:#f3f6fb!important;border:1px solid #65748a!important;box-shadow:none!important}
+body.scope-app .scope-reaction-total b,body.scope-app .message-reaction-summary b{color:#f3f6fb!important}
+body.scope-app .scope-post-reactions .scope-star-react.active{background:#263449!important;color:#f3f6fb!important;border:1px solid #91a0b5!important;box-shadow:none!important}
+@media(max-width:420px){body.scope-app .scope-comment{max-width:94%!important}}
+</style><script id="scope-profile-message-and-neutral-bubble-v3">(function(){
+'use strict';
+function signedInUser(){
+ try{if(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)return currentUser}catch(_){}
+ return window.currentUser&&window.currentUser.id?window.currentUser:null;
+}
+window.scopeOpenProfileMessage=async function(userId){
+ const me=signedInUser();
+ if(!me||!me.id){window.notify?.('Please log in to message SCOPE members.',true);return false}
+ if(!userId||userId===me.id){window.notify?.('Choose another member to start a conversation.',true);return false}
+ try{
+  if(typeof memberMap!=='undefined'&&!memberMap.has(userId)){
+   const result=await db.from('profiles').select('*').eq('id',userId).maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data)throw new Error('This member profile is not available.');
+   memberMap.set(userId,result.data);
+  }
+  if(typeof window.closeScopeProfile==='function')window.closeScopeProfile();
+  if(typeof window.openChatWith!=='function')throw new Error('Messaging is still loading. Please try again.');
+  await window.openChatWith(userId);
+  return true;
+ }catch(error){window.notify?.('Could not open this conversation: '+(error?.message||error),true);return false}
+};
+/* Intercept only the profile Message control so its click cannot trigger the profile/card surface. */
+document.addEventListener('click',function(event){
+ const button=event.target&&event.target.closest&&event.target.closest('#scopeProfileModal button[onclick*="scopeOpenProfileMessage"]');
+ if(!button)return;
+ const match=(button.getAttribute('onclick')||'').match(/scopeOpenProfileMessage\\(['"]([^'"]+)['"]\\)/);
+ if(!match)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ window.scopeOpenProfileMessage(match[1]);
+},true);
+})();</script>`;
+        if (!finalHtml.includes("scope-profile-message-and-neutral-bubble-v3")) {
+          const scopeMessagingEnd = finalHtml.toLowerCase().lastIndexOf("</body>");
+          if (scopeMessagingEnd >= 0) finalHtml = finalHtml.slice(0, scopeMessagingEnd) + scopeMessagingAndBubblePatch + finalHtml.slice(scopeMessagingEnd);
+          else finalHtml += scopeMessagingAndBubblePatch;
+        }
         const headers = new Headers();
       headers.delete("content-length");
       headers.delete("content-encoding");
