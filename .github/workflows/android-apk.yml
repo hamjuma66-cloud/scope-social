@@ -13,6 +13,7 @@ on:
       - "public/scope-theater.js"
       - "public/scope-messages-comments-polish.js"
       - "public/scope-performance-observer.js"
+      - "public/scope-living-worlds.js"
       - ".github/workflows/android-apk.yml"
 
 permissions:
