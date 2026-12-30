@@ -11,7 +11,7 @@
     @media (max-width: 850px) {
       html body.scope-app header.scope-header {
         position: fixed !important;
-        top: max(8px, var(--scope-native-safe-top, env(safe-area-inset-top, 0px))) !important;
+        top: 0 !important;
         left: 0 !important;
         right: 0 !important;
         width: 100vw !important;
@@ -662,4 +662,240 @@
     };
     void run();
   }, true);
+})();
+
+
+/* SCOPE finalisation pass: stable Reel playback, collapsing shortcut row, AI header alignment. */
+(function () {
+  'use strict';
+  const style = document.createElement('style');
+  style.id = 'scope-finalisation-layout-v1';
+  style.textContent = `
+    @media (max-width: 850px) {
+      body.scope-app header.scope-header {
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        border-radius: 0 !important;
+        padding-top: calc(10px + var(--scope-native-safe-top, env(safe-area-inset-top, 0px))) !important;
+      }
+      body.scope-app header.scope-header .scope-top-shortcuts {
+        display: flex !important;
+        max-height: 42px !important;
+        opacity: 1 !important;
+        overflow: hidden !important;
+        transform: translateY(0) !important;
+        transition: max-height 180ms ease, opacity 150ms ease, transform 180ms ease, margin 180ms ease !important;
+        will-change: max-height, opacity, transform;
+      }
+      body.scope-app header.scope-header.scope-shortcuts-collapsed .scope-top-shortcuts {
+        max-height: 0 !important;
+        opacity: 0 !important;
+        transform: translateY(-8px) !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        pointer-events: none !important;
+      }
+      body.scope-app header.scope-header {
+        transition: padding-bottom 180ms ease, gap 180ms ease !important;
+      }
+      body.scope-app header.scope-header.scope-shortcuts-collapsed {
+        gap: 0 !important;
+        padding-bottom: 7px !important;
+      }
+      body.scope-app #reelsList.reels-snap {
+        scroll-snap-type: none !important;
+        scroll-behavior: auto !important;
+      }
+      body.scope-app #reelsList > .reel-card {
+        scroll-snap-align: none !important;
+        transform: none !important;
+        animation: none !important;
+      }
+      body.scope-app #reelsList .reel-video-wrap,
+      body.scope-app #reelsList .reel-video-wrap video {
+        transform: none !important;
+        animation: none !important;
+      }
+      body.scope-app #messages #aiChatThreadView > .split {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        width: 100% !important;
+        min-height: 56px !important;
+        max-height: none !important;
+        padding: 8px 12px !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: inset 0 -1px 0 #d9e1e9 !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+      }
+      body.scope-app #messages #aiChatThreadView > .split > .inline {
+        display: flex !important;
+        align-items: center !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        gap: 10px !important;
+        border: 0 !important;
+        background: transparent !important;
+      }
+      body.scope-app #messages #aiChatThreadView > .split > .inline > button {
+        flex: 0 0 40px !important;
+        width: 40px !important;
+        height: 40px !important;
+        position: relative !important;
+        z-index: 2 !important;
+      }
+      body.scope-app #messages #aiChatThreadView .scope-ai-brand-avatar {
+        position: relative !important;
+        z-index: 2 !important;
+        flex: 0 0 40px !important;
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 50% !important;
+        border: 1px solid #d6aa4b !important;
+        background: #101b32 !important;
+        overflow: hidden !important;
+      }
+      body.scope-app #messages #aiChatThreadView > .split::before,
+      body.scope-app #messages #aiChatThreadView > .split::after {
+        content: none !important;
+        display: none !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* Hide only the shortcut row while the main workspace scrolls upward; keep the logo row fixed. */
+  function installHeaderScroll() {
+    const header = document.querySelector('body.scope-app header.scope-header');
+    const main = document.querySelector('body.scope-app main');
+    if (!header || !main || main.dataset.scopeHeaderScrollBound === '1') return;
+    main.dataset.scopeHeaderScrollBound = '1';
+    let last = main.scrollTop || 0;
+    let accumulated = 0;
+    main.addEventListener('scroll', function () {
+      const now = main.scrollTop || 0;
+      const delta = now - last;
+      last = now;
+      if (now <= 8) {
+        accumulated = 0;
+        header.classList.remove('scope-shortcuts-collapsed');
+      } else if (Math.abs(delta) >= 2) {
+        accumulated += delta;
+        if (accumulated > 12) {
+          header.classList.add('scope-shortcuts-collapsed');
+          accumulated = 0;
+        } else if (accumulated < -8) {
+          header.classList.remove('scope-shortcuts-collapsed');
+          accumulated = 0;
+        }
+      }
+      requestAnimationFrame(function () {
+        const bottom = Math.ceil(header.getBoundingClientRect().bottom);
+        document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
+      });
+    }, { passive: true });
+    window.addEventListener('resize', function () {
+      const bottom = Math.ceil(header.getBoundingClientRect().bottom);
+      document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
+    }, { passive: true });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', installHeaderScroll, { once: true });
+  } else installHeaderScroll();
+  const bodyObserver = new MutationObserver(installHeaderScroll);
+  bodyObserver.observe(document.documentElement, { childList: true, subtree: true });
+
+  /* One lazy-loading observer owns Reel playback: never start every Reel together. */
+  window.bindReelsAutoplay = function () {
+    if (window.reelsObserver) window.reelsObserver.disconnect();
+    const videos = Array.from(document.querySelectorAll('#reelsSection .reel-autoplay-video, #reelsList .reel-autoplay-video'));
+    videos.forEach(function (video) {
+      video.pause();
+      video.preload = 'none';
+      video.playsInline = true;
+      video.loop = true;
+      video.muted = !window.scopeReelAudioUnlocked || video.dataset.scopeUserMuted === '1';
+      video.defaultMuted = video.muted;
+    });
+    if (!('IntersectionObserver' in window)) {
+      let ticking = false;
+      const activateVisible = function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          ticking = false;
+          const visible = videos.filter(function (video) {
+            const rect = video.getBoundingClientRect();
+            const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+            return visibleHeight / Math.max(1, rect.height) >= 0.6;
+          }).sort(function (a, b) {
+            return Math.abs(a.getBoundingClientRect().top) - Math.abs(b.getBoundingClientRect().top);
+          })[0];
+          videos.forEach(function (video) {
+            if (video !== visible) video.pause();
+          });
+          if (visible) {
+            if (!visible.dataset.loaded && visible.dataset.src) {
+              visible.src = visible.dataset.src;
+              visible.dataset.loaded = '1';
+              visible.load();
+            }
+            visible.muted = !window.scopeReelAudioUnlocked || visible.dataset.scopeUserMuted === '1';
+            visible.play().catch(function () {});
+          }
+        });
+      };
+      if (window.scopeReelFallbackHandler) {
+        window.removeEventListener('scroll', window.scopeReelFallbackHandler);
+        window.removeEventListener('resize', window.scopeReelFallbackHandler);
+      }
+      window.scopeReelFallbackHandler = activateVisible;
+      window.addEventListener('scroll', activateVisible, { passive: true });
+      window.addEventListener('resize', activateVisible, { passive: true });
+      activateVisible();
+      return;
+    }
+    window.reelsObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        const video = entry.target;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          videos.forEach(function (other) { if (other !== video) other.pause(); });
+          if (!video.dataset.loaded && video.dataset.src) {
+            video.src = video.dataset.src;
+            video.dataset.loaded = '1';
+            video.preload = 'metadata';
+            video.load();
+          }
+          video.muted = !window.scopeReelAudioUnlocked || video.dataset.scopeUserMuted === '1';
+          video.defaultMuted = video.muted;
+          const playWhenReady = function () {
+            if (video.isConnected && !document.hidden && entry.isIntersecting) video.play().catch(function () {});
+          };
+          if (video.readyState >= 2) playWhenReady();
+          else {
+            video.addEventListener('canplay', playWhenReady, { once: true });
+          }
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: [0.2, 0.6, 0.85] });
+    videos.forEach(function (video) { window.reelsObserver.observe(video); });
+  };
+  const oldRenderReels = window.renderReels;
+  if (typeof oldRenderReels === 'function' && !oldRenderReels.__scopeStablePlayback) {
+    const stableRender = function () {
+      const result = oldRenderReels.apply(this, arguments);
+      requestAnimationFrame(function () { window.bindReelsAutoplay(); });
+      return result;
+    };
+    stableRender.__scopeStablePlayback = true;
+    window.renderReels = stableRender;
+  }
 })();
