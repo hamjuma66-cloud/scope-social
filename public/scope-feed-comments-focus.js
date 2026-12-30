@@ -85,7 +85,8 @@
     const overlay = ensureOverlay();
     const stage = overlay.querySelector('#scopeFocusedCommentsStage');
     const closeButton=overlay.querySelector('#scopeFocusedCommentsClose');
-    stage.replaceChildren(makePostPreview(card), panel);
+    const preview = makePostPreview(card);
+    stage.replaceChildren(preview, panel);
     panel.classList.remove('hidden');
     panel.classList.add('scope-focused-comments-active');
     panel.style.display = 'block';
@@ -127,8 +128,8 @@
     #scopeFocusedCommentsOverlay {
       display:none!important;
       position:fixed!important;
-      inset:var(--scope-header-bottom, 0px) 0 var(--scope-dock-height, 72px) 0!important;
-      z-index:1450!important;
+      inset:var(--scope-header-bottom, 120px) 0 var(--scope-dock-height, 76px) 0!important;
+      z-index:1100!important;
       background:#101b32!important;
       color:#fff!important;
       flex-direction:column!important;
@@ -279,20 +280,23 @@
     #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
     #scopeFocusedCommentsStage .scope-comment .scope-comment{background:#174a78!important;color:#fff!important}
     #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
-    #scopeFocusedCommentsStage .scope-editbox .inline {
+    #scopeFocusedCommentsStage .scope-editbox > .inline:last-child {
+      position:sticky!important;
+      bottom:0!important;
+      z-index:6!important;
       display:flex!important;
       align-items:center!important;
       gap:7px!important;
       width:100%!important;
       margin:12px 0 0!important;
-      padding:8px 0!important;
+      padding:8px 0 max(8px,env(safe-area-inset-bottom))!important;
       background:#fff!important;
       border:0!important;
       border:0!important;
       border-radius:0!important;
       box-shadow:none!important;
     }
-    #scopeFocusedCommentsStage .scope-editbox .inline input {
+    #scopeFocusedCommentsStage .scope-editbox > .inline:last-child input {
       flex:1 1 auto!important;
       min-width:0!important;
       margin:0!important;
@@ -301,7 +305,7 @@
       border:1px solid #cbd5e1!important;
       border-radius:8px!important;
     }
-    #scopeFocusedCommentsStage .scope-editbox .inline button {
+    #scopeFocusedCommentsStage .scope-editbox > .inline:last-child button {
       flex:0 0 auto!important;
       box-shadow:none!important;
     }
