@@ -120,6 +120,7 @@ jobs:
             name = "ScopeMediaPermissions",
             permissions = {
               @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }),
+              @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" }),
               @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
               @Permission(alias = "location", strings = { Manifest.permission.ACCESS_COARSE_LOCATION })
             }
@@ -129,6 +130,7 @@ jobs:
             public void requestPermissions(PluginCall call) {
               List<String> aliases = new ArrayList<>();
               if (Boolean.TRUE.equals(call.getBoolean("microphone", false))) aliases.add("microphone");
+              if (Boolean.TRUE.equals(call.getBoolean("notifications", false))) aliases.add("notifications");
               if (Boolean.TRUE.equals(call.getBoolean("camera", false))) aliases.add("camera");
               if (Boolean.TRUE.equals(call.getBoolean("approximateLocation", false))) aliases.add("location");
               if (aliases.isEmpty()) {
@@ -142,6 +144,7 @@ jobs:
             private void mediaPermissionsCallback(PluginCall call) {
               JSObject result = new JSObject();
               result.put("microphone", getPermissionState("microphone").toString().toLowerCase());
+              result.put("notifications", getPermissionState("notifications").toString().toLowerCase());
               result.put("camera", getPermissionState("camera").toString().toLowerCase());
               result.put("approximateLocation", getPermissionState("location").toString().toLowerCase());
               call.resolve(result);
@@ -283,7 +286,7 @@ jobs:
 
       - name: Declare Android microphone and camera permissions
         run: |
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' android/app/src/main/AndroidManifest.xml
 
       - name: Build installable debug APK
         working-directory: android
