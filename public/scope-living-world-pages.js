@@ -10,7 +10,27 @@ const episodes=[
 ];
 let completed=[],unlocked=1,selected=1,avatar=.5,raf=0,scene=1,started=0,answerChosen=null;
 const roles=[['explorer','Explorer'],['detective','Detective'],['actor','Actor'],['strategist','Strategist'],['creator','Creator']];
-function nav(id){if(typeof window.navigateScope==='function')window.navigateScope(id)}
+function nav(id){
+ const worldPages=()=>Array.from(document.querySelectorAll('#dashboard > .scope-view[id^="lw"]'));
+ if(id==='live'||id==='liveSection'){
+  worldPages().forEach(el=>{el.classList.add('hidden');el.classList.remove('active','scope-route-active');el.style.setProperty('display','none','important')});
+  if(typeof window.navigateScope==='function')window.navigateScope('liveSection');
+  if(typeof window.scopeSetLiveBrowseMode==='function')window.scopeSetLiveBrowseMode('solo');
+  return true;
+ }
+ const target=$(id);if(!target)return false;
+ // Living Worlds screens are full-screen subpages, not registered SCOPE tabs.
+ if(typeof window.navigateScope==='function')window.navigateScope('liveSection');
+ worldPages().forEach(el=>{el.classList.add('hidden');el.classList.remove('active','scope-route-active');el.style.setProperty('display','none','important')});
+ $('liveSection')?.classList.add('hidden');
+ $('liveSection')?.style.setProperty('display','none','important');
+ target.classList.remove('hidden','scope-route-hidden');
+ target.classList.add('active','scope-route-active');
+ target.style.setProperty('display','block','important');
+ const main=document.querySelector('body.scope-app main');if(main)main.scrollTop=0;
+ window.scrollTo?.({top:0,behavior:'instant'});
+ return true;
+}
 function page(id,title,body){
  const dash=$('dashboard');if(!dash)return null;let el=$(id);
  if(!el){el=document.createElement('section');el.id=id;el.className='section scope-view';dash.appendChild(el)}
