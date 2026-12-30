@@ -16627,12 +16627,23 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
 <style id="scope-final-fixed-five-shortcuts-and-two-live-modes-v1">
 @media(max-width:850px){
  body.scope-app header.scope-header{
-  position:fixed!important;top:max(30px,calc(env(safe-area-inset-top,0px) + 8px))!important;
+  position:fixed!important;top:max(30px,calc(var(--scope-native-top-inset,env(safe-area-inset-top,0px)) + 8px))!important;
   left:0!important;right:0!important;width:100vw!important;max-width:none!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
   margin:0!important;display:flex!important;flex-direction:column!important;
-  align-items:stretch!important;overflow:visible!important;max-height:none!important;
-  transform:none!important;padding-top:10px!important;
-  z-index:1300!important;isolation:isolate!important;visibility:visible!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;
+  overflow:visible!important;clip-path:none!important;transform:none!important;
+  padding:10px 8px 9px!important;box-sizing:border-box!important;
+  z-index:2147483000!important;isolation:isolate!important;visibility:visible!important;
+ }
+ body.scope-app header.scope-header::before{
+  content:""!important;position:absolute!important;inset:0!important;
+  z-index:0!important;pointer-events:none!important;
+ }
+ body.scope-app header.scope-header>.brand-wrap,
+ body.scope-app header.scope-header>.scope-top-shortcuts,
+ body.scope-app header.scope-header>.top-actions{
+  position:relative!important;z-index:2!important;visibility:visible!important;
  }
  body.scope-app header.scope-header .scope-top-shortcuts{
   position:relative!important;z-index:1301!important;isolation:isolate!important;
