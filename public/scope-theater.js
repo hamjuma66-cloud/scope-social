@@ -398,6 +398,7 @@
   function thOpenFootballFixtures(){
     thViewer('Today’s fixtures & scores','<p class="sub">Today’s matches across major competitions. Scores and match status refresh automatically while this page is open.</p><button type="button" class="scope-th-action" data-th-action="football-refresh">↻ Refresh matches</button><div id="scopeThFootballFixtures" aria-live="polite" class="scope-th-football-fixtures">Loading today’s fixtures…</div><p id="scopeThFootballStatus" class="scope-th-note" role="status">Connecting to the match-data provider…</p>');
     $('scopeTheaterViewer')?.querySelector('[data-th-back]')?.replaceChildren(document.createTextNode('← Back to Football'));
+    if(!window.__scopeThFootballRefreshTimer)window.__scopeThFootballRefreshTimer=window.setInterval(()=>{const viewer=$('scopeTheaterViewer');if(viewer&&!viewer.classList.contains('hidden')&&$('scopeThFootballFixtures'))thLoadDailyFootballFixtures()},60000);
     thLoadDailyFootballFixtures();
   }
   async function thLoadDailyFootballFixtures(){
@@ -426,7 +427,6 @@
     });
     const updated=new Intl.DateTimeFormat('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}).format(new Date());
     status.textContent='Updated '+updated+' (East Africa Time). Scores supplied by ESPN; refreshes every minute while this page is open.';
-    if(!window.__scopeThFootballRefreshTimer)window.__scopeThFootballRefreshTimer=window.setInterval(()=>{const v=$('scopeTheaterViewer');if(v&&!v.classList.contains('hidden')&&$('scopeThFootballFixtures'))thLoadDailyFootballFixtures()},60000);
   }
   function thOpenFootballTV(){
     thViewer('Live Football TV','<div class="scope-th-note"><b>Feature not yet available.</b><p>SCOPE has not yet acquired the broadcast licences and provider agreements needed to show live football matches.</p><p>Live sports rights are licensed by competition, broadcaster and territory. When SCOPE secures the required rights for Kenya and other supported countries, authorised streams can appear here.</p><p>Until then, SCOPE will not rebroadcast unauthorised streams or protected match footage.</p></div>');
