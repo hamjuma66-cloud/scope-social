@@ -85,7 +85,7 @@
     const overlay = ensureOverlay();
     const stage = overlay.querySelector('#scopeFocusedCommentsStage');
     const closeButton=overlay.querySelector('#scopeFocusedCommentsClose');
-    stage.replaceChildren(closeButton, makePostPreview(card), panel);
+    stage.replaceChildren(makePostPreview(card), panel);
     panel.classList.remove('hidden');
     panel.classList.add('scope-focused-comments-active');
     panel.style.display = 'block';
@@ -250,8 +250,8 @@
       border-radius:13px!important;
       outline:0!important;
       box-shadow:none!important;
-      background:#EAF0F6!important;
-      color:#152536!important;
+      background:#123b67!important;
+      color:#fff!important;
       overflow-wrap:anywhere!important;
       box-sizing:border-box!important;
     }
@@ -260,7 +260,7 @@
     #scopeFocusedCommentsStage .scope-comment .scope-mini,
     #scopeFocusedCommentsStage .scope-comment .comment-actions,
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
-      color:#152536!important;
+      color:#fff!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-reaction-attachment,
     #scopeFocusedCommentsStage .scope-comment .comm-react-chip {
@@ -277,7 +277,8 @@
       color:#f5cf70!important;
     }
     #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
-    #scopeFocusedCommentsStage .scope-comment .scope-comment{background:#174a78!important}
+    #scopeFocusedCommentsStage .scope-comment .scope-comment{background:#174a78!important;color:#fff!important}
+    #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
     #scopeFocusedCommentsStage .scope-editbox .inline {
       display:flex!important;
       align-items:center!important;
@@ -287,7 +288,7 @@
       padding:8px 0!important;
       background:#fff!important;
       border:0!important;
-      border-top:1px solid #e6eaf0!important;
+      border:0!important;
       border-radius:0!important;
       box-shadow:none!important;
     }
