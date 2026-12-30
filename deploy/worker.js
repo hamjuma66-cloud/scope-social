@@ -403,9 +403,9 @@ export default {
                 return json({ error: "Workers AI is not enabled." }, 503);
             const body = await request.json().catch(() => ({}));
             const messages = Array.isArray(body.messages)
-                ? body.messages.slice(-16)
+                ? body.messages.slice(-8)
                     .filter(m => ["user", "assistant"].includes(m.role) && typeof m.content === "string")
-                    .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
+                    .map(m => ({ role: m.role, content: m.content.slice(0, 2600) }))
                 : [];
             let attachmentContext = "";
             let transcript = "";
@@ -457,7 +457,7 @@ export default {
                     },
                     ...messages
                 ],
-                max_tokens: 500
+                max_tokens: 360
             });
             return json({ reply: result.response || result.result || result.output_text || "I could not generate a reply right now.", transcript });
         }
@@ -1320,6 +1320,82 @@ if(profile){
                     finalHtml = finalHtml.slice(0, scopeMessagingEnd) + scopeMessagingAndBubblePatch + finalHtml.slice(scopeMessagingEnd);
                 else
                     finalHtml += scopeMessagingAndBubblePatch;
+            }
+            const scopePerformancePatch = `<style id="scope-bubble-layout-repair-v7">
+body.scope-app .scope-editbox:has(> .scope-comment){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;width:100%!important;box-sizing:border-box!important}
+body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment{display:flex!important;flex-direction:column!important;align-self:flex-start!important;width:fit-content!important;max-width:min(88%,620px)!important;min-width:0!important;margin:7px 0 12px!important;padding:9px 12px 17px!important;background:#10243b!important;border:1px solid #49617d!important;border-radius:14px 14px 14px 4px!important;color:#f5f8fc!important;box-sizing:border-box!important;overflow-wrap:anywhere!important}
+body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .inline,body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .inline *,body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .post-text,body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .post-text *,body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .scope-mini,body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .comment-actions,body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .comment-actions button{color:#f5f8fc!important}
+body.scope-app .scope-editbox:has(> .scope-comment)>.scope-comment .comment-reaction-attachment{align-self:flex-start!important;max-width:100%!important;left:10px!important;bottom:-10px!important}
+body.scope-app .scope-editbox:has(> .scope-comment)>[id^="comment-reply-hint-"],body.scope-app .scope-editbox:has(> .scope-comment)>[id^="comment-audio-preview-"],body.scope-app .scope-editbox:has(> .scope-comment)>.inline{width:100%!important;align-self:stretch!important;box-sizing:border-box!important}
+body.scope-app .scope-editbox:has(> .scope-comment)>.inline{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+body.scope-app #chatMessages,body.scope-app .chat-thread,body.scope-app #communityChatList,body.scope-app #communityDiscussionList{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+body.scope-app #chatMessages .bubble,body.scope-app .chat-thread .bubble,body.scope-app #communityChatList .bubble,body.scope-app #communityDiscussionList .bubble{display:inline-flex!important;flex-direction:column!important;align-self:flex-start!important;width:fit-content!important;max-width:min(78vw,520px)!important;min-width:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;box-sizing:border-box!important}
+body.scope-app #chatMessages .bubble.mine,body.scope-app .chat-thread .bubble.mine,body.scope-app #communityChatList .bubble.mine,body.scope-app #communityDiscussionList .bubble.mine{align-self:flex-end!important;margin-left:auto!important}
+</style><script id="scope-performance-repair-v1">(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+window.createReel=async function(){
+ const caption=$('reelCaption')?.value?.trim()||'',file=$('reelVideoFile')?.files?.[0];
+ if(!file)return notify('Choose a video to publish.',true);
+ if(file.size>24*1024*1024)return notify('Videos must be 24 MB or smaller with the current safety upload limit.',true);
+ const user=(typeof currentUser!=='undefined'&&currentUser)||window.currentUser;
+ if(!user?.id)return notify('Sign in to publish a Reel.',true);
+ const button=$('publishReelBtn'),mediaId=crypto.randomUUID(),rawExt=(file.name.split('.').pop()||'mp4').toLowerCase(),ext=/^[a-z0-9]{2,8}$/.test(rawExt)?rawExt:'mp4';
+ const path=user.id+'/reels/'+mediaId+'.'+ext,posterPath=user.id+'/posters/'+mediaId+'.jpg';
+ let videoSaved=false,posterSaved=false;
+ if(button){button.disabled=true;button.textContent='Checking & publishing…'}
+ try{
+  const videoPromise=scopeModeratedStorageUpload(path,file,{contentType:file.type||'video/mp4',caption});
+  const durationPromise=scopeReadVideoDuration(file).catch(()=>null);
+  const posterPromise=scopeCreateVideoPoster(file).catch(()=>null);
+  const posterUploadPromise=posterPromise.then(blob=>blob?scopeModeratedStorageUpload(posterPath,blob,{contentType:'image/jpeg',caption}):null);
+  const [videoResult,duration,posterBlob,posterResult]=await Promise.all([videoPromise,durationPromise,posterPromise,posterUploadPromise]);
+  if(videoResult?.error)throw new Error(videoResult.error.message||'The video did not pass SCOPE safety upload.');
+  videoSaved=true;
+  if(posterBlob&&posterResult&&!posterResult.error)posterSaved=true;
+  const videoUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
+  const posterUrl=posterSaved?db.storage.from('scope-media').getPublicUrl(posterPath).data.publicUrl:null;
+  const {error}=await db.from('posts').insert({user_id:user.id,content:caption,image_url:posterUrl,video_url:videoUrl,post_type:'reel',category:'casual',content_origin:'undisclosed',video_format:'short',video_destination:'reels',video_duration_seconds:duration||null}).select('id').single();
+  if(error)throw error;
+  $('reelCaption').value='';$('reelVideoFile').value='';$('scopeReelComposer')?.classList.add('hidden');
+  notify(posterBlob&&!posterSaved?'Reel published successfully. Its preview image could not be prepared.':'Reel published successfully.');
+  Promise.resolve().then(()=>loadFeed()).then(()=>renderReels()).catch(()=>{try{renderReels()}catch(_){}});
+ }catch(error){
+  const cleanup=[];if(videoSaved)cleanup.push(path);if(posterSaved)cleanup.push(posterPath);
+  if(cleanup.length)db.storage.from('scope-media').remove(cleanup).catch(()=>{});
+  notify(error?.message||'Reel could not be published. Please retry.',true);
+ }finally{if(button){button.disabled=false;button.textContent='Publish'}}
+};
+const originalSend=window.sendActiveChatMessage;
+if(typeof originalSend==='function'&&!originalSend.__scopeParallelText){
+ const parallelSend=function(){
+  let voice=false;try{voice=!!dmAudioBlob}catch(_){}
+  const pending=originalSend.apply(this,arguments);
+  if(!voice){const button=$('sendDmBtn');if(button)button.disabled=false}
+  return pending;
+ };
+ parallelSend.__scopeParallelText=true;window.sendActiveChatMessage=parallelSend;
+}
+function hintImages(root){
+ const list=root?.matches?.('img')?[root]:(root?.querySelectorAll?root.querySelectorAll('img'):[]);
+ for(const img of list){
+  if(img.dataset.scopeImageHinted==='1')continue;
+  img.dataset.scopeImageHinted='1';img.decoding='async';
+  if(img.closest('header,.avatar,.scope-avatar,.scope-ai-brand-avatar,#imageLightbox,.reel-video-wrap,.scope-profile-header'))continue;
+  if(!img.hasAttribute('loading'))img.loading='lazy';
+  try{img.fetchPriority='low'}catch(_){}
+ }
+}
+hintImages(document);
+const imageObserver=new MutationObserver(records=>{for(const record of records){if(record.type==='childList')record.addedNodes.forEach(node=>{if(node.nodeType===1)hintImages(node)});else if(record.target?.tagName==='IMG')hintImages(record.target)}});
+imageObserver.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+})();<\/script>`;
+            if (!finalHtml.includes("scope-performance-repair-v1")) {
+                const scopePerformanceEnd = finalHtml.toLowerCase().lastIndexOf("</body>");
+                if (scopePerformanceEnd >= 0)
+                    finalHtml = finalHtml.slice(0, scopePerformanceEnd) + scopePerformancePatch + finalHtml.slice(scopePerformanceEnd);
+                else
+                    finalHtml += scopePerformancePatch;
             }
             const headers = new Headers();
             headers.delete("content-length");
