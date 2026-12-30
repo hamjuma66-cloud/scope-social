@@ -915,3 +915,48 @@
   };
 
 })();
+
+/* SCOPE shortcut-row collapse correction: reclaim the row's layout height. */
+(function () {
+  'use strict';
+  const style = document.createElement('style');
+  style.id = 'scope-shortcut-row-space-reclaim-v1';
+  style.textContent = `
+    @media (max-width: 850px) {
+      body.scope-app header.scope-header .scope-top-shortcuts {
+        box-sizing: border-box !important;
+        flex: 0 0 42px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        margin-block: 0 !important;
+        padding-block: 0 !important;
+        overflow: hidden !important;
+        transform: none !important;
+        transition:
+          height 260ms cubic-bezier(.22,.7,.2,1),
+          min-height 260ms cubic-bezier(.22,.7,.2,1),
+          max-height 260ms cubic-bezier(.22,.7,.2,1),
+          flex-basis 260ms cubic-bezier(.22,.7,.2,1),
+          opacity 220ms ease !important;
+      }
+      body.scope-app header.scope-header.scope-shortcuts-collapsed .scope-top-shortcuts {
+        flex: 0 0 0px !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        max-height: 0 !important;
+        margin-block: 0 !important;
+        padding-block: 0 !important;
+        border-width: 0 !important;
+        opacity: 0 !important;
+        transform: none !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+      }
+      body.scope-app header.scope-header.scope-shortcuts-collapsed {
+        gap: 0 !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+})();
