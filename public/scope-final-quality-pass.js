@@ -71,7 +71,14 @@
         'body.scope-app .sidebar-backdrop.open{display:block!important;z-index:1290!important}',
         'body.scope-app header.scope-header .scope-top-shortcuts{max-height:90px;opacity:1;transform:translateY(0);transition:max-height .18s ease,opacity .16s ease,transform .18s ease;overflow:hidden!important}',
         'body.scope-app header.scope-header.scope-shortcuts-hidden .scope-top-shortcuts{max-height:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;transform:translateY(-8px)!important;overflow:hidden!important;pointer-events:none!important}',
-        'body.scope-app header.scope-header.scope-shortcuts-hidden{gap:0!important}'
+        'body.scope-app header.scope-header.scope-shortcuts-hidden{gap:0!important}',
+    'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay:not(.hidden),body.scope-app #scopeTheaterViewer.scope-theater-page-overlay:not(.hidden){position:fixed!important;inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,72px)!important;z-index:1190!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important;padding:14px 14px 26px!important;background:#fff!important;color:#172033!important;box-sizing:border-box!important;border:0!important;border-radius:0!important}',
+        'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay:not(.hidden) *,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay:not(.hidden) *{max-width:100%}',
+        'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay .split,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay .split{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:9px!important;flex-wrap:wrap!important;margin-bottom:12px!important;padding:8px 0 12px!important;border-bottom:1px solid #e2e8f0!important;background:#fff!important}',
+        'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay .scope-theater-sources,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay .scope-theater-sources{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important;gap:12px!important}',
+        'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay .scope-theater-source,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay .scope-theater-source{background:#fff!important;color:#172033!important;border:1px solid #e2e8f0!important}',
+        'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay .scope-theater-source p,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay .scope-theater-source p{color:#475569!important}',
+        'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay [data-scope-theater-close],body.scope-app #scopeTheaterViewer.scope-theater-page-overlay [data-scope-theater-close]{white-space:nowrap!important}'
   ].join('\n');
   const st=document.createElement('style');st.id='scope-final-quality-pass-v1-style';st.textContent=css;document.head.appendChild(st);
 
@@ -252,8 +259,41 @@
     });
   }
 
+  function ensureTheaterSubpageControls(){
+    const panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');
+    if(panel){
+      panel.classList.add('scope-theater-page-overlay');
+      panel.setAttribute('role','region');panel.setAttribute('aria-label','Theater category page');
+      const head=panel.querySelector(':scope > .split');
+      if(head&&!head.querySelector('[data-scope-theater-close]')){
+        const close=document.createElement('button');close.type='button';close.className='btn secondary small';close.dataset.scopeTheaterClose='1';close.textContent='✕ Close';close.setAttribute('aria-label','Close Theater category');
+        close.addEventListener('click',()=>{window.scopeTheaterHome?.();window.navigateScope?.('theater')});
+        head.appendChild(close);
+      }
+    }
+    if(viewer){
+      viewer.classList.add('scope-theater-page-overlay');
+      viewer.setAttribute('role','region');viewer.setAttribute('aria-label','Theater source page');
+      const head=viewer.querySelector(':scope > .split');
+      if(head&&!head.querySelector('[data-scope-theater-close]')){
+        const close=document.createElement('button');close.type='button';close.className='btn secondary small';close.dataset.scopeTheaterClose='1';close.textContent='✕ Close';close.setAttribute('aria-label','Close Theater source');
+        close.addEventListener('click',()=>{window.scopeTheaterBackToCategory?.()});
+        head.appendChild(close);
+      }
+    }
+  }
+  function watchTheaterSubpages(){
+    const panel=$('scopeTheaterCategory'),viewer=$('scopeTheaterViewer');
+    [panel,viewer].forEach(node=>{
+      if(!node||node.dataset.scopeSubpageObserver==='1')return;
+      node.dataset.scopeSubpageObserver='1';
+      if('MutationObserver'in window)new MutationObserver(()=>ensureTheaterSubpageControls()).observe(node,{childList:true,subtree:true});
+    });
+    ensureTheaterSubpageControls();
+  }
+
   function install(){
-    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
+    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
     const theaterTitle=$('theater')?.querySelector('.section-title');if(theaterTitle)theaterTitle.textContent='Theater & Sceneries';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
@@ -266,9 +306,10 @@
       window.setTimeout(()=>{
         syncViewportVars();
         if(view==='creatorStudio')ensureCreatorEarnings();
-        if(view==='theater'){ensureSceneryPages();ensureFootballPages();}
+        if(view==='theater'){ensureSceneryPages();ensureFootballPages();watchTheaterSubpages();}
         if(view==='reels')scanReels(document);
         if(view==='feed'||view==='reels')patchReplyButtons(document);
+        if(view==='notifications')labelAlertsRefresh();
         if(view==='feed'&&fromHistory&&priorSearchRoute){
           try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage'},'',location.pathname+location.search+priorSearchRoute)}catch(_){}
           restoreSceneryRoute();
