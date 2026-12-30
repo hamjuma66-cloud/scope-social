@@ -85,14 +85,14 @@
     const overlay = ensureOverlay();
     const stage = overlay.querySelector('#scopeFocusedCommentsStage');
     const closeButton=overlay.querySelector('#scopeFocusedCommentsClose');
-    stage.replaceChildren(closeButton, makePostPreview(card), panel);
+    stage.replaceChildren(makePostPreview(card), panel);
     panel.classList.remove('hidden');
     panel.classList.add('scope-focused-comments-active');
     panel.style.display = 'block';
     document.body.style.overflow = 'hidden';
     overlay.classList.add('open');
     stage.scrollTop = 0;
-    stage.setAttribute('aria-label', 'Comments and comment composer');
+    stage.setAttribute('aria-label', 'Post preview and comments');
     const input = panel.querySelector('input[id^="scope-comment-"]');
     if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 80);
     else overlay.querySelector('#scopeFocusedCommentsClose').focus({ preventScroll: true });
@@ -130,7 +130,7 @@
       inset:var(--scope-header-bottom, 0px) 0 var(--scope-dock-height, 72px) 0!important;
       z-index:1450!important;
       background:#101b32!important;
-      color:#f8fafc!important;
+      color:#fff!important;
       flex-direction:column!important;
       min-height:0!important;
       overflow:hidden!important;
@@ -274,7 +274,10 @@
       background:transparent!important;
       border:0!important;
       box-shadow:none!important;
+      color:#f5cf70!important;
     }
+    #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
+    #scopeFocusedCommentsStage .scope-comment .scope-comment{background:#174a78!important}
     #scopeFocusedCommentsStage .scope-editbox .inline {
       display:flex!important;
       align-items:center!important;
