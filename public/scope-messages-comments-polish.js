@@ -12,12 +12,18 @@
  body.scope-app #aiChatThreadView .chat-status{display:none!important}
  body.scope-app #aiChatThreadView .scope-ai-brand-avatar{flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
  #scopeFocusedCommentsOverlay .scope-focused-comments-stage{padding:8px 10px 24px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
- #scopeFocusedCommentsOverlay .scope-focused-comments-card{border:0!important;border-radius:0!important;padding:0!important;margin:0 0 14px!important;overflow:visible!important;box-shadow:none!important}
- #scopeFocusedCommentsOverlay .scope-focused-comments-card>.scope-editbox[id^="scope-comments-"]{display:block!important;background:#0c1728!important;border:1px solid #34445d!important;border-radius:14px!important;padding:12px!important;margin:12px 0 20px!important;overflow:visible!important;height:auto!important;max-height:none!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card{border:0!important;border-radius:0!important;padding:0!important;margin:0!important;overflow:visible!important;box-shadow:none!important;background:transparent!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card>.scope-editbox[id^="scope-comments-"]{display:block!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;overflow:visible!important;height:auto!important;max-height:none!important;box-shadow:none!important}
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .scope-editbox .post-text,
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .post-content{white-space:normal!important;overflow:visible!important;max-height:none!important}
- #scopeFocusedCommentsOverlay .scope-focused-comments-card button{position:static}
- `;
+ #scopeFocusedCommentsOverlay .scope-comment{background:#173653!important;color:#f8fafc!important;border:0!important;border-radius:13px!important;padding:11px 13px!important;box-shadow:none!important;margin:0 0 10px!important}
+ #scopeFocusedCommentsOverlay .scope-comment .post-text,
+ #scopeFocusedCommentsOverlay .scope-comment .post-text *,
+ #scopeFocusedCommentsOverlay .scope-comment .scope-mini,
+ #scopeFocusedCommentsOverlay .scope-comment .comment-actions,
+ #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{color:#f8fafc!important}
+ #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{background:transparent!important;border:0!important;box-shadow:none!important}
+  `;
  const s=document.createElement('style');s.id='scope-messages-comments-polish-v1';s.textContent=css;document.head.appendChild(s);
  function polishHeader(){
   const root=document.getElementById('aiChatThreadView');if(!root)return;
