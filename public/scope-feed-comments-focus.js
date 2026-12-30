@@ -87,51 +87,40 @@
       top:var(--scope-header-bottom,150px);
       bottom:var(--scope-dock-height,72px);
       left:0; right:0; z-index:1450;
-      background:#09111f; color:#f5f7fc;
+      background:transparent; color:inherit;
       flex-direction:column; min-height:0; overflow:hidden;
       padding:0; box-sizing:border-box;
     }
     #scopeFocusedCommentsOverlay.open { display:flex; }
     .scope-focused-comments-close {
       position:absolute; top:8px; right:12px; z-index:10;
-      width:36px; height:36px; border:1px solid #8c6c32;
-      border-radius:50%; background:#e9b94e; color:#172033;
+      width:36px; height:36px; border:1px solid currentColor;
+      border-radius:50%; background:inherit; color:inherit;
       font-size:18px; font-weight:800;
     }
     .scope-focused-comments-stage {
       flex:1 1 auto; min-height:0; height:100%;
       overflow-y:auto; overflow-x:hidden; display:block;
-      padding:8px 10px 20px; overscroll-behavior-y:contain;
+      padding:0 0 12px; overscroll-behavior-y:contain;
       -webkit-overflow-scrolling:touch; touch-action:pan-y;
       scrollbar-width:none;
     }
+    /* Preserve the post's own existing colours, border, radius and typography. */
     .scope-focused-comments-card {
       display:block!important; min-height:0!important;
       max-height:none!important; height:auto!important;
-      overflow:visible!important; margin:0 0 12px!important;
-      box-sizing:border-box!important;
-      background:#101d31!important;
-      border:1px solid #2b3b54!important;
-      border-radius:14px!important;
-      padding:14px!important;
-      box-shadow:none!important;
+      overflow:visible!important; margin:0 0 8px!important;
+      box-sizing:border-box!important; box-shadow:none!important;
     }
     .scope-focused-comments-card > .scope-editbox[id^="scope-comments-"] {
       display:block!important; min-height:0!important;
       max-height:none!important; height:auto!important;
-      overflow:visible!important; border:0!important;
-      box-shadow:none!important; padding:8px 0 16px!important;
-      margin:0!important; background:transparent!important;
+      overflow:visible!important; box-shadow:none!important; margin:0!important;
     }
-    .scope-focused-comments-card > .scope-editbox[id^="scope-comments-"] > * {
-      flex-shrink:0!important;
-    }
+    .scope-focused-comments-card > .scope-editbox[id^="scope-comments-"] > * { flex-shrink:0!important; }
     .scope-focused-comments-card > .scope-editbox[id^="scope-comments-"] > .inline {
-      position:relative!important; bottom:auto!important;
-      z-index:1!important; background:transparent!important;
-      padding:8px 0!important;
+      position:relative!important; bottom:auto!important; z-index:1!important;
     }
     .scope-focused-post-placeholder { pointer-events:none; }
   `;
-  document.head.appendChild(style);
 })();
