@@ -83,13 +83,14 @@
 
     const overlay = ensureOverlay();
     const stage = overlay.querySelector('#scopeFocusedCommentsStage');
-    stage.replaceChildren(makePostPreview(card), panel);
+    stage.replaceChildren(panel);
     panel.classList.remove('hidden');
     panel.classList.add('scope-focused-comments-active');
     panel.style.display = 'block';
     document.body.style.overflow = 'hidden';
     overlay.classList.add('open');
     stage.scrollTop = 0;
+    stage.setAttribute('aria-label', 'Comments and comment composer');
     const input = panel.querySelector('input[id^="scope-comment-"]');
     if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 80);
     else overlay.querySelector('#scopeFocusedCommentsClose').focus({ preventScroll: true });
