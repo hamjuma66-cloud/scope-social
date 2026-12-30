@@ -321,7 +321,7 @@
   }
 
   function install(){
-    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();installFootballCategoryHook();installFootballRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
+    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();installFootballRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
     const theaterTitle=$('theater')?.querySelector('.section-title');if(theaterTitle)theaterTitle.textContent='Theater & Sceneries';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
