@@ -8,7 +8,7 @@ const episodes=[
  {n:2,title:'The Sunken Archive',subtitle:'The records below',question:'The archive says: “I have pages but no voice, a spine but no bones.” What restores the mechanism?',answers:['A book','A compass','A lantern'],correct:0,objective:'Restore the archive mechanism and recover its record.'},
  {n:3,title:'The Heart of the City',subtitle:'The final signal',question:'The beacon needs knowledge, direction and light. Which set completes the circuit?',answers:['Book, compass and lantern','Crown, sword and shield','Shell, feather and stone'],correct:0,objective:'Reach the tower and restore the signal beacon.'}
 ];
-let completed=[],unlocked=1,selected=1,avatar=.5,raf=0,scene=1,started=0,answerChosen=null;
+let completed=[],unlocked=1,selected=1,avatar=.5,raf=0,scene=1,started=0,answerChosen=null;\nlet lwScore=0,lwFinds=[],lwTargets=[],lwKeysBound=false,lwLastTime=0,lwRole='explorer';
 const roles=[['explorer','Explorer'],['detective','Detective'],['actor','Actor'],['strategist','Strategist'],['creator','Creator']];
 function nav(id){
  const worldPages=()=>Array.from(document.querySelectorAll('#dashboard > .scope-view[id^="lw"]'));
@@ -48,16 +48,19 @@ function build(){
   <div class="lw-game">
    <div class="lw-hud"><div><small id="lwEpisodeLabel">EPISODE 01</small><b id="lwGameTitle">The Door Beneath the Lake</b></div><span id="lwGameState">EXPEDITION ACTIVE</span></div>
    <div class="lw-canvas-wrap"><canvas id="lwCanvas" aria-label="Animated Lost City world"></canvas><div id="lwCaption" class="lw-caption">Explore the ruins and find the ancient seal.</div></div>
-   <div class="lw-controls"><div><button data-lw-move="-1" aria-label="Move left">◀</button><button data-lw-move="1" aria-label="Move right">▶</button></div><button class="lw-gold" id="lwObjective">✦ Inspect objective</button></div>
+   <div class="lw-mission"><div><small>YOUR OBJECTIVE</small><b id="lwMissionText">Search the submerged ruins for three ancient clues.</b></div><div class="lw-score"><small>SCORE</small><strong id="lwScore">0</strong></div></div>
+   <div class="lw-progress-track"><span id="lwProgressBar"></span></div>
+   <div class="lw-controls"><div><button data-lw-move="-1" aria-label="Move left">◀</button><button data-lw-move="1" aria-label="Move right">▶</button></div><button class="lw-gold" id="lwObjective">◎ Inspect nearby object</button></div>
+   <div class="lw-inventory" id="lwInventory"><span>DISCOVERIES</span><b id="lwFindCount">0 / 3 clues</b><small id="lwNearby">Move your character towards a glowing object.</small></div>
    <div id="lwChallenge" class="lw-challenge" hidden></div>
    <div class="lw-game-foot"><span>Character: <b id="lwRoleName">Explorer</b></span><button id="lwGameEpisodes">Episodes</button></div>
   </div>`);
  $('lwExplore')?.addEventListener('click',()=>{loadProgress().then(()=>{renderCards();nav('lwEpisodes')})});
  $('lwLockedReturn')?.addEventListener('click',()=>nav('lwEpisodes'));
  $('lwGameEpisodes')?.addEventListener('click',()=>{stop();nav('lwEpisodes')});
- $('lwObjective')?.addEventListener('click',challenge);
+ $('lwObjective')?.addEventListener('click',interactNearby);\n $('lwGame')?.querySelectorAll('[data-lw-move]').forEach(b=>b.addEventListener('click',()=>moveCharacter(Number(b.dataset.lwMove))));
  $('lwEpisodes')?.querySelector('#lwEpisodeCards')?.addEventListener('click',e=>{const b=e.target.closest('[data-lw-episode]');if(b)openEpisode(Number(b.dataset.lwEpisode))});
- $('lwGame')?.querySelectorAll('[data-lw-move]').forEach(b=>b.addEventListener('click',()=>{avatar=Math.max(.12,Math.min(.88,avatar+Number(b.dataset.lwMove)*.07));$('lwCaption').textContent=avatar<.3?'You discover a carved passage between the pillars.':avatar>.7?'The ancient markings shimmer beneath the water.':'You move deeper into the drowned city.'}));
+
  $('lwChallenge')?.addEventListener('click',chooseAnswer);
 }
 async function loadProgress(){
@@ -73,7 +76,7 @@ function renderCards(){
 function openEpisode(n){
  const ep=episodes.find(x=>x.n===n);if(!ep)return;selected=n;
  if(n>unlocked){$('lwLockedTitle').textContent='Episode '+String(n).padStart(2,'0')+' · '+ep.title;$('lwLockedReason').textContent='This episode is locked. Complete Episode '+(n-1)+' first. Your progress is saved to your SCOPE account.';nav('lwLocked');return}
- $('lwEpisodeLabel').textContent='EPISODE '+String(n).padStart(2,'0');$('lwGameTitle').textContent=ep.title;$('lwRoleName').textContent=roles.find(x=>x[0]===($('scopeWorldRole')?.value||'explorer'))?.[1]||'Explorer';$('lwGameState').textContent=completed.includes(n)?'REPLAY MODE':'EXPEDITION ACTIVE';$('lwCaption').textContent=ep.objective;$('lwChallenge').hidden=true;$('lwChallenge').innerHTML='';avatar=.5;nav('lwGame');start(n);
+ $('lwEpisodeLabel').textContent='EPISODE '+String(n).padStart(2,'0');$('lwGameTitle').textContent=ep.title;lwRole=$('scopeWorldRole')?.value||'explorer';$('lwRoleName').textContent=roles.find(x=>x[0]===lwRole)?.[1]||'Explorer';$('lwGameState').textContent=completed.includes(n)?'REPLAY MODE':'EXPEDITION ACTIVE';$('lwCaption').textContent=ep.objective;$('lwChallenge').hidden=true;$('lwChallenge').innerHTML='';avatar=.5;lwScore=0;lwFinds=[];lwTargets=[{id:'seal',x:.22,label:'Ancient seal',detail:'A circular stone seal with five carved symbols. The rising sun is worn smooth.'},{id:'tablet',x:.51,label:'Stone tablet',detail:'A waterlogged inscription: “The city greets the horizon before it wakes.”'},{id:'crystal',x:.79,label:'Luminous crystal',detail:'A crystal hums softly. Its light points towards the sealed doorway.'}];updateMission();nav('lwGame');start(n);
 }
 function challenge(){
  const ep=episodes.find(x=>x.n===selected),box=$('lwChallenge');if(!ep||!box)return;
@@ -81,8 +84,8 @@ function challenge(){
 }
 async function chooseAnswer(e){
  const b=e.target.closest('[data-lw-answer]');if(!b)return;const ep=episodes.find(x=>x.n===selected),idx=Number(b.dataset.lwAnswer),box=$('lwChallenge'),feedback=$('lwFeedback');
- if(idx!==ep.correct){feedback.textContent='The mechanism does not respond. Try another choice.';return}
- box.querySelectorAll('[data-lw-answer]').forEach(x=>x.disabled=true);feedback.textContent='The ancient mechanism awakens. Your expedition has solved the clue.';
+ if(idx!==ep.correct){feedback.textContent='The mechanism does not respond. Try another choice.';lwScore=Math.max(0,lwScore-10);updateMission();return}
+ box.querySelectorAll('[data-lw-answer]').forEach(x=>x.disabled=true);lwScore+=250;updateMission();feedback.textContent='The ancient mechanism awakens. Your expedition has solved the clue.';
  if(completed.includes(selected)){feedback.textContent='This episode is already complete. You can replay it any time.';return}
  const done=document.createElement('button');done.className='lw-gold';done.textContent='Complete episode and save progress';done.addEventListener('click',saveCompletion);box.appendChild(done);
 }
@@ -147,6 +150,96 @@ lwStyle.textContent=`
 @media(prefers-reduced-motion:reduce){.lw-orb,.lw-water{animation:none!important}}
 `;
 document.head.appendChild(lwStyle);
+
+
+function updateMission(){
+ const score=$('lwScore'),count=$('lwFindCount'),bar=$('lwProgressBar'),mission=$('lwMissionText');
+ if(score)score.textContent=String(lwScore);
+ if(count)count.textContent=lwFinds.length+' / 3 clues';
+ if(bar)bar.style.width=(lwFinds.length/3*100)+'%';
+ if(mission)mission.textContent=lwFinds.length===3?'All clues recovered. Return to the ancient seal and solve its riddle.':'Explore the ruins and inspect '+(3-lwFinds.length)+' remaining glowing clue'+(3-lwFinds.length===1?'':'s')+'.';
+}
+function moveCharacter(dir){
+ avatar=Math.max(.08,Math.min(.92,avatar+dir*.055));
+ const near=nearestTarget();
+ $('lwNearby').textContent=near&&near.distance<.15?(lwFinds.includes(near.target.id)?near.target.label+' — already recorded':'Nearby: '+near.target.label+' · tap INSPECT'):'Move towards the glowing clues.';
+ $('lwCaption').textContent=near&&near.distance<.15?'You are close to '+near.target.label+'. Inspect it to investigate.':'You wade through the flooded avenue. Watch for golden lights.';
+}
+function nearestTarget(){
+ let best=null;
+ lwTargets.forEach(target=>{if(lwFinds.includes(target.id))return;const distance=Math.abs(avatar-target.x);if(!best||distance<best.distance)best={target,distance}});
+ return best;
+}
+function interactNearby(){
+ const near=nearestTarget();
+ if(!near||near.distance>.17){
+  $('lwCaption').textContent='Nothing close enough to inspect. Move left or right to approach a golden clue.';
+  $('lwNearby').textContent='No clue within reach.';return;
+ }
+ const {target}=near;lwFinds.push(target.id);
+ const bonus=lwRole==='detective'?150:100;lwScore+=bonus;updateMission();
+ $('lwCaption').textContent=target.label+': '+target.detail;
+ $('lwNearby').textContent='✓ '+target.label+' added to your expedition journal.';
+ if(lwFinds.length===3){
+  $('lwCaption').textContent='All three clues are recorded. The ancient door is ready. Inspect objective to solve its riddle.';
+  $('lwNearby').textContent='✓ All clues found. Open the expedition challenge.';
+  $('lwObjective').textContent='✦ Solve the ancient seal';
+  $('lwObjective').onclick=challenge;
+ }
+}
+function start(n){
+ stop();scene=n;started=performance.now();const canvas=$('lwCanvas'),ctx=canvas?.getContext('2d');if(!ctx)return;
+ if(!lwKeysBound){
+  lwKeysBound=true;
+  document.addEventListener('keydown',e=>{
+   if(!$('lwGame')?.classList.contains('active'))return;
+   if(['ArrowLeft','a','A'].includes(e.key)){e.preventDefault();moveCharacter(-1)}
+   if(['ArrowRight','d','D'].includes(e.key)){e.preventDefault();moveCharacter(1)}
+   if(e.key===' '||e.key==='Enter'){e.preventDefault();interactNearby()}
+  });
+  canvas.addEventListener('pointerdown',e=>{
+   if(!$('lwGame')?.classList.contains('active'))return;
+   const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width;
+   avatar=Math.max(.08,Math.min(.92,x));moveCharacter(0);
+  });
+ }
+ const draw=now=>{
+  if(!$('lwGame')?.classList.contains('active')){stop();return}
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(!w||!h){raf=requestAnimationFrame(draw);return}
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const t=(now-started)/1000,water=ctx.createLinearGradient(0,0,0,h);
+  water.addColorStop(0,'#183a56');water.addColorStop(.38,'#286078');water.addColorStop(1,'#071e32');ctx.fillStyle=water;ctx.fillRect(0,0,w,h);
+  // Sun shafts through the water
+  for(let i=0;i<6;i++){ctx.save();ctx.globalAlpha=.055+Math.sin(t+i)*.018;ctx.fillStyle='#f8e2a9';ctx.beginPath();ctx.moveTo(w*(.08+i*.17),0);ctx.lineTo(w*(.13+i*.17),0);ctx.lineTo(w*(.38+i*.08),h*.73);ctx.lineTo(w*(.28+i*.08),h*.73);ctx.fill();ctx.restore()}
+  // Distant city skyline and temple
+  ctx.fillStyle='#102e43';ctx.beginPath();ctx.moveTo(0,h*.57);ctx.lineTo(0,h*.39);ctx.lineTo(w*.12,h*.32);ctx.lineTo(w*.2,h*.43);ctx.lineTo(w*.29,h*.28);ctx.lineTo(w*.39,h*.43);ctx.lineTo(w*.5,h*.25);ctx.lineTo(w*.62,h*.42);ctx.lineTo(w*.74,h*.3);ctx.lineTo(w*.88,h*.42);ctx.lineTo(w,h*.34);ctx.lineTo(w,h*.62);ctx.fill();
+  const templeX=w*.39,templeY=h*.31,tw=w*.24,th=h*.31;
+  ctx.fillStyle='#9b9a7d';ctx.fillRect(templeX,templeY+th*.25,tw,th*.75);
+  ctx.fillStyle='#c2b68e';ctx.beginPath();ctx.moveTo(templeX-w*.025,templeY+th*.27);ctx.lineTo(templeX+tw*.5,templeY);ctx.lineTo(templeX+tw+w*.025,templeY+th*.27);ctx.closePath();ctx.fill();
+  for(let i=0;i<4;i++){const x=templeX+tw*(.12+i*.23);ctx.fillStyle='#5e7180';ctx.fillRect(x,templeY+th*.34,tw*.1,th*.66);ctx.fillStyle='#d1c39a';ctx.fillRect(x-tw*.02,templeY+th*.31,tw*.14,5)}
+  ctx.fillStyle='#071d2d';ctx.fillRect(templeX+tw*.39,templeY+th*.59,tw*.22,th*.41);
+  // Foreground stone avenue
+  ctx.fillStyle='#263e4b';ctx.beginPath();ctx.moveTo(w*.23,h);ctx.lineTo(w*.39,h*.62);ctx.lineTo(w*.61,h*.62);ctx.lineTo(w*.8,h);ctx.fill();
+  ctx.strokeStyle='#a8a17f';ctx.lineWidth=2;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(w*(.27+i*.11),h);ctx.lineTo(w*(.42+i*.04),h*.64);ctx.stroke()}
+  // Columns on either side, with depth
+  for(let i=0;i<7;i++){const y=h*(.49+(i%3)*.07),x=i%2?w*(.08+(i*.09)):w*(.84-(i*.07)),scale=.55+(i%3)*.2;ctx.fillStyle='#667d7c';ctx.fillRect(x,y,13*scale,h*.22*scale);ctx.fillStyle='#c3b58d';ctx.fillRect(x-4*scale,y-4*scale,21*scale,7*scale)}
+  // Caustic water ripples and floating particles
+  for(let j=0;j<7;j++){ctx.beginPath();for(let x=0;x<=w;x+=8){const y=h*(.69+j*.045)+Math.sin(x*.023+t*(.8+j*.04)+j)*3;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.strokeStyle='rgba(147,213,218,'+(.12+j*.012)+')';ctx.lineWidth=1.5;ctx.stroke()}
+  for(let i=0;i<34;i++){const x=(i*67+t*(i%2?7:-5)+w*4)%(w||1),y=h*(.18+(i*17%69)/100)+Math.sin(t+i)*5;ctx.fillStyle='rgba(255,225,164,'+(.15+.35*Math.abs(Math.sin(t+i)))+')';ctx.beginPath();ctx.arc(x,y,1+i%3*.5,0,Math.PI*2);ctx.fill()}
+  // Three discoverable artefacts with pulsing halos
+  lwTargets.forEach((o,i)=>{if(lwFinds.includes(o.id))return;const x=w*o.x,y=h*(.59+(i%2)*.035),pulse=1+Math.sin(t*3+i)*.15;ctx.save();ctx.translate(x,y);ctx.globalAlpha=.22;ctx.fillStyle='#ffd779';ctx.beginPath();ctx.arc(0,0,22*pulse,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#ffe5a4';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,10*pulse,0,Math.PI*2);ctx.stroke();ctx.fillStyle=i===0?'#d8bb72':i===1?'#9fd6dc':'#d9f2ef';ctx.shadowColor='#ffe1a0';ctx.shadowBlur=14;ctx.beginPath();if(i===0){ctx.arc(0,0,7,0,Math.PI*2)}else if(i===1){ctx.moveTo(0,-9);ctx.lineTo(8,0);ctx.lineTo(0,9);ctx.lineTo(-8,0);ctx.closePath()}else{ctx.moveTo(0,-9);ctx.lineTo(7,7);ctx.lineTo(-7,7);ctx.closePath()}ctx.fill();ctx.restore()});
+  // Player character with animated swimming stride
+  const px=w*avatar,py=h*.81+Math.sin(t*3)*2;ctx.fillStyle='#06182799';ctx.beginPath();ctx.ellipse(px,py+8,19,6,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#d8bd8b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(px-5,py-2);ctx.lineTo(px-12+Math.sin(t*7)*5,py+12);ctx.moveTo(px+5,py-2);ctx.lineTo(px+12-Math.sin(t*7)*5,py+12);ctx.stroke();
+  ctx.fillStyle='#a9c1c4';ctx.fillRect(px-9,py-29,18,27);ctx.fillStyle='#d9bc91';ctx.beginPath();ctx.arc(px,py-39,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#233a4b';ctx.fillRect(px-10,py-45,20,7);
+  ctx.fillStyle='#f5dfa9';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(lwRole.toUpperCase(),px,py+28);ctx.textAlign='start';
+  // Distance cue for closest clue
+  const near=nearestTarget();if(near){ctx.fillStyle='#fff0c6';ctx.font='11px system-ui';ctx.fillText('CLUE '+Math.round(near.distance*100)+'m',Math.max(6,Math.min(w-80,px-30)),h*.94)}
+  raf=requestAnimationFrame(draw);
+ };raf=requestAnimationFrame(draw);
+}
 
 function init(){
  if(!$('dashboard'))return;
