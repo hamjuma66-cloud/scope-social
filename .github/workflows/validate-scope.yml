@@ -296,7 +296,8 @@ jobs:
             const restored=await page.locator('header.scope-header').evaluate(el=>!el.classList.contains('scope-shortcuts-hidden'));
             if(!restored)throw new Error('Shortcut strip did not reappear when scrolling back down.');
             await page.locator('#scopeFocusedCommentsClose').click();
-            const closed=await page.locator('#scopeFocusedCommentsOverlay').evaluate(el=>!el.classList.contains('open'));
+            await page.locator('#scopeFocusedCommentsOverlay').waitFor({state:'detached',timeout:5000});
+            const closed=(await page.locator('#scopeFocusedCommentsOverlay').count())===0;
             if(!closed)throw new Error('Close control did not return to the feed.');
             console.log('MOBILE_COMMENTS_NAV_TEST',JSON.stringify({open,hidden,restored,closed}));
           } finally { await browser.close(); }
