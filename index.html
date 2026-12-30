@@ -7833,14 +7833,32 @@ function scopeBase64UrlToBytes(value) {
   return Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
 }
 function scopeNotificationBanner() {
-  
-  if(!currentUser || !('Notification' in window) || Notification.permission==='granted' || Notification.permission==='denied')return;
+  const native=!!window.Capacitor?.isNativePlatform?.();
+  if(!currentUser || (!native && (!('Notification' in window) || Notification.permission==='granted' || Notification.permission==='denied')))return;
   try{if(localStorage.getItem('scope_notif_prompt_dismissed')==='1')return}catch(_){}
   if($('scopeNotificationPrompt'))return;
   const dashboard=$('dashboard');if(!dashboard)return;
   const banner=document.createElement('div');banner.id='scopeNotificationPrompt';banner.className='scope-notification-prompt';
-  banner.innerHTML='<div><b>🔔 Stay updated on SCOPE</b><p>Get alerts for new messages, post reactions, comments, replies and invitations, even when SCOPE is not open.</p></div><button class="btn small" type="button" onclick="enableScopeNotifications()">Enable notifications</button><button class="btn secondary small" type="button" onclick="dismissScopeNotificationPrompt()">Not now</button>';
+  banner.innerHTML='<div><b>🔔 Set up SCOPE permissions</b><p>Enable notifications, camera and microphone so alerts, voice notes and calls can work when you need them. You can change permissions later in Android settings.</p></div><button class="btn small" type="button" onclick="enableScopeAppPermissions()">Enable permissions</button><button class="btn secondary small" type="button" onclick="dismissScopeNotificationPrompt()">Not now</button>';
   dashboard.prepend(banner);
+}
+async function enableScopeAppPermissions(){
+  if(!currentUser){notify('Sign in first to enable SCOPE permissions.',true);return}
+  try{
+    const native=window.Capacitor?.Plugins?.ScopeMediaPermissions;
+    if(native&&typeof native.requestPermissions==='function'){
+      const result=await native.requestPermissions({notifications:true,camera:true,microphone:true});
+      const denied=['notifications','camera','microphone'].filter(key=>result?.[key]==='denied');
+      if(denied.length)notify('Some permissions were not enabled. You can allow them later in Android settings.',true);
+    }else{
+      if(!navigator.mediaDevices?.getUserMedia)notify('Camera and microphone permissions will be requested when you start a call or recording.',false);
+      if('Notification' in window && Notification.permission==='default')await Notification.requestPermission();
+    }
+    if('Notification' in window && Notification.permission==='default')await Notification.requestPermission();
+    const el=$('scopeNotificationPrompt');if(el)el.remove();
+    try{localStorage.setItem('scope_notif_prompt_dismissed','1')}catch(_){}
+    notify('SCOPE permission choices have been applied. You can change them in device settings.');
+  }catch(error){notify('Could not request SCOPE permissions: '+(error?.message||error),true)}
 }
 function dismissScopeNotificationPrompt() {
   const el=$('scopeNotificationPrompt');if(el)el.remove();localStorage.setItem('scope_notif_prompt_dismissed','1')
