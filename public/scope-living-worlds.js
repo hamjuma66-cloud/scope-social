@@ -179,11 +179,14 @@
   render();
  }
  function inject(){
-  const section=$('liveSection'); if(!section||$(ROOT_ID))return;
+  const section=$('liveSection'); if(!section)return;
   const bar=section.querySelector('.feed-pref-bar'); if(!bar)return;
   const duo=$('scopeDuoLiveTab'); if(duo&&!$('scopeLivingWorldsTab')){
    const tab=document.createElement('button');tab.type='button';tab.className='feed-pref-pill';tab.id='scopeLivingWorldsTab';tab.textContent='✦ Living Worlds';tab.addEventListener('click',()=>window.scopeSetLiveBrowseMode('worlds'));bar.appendChild(tab);
   }
+  // The Live tab bar can be rebuilt independently of this panel.
+  // Re-create the entry first, then avoid duplicating the existing panel.
+  if($(ROOT_ID))return;
   const panel=document.createElement('section');panel.id=ROOT_ID;panel.className='card hidden';panel.setAttribute('aria-label','SCOPE Living Worlds');
   panel.innerHTML=`
    <div class="scope-world-hero">
