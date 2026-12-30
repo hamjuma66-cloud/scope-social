@@ -242,30 +242,36 @@
       overflow:visible!important;
       box-sizing:border-box!important;
     }
-    #scopeFocusedCommentsStage .scope-comment,
-    #scopeFocusedCommentsStage .scope-comment .scope-comment {
-      display:block!important;
+    #scopeFocusedCommentsStage .scope-comment {
+      display:table!important;
       table-layout:auto!important;
-      width:100%!important;
-      max-width:100%!important;
+      width:fit-content!important;
+      max-width:min(88%,560px)!important;
       min-width:0!important;
-      margin:0!important;
-      padding:11px 13px!important;
-      border:0!important;
-      border-radius:13px!important;
+      margin:8px 0 16px!important;
+      padding:8px 11px 18px!important;
+      border:1px solid #2875b8!important;
+      border-radius:13px 13px 13px 4px!important;
       outline:0!important;
-      box-shadow:none!important;
-      background:#173653!important;
-      color:#F8FAFC!important;
+      box-shadow:0 2px 8px #0003!important;
+      background:#123b67!important;
+      color:#fff!important;
       overflow-wrap:anywhere!important;
       box-sizing:border-box!important;
     }
+    #scopeFocusedCommentsStage .scope-comment .scope-comment {
+      display:table!important;
+      width:fit-content!important;
+      max-width:min(88%,520px)!important;
+      margin:8px 0 14px 12px!important;
+      background:#174a78!important;
+      border-color:#3986c3!important;
+      color:#fff!important;
+    }
     #scopeFocusedCommentsStage .scope-comment .post-text,
     #scopeFocusedCommentsStage .scope-comment .post-text *,
-    #scopeFocusedCommentsStage .scope-comment .scope-mini,
-    #scopeFocusedCommentsStage .scope-comment .comment-actions,
-    #scopeFocusedCommentsStage .scope-comment .comment-actions button {
-      color:#152536!important;
+    #scopeFocusedCommentsStage .scope-comment .comment-actions {
+      color:#fff!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-reaction-attachment,
     #scopeFocusedCommentsStage .scope-comment .comm-react-chip {
@@ -273,15 +279,15 @@
       border:0!important;
       border-radius:0!important;
       box-shadow:none!important;
-      color:#152536!important;
+      color:#f5cf70!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
       background:transparent!important;
       border:0!important;
       box-shadow:none!important;
-      color:#174f91!important;
+      color:#f5cf70!important;
     }
-    #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#64748b!important}
+    #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
     #scopeFocusedCommentsStage .scope-comment .scope-comment{background:#174a78!important;color:#fff!important}
     #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
     #scopeFocusedCommentsStage .scope-editbox > .inline:last-child {
