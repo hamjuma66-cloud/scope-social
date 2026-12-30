@@ -107,7 +107,7 @@
       if(!onclick.includes('replyToComment(')||!onclick.includes('scopeJsArg'))return;
       const comment=button.closest('.scope-comment'),panel=button.closest('[id^="scope-comments-"]');if(!comment||!panel)return;
       const raw=comment.getAttribute('ontouchstart')||comment.getAttribute('onmousedown')||'';
-      const match=raw.match(/scopeCommentHoldStart\\(this,\\s*'([^']+)',\\s*'([^']+)',\\s*'([^']+)',\\s*'([^']+)'\\)/);
+      const match=raw.match(/scopeCommentHoldStart\(this,\s*'([^']+)',\s*'([^']+)',\s*'([^']+)',\s*'([^']+)'\)/);
       if(!match)return;
       const commentId=match[1],domId=panel.id.slice('scope-comments-'.length);
       const handle=comment.querySelector('.inline b,.comment-head b,.comment-header b')?.textContent?.trim()||'member';
