@@ -1,3 +1,4 @@
+// SCOPE release trigger: publish the current static assets and Episode One gameplay bundle.
 // SCOPE CI: validate dedicated organization page navigation
 // SCOPE CI: theatre track-row test update
 // SCOPE CI: authenticated smoke test coverage
