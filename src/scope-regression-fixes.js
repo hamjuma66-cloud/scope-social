@@ -301,7 +301,12 @@
       return false;
     }
     try {
+      /* Remember the actual page behind the conversation before changing routes. */
       const profile = $('scopeProfileModal');
+      const activeView = document.querySelector('#dashboard>.scope-view.active, main>section.scope-view.active');
+      const currentView = activeView && activeView.id ? activeView.id : 'messages';
+      window.__scopeDmReturnView = currentView;
+      window.__scopeDmReturnScroll = window.scrollY || document.querySelector('body.scope-app main')?.scrollTop || 0;
       if (profile && profile.classList.contains('open') && typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
       if (typeof window.navigateScope === 'function') window.navigateScope('messages');
       await window.openChatWith(id);
@@ -338,6 +343,29 @@
     };
     wrapped.__scopeRepairWrapped = true;
     window.openScopeProfile = wrapped;
+  }
+
+  /* Return from a DM to the exact section that launched it (Members, Profile, etc.). */
+  const originalCloseChatThread = window.closeChatThread;
+  if (typeof originalCloseChatThread === 'function' && !originalCloseChatThread.__scopeOriginAware) {
+    const wrappedClose = function () {
+      const origin = window.__scopeDmReturnView || 'messages';
+      const scrollTop = Number(window.__scopeDmReturnScroll || 0);
+      const result = originalCloseChatThread.apply(this, arguments);
+      if (origin && origin !== 'messages' && typeof window.navigateScope === 'function') {
+        window.navigateScope(origin);
+        const main = document.querySelector('body.scope-app main');
+        if (main) main.scrollTop = scrollTop;
+        window.__scopeDmReturnView = null;
+        window.__scopeDmReturnScroll = 0;
+      } else {
+        window.__scopeDmReturnView = null;
+        window.__scopeDmReturnScroll = 0;
+      }
+      return result;
+    };
+    wrappedClose.__scopeOriginAware = true;
+    window.closeChatThread = wrappedClose;
   }
 
   /* Conversation header names/photos open the other member's profile. */
