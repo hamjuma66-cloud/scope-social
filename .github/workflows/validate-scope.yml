@@ -231,7 +231,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const worker=fs.readFileSync('worker/index.ts','utf8');
-          const match=worker.match(/const SCOPE_THEATRE_SOURCE\s*=\s*"([\s\S]*?)"\s*\nconst SCOPE_GEOGRAPHY_SOURCE\s*=/);
+          const match=worker.match(/const SCOPE_THEATRE_SOURCE\s*=\s*"([\s\S]*?)";\s*\nconst SCOPE_GEOGRAPHY_SOURCE\s*=/);
           if(!match)throw new Error('Could not read embedded Theatre source from Worker.');
           const embedded=JSON.parse('\"'+match[1]+'\"');
           const staticSource=fs.readFileSync('public/scope-theater.js','utf8');
