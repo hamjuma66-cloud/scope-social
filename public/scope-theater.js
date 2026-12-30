@@ -397,6 +397,7 @@
   }
   function thOpenFootballFixtures(){
     thViewer('Today’s fixtures & scores','<p class="sub">Today’s matches across major competitions. Scores and match status refresh automatically while this page is open.</p><button type="button" class="scope-th-action" data-th-action="football-refresh">↻ Refresh matches</button><div id="scopeThFootballFixtures" aria-live="polite" class="scope-th-football-fixtures">Loading today’s fixtures…</div><p id="scopeThFootballStatus" class="scope-th-note" role="status">Connecting to the match-data provider…</p>');
+    $('scopeTheaterViewer')?.querySelector('[data-th-back]')?.replaceChildren(document.createTextNode('← Back to Football'));
     thLoadDailyFootballFixtures();
   }
   async function thLoadDailyFootballFixtures(){
@@ -429,6 +430,7 @@
   }
   function thOpenFootballTV(){
     thViewer('Live Football TV','<div class="scope-th-note"><b>Feature not yet available.</b><p>SCOPE has not yet acquired the broadcast licences and provider agreements needed to show live football matches.</p><p>Live sports rights are licensed by competition, broadcaster and territory. When SCOPE secures the required rights for Kenya and other supported countries, authorised streams can appear here.</p><p>Until then, SCOPE will not rebroadcast unauthorised streams or protected match footage.</p></div>');
+    $('scopeTheaterViewer')?.querySelector('[data-th-back]')?.replaceChildren(document.createTextNode('← Back to Football'));
   }
 
   async function thSearchAthletes(){
