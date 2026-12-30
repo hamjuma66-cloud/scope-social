@@ -1,4 +1,4 @@
-/* SCOPE focused post-comments view: isolate one post while its comments are open. */
+/* SCOPE focused post-comments view: comments stay hidden in the feed until tapped; preserve the post's original styling. */
 (function () {
   'use strict';
   if (window.__scopeFocusedCommentsInstalled) return;
