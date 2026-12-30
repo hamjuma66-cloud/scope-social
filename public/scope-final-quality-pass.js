@@ -20,7 +20,7 @@
     'body.scope-app #chatMessages .bubble *,body.scope-app .chat-thread .bubble *,body.scope-app #communityChatList .bubble *,body.scope-app #communityDiscussionList .bubble *{color:inherit!important;-webkit-text-fill-color:currentColor!important}',
     'body.scope-app .scope-editbox .scope-comment{background:#123b67!important;color:#fff!important;border:0!important;border-radius:12px 12px 12px 3px!important;max-width:min(82vw,560px)!important;padding:9px 12px 12px!important;margin:7px 0 10px!important;line-height:1.45!important;box-shadow:none!important}',
     'body.scope-app .scope-editbox .scope-comment *{color:#fff!important;-webkit-text-fill-color:#fff!important}',
-    '#scopeFocusedCommentsOverlay.open{position:fixed!important;left:0!important;right:0!important;top:var(--scope-header-bottom,0px)!important;bottom:var(--scope-dock-height,0px)!important;z-index:1490!important;display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;background:#fff!important;color:#172033!important;overflow:hidden!important;pointer-events:auto!important}',
+    '#scopeFocusedCommentsOverlay.open{position:fixed!important;left:0!important;right:0!important;top:var(--scope-header-bottom,120px)!important;bottom:max(var(--scope-dock-height,76px),64px)!important;z-index:1100!important;display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;background:#fff!important;color:#172033!important;overflow:hidden!important;pointer-events:auto!important}',
     '#scopeFocusedCommentsOverlay .scope-focused-comments-top{flex:0 0 48px!important;min-height:48px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:#fff!important;color:#172033!important;border:0!important;box-shadow:none!important}',
     '#scopeFocusedCommentsOverlay #scopeFocusedCommentsStage{display:flex!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;overflow-y:auto!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#172033!important}',
     '#scopeFocusedCommentsOverlay #scopeFocusedCommentsStage>*{visibility:visible!important;opacity:1!important}',
@@ -109,7 +109,7 @@
     const overlay=$('scopeFocusedCommentsOverlay');if(!overlay||!overlay.classList.contains('open'))return;
     if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
     syncViewportVars();
-    [['position','fixed'],['left','0'],['right','0'],['top','var(--scope-header-bottom,0px)'],['bottom','max(var(--scope-dock-height,72px),64px)'],['z-index','1490'],['display','flex'],['visibility','visible'],['opacity','1'],['background','#fff'],['color','#172033']].forEach(([k,v])=>overlay.style.setProperty(k,v,'important'));
+    [['position','fixed'],['left','0'],['right','0'],['top','var(--scope-header-bottom,120px)'],['bottom','max(var(--scope-dock-height,76px),64px)'],['z-index','1100'],['display','flex'],['visibility','visible'],['opacity','1'],['background','#fff'],['color','#172033']].forEach(([k,v])=>overlay.style.setProperty(k,v,'important'));
     const stage=$('scopeFocusedCommentsStage');
     if(stage)[['display','flex'],['flex','1 1 auto'],['min-height','0'],['overflow-y','auto'],['visibility','visible'],['opacity','1']].forEach(([k,v])=>stage.style.setProperty(k,v,'important'));
     const panel=overlay.querySelector('.scope-editbox[id^="scope-comments-"]');
@@ -257,6 +257,30 @@
     },{capture:true,passive:true});
     header.classList.remove('scope-shortcuts-hidden');
   }
+  function watchNavigationHeader(){
+    const bind=()=>{
+      const header=document.querySelector('header.scope-header');
+      if(!header)return;
+      installNavigationPolish();
+      if(header.dataset.scopeShortcutScrollBound==='1'){
+        syncViewportVars();
+        if('ResizeObserver'in window){
+          let observer=window.__scopeViewportObserver;
+          if(!observer){observer=new ResizeObserver(syncViewportVars);window.__scopeViewportObserver=observer}
+          observer.observe(header);
+          const dock=$('mobileDock');if(dock)observer.observe(dock);
+        }
+        window.__scopeNavigationHeaderObserver?.disconnect();
+        window.__scopeNavigationHeaderObserver=null;
+      }
+    };
+    if(document.querySelector('header.scope-header')){bind();return}
+    if(!window.__scopeNavigationHeaderObserver&&'MutationObserver'in window){
+      const observer=new MutationObserver(bind);
+      observer.observe(document.documentElement,{childList:true,subtree:true});
+      window.__scopeNavigationHeaderObserver=observer;
+    }
+  }
   function installLegacyRoutes(){
     const route=()=>{
       const hash=(location.hash||'').toLowerCase();
@@ -340,7 +364,7 @@
   }
 
   function install(){
-    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();installFootballRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
+    syncViewportVars();watchNavigationHeader();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();installFootballRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
     const theaterTitle=$('theater')?.querySelector('.section-title');if(theaterTitle)theaterTitle.textContent='Theater & Sceneries';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
