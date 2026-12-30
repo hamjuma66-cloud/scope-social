@@ -231,5 +231,14 @@
   guardedNavigate.__scopeWorldExitGuard=true;
   window.navigateScope=guardedNavigate;
  }
+ const originalSwitchFeedView=window.switchFeedView;
+ if(typeof originalSwitchFeedView==='function'&&!originalSwitchFeedView.__scopeWorldExitGuard){
+  const guardedSwitchFeedView=function(tab){
+   if(joined&&tab!=='live')leave();
+   return originalSwitchFeedView.apply(this,arguments);
+  };
+  guardedSwitchFeedView.__scopeWorldExitGuard=true;
+  window.switchFeedView=guardedSwitchFeedView;
+ }
  window.scopeLivingWorldsLeave=leave;
 })();
