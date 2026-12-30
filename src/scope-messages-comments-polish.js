@@ -23,10 +23,10 @@
   const root=document.getElementById('aiChatThreadView');if(!root)return;
   const header=root.querySelector(':scope > .split');if(!header)return;
   const inline=header.querySelector(':scope > .inline');if(!inline)return;
-  const close=inline.querySelector('button');if(close){close.textContent='×';close.setAttribute('aria-label','Close SCOPE AI chat');close.title='Close';header.appendChild(close)}
+  const close=inline.querySelector('button');if(close){if(close.textContent.trim()!=='×')close.textContent='×';close.setAttribute('aria-label','Close SCOPE AI chat');close.title='Close';header.appendChild(close)}
   const status=header.querySelector('.chat-status');if(status)status.remove();
   const brand=header.querySelector('.scope-ai-brand-avatar');if(brand){brand.style.margin='0';brand.style.alignSelf='center'}
-  const name=header.querySelector('b');if(name){name.textContent='SCOPE AI Help';name.style.display='block';name.style.lineHeight='1.2'}
+  const name=header.querySelector('b');if(name){if(name.textContent.trim()!=='SCOPE AI Help')name.textContent='SCOPE AI Help';name.style.display='block';name.style.lineHeight='1.2'}
  }
  polishHeader();
  new MutationObserver(polishHeader).observe(document.getElementById('aiChatThreadView')||document.body,{childList:true,subtree:true});
