@@ -289,7 +289,8 @@
  `;
  document.head.appendChild(style);
 
- #scopeLivingWorldsPanel .scope-world-episode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-top:10px}
+ const extraStyle=document.createElement('style');
+ extraStyle.textContent=`#scopeLivingWorldsPanel .scope-world-episode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-top:10px}
  #scopeLivingWorldsPanel .scope-world-episode-card{min-width:0;padding:12px;border:1px solid rgba(217,189,128,.35);border-radius:10px;background:#18283e;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
  #scopeLivingWorldsPanel .scope-world-episode-card b{color:#f4dfad;font-family:Georgia,serif;font-size:15px}
  #scopeLivingWorldsPanel .scope-world-episode-card p{color:#d0d9e6;font-size:11px;line-height:1.5;margin:0}
@@ -323,7 +324,8 @@
  #scopeLivingWorldsPanel .scope-world-active-card>strong{color:#d9bd80;font-size:9px;letter-spacing:1px}
  #scopeLivingWorldsPanel .scope-world-coming-card{margin-top:8px;padding:12px;border:1px dashed rgba(217,189,128,.35);border-radius:10px;color:#d9bd80}
  #scopeLivingWorldsPanel .scope-world-coming-card b,#scopeLivingWorldsPanel .scope-world-coming-card small{display:block}
- #scopeLivingWorldsPanel .scope-world-coming-card small{color:#aab7c8;font-size:10px;margin-top:4px}
+ #scopeLivingWorldsPanel .scope-world-coming-card small{color:#aab7c8;font-size:10px;margin-top:4px}`;
+ document.head.appendChild(extraStyle);
 
  const original=window.scopeSetLiveBrowseMode;
  window.scopeSetLiveBrowseMode=function(mode){
