@@ -167,6 +167,39 @@
   thLayoutCss.id='scopeTheatreMuseumLayoutV2';
   thLayoutCss.textContent='#theater{padding:10px 0 22px!important}#theater .scope-th-global-bar{position:sticky;top:0;z-index:25;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin:0 0 14px;background:#fff;border-bottom:1px solid #eee4cf;box-shadow:0 3px 12px rgba(0,0,0,.05)}#theater .scope-th-global-bar span{font-size:11px;letter-spacing:1.2px;font-weight:800;color:#8a6a20}#theater .scope-th-global-bar .scope-th-action{margin:0;min-height:38px}#theater .scope-th-close{background:#fff;color:#5b3030;border-color:#d9b7b7}#theater .scope-th-heading{margin:12px 0 14px;line-height:1.25}#theater .scope-th-museum-nav{display:flex;gap:7px;overflow-x:auto;position:static;padding:8px 0 13px;margin:0 0 12px}#theater .scope-th-museum-section{padding:2px 0 16px;margin:0 0 16px}#theater .scope-th-museum-section h3{margin:8px 0 10px}#theater .scope-th-tools{gap:8px;margin:10px 0 14px}#theater .scope-th-list,#theater .scope-th-grid{gap:12px;margin:12px 0 18px}#theater .scope-th-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}#theater .scope-th-photo-grid button{display:block;width:100%;padding:0;border:1px solid #e7e0d1;border-radius:12px;overflow:hidden;background:#fff;text-align:left;color:#171717}#theater .scope-th-photo-grid img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#f1eee8}#theater .scope-th-photo-grid figcaption{padding:8px 9px;font-size:12px;line-height:1.3;font-weight:650;min-height:34px}#theater .scope-th-photo-grid figure{margin:0}@media(min-width:650px){#theater .scope-th-photo-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}@media(max-width:430px){#theater .scope-th-global-bar{gap:5px;padding:7px 5px}#theater .scope-th-global-bar .scope-th-action{font-size:11px;padding:8px 7px}#theater .scope-th-global-bar span{font-size:9px}#theater .scope-th-photo-grid{gap:7px}}';
   document.head.appendChild(thLayoutCss);
+  const thViewerContrast=document.createElement('style');
+  thViewerContrast.id='scopeTheatrePictureCaptionContrastV1';
+  thViewerContrast.textContent=`
+    #theater .scope-th-gallery-viewer {
+      background:#ffffff !important;
+      color:#172033 !important;
+      border:1px solid #cbd5e1 !important;
+    }
+    #theater .scope-th-gallery-viewer p,
+    #theater .scope-th-gallery-viewer small,
+    #theater .scope-th-gallery-viewer .scope-th-gallery-nav span {
+      color:#273449 !important;
+      opacity:1 !important;
+      -webkit-text-fill-color:#273449 !important;
+    }
+    #theater .scope-th-gallery-viewer p {
+      font-size:14px !important;
+      line-height:1.6 !important;
+      font-weight:500 !important;
+      padding:10px 12px !important;
+      margin:0 !important;
+      background:#f1f5f9 !important;
+      border:1px solid #d7dee8 !important;
+      border-radius:10px !important;
+    }
+    #theater .scope-th-gallery-viewer small {
+      display:block !important;
+      font-size:12px !important;
+      line-height:1.5 !important;
+      font-weight:600 !important;
+      overflow-wrap:anywhere !important;
+    }`;
+  document.head.appendChild(thViewerContrast);
   const thEscape=esc;
   async function thCommons(query,limit=16){
     const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query)+'&gsrnamespace=6&gsrlimit='+limit+'&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=720&format=json&origin=*';
