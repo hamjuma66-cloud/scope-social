@@ -1,0 +1,226 @@
+/* SCOPE LIVING WORLDS — live shared story and role matchmaking */
+(function(){
+ 'use strict';
+ const ROOT_ID='scopeLivingWorldsPanel';
+ const ROLES=[
+  {id:'explorer',name:'Explorer',symbol:'✧',desc:'Search the Lost City and uncover hidden places.'},
+  {id:'detective',name:'Detective',symbol:'⌕',desc:'Connect clues and reveal what really happened.'},
+  {id:'actor',name:'Actor',symbol:'◈',desc:'Bring characters and story moments to life.'},
+  {id:'strategist',name:'Strategist',symbol:'♜',desc:'Guide your team through difficult decisions.'},
+  {id:'creator',name:'Creator',symbol:'✦',desc:'Build objects, scenes and new parts of the world.'}
+ ];
+ let channel=null, joined=false, selectedRole='explorer', assignedTeam=null, lastPresenceKey='', messages=[];
+ const $=id=>document.getElementById(id);
+ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function user(){try{return typeof currentUser!=='undefined'?currentUser:null}catch(_){return null}}
+ function database(){try{return typeof db!=='undefined'?db:null}catch(_){return null}}
+ function nameOf(u){return u?.full_name||u?.name||u?.username||u?.email?.split('@')[0]||'SCOPE member'}
+ function participants(){
+  if(!channel)return [];
+  const state=channel.presenceState?.()||{};
+  return Object.entries(state).flatMap(([key,rows])=>(rows||[]).map(row=>({...row,_key:key})))
+   .filter(x=>x.user_id&&ROLES.some(r=>r.id===x.role))
+   .sort((a,b)=>(Number(a.joined_at)||0)-(Number(b.joined_at)||0)||String(a.user_id).localeCompare(String(b.user_id)));
+ }
+ // Deterministic role-balanced allocation: one of each character role per team.
+ // A repeat role is assigned to the next team that does not already have that role.
+ function teamsFrom(list){
+  const teams=[];
+  for(const member of list){
+   let team=teams.find(t=>!t.members.some(m=>m.role===member.role));
+   if(!team){team={id:'team-'+(teams.length+1),number:teams.length+1,members:[]};teams.push(team)}
+   team.members.push(member);
+  }
+  return teams;
+ }
+ function currentAssignment(){
+  const me=user(); if(!me)return null;
+  const list=participants();
+  const teams=teamsFrom(list);
+  return teams.find(t=>t.members.some(m=>m.user_id===me.id))||null;
+ }
+ function render(){
+  const panel=$(ROOT_ID); if(!panel)return;
+  const list=participants(); assignedTeam=currentAssignment();
+  const queue=$('scopeWorldQueueState'), teamBox=$('scopeWorldTeam');
+  if(queue)queue.textContent=joined?(assignedTeam?'You are paired in Team '+assignedTeam.number+'. More characters can still join.':'Finding your team…'):'Choose a character and enter the world.';
+  if(teamBox){
+   if(!joined||!assignedTeam)teamBox.innerHTML='<div class="scope-world-empty">Your team will appear here when you enter the world.</div>';
+   else teamBox.innerHTML='<div class="scope-world-team-head"><b>YOUR EXPEDITION · TEAM '+assignedTeam.number+'</b><span>'+assignedTeam.members.length+' member(s)</span></div><div class="scope-world-team-grid">'+ROLES.map(role=>{const member=assignedTeam.members.find(m=>m.role===role.id);return '<div class="scope-world-member '+(member?'is-filled':'is-open')+'"><span class="scope-world-member-symbol">'+role.symbol+'</span><div><b>'+role.name+'</b><small>'+(member?esc(nameOf(member)):'Character still open')+'</small></div></div>'}).join('')+'</div>';
+  }
+  const count=$('scopeWorldOnlineCount'); if(count)count.textContent=list.length+' player'+(list.length===1?'':'s')+' in this live world';
+  const roster=$('scopeWorldRoster'); if(roster)roster.innerHTML=list.length?list.map(p=>{const role=ROLES.find(r=>r.id===p.role);return '<div class="scope-world-roster-item"><span>'+role.symbol+'</span><b>'+esc(nameOf(p))+'</b><small>'+role.name+'</small></div>'}).join(''):'<div class="scope-world-empty">Be the first to enter this world.</div>';
+ }
+ function postEvent(kind,value){
+  if(!channel||!joined||!assignedTeam)return;
+  const me=user();
+  channel.send({type:'broadcast',event:'world_event',payload:{team_id:assignedTeam.id,kind,value:String(value||'').slice(0,240),user_id:me.id,name:nameOf(me),role:selectedRole,at:Date.now()}});
+ }
+ function addMessage(payload){
+  if(!payload||!assignedTeam||payload.team_id!==assignedTeam.id)return;
+  messages.push(payload); if(messages.length>35)messages.shift();
+  const box=$('scopeWorldEvents'); if(!box)return;
+  box.innerHTML=messages.map(m=>'<div class="scope-world-event"><b>'+esc(m.name)+'</b><small>'+esc(ROLES.find(r=>r.id===m.role)?.name||'Member')+'</small><p>'+esc(m.value)+'</p></div>').join('');
+  box.scrollTop=box.scrollHeight;
+ }
+ async function enter(){
+  const me=user(),client=database();
+  if(!me?.id||!client?.channel){alert('Please sign in again before entering Living Worlds.');return}
+  if(joined){render();return}
+  selectedRole=$('scopeWorldRole')?.value||selectedRole;
+  $('scopeWorldEnterBtn').disabled=true;
+  $('scopeWorldEnterBtn').textContent='Connecting…';
+  try{
+   channel=client.channel('scope-living-worlds-lost-city-season-1',{config:{presence:{key:String(me.id)},broadcast:{self:false}}});
+   channel.on('presence',{event:'sync'},render);
+   channel.on('broadcast',{event:'world_event'},({payload})=>addMessage(payload));
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('Connection timed out. Please try again.')),12000);
+    channel.subscribe(async status=>{
+     if(status==='SUBSCRIBED'){
+      clearTimeout(timer);
+      try{await channel.track({user_id:me.id,full_name:nameOf(me),role:selectedRole,joined_at:Date.now()});joined=true;resolve()}
+      catch(e){clearTimeout(timer);reject(e)}
+     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timer);reject(new Error('The live world connection is unavailable right now.'))}
+    });
+   });
+   $('scopeWorldEnterBtn').textContent='You are in the world';
+   $('scopeWorldEnterBtn').disabled=false;
+   $('scopeWorldLeaveBtn').classList.remove('hidden');
+   render();
+  }catch(error){
+   if(channel){try{await client.removeChannel(channel)}catch(_){}}
+   channel=null;joined=false;
+   $('scopeWorldEnterBtn').disabled=false;$('scopeWorldEnterBtn').textContent='Enter the Living World';
+   alert(error.message||'Could not enter the world.');
+  }
+ }
+ async function leave(){
+  const client=database();
+  if(channel&&client){try{await channel.untrack();await client.removeChannel(channel)}catch(error){console.warn('Living Worlds leave:',error)}}
+  channel=null;joined=false;assignedTeam=null;messages=[];
+  if($('scopeWorldEnterBtn')){$('scopeWorldEnterBtn').disabled=false;$('scopeWorldEnterBtn').textContent='Enter the Living World'}
+  $('scopeWorldLeaveBtn')?.classList.add('hidden');
+  if($('scopeWorldEvents'))$('scopeWorldEvents').innerHTML='<div class="scope-world-empty">Your expedition messages will appear here.</div>';
+  render();
+ }
+ function inject(){
+  const section=$('liveSection'); if(!section||$(ROOT_ID))return;
+  const bar=section.querySelector('.feed-pref-bar'); if(!bar)return;
+  const duo=$('scopeDuoLiveTab'); if(duo&&!$('scopeLivingWorldsTab')){
+   const tab=document.createElement('button');tab.type='button';tab.className='feed-pref-pill';tab.id='scopeLivingWorldsTab';tab.textContent='✦ Living Worlds';tab.addEventListener('click',()=>window.scopeSetLiveBrowseMode('worlds'));bar.appendChild(tab);
+  }
+  const panel=document.createElement('section');panel.id=ROOT_ID;panel.className='card hidden';panel.setAttribute('aria-label','SCOPE Living Worlds');
+  panel.innerHTML=`
+   <div class="scope-world-hero">
+    <div class="scope-world-eyebrow">SCOPE ORIGINAL · INTERACTIVE LIVE STORY</div>
+    <div class="scope-world-emblem">✧</div>
+    <h2>SCOPE LIVING WORLDS</h2>
+    <p class="scope-world-tagline">The Lost City</p>
+    <p class="scope-world-intro">A world that moves when its people do. Enter as a character, meet your expedition, uncover clues and shape a story together while other members are playing live.</p>
+    <div class="scope-world-season"><span>SEASON 01</span><b>THE LOST CITY</b><span>SHARED WORLD · LIVE PLAY</span></div>
+   </div>
+   <div class="scope-world-play">
+    <div class="scope-world-section-title"><span>01</span><div><b>Choose your character</b><small>Each team needs different roles. If a role is already taken, you will be matched into another team with that same character.</small></div></div>
+    <select id="scopeWorldRole" aria-label="Choose your character">${ROLES.map(r=>'<option value="'+r.id+'">'+r.symbol+' '+r.name+' — '+r.desc+'</option>').join('')}</select>
+    <div class="scope-world-actions"><button type="button" class="btn" id="scopeWorldEnterBtn">Enter the Living World</button><button type="button" class="btn danger small hidden" id="scopeWorldLeaveBtn">Leave World</button></div>
+    <div class="scope-world-status" id="scopeWorldQueueState">Choose a character and enter the world.</div>
+    <div class="scope-world-online" id="scopeWorldOnlineCount">0 players in this live world</div>
+    <div id="scopeWorldTeam" class="scope-world-team"><div class="scope-world-empty">Your team will appear here when you enter the world.</div></div>
+   </div>
+   <div class="scope-world-play">
+    <div class="scope-world-section-title"><span>02</span><div><b>The first expedition</b><small>Your team's first shared mystery.</small></div></div>
+    <div class="scope-world-clue"><span>FIRST DISCOVERY</span><h3>The Door Beneath the Lake</h3><p>At the edge of the vanished city, a stone doorway has appeared beneath the water. Five symbols are carved into its surface. No one knows who opened it — or what is waiting on the other side.</p><div class="scope-world-choice"><button type="button" class="btn secondary small" data-world-choice="Search the shoreline for more symbols">Search the shoreline</button><button type="button" class="btn secondary small" data-world-choice="Investigate the five carved symbols">Investigate the symbols</button><button type="button" class="btn secondary small" data-world-choice="Ask the village archivist about the door">Question the archivist</button></div></div>
+    <div class="scope-world-events-wrap"><b>YOUR TEAM'S LIVE STORY</b><div id="scopeWorldEvents"><div class="scope-world-empty">Your expedition messages will appear here.</div></div><div class="scope-world-chat"><input id="scopeWorldMessage" maxlength="240" placeholder="Share a clue or idea with your team"><button type="button" class="btn small" id="scopeWorldSend">Send</button></div></div>
+   </div>
+   <div class="scope-world-play">
+    <div class="scope-world-section-title"><span>03</span><div><b>Players in the world</b><small>Characters currently connected to this live session.</small></div></div>
+    <div id="scopeWorldRoster" class="scope-world-roster"><div class="scope-world-empty">Be the first to enter this world.</div></div>
+    <div class="scope-world-safety">Respect other players. No harassment, explicit content, hate, threats or personal information. Use Report if something is wrong. You can leave at any time or switch back to Solo Live or Duo Live.</div>
+   </div>`;
+  section.insertBefore(panel,bar.nextSibling);
+  panel.querySelector('#scopeWorldEnterBtn').addEventListener('click',enter);
+  panel.querySelector('#scopeWorldLeaveBtn').addEventListener('click',leave);
+  panel.querySelector('#scopeWorldSend').addEventListener('click',()=>{const input=$('scopeWorldMessage');const value=input?.value.trim();if(value){postEvent('message',value);input.value=''}});
+  panel.querySelector('#scopeWorldMessage').addEventListener('keydown',e=>{if(e.key==='Enter')$('scopeWorldSend').click()});
+  panel.querySelectorAll('[data-world-choice]').forEach(btn=>btn.addEventListener('click',()=>postEvent('choice',btn.dataset.worldChoice)));
+  render();
+ }
+ const style=document.createElement('style');
+ style.textContent=`
+ #scopeLivingWorldsPanel{width:100%;max-width:100%;min-width:0;overflow:hidden;padding:0!important;background:#101a2a!important;color:#f7f3e9!important;border:1px solid #b99755!important;border-radius:16px!important}
+ #scopeLivingWorldsPanel *{box-sizing:border-box}
+ #scopeLivingWorldsPanel .scope-world-hero{position:relative;overflow:hidden;padding:24px 16px 20px;text-align:center;background:radial-gradient(ellipse at 50% 0%,#354767 0%,#17263e 48%,#0b1423 100%);border-bottom:1px solid #b99755}
+ #scopeLivingWorldsPanel .scope-world-hero:before,#scopeLivingWorldsPanel .scope-world-hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid rgba(213,178,104,.18);border-radius:50%;top:30px;left:-110px}
+ #scopeLivingWorldsPanel .scope-world-hero:after{left:auto;right:-110px}
+ #scopeLivingWorldsPanel .scope-world-eyebrow{font-size:10px;letter-spacing:2px;color:#d9bd80;font-weight:800}
+ #scopeLivingWorldsPanel .scope-world-emblem{font-family:Georgia,serif;font-size:62px;line-height:1.2;color:#d9b86c;text-shadow:0 2px 14px #000}
+ #scopeLivingWorldsPanel h2{font-family:Georgia,serif;letter-spacing:2px;font-size:clamp(22px,5vw,34px);color:#e5c77f;margin:4px 0}
+ #scopeLivingWorldsPanel .scope-world-tagline{font-family:Georgia,serif;font-size:21px;color:#fff;margin:3px 0 12px}
+ #scopeLivingWorldsPanel .scope-world-intro{max-width:560px;margin:0 auto;color:#e0e5ed;font-size:13px;line-height:1.55}
+ #scopeLivingWorldsPanel .scope-world-season{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:18px auto 0;color:#d9bd80;font-size:9px;letter-spacing:1.2px}
+ #scopeLivingWorldsPanel .scope-world-season b{border:1px solid #b99755;padding:7px 12px;border-radius:4px;color:#fff}
+ #scopeLivingWorldsPanel .scope-world-play{padding:16px;border-bottom:1px solid rgba(217,189,128,.25)}
+ #scopeLivingWorldsPanel .scope-world-section-title{display:flex;gap:11px;align-items:flex-start;margin-bottom:12px}
+ #scopeLivingWorldsPanel .scope-world-section-title>span{font-family:Georgia,serif;color:#d9bd80;font-size:21px}
+ #scopeLivingWorldsPanel .scope-world-section-title b{display:block;color:#f4dfad;font-family:Georgia,serif;font-size:17px}
+ #scopeLivingWorldsPanel .scope-world-section-title small{display:block;color:#c4ccd8;line-height:1.45;margin-top:3px}
+ #scopeLivingWorldsPanel select,#scopeLivingWorldsPanel input{width:100%;min-width:0;max-width:100%;padding:11px;border:1px solid #8c754b;border-radius:8px;background:#19283d;color:#fff}
+ #scopeLivingWorldsPanel .scope-world-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+ #scopeLivingWorldsPanel .scope-world-status{color:#e5c77f;font-size:12px;margin-top:10px}
+ #scopeLivingWorldsPanel .scope-world-online{color:#9fb2cb;font-size:11px;margin-top:5px}
+ #scopeLivingWorldsPanel .scope-world-team{margin-top:12px;border:1px solid rgba(217,189,128,.35);border-radius:10px;padding:10px}
+ #scopeLivingWorldsPanel .scope-world-team-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#e5c77f;font-size:11px;margin-bottom:8px}
+ #scopeLivingWorldsPanel .scope-world-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px}
+ #scopeLivingWorldsPanel .scope-world-member{display:flex;align-items:center;gap:8px;padding:9px;border-radius:8px;background:#1c2c42;border:1px solid rgba(217,189,128,.22);min-width:0}
+ #scopeLivingWorldsPanel .scope-world-member.is-open{opacity:.65;border-style:dashed}
+ #scopeLivingWorldsPanel .scope-world-member-symbol{font-size:20px;color:#e5c77f}
+ #scopeLivingWorldsPanel .scope-world-member b,#scopeLivingWorldsPanel .scope-world-member small{display:block;overflow-wrap:anywhere}
+ #scopeLivingWorldsPanel .scope-world-member small{font-size:10px;color:#b8c5d6;margin-top:2px}
+ #scopeLivingWorldsPanel .scope-world-clue{padding:14px;border:1px solid #8e7548;border-radius:12px;background:linear-gradient(135deg,#1d3049,#172033 65%,#302719)}
+ #scopeLivingWorldsPanel .scope-world-clue>span{font-size:9px;letter-spacing:1.6px;color:#e5c77f;font-weight:800}
+ #scopeLivingWorldsPanel .scope-world-clue h3{font-family:Georgia,serif;color:#f0d99f;margin:7px 0}
+ #scopeLivingWorldsPanel .scope-world-clue p{color:#e0e5ed;font-size:13px;line-height:1.55}
+ #scopeLivingWorldsPanel .scope-world-choice{display:flex;gap:7px;flex-wrap:wrap}
+ #scopeLivingWorldsPanel .scope-world-choice button{flex:1 1 145px;white-space:normal}
+ #scopeLivingWorldsPanel .scope-world-events-wrap{margin-top:14px;padding:12px;border:1px solid rgba(217,189,128,.3);border-radius:10px}
+ #scopeLivingWorldsPanel .scope-world-events-wrap>b{font-size:10px;letter-spacing:1.2px;color:#e5c77f}
+ #scopeLivingWorldsPanel #scopeWorldEvents{max-height:190px;overflow:auto;margin-top:8px}
+ #scopeLivingWorldsPanel .scope-world-event{padding:8px;margin:6px 0;background:#1c2c42;border-radius:8px}
+ #scopeLivingWorldsPanel .scope-world-event b{color:#f0d99f;font-size:12px}
+ #scopeLivingWorldsPanel .scope-world-event small{margin-left:8px;color:#9fb2cb;font-size:10px}
+ #scopeLivingWorldsPanel .scope-world-event p{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere}
+ #scopeLivingWorldsPanel .scope-world-chat{display:flex;gap:7px;margin-top:8px}
+ #scopeLivingWorldsPanel .scope-world-chat input{flex:1}
+ #scopeLivingWorldsPanel .scope-world-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+ #scopeLivingWorldsPanel .scope-world-roster-item{display:flex;align-items:center;gap:7px;padding:9px;background:#1c2c42;border-radius:8px;min-width:0}
+ #scopeLivingWorldsPanel .scope-world-roster-item>span{color:#e5c77f;font-size:18px}
+ #scopeLivingWorldsPanel .scope-world-roster-item b{font-size:11px;min-width:0;overflow-wrap:anywhere}
+ #scopeLivingWorldsPanel .scope-world-roster-item small{margin-left:auto;color:#b8c5d6;font-size:9px}
+ #scopeLivingWorldsPanel .scope-world-empty{color:#aab7c8;font-size:12px;padding:8px}
+ #scopeLivingWorldsPanel .scope-world-safety{margin-top:12px;padding:10px;border-radius:8px;background:#18263a;color:#b8c5d6;font-size:11px;line-height:1.5}
+ @media(max-width:430px){#scopeLivingWorldsPanel .scope-world-play{padding:12px}#scopeLivingWorldsPanel .scope-world-hero{padding:20px 12px}#scopeLivingWorldsPanel .scope-world-season{gap:6px}}
+ `;
+ document.head.appendChild(style);
+ const original=window.scopeSetLiveBrowseMode;
+ window.scopeSetLiveBrowseMode=function(mode){
+  if(mode==='worlds'){
+   if(joined)render();
+   const section=$('liveSection');if(!section)return;
+   ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList','scopeDuelPanel','scopePuzzleArenaPanel'].forEach(id=>$(id)?.classList.add('hidden'));
+   $(ROOT_ID)?.classList.remove('hidden');
+   ['scopeSoloLiveTab','scopeDuoLiveTab'].forEach(id=>$(id)?.classList.remove('active'));
+   $('scopeLivingWorldsTab')?.classList.add('active');
+   return;
+  }
+  if(joined)leave();
+  $(ROOT_ID)?.classList.add('hidden');
+  $('scopeLivingWorldsTab')?.classList.remove('active');
+  if(typeof original==='function')return original.apply(this,arguments);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inject,{once:true});
+ else inject();
+ const observer=new MutationObserver(()=>{if($('liveSection')&&!$('scopeLivingWorldsTab'))inject()});
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ window.scopeLivingWorldsLeave=leave;
+})();
