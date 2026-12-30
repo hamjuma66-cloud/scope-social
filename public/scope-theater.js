@@ -592,4 +592,57 @@ let thPictureTouchStart=null;
 
   function bindTheatreInApp(){const p=$('theater');if(!p)return;if(!p.dataset.scopeThArchiveScrub){p.dataset.scopeThArchiveScrub='1';const scrub=()=>p.querySelectorAll('.scope-th-tile,.scope-th-book-card,.scope-th-track-row,.scope-th-mystery-card,.scope-theater-source').forEach(el=>{if(thIsRemovedArchiveItem({title:el.textContent}))el.remove()});new MutationObserver(scrub).observe(p,{childList:true,subtree:true});scrub()}if(!p.dataset.scopeThPictureKeys){p.dataset.scopeThPictureKeys='1';document.addEventListener('keydown',e=>{const v=$('scopeTheaterViewer');if(!v||v.classList.contains('hidden')||!v.querySelector('[data-th-gallery-stage]'))return;if(e.key==='ArrowLeft')thNavigatePicture(-1);if(e.key==='ArrowRight')thNavigatePicture(1)})}if(!p.dataset.scopeThAudioRoute){p.dataset.scopeThAudioRoute='1';const original=window.navigateScope;if(typeof original==='function'&&!original.__scopeThAudioStop){const wrapped=function(id,...args){if(id!=='theater'&&thActiveAudio){try{thActiveAudio.pause()}catch(_){}thActiveAudio=null}return original.apply(this,[id,...args])};wrapped.__scopeThAudioStop=true;window.navigateScope=wrapped}}if(p.dataset.scopeThInAppBound)return;p.dataset.scopeThInAppBound='1';p.addEventListener('click',e=>{const a=e.target.closest('[data-th-action]');if(a){e.preventDefault();thAction(a.dataset.thAction,a.dataset);return}if(e.target.closest('[data-th-back]')){if(e.target.closest('#scopeTheaterCategory'))window.scopeTheaterHome();else window.scopeTheaterBackToCategory();return}});thLoadHero()}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{buildPage();bindTheatreInApp()},{once:true});else{buildPage();bindTheatreInApp()}
+
+  // Keep all existing Theater category content inside the gold frame.
+  const thGoldFrameFix=document.createElement('style');
+  thGoldFrameFix.id='scopeTheaterGoldFrameContainmentV1';
+  thGoldFrameFix.textContent=`
+    #theater #scopeTheaterCategory,
+    #theater #scopeTheaterViewer {
+      display:block;width:100%;max-width:100%;min-width:0;
+      box-sizing:border-box;padding:12px;
+      border:1px solid #d2ad55;border-radius:16px;
+      overflow-x:clip;overflow-y:visible;contain:inline-size;
+    }
+    #theater #scopeTheaterCategory *,
+    #theater #scopeTheaterViewer * {
+      box-sizing:border-box;min-width:0;max-width:100%;
+    }
+    #theater #scopeTheaterCategory img,
+    #theater #scopeTheaterCategory video,
+    #theater #scopeTheaterCategory iframe,
+    #theater #scopeTheaterCategory audio,
+    #theater #scopeTheaterViewer img,
+    #theater #scopeTheaterViewer video,
+    #theater #scopeTheaterViewer iframe,
+    #theater #scopeTheaterViewer audio {max-width:100%}
+    #theater #scopeTheaterCategory .scope-th-grid,
+    #theater #scopeTheaterCategory .scope-th-list,
+    #theater #scopeTheaterCategory .scope-th-sport-grid,
+    #theater #scopeTheaterCategory .scope-th-sport-sources,
+    #theater #scopeTheaterCategory .scope-th-photo-grid,
+    #theater #scopeTheaterViewer .scope-th-grid,
+    #theater #scopeTheaterViewer .scope-th-list {
+      width:100%;max-width:100%;grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    #theater #scopeTheaterCategory .scope-th-tools,
+    #theater #scopeTheaterViewer .scope-th-tools {
+      width:100%;max-width:100%;flex-wrap:wrap;
+    }
+    #theater #scopeTheaterCategory .scope-th-gallery-stage,
+    #theater #scopeTheaterViewer .scope-th-gallery-stage {
+      width:100%;max-width:100%;overflow:hidden;
+    }
+    @media(max-width:430px) {
+      #theater #scopeTheaterCategory,#theater #scopeTheaterViewer {padding:9px}
+      #theater #scopeTheaterCategory .scope-th-grid,
+      #theater #scopeTheaterCategory .scope-th-list,
+      #theater #scopeTheaterCategory .scope-th-sport-grid,
+      #theater #scopeTheaterCategory .scope-th-sport-sources,
+      #theater #scopeTheaterCategory .scope-th-photo-grid,
+      #theater #scopeTheaterViewer .scope-th-grid,
+      #theater #scopeTheaterViewer .scope-th-list {grid-template-columns:minmax(0,1fr)}
+    }
+  `;
+  document.head.appendChild(thGoldFrameFix);
 })();
