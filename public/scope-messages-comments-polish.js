@@ -73,6 +73,33 @@
  body.scope-app #messages #messageSettingsPanel+#conversationList{
   margin-top:2px!important;
  }
+
+ /* Inbox entries are separate cards on desktop and mobile, not one joined strip. */
+ body.scope-app #messages #inboxView{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:16px!important;
+ }
+ body.scope-app #messages #inboxView>.split{margin:0 0 2px!important}
+ body.scope-app #messages #inboxView>.ai-pin,
+ body.scope-app #messages #inboxView>#messageSettingsPanel,
+ body.scope-app #messages #inboxView>#conversationList{
+  flex:0 0 auto!important;width:100%!important;max-width:100%!important;
+  margin:0!important;box-sizing:border-box!important;
+ }
+ body.scope-app #messages #inboxView>.ai-pin{min-height:82px!important;padding:14px!important}
+ body.scope-app #messages #inboxView>#messageSettingsPanel{padding:15px!important}
+ body.scope-app #messages #inboxView>#conversationList{
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;
+  flex-direction:column!important;align-items:stretch!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  gap:13px!important;padding:0 2px 18px!important;
+ }
+ body.scope-app #messages #inboxView>#conversationList>.convo-item{
+  flex:0 0 auto!important;margin:0!important;min-height:78px!important;
+  padding:14px!important;border-radius:15px!important;
+ }
+ body.scope-app #messages #inboxView>#messageSettingsPanel.hidden{display:none!important}
+
  body.scope-app #messages .convo-meta{flex:1 1 auto!important;min-width:0!important}
  body.scope-app #messages .convo-name,
  body.scope-app #messages .convo-preview{min-width:0!important;overflow-wrap:anywhere!important}
@@ -113,6 +140,23 @@
   const brand=header.querySelector('.scope-ai-brand-avatar');if(brand){brand.style.margin='0';brand.style.alignSelf='center'}
   const name=header.querySelector('b');if(name){if(name.textContent.trim()!=='SCOPE AI Help')name.textContent='SCOPE AI Help';name.style.display='block';name.style.lineHeight='1.2'}
  }
+
+ /* Legacy accounts can retain stale/broken avatar URLs after migration.
+    Replace failed images with a stable initials circle instead of leaving a blank
+    image box that can repeatedly resize the conversation row. */
+ document.addEventListener('error',function(event){
+  const img=event.target;
+  if(!img||img.tagName!=='IMG'||!img.closest('.avatar-wrap'))return;
+  if(img.dataset.scopeFallbackApplied==='1')return;
+  img.dataset.scopeFallbackApplied='1';
+  const fallback=document.createElement('span');
+  fallback.className='avatar '+Array.from(img.classList).filter(c=>c!=='expandable-img').join(' ');
+  const words=String(img.alt||'SCOPE Member').trim().split(/\s+/).filter(Boolean);
+  fallback.textContent=(words.length>1?(words[0][0]+words[words.length-1][0]):(words[0]||'S').slice(0,2)).toUpperCase();
+  fallback.setAttribute('aria-label',img.alt||'SCOPE Member');
+  img.replaceWith(fallback);
+ },true);
+
  polishHeader();
  new MutationObserver(polishHeader).observe(document.getElementById('aiChatThreadView')||document.body,{childList:true,subtree:true});
  let speakingIndex=null;
