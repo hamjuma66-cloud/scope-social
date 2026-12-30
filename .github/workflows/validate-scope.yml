@@ -249,15 +249,18 @@ jobs:
           const browser=await chromium.launch({headless:true});
           try {
             const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><section id="liveSection"></section><main><div id="dashboard"></div></main></body></html>');
+            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><section id="liveSection"><div class="feed-pref-bar"><button id="scopeDuoLiveTab" type="button">Duo</button></div></section><main><div id="dashboard"></div></main></body></html>');
             await page.evaluate(()=>{
               window.hidePuzzleTab=()=>{};
               window.navigateScope=()=>true;
               window.scopeOpenPuzzleArenaPage=()=>true;
             });
+            await page.addScriptTag({path:'dist/scope-living-worlds.js'});
             await page.addScriptTag({path:'dist/scope-living-world-pages.js'});
+            await page.waitForSelector('#scopeLivingWorldsTab');
+            await page.locator('#scopeLivingWorldsTab').click();
             await page.waitForSelector('#lwRoleSelect');
-            await page.evaluate(()=>window.scopeSetLiveBrowseMode('worlds'));
+            await page.waitForFunction(()=>document.querySelector('#lwIntro')?.classList.contains('active'));
             await page.locator('#lwRoleSelect').selectOption('detective');
             if(!(await page.locator('#lwRoleBrief').innerText()).includes('150 points'))throw new Error('Detective role brief or bonus is missing.');
             await page.locator('#lwExplore').click();
