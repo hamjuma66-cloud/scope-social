@@ -1226,7 +1226,7 @@ observer.observe(modal,{attributes:true,attributeFilter:['class']});
           if (scopeReportClose >= 0) finalHtml = finalHtml.slice(0, scopeReportClose) + scopeReelReportNavigationPatch + finalHtml.slice(scopeReportClose);
           else finalHtml += scopeReelReportNavigationPatch;
         }
-        const scopeMessagingAndBubblePatch = `<style id="scope-profile-message-and-neutral-bubble-v4">
+        const scopeMessagingAndBubblePatch = \`<style id="scope-profile-message-and-neutral-bubble-v4">
 /* Keep the profile screen between the fixed top and bottom navigation blocks. */
 body.scope-app #scopeProfileModal.open{position:fixed!important;inset:var(--scope-profile-top,0px) 0 var(--scope-profile-bottom,0px)!important;width:100vw!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;box-sizing:border-box!important;align-items:initial!important;justify-content:initial!important}
 body.scope-app #scopeProfileModal.open>.scope-modal-inner{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:100%!important;max-height:none!important;margin:0!important;padding:12px 14px 28px!important;overflow:visible!important;border-radius:0!important;box-sizing:border-box!important}
@@ -1291,7 +1291,7 @@ if(profile){
  window.addEventListener('orientationchange',()=>setTimeout(measureProfile,80),{passive:true});
  measureProfile();
 }
-})();</script>`;
+})();</script>\`;
         if (!finalHtml.includes("scope-profile-message-and-neutral-bubble-v4")) {
           const scopeMessagingEnd = finalHtml.toLowerCase().lastIndexOf("</body>");
           if (scopeMessagingEnd >= 0) finalHtml = finalHtml.slice(0, scopeMessagingEnd) + scopeMessagingAndBubblePatch + finalHtml.slice(scopeMessagingEnd);
