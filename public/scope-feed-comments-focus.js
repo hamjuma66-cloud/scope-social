@@ -15,8 +15,7 @@
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Post comments');
     overlay.innerHTML =
-      '<div class="scope-focused-comments-top"><span>Comments</span><button type="button" aria-label="Close comments" id="scopeFocusedCommentsClose">×</button></div>' +
-      '<div class="scope-focused-comments-stage" id="scopeFocusedCommentsStage"></div>';
+      '<div class="scope-focused-comments-stage" id="scopeFocusedCommentsStage"><button type="button" aria-label="Close comments" id="scopeFocusedCommentsClose">×</button></div>';
     document.body.appendChild(overlay);
     overlay.querySelector('#scopeFocusedCommentsClose').addEventListener('click', closeFocusedComments);
     return overlay;
@@ -44,6 +43,8 @@
     } else if (media) {
       preview.appendChild(media.cloneNode(true));
     }
+    preview.querySelectorAll('[class*="suggested" i],[aria-label*="suggested" i],[data-testid*="suggested" i]').forEach(node=>node.remove());
+    Array.from(preview.querySelectorAll('*')).filter(node=>/^suggested for you$/i.test((node.textContent||'').trim())).forEach(node=>node.remove());
     return preview;
   }
 
@@ -83,7 +84,8 @@
 
     const overlay = ensureOverlay();
     const stage = overlay.querySelector('#scopeFocusedCommentsStage');
-    stage.replaceChildren(makePostPreview(card), panel);
+    const closeButton=overlay.querySelector('#scopeFocusedCommentsClose');
+    stage.replaceChildren(closeButton, makePostPreview(card), panel);
     panel.classList.remove('hidden');
     panel.classList.add('scope-focused-comments-active');
     panel.style.display = 'block';
@@ -140,33 +142,26 @@
       box-sizing:border-box!important;
     }
     #scopeFocusedCommentsOverlay.open { display:flex!important; }
-    #scopeFocusedCommentsOverlay .scope-focused-comments-top {
-      flex:0 0 42px!important;
-      display:flex!important;
-      align-items:center!important;
-      justify-content:space-between!important;
-      padding:2px 12px!important;
-      background:#fff!important;
-      color:#172033!important;
-      border:0!important;
-      box-shadow:none!important;
-      font-size:15px!important;
-      font-weight:700!important;
-    }
     #scopeFocusedCommentsClose {
+      align-self:flex-end!important;
+      flex:0 0 32px!important;
       display:grid!important;
       place-items:center!important;
-      width:36px!important;
-      height:36px!important;
-      min-width:36px!important;
+      width:32px!important;
+      height:32px!important;
+      min-width:32px!important;
+      margin:0 0 -4px auto!important;
       padding:0!important;
       border:0!important;
-      border-radius:50%!important;
+      border-radius:0!important;
       background:transparent!important;
-      color:#f8fafc!important;
+      color:#172033!important;
       box-shadow:none!important;
       font-size:25px!important;
       line-height:1!important;
+      position:sticky!important;
+      top:0!important;
+      z-index:5!important;
     }
     #scopeFocusedCommentsStage {
       flex:1 1 auto!important;
