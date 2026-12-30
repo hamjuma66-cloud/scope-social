@@ -227,8 +227,8 @@
       const y=target===document.scrollingElement?window.scrollY:target.scrollTop;
       if(!Number.isFinite(y))return;
       const previous=positions.has(target)?positions.get(target):0;
-      if(y<28||y<previous-4)header.classList.remove('scope-shortcuts-hidden');
-      else if(y>previous+4&&y>72)header.classList.add('scope-shortcuts-hidden');
+      if(y<18||y<previous-2)header.classList.remove('scope-shortcuts-hidden');
+      else if(y>previous+2&&y>18)header.classList.add('scope-shortcuts-hidden');
       positions.set(target,y);
       window.requestAnimationFrame(()=>{syncViewportVars();if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay()});
     };
@@ -241,17 +241,13 @@
     document.addEventListener('touchmove',event=>{
       const y=event.touches?.[0]?.clientY;if(y==null||lastTouchY==null)return;
       const delta=y-lastTouchY;lastTouchY=y;if(Math.abs(delta)<5)return;
-      let node=event.target instanceof Element?event.target:null,offset=window.scrollY||0;
-      while(node&&node!==document.body){if(node.scrollHeight>node.clientHeight+4&&node.scrollTop>0){offset=node.scrollTop;break}node=node.parentElement}
-      if(delta<0&&offset>18)header.classList.add('scope-shortcuts-hidden');
+      if(delta<0)header.classList.add('scope-shortcuts-hidden');
       else if(delta>0)header.classList.remove('scope-shortcuts-hidden');
       window.requestAnimationFrame(()=>{syncViewportVars();if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay()});
     },{capture:true,passive:true});
     document.addEventListener('wheel',event=>{
       if(Math.abs(event.deltaY)<4)return;
-      let node=event.target instanceof Element?event.target:null,offset=window.scrollY||0;
-      while(node&&node!==document.body){if(node.scrollHeight>node.clientHeight+4&&node.scrollTop>0){offset=node.scrollTop;break}node=node.parentElement}
-      if(event.deltaY>0&&offset>18)header.classList.add('scope-shortcuts-hidden');
+      if(event.deltaY>0)header.classList.add('scope-shortcuts-hidden');
       else if(event.deltaY<0)header.classList.remove('scope-shortcuts-hidden');
       window.requestAnimationFrame(syncViewportVars);
     },{capture:true,passive:true});
@@ -375,6 +371,7 @@
       const fromHistory=arguments[1]===true;
       const result=originalNavigate.apply(this,arguments);
       window.setTimeout(()=>{
+        watchNavigationHeader();
         syncViewportVars();
         if(view==='creatorStudio')ensureCreatorEarnings();
         if(view==='theater'){ensureSceneryPages();ensureFootballPages();watchTheaterSubpages();}
