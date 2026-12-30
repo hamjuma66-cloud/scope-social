@@ -155,10 +155,10 @@
   function ensureCreatorEarnings(){
     const studio=$('creatorStudio'),dash=$('dashboard');if(!studio||!dash)return;
     let page=$('scopeCreatorEarningsPage');
-    if(!page){page=document.createElement('section');page.id='scopeCreatorEarningsPage';page.className='section scope-view';page.innerHTML='<div class="scope-earnings-head"><div><span class="badge">CREATOR FINANCE</span><h2 style="margin:4px 0">Earnings & payouts</h2></div><button class="btn secondary small" type="button" id="scopeCreatorEarningsClose">✕ Close</button></div><div class="scope-earnings-content"><div class="card"><h3>💰 Your earnings</h3><div id="scopeCreatorEarningsPageValue" class="section-title">Loading earnings…</div><p class="scope-mini">Recorded SCOPE creator earnings. Eligibility and payment checks still apply.</p></div><div id="scopeCreatorPayoutMount"></div></div>';dash.appendChild(page);page.querySelector('#scopeCreatorEarningsClose').addEventListener('click',()=>window.navigateScope?.('creatorStudio'))}
+    if(!page){page=document.createElement('section');page.id='scopeCreatorEarningsPage';page.className='section scope-view';page.innerHTML='<div class="scope-earnings-head"><div><span class="badge">CREATOR FINANCE</span><h2 style="margin:4px 0">Earnings & payouts</h2></div><button class="btn secondary small" type="button" id="scopeCreatorEarningsClose">✕ Close</button></div><div class="scope-earnings-content"><div class="card"><h3>💰 Your earnings</h3><div id="scopeCreatorEarningsPageValue" class="section-title">Loading earnings…</div><p class="scope-mini">Recorded SCOPE creator earnings. Eligibility and payment checks still apply.</p></div><div id="scopeCreatorPayoutMount"></div></div>';dash.appendChild(page);page.querySelector('#scopeCreatorEarningsClose').addEventListener('click',()=>{if(window.scopeUnifiedRoute)window.scopeUnifiedRoute('creatorStudio');else window.navigateScope?.('creatorStudio')})}
     const summary=$('creatorEarningsSummary'),card=summary?.closest('.card'),mount=$('scopeCreatorPayoutMount');if(card&&mount&&card.parentElement!==mount)mount.appendChild(card);
     const header=studio.querySelector(':scope > .split');let quick=$('scopeCreatorEarningsQuick');
-    if(!quick){quick=document.createElement('div');quick.id='scopeCreatorEarningsQuick';quick.innerHTML='<div><span class="scope-mini">Your earnings</span><strong id="scopeCreatorEarningsQuickValue">Loading…</strong><span class="scope-mini">Recorded creator earnings</span></div><button class="btn secondary small" type="button" id="scopeCreatorEarningsOpen">View details</button>';if(header)header.insertAdjacentElement('afterend',quick);else studio.prepend(quick);quick.querySelector('#scopeCreatorEarningsOpen').addEventListener('click',()=>{const v=$('creatorEarningsSummary')?.textContent||'No earnings recorded yet.';$('scopeCreatorEarningsPageValue').textContent=v;window.navigateScope?.('scopeCreatorEarningsPage')})}
+    if(!quick){quick=document.createElement('div');quick.id='scopeCreatorEarningsQuick';quick.innerHTML='<div><span class="scope-mini">Your earnings</span><strong id="scopeCreatorEarningsQuickValue">Loading…</strong><span class="scope-mini">Recorded creator earnings</span></div><button class="btn secondary small" type="button" id="scopeCreatorEarningsOpen">View details</button>';if(header)header.insertAdjacentElement('afterend',quick);else studio.prepend(quick);quick.querySelector('#scopeCreatorEarningsOpen').addEventListener('click',()=>{const v=$('creatorEarningsSummary')?.textContent||'No earnings recorded yet.';$('scopeCreatorEarningsPageValue').textContent=v;(window.scopeUnifiedRoute?window.scopeUnifiedRoute('scopeCreatorEarningsPage'):window.navigateScope?.('scopeCreatorEarningsPage'))})}
     const sync=()=>{const v=summary?.textContent?.trim()||'No earnings recorded yet.';const q=$('scopeCreatorEarningsQuickValue'),p=$('scopeCreatorEarningsPageValue');if(q)q.textContent=v.replace('Earnings are never guaranteed.','').trim();if(p)p.textContent=v};
     sync();if(summary&&!summary.dataset.scopeEarningsObserver){summary.dataset.scopeEarningsObserver='1';new MutationObserver(sync).observe(summary,{childList:true,characterData:true,subtree:true})}
   }
@@ -174,7 +174,7 @@
     page=document.createElement('section');page.id=id;page.className='section scope-view scope-scenery-page';
     page.innerHTML='<div class="scope-scenery-head"><div><span class="scope-mini">THEATER & SCENERIES</span><h2>'+item.icon+' '+item.title+'</h2></div><div class="scope-scenery-head-actions"><button class="btn secondary small" type="button" data-scenery-back>← Home</button><button class="btn secondary small" type="button" data-scenery-close>✕</button></div></div><div class="scope-scenery-content"><p class="sub">'+item.desc+' Search by country, region, city or exact place. Each search opens a separate results page.</p><form class="scope-scenery-search"><input name="place" placeholder="Search '+item.title.toLowerCase()+' by country or place…" autocomplete="off" required><button class="btn" type="submit">Search '+item.title+'</button></form><div class="scope-scenery-quick"></div><p class="scope-mini">Explore examples</p></div>';
     $('dashboard')?.appendChild(page);
-    page.querySelectorAll('[data-scenery-back],[data-scenery-close]').forEach(b=>b.addEventListener('click',()=>window.navigateScope?.('theater')));
+    page.querySelectorAll('[data-scenery-back],[data-scenery-close]').forEach(b=>b.addEventListener('click',()=>{if(window.scopeUnifiedRoute)window.scopeUnifiedRoute('theater');else window.navigateScope?.('theater')}));
     page.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const q=page.querySelector('input[name="place"]').value.trim();if(q)openScenerySearch(item.key,q)});
     const quick=page.querySelector('.scope-scenery-quick');item.examples.forEach(example=>{const b=document.createElement('button');b.type='button';b.textContent=example;b.addEventListener('click',()=>openScenerySearch(item.key,example));quick.appendChild(b)});
     return page;
@@ -194,7 +194,7 @@
   function openScenerySearch(kind,query){
     const item=scenery.find(x=>x.key===kind);if(!item||!query)return;window.__scopeSceneryKind=kind;window.__scopeSceneryQuery=query;
     $('scopeScenerySearchKind').textContent=item.title.toUpperCase();$('scopeScenerySearchTitle').textContent=item.icon+' '+item.title+' results';$('scopeScenerySearchQuery').textContent='Open-licensed images for: '+query;$('scopeScenerySearchResults').replaceChildren();$('scopeScenerySearchStatus').textContent='Searching Wikimedia Commons…';
-    window.navigateScope?.('scopeScenerySearchPage');
+    if(window.scopeUnifiedRoute)window.scopeUnifiedRoute('scopeScenerySearchPage');else window.navigateScope?.('scopeScenerySearchPage');
     try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage',sceneryKind:kind,sceneryQuery:query},'',location.pathname+location.search+'#scope=scenerySearch&kind='+encodeURIComponent(kind)+'&q='+encodeURIComponent(query))}catch(_){}
     searchCommons(item,query);
   }
@@ -202,7 +202,7 @@
     const hash=location.hash||'';if(!hash.startsWith('#scope=scenerySearch'))return;const p=new URLSearchParams(hash.slice(1)),kind=p.get('kind'),query=p.get('q');if(!kind||!query)return;
     const item=scenery.find(x=>x.key===kind);if(!item)return;window.__scopeSceneryKind=kind;window.__scopeSceneryQuery=query;
     $('scopeScenerySearchKind').textContent=item.title.toUpperCase();$('scopeScenerySearchTitle').textContent=item.icon+' '+item.title+' results';$('scopeScenerySearchQuery').textContent='Open-licensed images for: '+query;
-    window.navigateScope?.('scopeScenerySearchPage',true);
+    if(window.scopeUnifiedRoute)window.scopeUnifiedRoute('scopeScenerySearchPage');else window.navigateScope?.('scopeScenerySearchPage',true);
     try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage',sceneryKind:kind,sceneryQuery:query},'',location.pathname+location.search+'#scope=scenerySearch&kind='+encodeURIComponent(kind)+'&q='+encodeURIComponent(query))}catch(_){}
     searchCommons(item,query);
   }
@@ -226,7 +226,7 @@
       if(!target||target===header||target===header.querySelector('.scope-top-shortcuts'))return;
       const y=target===document.scrollingElement?window.scrollY:target.scrollTop;
       if(!Number.isFinite(y))return;
-      const previous=positions.has(target)?positions.get(target):y;
+      const previous=positions.has(target)?positions.get(target):0;
       if(y<28||y<previous-4)header.classList.remove('scope-shortcuts-hidden');
       else if(y>previous+4&&y>72)header.classList.add('scope-shortcuts-hidden');
       positions.set(target,y);
