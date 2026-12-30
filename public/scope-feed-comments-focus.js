@@ -1,8 +1,8 @@
-/* SCOPE: comments open only on explicit tap, on a plain comments-only surface. */
+/* SCOPE: focused comments surface — preserve the original post template, remove wrapper frames. */
 (function () {
   'use strict';
-  if (window.__scopeFocusedCommentsInstalled) return;
-  window.__scopeFocusedCommentsInstalled = true;
+  if (window.__scopeFocusedCommentsInstalledV3) return;
+  window.__scopeFocusedCommentsInstalledV3 = true;
 
   let active = null;
 
@@ -11,18 +11,45 @@
     if (overlay) return overlay;
     overlay = document.createElement('section');
     overlay.id = 'scopeFocusedCommentsOverlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Post comments');
     overlay.innerHTML =
-      '<button type="button" aria-label="Close comments" id="scopeFocusedCommentsClose" class="scope-focused-comments-close">✕</button>' +
+      '<div class="scope-focused-comments-top"><span>Comments</span><button type="button" aria-label="Close comments" id="scopeFocusedCommentsClose">×</button></div>' +
       '<div class="scope-focused-comments-stage" id="scopeFocusedCommentsStage"></div>';
     document.body.appendChild(overlay);
     overlay.querySelector('#scopeFocusedCommentsClose').addEventListener('click', closeFocusedComments);
     return overlay;
   }
 
+  function makePostPreview(card) {
+    const preview = document.createElement('div');
+    preview.className = 'scope-focused-comments-post';
+    const byline = card.querySelector('.byline');
+    const template = card.querySelector('.post-text.post-template');
+    const media = card.querySelector('.post-image, .post-video');
+    if (byline) {
+      const author = byline.cloneNode(true);
+      author.removeAttribute('onclick');
+      author.querySelectorAll('[onclick]').forEach(node => node.removeAttribute('onclick'));
+      preview.appendChild(author);
+    }
+    if (template) {
+      const post = template.cloneNode(true);
+      post.classList.remove('scope-read-more-ready', 'scope-read-collapsed', 'scope-read-expanded');
+      post.removeAttribute('id');
+      post.style.removeProperty('max-height');
+      post.style.removeProperty('overflow');
+      preview.appendChild(post);
+    } else if (media) {
+      preview.appendChild(media.cloneNode(true));
+    }
+    return preview;
+  }
+
   function closeFocusedComments() {
     if (!active) return;
-    const { panel, placeholder, originalClass, originalStyle } = active;
+    const { panel, placeholder, originalClass, originalStyle, previousOverflow } = active;
     if (placeholder && placeholder.parentNode) {
       placeholder.parentNode.insertBefore(panel, placeholder);
       placeholder.remove();
@@ -30,6 +57,7 @@
     panel.className = originalClass;
     if (originalStyle === null) panel.removeAttribute('style');
     else panel.setAttribute('style', originalStyle);
+    document.body.style.overflow = previousOverflow;
     document.getElementById('scopeFocusedCommentsOverlay')?.remove();
     active = null;
   }
@@ -40,29 +68,31 @@
     const panel = card.querySelector('.scope-editbox[id^="scope-comments-"]');
     if (!panel) return;
 
-    const rect = panel.getBoundingClientRect();
     const placeholder = document.createElement('div');
     placeholder.className = 'scope-focused-comments-placeholder';
-    placeholder.style.height = Math.max(1, rect.height) + 'px';
-    placeholder.style.width = '100%';
     placeholder.setAttribute('aria-hidden', 'true');
 
     active = {
       panel,
       placeholder,
       originalClass: panel.className,
-      originalStyle: panel.hasAttribute('style') ? panel.getAttribute('style') : null
+      originalStyle: panel.hasAttribute('style') ? panel.getAttribute('style') : null,
+      previousOverflow: document.body.style.overflow
     };
     panel.parentNode.insertBefore(placeholder, panel);
 
     const overlay = ensureOverlay();
-    overlay.classList.add('open');
-    overlay.querySelector('#scopeFocusedCommentsStage').appendChild(panel);
+    const stage = overlay.querySelector('#scopeFocusedCommentsStage');
+    stage.replaceChildren(makePostPreview(card), panel);
     panel.classList.remove('hidden');
     panel.classList.add('scope-focused-comments-active');
     panel.style.display = 'block';
-    overlay.querySelector('#scopeFocusedCommentsStage').scrollTop = 0;
-    overlay.querySelector('#scopeFocusedCommentsClose').focus({ preventScroll: true });
+    document.body.style.overflow = 'hidden';
+    overlay.classList.add('open');
+    stage.scrollTop = 0;
+    const input = panel.querySelector('input[id^="scope-comment-"]');
+    if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 80);
+    else overlay.querySelector('#scopeFocusedCommentsClose').focus({ preventScroll: true });
   }
 
   document.addEventListener('click', function (event) {
@@ -86,62 +116,117 @@
   window.scopeCloseFocusedComments = closeFocusedComments;
 
   const style = document.createElement('style');
-  style.id = 'scope-focused-comments-style-v2';
+  style.id = 'scope-focused-comments-style-v3';
   style.textContent = `
-    /* Comments never appear inline in the feed; the panel is moved only after a tap. */
     body.scope-app .feed-card .scope-editbox[id^="scope-comments-"]:not(.scope-focused-comments-active) {
       display:none!important;
     }
     #scopeFocusedCommentsOverlay {
-      display:none;
-      position:fixed;
-      top:var(--scope-header-bottom,150px);
-      bottom:var(--scope-dock-height,72px);
-      left:0;
-      right:0;
-      z-index:1450;
-      background:var(--bg,inherit);
-      color:inherit;
-      flex-direction:column;
-      min-height:0;
-      overflow:hidden;
-      padding:0;
-      box-sizing:border-box;
+      display:none!important;
+      position:fixed!important;
+      inset:var(--scope-header-bottom, 0px) 0 var(--scope-dock-height, 72px) 0!important;
+      z-index:1450!important;
+      background:#fff!important;
+      color:#172033!important;
+      flex-direction:column!important;
+      min-height:0!important;
+      overflow:hidden!important;
+      padding:0!important;
+      margin:0!important;
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      box-sizing:border-box!important;
     }
-    #scopeFocusedCommentsOverlay.open { display:flex; }
-    .scope-focused-comments-close {
-      position:absolute;
-      top:5px;
-      right:10px;
-      z-index:10;
-      width:36px;
-      height:36px;
-      padding:0;
-      border:0;
-      border-radius:0;
-      background:transparent;
-      color:inherit;
-      font-size:20px;
-      font-weight:700;
-      box-shadow:none;
+    #scopeFocusedCommentsOverlay.open { display:flex!important; }
+    #scopeFocusedCommentsOverlay .scope-focused-comments-top {
+      flex:0 0 42px!important;
+      display:flex!important;
+      align-items:center!important;
+      justify-content:space-between!important;
+      padding:2px 12px!important;
+      background:#fff!important;
+      color:#172033!important;
+      border:0!important;
+      box-shadow:none!important;
+      font-size:15px!important;
+      font-weight:700!important;
     }
-    .scope-focused-comments-stage {
-      flex:1 1 auto;
-      min-height:0;
-      height:100%;
-      overflow-y:auto;
-      overflow-x:hidden;
-      display:block;
-      padding:42px 12px 14px;
-      overscroll-behavior-y:contain;
-      -webkit-overflow-scrolling:touch;
-      touch-action:pan-y;
-      scrollbar-width:none;
+    #scopeFocusedCommentsClose {
+      display:grid!important;
+      place-items:center!important;
+      width:36px!important;
+      height:36px!important;
+      min-width:36px!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:50%!important;
+      background:transparent!important;
+      color:#172033!important;
+      box-shadow:none!important;
+      font-size:25px!important;
+      line-height:1!important;
+    }
+    #scopeFocusedCommentsStage {
+      flex:1 1 auto!important;
+      min-height:0!important;
+      height:100%!important;
+      width:100%!important;
+      max-width:none!important;
+      margin:0!important;
+      overflow-y:auto!important;
+      overflow-x:hidden!important;
+      display:flex!important;
+      flex-direction:column!important;
+      gap:12px!important;
+      padding:4px 12px 18px!important;
+      background:#fff!important;
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      overscroll-behavior-y:contain!important;
+      -webkit-overflow-scrolling:touch!important;
+      touch-action:pan-y!important;
+      scrollbar-width:none!important;
+      box-sizing:border-box!important;
+    }
+    #scopeFocusedCommentsStage .scope-focused-comments-post {
+      display:flex!important;
+      flex-direction:column!important;
+      gap:8px!important;
+      width:100%!important;
+      max-width:100%!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:0!important;
+      background:transparent!important;
+      box-shadow:none!important;
+      overflow:visible!important;
+    }
+    #scopeFocusedCommentsStage .scope-focused-comments-post>.byline {
+      display:flex!important;
+      align-items:center!important;
+      gap:9px!important;
+      margin:0!important;
+      padding:0!important;
+      background:transparent!important;
+      border:0!important;
+      box-shadow:none!important;
+    }
+    #scopeFocusedCommentsStage .scope-focused-comments-post>.post-template {
+      display:block!important;
+      width:min(100%,420px)!important;
+      max-width:100%!important;
+      margin:0 auto!important;
+      box-sizing:border-box!important;
+      overflow-wrap:anywhere!important;
     }
     #scopeFocusedCommentsStage > .scope-editbox[id^="scope-comments-"] {
       display:block!important;
       width:100%!important;
       max-width:none!important;
+      min-width:0!important;
       min-height:0!important;
       height:auto!important;
       max-height:none!important;
@@ -152,25 +237,26 @@
       outline:0!important;
       box-shadow:none!important;
       background:transparent!important;
-      color:inherit!important;
+      color:#172033!important;
       overflow:visible!important;
       box-sizing:border-box!important;
     }
-    /* Plain comments: no added cards, colored panels, outlines or decorative bubbles. */
     #scopeFocusedCommentsStage .scope-comment,
     #scopeFocusedCommentsStage .scope-comment .scope-comment {
       display:block!important;
+      table-layout:auto!important;
       width:100%!important;
       max-width:100%!important;
       min-width:0!important;
       margin:0!important;
-      padding:9px 0!important;
+      padding:9px 0 12px!important;
       border:0!important;
+      border-bottom:1px solid #e6eaf0!important;
       border-radius:0!important;
       outline:0!important;
       box-shadow:none!important;
       background:transparent!important;
-      color:inherit!important;
+      color:#172033!important;
       overflow-wrap:anywhere!important;
       box-sizing:border-box!important;
     }
@@ -179,7 +265,7 @@
     #scopeFocusedCommentsStage .scope-comment .scope-mini,
     #scopeFocusedCommentsStage .scope-comment .comment-actions,
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
-      color:inherit!important;
+      color:#172033!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-reaction-attachment,
     #scopeFocusedCommentsStage .scope-comment .comm-react-chip {
@@ -187,14 +273,54 @@
       border:0!important;
       border-radius:0!important;
       box-shadow:none!important;
-      color:inherit!important;
+      color:#172033!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
       background:transparent!important;
       border:0!important;
       box-shadow:none!important;
     }
-    .scope-focused-comments-placeholder { pointer-events:none; }
+    #scopeFocusedCommentsStage .scope-editbox .inline {
+      display:flex!important;
+      align-items:center!important;
+      gap:7px!important;
+      width:100%!important;
+      margin:12px 0 0!important;
+      padding:8px 0!important;
+      background:#fff!important;
+      border:0!important;
+      border-top:1px solid #e6eaf0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+    }
+    #scopeFocusedCommentsStage .scope-editbox .inline input {
+      flex:1 1 auto!important;
+      min-width:0!important;
+      margin:0!important;
+      background:#fff!important;
+      color:#172033!important;
+      border:1px solid #cbd5e1!important;
+      border-radius:8px!important;
+    }
+    #scopeFocusedCommentsStage .scope-editbox .inline button {
+      flex:0 0 auto!important;
+      box-shadow:none!important;
+    }
+    #scopeFocusedCommentsStage .scope-read-more {
+      display:block!important;
+      position:relative!important;
+      clear:both!important;
+      width:max-content!important;
+      max-width:100%!important;
+      margin:8px auto 10px!important;
+      padding:6px 10px!important;
+      line-height:1.25!important;
+      white-space:nowrap!important;
+    }
+    .scope-focused-comments-placeholder { display:none!important; }
+    @media(max-width:600px) {
+      #scopeFocusedCommentsStage { padding-left:12px!important;padding-right:12px!important; }
+    }
   `;
   document.head.appendChild(style);
 })();
