@@ -194,36 +194,77 @@
     try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage',sceneryKind:kind,sceneryQuery:query},'',location.pathname+location.search+'#scope=scenerySearch&kind='+encodeURIComponent(kind)+'&q='+encodeURIComponent(query))}catch(_){}
     searchCommons(item,query);
   }
+  function loadFootballFixtures(){
+    const page=$('scopeFootballFixturesPage'),list=$('scopeFootballFixturesList'),status=$('scopeFootballFixturesStatus');
+    if(!page||!list||!status||page.hidden||getComputedStyle(page).display==='none')return;
+    const now=new Date(),date=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
+    const leagues=[['Premier League','eng.1'],['La Liga','esp.1'],['Bundesliga','ger.1'],['Serie A','ita.1'],['Ligue 1','fra.1'],['Champions League','uefa.champions'],['AFCON','africa.cup_of_nations']];
+    status.textContent='Refreshing today’s fixtures and scores…';
+    Promise.all(leagues.map(async([name,key])=>{
+      const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(key)+'/scoreboard?dates='+date+'&limit=100';
+      const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error('Match data unavailable');
+      const data=await response.json();
+      return (data.events||[]).map(event=>({event,league:name}));
+    })).then(groups=>{
+      const rows=groups.flat().sort((a,b)=>new Date(a.event.date||0)-new Date(b.event.date||0));
+      list.replaceChildren();
+      if(!rows.length){status.textContent='No fixtures are listed for today by the connected score provider. Check again later.';return}
+      rows.forEach(({event,league})=>{
+        const competition=event.competitions?.[0]||{},teams=competition.competitors||[];
+        const home=teams.find(x=>x.homeAway==='home')||teams[0]||{},away=teams.find(x=>x.homeAway==='away')||teams[1]||{};
+        const state=competition.status?.type||event.status?.type||{};
+        const card=document.createElement('article');card.className='scope-football-match';
+        const top=document.createElement('div');top.className='scope-football-match-meta';top.textContent=league+' · '+(state.shortDetail||state.detail||'Scheduled');
+        const score=document.createElement('div');score.className='scope-football-match-score';
+        const homeName=document.createElement('span');homeName.textContent=home.team?.displayName||'Home';
+        const result=document.createElement('b');result.textContent=(home.score??'–')+' : '+(away.score??'–');
+        const awayName=document.createElement('span');awayName.textContent=away.team?.displayName||'Away';
+        score.append(homeName,result,awayName);card.append(top,score);
+        if(state.state==='in'){card.dataset.live='true';top.textContent='● LIVE · '+league+' · '+(state.shortDetail||state.detail||'In progress')}
+        list.appendChild(card);
+      });
+      status.textContent='Updated '+new Intl.DateTimeFormat('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}).format(new Date())+' · Match schedules and scores supplied by ESPN. Refreshes automatically while this page is open.';
+    }).catch(()=>{
+      status.textContent='The match-data feed is temporarily unavailable. Try Refresh again. No sample fixtures are shown.';
+    });
+  }
   function ensureFootballPages(){
     const dash=$('dashboard'),home=$('scopeTheaterHome'),theater=$('theater');
     if(!dash)return;
     const pages=[
-      {id:'scopeFootballFixturesPage',title:'⚽ Today’s fixtures & scores',eyebrow:'DAILY FOOTBALL',body:'Daily match schedules, results, live scores and match events will appear here once SCOPE connects an approved sports-data provider.',note:'Fixtures and live scores are not connected yet. This page will refresh match information when a licensed data feed is configured. No sample or invented fixtures are shown.'},
-      {id:'scopeFootballLiveTVPage',title:'📺 Live Football TV',eyebrow:'LIVE MATCH BROADCASTS',body:'Watch official live football broadcasts inside SCOPE when the required rights are secured.',note:'Feature not yet available. Showing live matches requires broadcast rights for the relevant competitions and territories. SCOPE will not embed or rebroadcast unauthorized streams.'}
+      {id:'scopeFootballFixturesPage',title:'⚽ Today’s fixtures & scores',eyebrow:'DAILY FOOTBALL',kind:'fixtures'},
+      {id:'scopeFootballLiveTVPage',title:'📺 Live Football TV',eyebrow:'LIVE MATCH BROADCASTS',kind:'tv'}
     ];
     pages.forEach(item=>{
       let page=$(item.id);
-      if(!page){
-        page=document.createElement('section');page.id=item.id;page.className='section scope-view scope-football-page';
-        page.innerHTML='<div class="scope-football-head"><div><span class="scope-mini">'+item.eyebrow+'</span><h2>'+item.title+'</h2></div><button class="btn secondary small" type="button" data-football-close>✕ Close</button></div><div class="scope-football-content"><p>'+item.body+'</p><div class="scope-football-status" role="status">'+item.note+'</div><p class="scope-mini" id="'+item.id+'Updated"></p></div>';
-        dash.appendChild(page);
-        page.querySelector('[data-football-close]').addEventListener('click',()=>window.navigateScope?.('theater'));
+      if(!page){page=document.createElement('section');page.id=item.id;page.className='section scope-view scope-football-page';dash.appendChild(page)}
+      if(page.dataset.scopeFootballPageVersion!=='2'){
+        page.innerHTML=item.kind==='fixtures'
+          ?'<div class="scope-football-head"><div><span class="scope-mini">'+item.eyebrow+'</span><h2>'+item.title+'</h2></div><button class="btn secondary small" type="button" data-football-close>✕ Close</button></div><div class="scope-football-content"><p>Matches scheduled for today across major competitions, with scores refreshed while this page is open.</p><button class="scope-football-refresh" type="button" id="scopeFootballRefresh">↻ Refresh matches</button><div id="scopeFootballFixturesList" class="scope-football-fixtures-list"></div><p class="scope-mini" id="scopeFootballFixturesStatus" role="status">Match data will load when you open this page.</p><p class="scope-mini">Match data source: ESPN scoreboard feed. Schedules and availability may vary by competition.</p></div>'
+          :'<div class="scope-football-head"><div><span class="scope-mini">'+item.eyebrow+'</span><h2>'+item.title+'</h2></div><button class="btn secondary small" type="button" data-football-close>✕ Close</button></div><div class="scope-football-content"><p>Official live football broadcasts will appear here when SCOPE has the required rights and an authorised streaming-provider agreement for the relevant competition and country.</p><div class="scope-football-status" role="status"><b>Feature not yet available.</b> SCOPE does not rebroadcast unofficial streams or display protected matches without permission.</div><p class="scope-mini">Rights and provider access are still to be secured.</p></div>';
+        page.dataset.scopeFootballPageVersion='2';
+        page.querySelector('[data-football-close]')?.addEventListener('click',()=>window.navigateScope?.('theater'));
+        page.querySelector('#scopeFootballRefresh')?.addEventListener('click',loadFootballFixtures);
       }
-      const stamp=$(item.id+'Updated');
-      if(stamp)stamp.textContent=item.id==='scopeFootballFixturesPage'?'Today · '+new Intl.DateTimeFormat('en-KE',{dateStyle:'full'}).format(new Date())+' · Live data source not connected.':'Broadcast availability · Pending rights and provider agreements.';
     });
     home?.querySelector('.scope-football-launch')?.remove();
     if(!theater)return;
     const footballHeading=Array.from(theater.querySelectorAll('.scope-th-sport-feature h3')).find(h=>/football/i.test(h.textContent||''));
     if(!footballHeading)return;
-    const footballFeature=footballHeading.closest('.scope-th-sport-feature');
-    const host=footballFeature?.parentElement;
+    const host=footballHeading.closest('.scope-th-sport-feature')?.parentElement;
     if(!host||host.querySelector(':scope > .scope-football-launch'))return;
     const block=document.createElement('section');block.className='scope-football-launch';
-    block.innerHTML='<h3>Football match centre</h3><p class="sub">Fixtures, scores and official broadcasts are organised here under Sports Center → Football.</p><div class="scope-football-grid"></div>';
+    block.innerHTML='<h3>Football match centre</h3><p class="sub">Fixtures, scores and authorised broadcasts are organised here under Sports Center → Football.</p><div class="scope-football-grid"></div>';
     const items=[{id:'scopeFootballFixturesPage',icon:'📅',title:'Today’s fixtures & scores',desc:'Daily matches, results and live updates.'},{id:'scopeFootballLiveTVPage',icon:'📺',title:'Live Football TV',desc:'Official broadcasts when rights are secured.'}];
     items.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='scope-football-card';b.innerHTML='<span style="font-size:27px">'+item.icon+'</span><span><b>'+item.title+'</b><small style="display:block;color:#64748b;margin-top:3px">'+item.desc+'</small></span>';b.addEventListener('click',()=>window.navigateScope?.(item.id));block.querySelector('.scope-football-grid').appendChild(b)});
     host.appendChild(block);
+  }
+  function installFootballRefresh(){
+    if(window.__scopeFootballRefreshTimer)return;
+    window.__scopeFootballRefreshTimer=window.setInterval(()=>{
+      const page=$('scopeFootballFixturesPage');
+      if(page&&getComputedStyle(page).display!=='none'&&document.visibilityState!=='hidden')loadFootballFixtures();
+    },60000);
   }
 
   function installNavigationPolish(){
@@ -340,7 +381,7 @@
   }
 
   function install(){
-    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
+    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();installFootballRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
     const theaterTitle=$('theater')?.querySelector('.section-title');if(theaterTitle)theaterTitle.textContent='Theater & Sceneries';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
@@ -354,6 +395,7 @@
         syncViewportVars();
         if(view==='creatorStudio')ensureCreatorEarnings();
         if(view==='theater'){ensureSceneryPages();ensureFootballPages();watchTheaterSubpages();}
+        if(view==='scopeFootballFixturesPage'){ensureFootballPages();window.setTimeout(loadFootballFixtures,120);}
         if(view==='reels')scanReels(document);
         if(view==='feed'||view==='reels')patchReplyButtons(document);
         if(view==='notifications')labelAlertsRefresh();
