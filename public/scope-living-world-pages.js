@@ -1,6 +1,8 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
+function getDb(){try{return typeof db!=='undefined'?db:(window.db||null)}catch(_){return window.db||null}}
+function getUser(){try{return typeof currentUser!=='undefined'?currentUser:(window.currentUser||null)}catch(_){return window.currentUser||null}}
 const episodes=[
  {n:1,title:'The Door Beneath the Lake',subtitle:'The first discovery',question:'The city greeted each new day by facing the horizon. Which symbol opens the submerged door?',answers:['The moon','The rising sun','The leaf'],correct:1,objective:'Find the ancient seal beneath the lake.'},
  {n:2,title:'The Sunken Archive',subtitle:'The records below',question:'The archive says: “I have pages but no voice, a spine but no bones.” What restores the mechanism?',answers:['A book','A compass','A lantern'],correct:0,objective:'Restore the archive mechanism and recover its record.'},
@@ -39,7 +41,7 @@ function build(){
  $('lwChallenge')?.addEventListener('click',chooseAnswer);
 }
 async function loadProgress(){
- const client=window.db,me=window.currentUser;
+ const client=getDb(),me=getUser();
  if(!client||!me?.id){completed=[];unlocked=1;return}
  try{const {data,error}=await client.from('scope_living_world_episode_progress').select('episode_number,completed_at').eq('user_id',me.id).eq('world_slug','the-lost-city').order('episode_number',{ascending:true});if(error)throw error;completed=[...new Set((data||[]).map(x=>Number(x.episode_number)))].sort((a,b)=>a-b);unlocked=1;while(completed.includes(unlocked))unlocked++}
  catch(e){console.warn('Living Worlds progress:',e);window.notify?.('Could not sync episode progress. Please check your connection.',true)}
@@ -65,7 +67,7 @@ async function chooseAnswer(e){
  const done=document.createElement('button');done.className='lw-gold';done.textContent='Complete episode and save progress';done.addEventListener('click',saveCompletion);box.appendChild(done);
 }
 async function saveCompletion(){
- const client=window.db,me=window.currentUser,ep=episodes.find(x=>x.n===selected);
+ const client=getDb(),me=getUser(),ep=episodes.find(x=>x.n===selected);
  if(!client||!me?.id){window.notify?.('Sign in to save your episode progress.',true);return}
  const button=$('lwChallenge')?.querySelector('.lw-gold');if(button){button.disabled=true;button.textContent='Saving progress…'}
  try{
