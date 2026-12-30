@@ -79,7 +79,7 @@ jobs:
               const relative = entry[0].replace(/^\/+/, '');
               const bytes = await fs.readFile('build-artifact/dist/' + relative);
               if (bytes.length !== entry[1].size) throw new Error('Asset size mismatch for ' + relative);
-              const extension = relative.toLowerCase().split('.').pop() || '';
+              const dot = relative.lastIndexOf('.'); const slash = relative.lastIndexOf('/'); const extension = dot > slash ? relative.slice(dot + 1).toLowerCase() : '';
               const actualHash = crypto.createHash('sha256').update(bytes.toString('base64') + extension).digest('hex').slice(0, 32);
               if (actualHash !== hash) throw new Error('Asset hash mismatch for ' + relative);
               form.append(hash, new Blob([bytes.toString('base64')], { type: mime(relative) }), hash);
