@@ -113,7 +113,7 @@
   const panel=document.createElement('section');panel.id=ROOT_ID;panel.className='card hidden';panel.setAttribute('aria-label','SCOPE Living Worlds');
   panel.innerHTML=`
    <div class="scope-world-hero">
-    <div class="scope-world-eyebrow">SCOPE ORIGINAL · INTERACTIVE LIVE STORY</div>
+    <div class="scope-world-topline"><div class="scope-world-eyebrow">SCOPE ORIGINAL · INTERACTIVE LIVE STORY</div><button type="button" class="scope-world-close" id="scopeWorldClose">← Back to Live</button></div>
     <div class="scope-world-emblem">✧</div>
     <h2>SCOPE LIVING WORLDS</h2>
     <p class="scope-world-tagline">The Lost City</p>
@@ -141,6 +141,7 @@
   section.insertBefore(panel,bar.nextSibling);
   panel.querySelector('#scopeWorldEnterBtn').addEventListener('click',enter);
   panel.querySelector('#scopeWorldLeaveBtn').addEventListener('click',leave);
+  panel.querySelector('#scopeWorldClose').addEventListener('click',()=>window.scopeSetLiveBrowseMode('solo'));
   panel.querySelector('#scopeWorldSend').addEventListener('click',()=>{const input=$('scopeWorldMessage');const value=input?.value.trim();if(value){postEvent('message',value);input.value=''}});
   panel.querySelector('#scopeWorldMessage').addEventListener('keydown',e=>{if(e.key==='Enter')$('scopeWorldSend').click()});
   panel.querySelectorAll('[data-world-choice]').forEach(btn=>btn.addEventListener('click',()=>postEvent('choice',btn.dataset.worldChoice)));
@@ -153,7 +154,9 @@
  #scopeLivingWorldsPanel .scope-world-hero{position:relative;overflow:hidden;padding:24px 16px 20px;text-align:center;background:radial-gradient(ellipse at 50% 0%,#354767 0%,#17263e 48%,#0b1423 100%);border-bottom:1px solid #b99755}
  #scopeLivingWorldsPanel .scope-world-hero:before,#scopeLivingWorldsPanel .scope-world-hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid rgba(213,178,104,.18);border-radius:50%;top:30px;left:-110px}
  #scopeLivingWorldsPanel .scope-world-hero:after{left:auto;right:-110px}
- #scopeLivingWorldsPanel .scope-world-eyebrow{font-size:10px;letter-spacing:2px;color:#d9bd80;font-weight:800}
+ #scopeLivingWorldsPanel .scope-world-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:680px;margin:0 auto 8px}
+ #scopeLivingWorldsPanel .scope-world-eyebrow{font-size:10px;letter-spacing:2px;color:#d9bd80;font-weight:800;text-align:left}
+ #scopeLivingWorldsPanel .scope-world-close{border:1px solid #9e8758;background:rgba(8,16,28,.65);color:#f2dfb2;border-radius:18px;padding:6px 10px;font-size:10px;white-space:nowrap}
  #scopeLivingWorldsPanel .scope-world-emblem{font-family:Georgia,serif;font-size:62px;line-height:1.2;color:#d9b86c;text-shadow:0 2px 14px #000}
  #scopeLivingWorldsPanel h2{font-family:Georgia,serif;letter-spacing:2px;font-size:clamp(22px,5vw,34px);color:#e5c77f;margin:4px 0}
  #scopeLivingWorldsPanel .scope-world-tagline{font-family:Georgia,serif;font-size:21px;color:#fff;margin:3px 0 12px}
