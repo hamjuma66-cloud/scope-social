@@ -221,6 +221,7 @@
    </div>`;
   section.insertBefore(panel,bar.nextSibling);
   panel.querySelector('#scopeWorldEnterBtn').addEventListener('click',enter);
+  panel.querySelector('.scope-world-active-card')?.addEventListener('click',()=> $('scopeWorldRole')?.scrollIntoView({behavior:'smooth',block:'center'}));
   panel.addEventListener('click',event=>{const start=event.target.closest('[data-world-start]');if(start)startEpisode(Number(start.dataset.worldStart));const choice=event.target.closest('[data-world-story-choice]');if(choice)chooseStory(choice.dataset.worldStoryChoice)});
   panel.querySelector('#scopeWorldLeaveBtn').addEventListener('click',leave);
   panel.querySelector('#scopeWorldClose').addEventListener('click',()=>window.scopeSetLiveBrowseMode('solo'));
