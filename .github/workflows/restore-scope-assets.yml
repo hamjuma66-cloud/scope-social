@@ -46,7 +46,7 @@ jobs:
             body: JSON.stringify({ body: 'One-time SCOPE asset upload token, manifest and bucket list redacted by the recovery workflow.' })
           });
           if (!response.ok) throw new Error('Could not redact the temporary issue body: HTTP ' + response.status);
-          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\\nCF_MANIFEST_JSON=' + JSON.stringify(manifest) + '\\nCF_BUCKETS_JSON=' + JSON.stringify(buckets) + '\n');
+          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\nCF_MANIFEST_JSON=' + JSON.stringify(manifest) + '\nCF_BUCKETS_JSON=' + JSON.stringify(buckets) + '\n');
           await fs.appendFile(process.env.GITHUB_OUTPUT, 'artifact_run_id=' + runId + '\n');
           NODE
       - name: Download verified SCOPE build
