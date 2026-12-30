@@ -16,12 +16,12 @@
  #scopeFocusedCommentsOverlay .scope-focused-comments-card>.scope-editbox[id^="scope-comments-"]{display:block!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;overflow:visible!important;height:auto!important;max-height:none!important;box-shadow:none!important}
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .scope-editbox .post-text,
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .post-content{white-space:normal!important;overflow:visible!important;max-height:none!important}
- #scopeFocusedCommentsOverlay .scope-comment{background:#173653!important;color:#f8fafc!important;border:0!important;border-radius:13px!important;padding:11px 13px!important;box-shadow:none!important;margin:0 0 10px!important}
+ #scopeFocusedCommentsOverlay .scope-comment{background:#EAF0F6!important;color:#152536!important;border:0!important;border-radius:13px!important;padding:11px 13px!important;box-shadow:none!important;margin:0 0 10px!important}
  #scopeFocusedCommentsOverlay .scope-comment .post-text,
  #scopeFocusedCommentsOverlay .scope-comment .post-text *,
  #scopeFocusedCommentsOverlay .scope-comment .scope-mini,
  #scopeFocusedCommentsOverlay .scope-comment .comment-actions,
- #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{color:#f8fafc!important}
+ #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{color:#152536!important}
  #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{background:transparent!important;border:0!important;box-shadow:none!important}
   `;
  const s=document.createElement('style');s.id='scope-messages-comments-polish-v1';s.textContent=css;document.head.appendChild(s);
