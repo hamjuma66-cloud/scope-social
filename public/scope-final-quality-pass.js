@@ -1,0 +1,169 @@
+/* SCOPE final pre-submission quality pass — UI repairs and dedicated scenery discovery pages. */
+(function () {
+  'use strict';
+  if (window.__scopeFinalQualityPassV1) return;
+  window.__scopeFinalQualityPassV1 = true;
+  const $ = id => document.getElementById(id);
+  const css = [
+    '@media(max-width:850px){body.scope-app header.scope-header{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100vw!important;max-width:100vw!important;margin:0!important;border-radius:0!important;z-index:1200!important}body.scope-app main{padding-top:var(--scope-header-bottom,120px)!important;padding-bottom:calc(var(--scope-dock-height,76px) + 20px)!important}}',
+    'body.scope-app #mobileDock{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;z-index:1250!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}',
+    'body.scope-app #chatThreadView>.split,body.scope-app #chatThreadView>.chat-thread-header,body.scope-app #chatThreadView #chatThreadHeader{position:sticky!important;top:0!important;z-index:8!important;background:#fff!important;color:#172033!important}',
+    'body.scope-app #chatMessages .bubble,body.scope-app .chat-thread .bubble,body.scope-app #communityChatList .bubble,body.scope-app #communityDiscussionList .bubble{max-width:min(78vw,520px)!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;line-height:1.48!important;padding:9px 12px 16px!important;margin:4px 0 8px!important}',
+    'body.scope-app #chatMessages .bubble.theirs,body.scope-app .chat-thread .bubble.theirs,body.scope-app #communityChatList .bubble.theirs,body.scope-app #communityDiscussionList .bubble.theirs{background:#eef2f6!important;color:#172033!important;border:1px solid #d5dde7!important}',
+    'body.scope-app #chatMessages .bubble.mine,body.scope-app .chat-thread .bubble.mine,body.scope-app #communityChatList .bubble.mine,body.scope-app #communityDiscussionList .bubble.mine{background:#173653!important;color:#fff!important;border:1px solid #2c587b!important}',
+    'body.scope-app #chatMessages .bubble *,body.scope-app .chat-thread .bubble *,body.scope-app #communityChatList .bubble *,body.scope-app #communityDiscussionList .bubble *{color:inherit!important;-webkit-text-fill-color:currentColor!important}',
+    'body.scope-app .scope-editbox .scope-comment{background:#f1f3f6!important;color:#172033!important;border:1px solid #d5dce5!important;border-radius:13px 13px 13px 4px!important;max-width:min(82vw,560px)!important;padding:9px 12px 12px!important;margin:7px 0 10px!important;line-height:1.45!important}',
+    'body.scope-app .scope-editbox .scope-comment *{color:#172033!important;-webkit-text-fill-color:#172033!important}',
+    '#scopeFocusedCommentsOverlay.open{position:fixed!important;left:0!important;right:0!important;top:var(--scope-header-bottom,0px)!important;bottom:var(--scope-dock-height,0px)!important;z-index:1490!important;display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;background:#fff!important;color:#172033!important;overflow:hidden!important;pointer-events:auto!important}',
+    '#scopeFocusedCommentsOverlay .scope-focused-comments-top{flex:0 0 48px!important;min-height:48px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:#fff!important;color:#172033!important;border-bottom:1px solid #e5eaf0!important}',
+    '#scopeFocusedCommentsOverlay #scopeFocusedCommentsStage{display:flex!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;overflow-y:auto!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#172033!important}',
+    '#scopeFocusedCommentsOverlay #scopeFocusedCommentsStage>*{visibility:visible!important;opacity:1!important}',
+    '#scopeFocusedCommentsOverlay .scope-editbox[id^="scope-comments-"]{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important}',
+    'body.scope-app #trade,body.scope-app #market{padding-bottom:calc(var(--scope-dock-height,76px) + 30px)!important;min-height:calc(100dvh - var(--scope-header-bottom,120px))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}',
+    'body.scope-app #reelsList .reel-video-wrap video{width:100%!important;max-height:76dvh!important;object-fit:contain!important}',
+    '.scope-final-reel-tools{position:absolute!important;top:10px!important;right:10px!important;z-index:6!important;display:flex!important;gap:7px!important;align-items:center!important}',
+    '.scope-final-reel-tools button,.scope-final-reel-tools a{display:grid!important;place-items:center!important;min-width:36px!important;width:36px!important;height:36px!important;border:1px solid #ffffff66!important;border-radius:50%!important;background:#07111dcc!important;color:#fff!important;font-size:17px!important;text-decoration:none!important}',
+    '.scope-final-reel-error{position:absolute!important;inset:0!important;z-index:5!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:9px!important;background:#05080dcc!important;color:#fff!important;text-align:center!important;padding:20px!important}',
+    '.scope-final-reel-error button{border:1px solid #e9b94e!important;border-radius:20px!important;background:#e9b94e!important;color:#172033!important;padding:8px 14px!important;font-weight:800!important}',
+    '#scopeCreatorEarningsQuick{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:12px 0!important;padding:14px!important;border:1px solid #d5b15c!important;border-radius:14px!important;background:linear-gradient(135deg,#fffdf5,#fff)!important;color:#172033!important}',
+    '#scopeCreatorEarningsQuick strong{display:block!important;color:#172033!important;font-size:22px!important;line-height:1.2!important}',
+    '#scopeCreatorEarningsPage{position:fixed!important;inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,72px)!important;z-index:1185!important;display:none;flex-direction:column!important;overflow:hidden!important;background:#fff!important;color:#172033!important}',
+    '#scopeCreatorEarningsPage.active{display:flex!important}',
+    '#scopeCreatorEarningsPage .scope-earnings-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:14px!important;border-bottom:1px solid #e2e8f0!important;background:#fff!important}',
+    '#scopeCreatorEarningsPage .scope-earnings-content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:14px 14px 28px!important;background:#fff!important;color:#172033!important}',
+    '#scopeCreatorEarningsPage .card{background:#fff!important;color:#172033!important;border:1px solid #e2e8f0!important}',
+    '#scopeCreatorEarningsPage h2,#scopeCreatorEarningsPage h3,#scopeCreatorEarningsPage h4,#scopeCreatorEarningsPage b{color:#172033!important}',
+    '#scopeCreatorEarningsPage .scope-mini,#scopeCreatorEarningsPage .sub{color:#64748b!important}',
+    '#scopeCreatorEarningsPage input,#scopeCreatorEarningsPage select{background:#fff!important;color:#172033!important;border:1px solid #cbd5e1!important}',
+    '#scopeTheaterHome .scope-scenery-launch{margin:18px 0 10px!important;padding:14px 0!important;border-top:1px solid #e6eaf0!important}',
+    '#scopeTheaterHome .scope-scenery-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-top:12px!important}',
+    '#scopeTheaterHome .scope-scenery-card{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;padding:13px!important;border:1px solid #d8e0e9!important;border-radius:13px!important;background:#fff!important;color:#172033!important;text-align:left!important}',
+    '#scopeTheaterHome .scope-scenery-card .scope-scenery-icon{font-size:28px!important;flex:0 0 auto!important}',
+    '#scopeTheaterHome .scope-scenery-card b{display:block!important;color:#172033!important}#scopeTheaterHome .scope-scenery-card small{display:block!important;color:#64748b!important;line-height:1.35!important}',
+    '.scope-scenery-page{position:fixed!important;inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,72px)!important;z-index:1185!important;display:none;flex-direction:column!important;overflow:hidden!important;background:#fff!important;color:#172033!important}.scope-scenery-page.active{display:flex!important}',
+    '.scope-scenery-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:12px 14px!important;border-bottom:1px solid #e2e8f0!important;background:#fff!important;color:#172033!important}.scope-scenery-head h2{font-size:19px!important;margin:0!important;color:#172033!important}',
+    '.scope-scenery-head .scope-scenery-head-actions{display:flex!important;gap:7px!important}.scope-scenery-head button{white-space:nowrap!important}',
+    '.scope-scenery-content{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:14px 14px 26px!important;-webkit-overflow-scrolling:touch!important;background:#fff!important}',
+    '.scope-scenery-content input{background:#fff!important;color:#172033!important;border:1px solid #cbd5e1!important}',
+    '.scope-scenery-quick{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin:10px 0 16px!important}.scope-scenery-quick button{border:1px solid #d8e0e9!important;border-radius:20px!important;background:#f8fafc!important;color:#172033!important;padding:7px 11px!important}',
+    '.scope-scenery-results{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;margin-top:14px!important}',
+    '.scope-scenery-result{display:block!important;min-width:0!important;overflow:hidden!important;border:1px solid #e2e8f0!important;border-radius:12px!important;background:#fff!important;color:#172033!important;text-decoration:none!important}.scope-scenery-result img{display:block!important;width:100%!important;aspect-ratio:4/3!important;object-fit:cover!important;background:#edf2f7!important}',
+    '.scope-scenery-result b{display:block!important;padding:8px 9px 2px!important;color:#172033!important;font-size:13px!important;line-height:1.3!important}.scope-scenery-result small{display:block!important;padding:0 9px 9px!important;color:#64748b!important;font-size:10px!important;line-height:1.35!important}',
+    '@media(max-width:420px){#scopeTheaterHome .scope-scenery-grid,.scope-scenery-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.scope-scenery-head{padding:10px!important}.scope-scenery-head h2{font-size:16px!important}.scope-scenery-head-actions button{padding:6px 8px!important;font-size:11px!important}}'
+  ].join('\n');
+  const st=document.createElement('style');st.id='scope-final-quality-pass-v1-style';st.textContent=css;document.head.appendChild(st);
+
+  function syncViewportVars(){
+    const h=document.querySelector('body.scope-app header.scope-header'),d=$('mobileDock');
+    if(h)document.documentElement.style.setProperty('--scope-header-bottom',Math.ceil(h.getBoundingClientRect().height)+'px');
+    if(d)document.documentElement.style.setProperty('--scope-dock-height',Math.ceil(d.getBoundingClientRect().height)+'px');
+  }
+  syncViewportVars();window.addEventListener('resize',syncViewportVars,{passive:true});
+  if('ResizeObserver'in window){const ro=new ResizeObserver(syncViewportVars);const h=document.querySelector('header.scope-header'),d=$('mobileDock');if(h)ro.observe(h);if(d)ro.observe(d)}
+
+  function fixCommentsOverlay(){
+    const overlay=$('scopeFocusedCommentsOverlay');if(!overlay||!overlay.classList.contains('open'))return;
+    if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
+    syncViewportVars();
+    [['position','fixed'],['left','0'],['right','0'],['top','var(--scope-header-bottom,0px)'],['bottom','var(--scope-dock-height,0px)'],['z-index','1490'],['display','flex'],['visibility','visible'],['opacity','1'],['background','#fff'],['color','#172033']].forEach(([k,v])=>overlay.style.setProperty(k,v,'important'));
+    const stage=$('scopeFocusedCommentsStage');
+    if(stage)[['display','flex'],['flex','1 1 auto'],['min-height','0'],['overflow-y','auto'],['visibility','visible'],['opacity','1']].forEach(([k,v])=>stage.style.setProperty(k,v,'important'));
+    const panel=overlay.querySelector('.scope-editbox[id^="scope-comments-"]');
+    if(panel){panel.classList.remove('hidden');panel.style.setProperty('display','block','important');panel.style.setProperty('visibility','visible','important');panel.style.setProperty('opacity','1','important')}
+  }
+  function patchReplyButtons(root){
+    (root||document).querySelectorAll('.comment-actions button').forEach(button=>{
+      if(!(button.getAttribute('onclick')||'').includes('\${scopeJsArg'))return;
+      const comment=button.closest('.scope-comment'),panel=button.closest('[id^="scope-comments-"]');if(!comment||!panel)return;
+      const raw=comment.getAttribute('ontouchstart')||comment.getAttribute('onmousedown')||'';
+      const m=raw.match(/scopeCommentHoldStart\\(this,'([^']+)'/);if(!m)return;
+      const domId=panel.id.slice('scope-comments-'.length),commentId=m[1],handle=comment.querySelector('.inline b')?.textContent?.trim()||'member';
+      button.removeAttribute('onclick');
+      button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof window.replyToComment==='function')window.replyToComment(domId,handle,commentId)});
+      button.dataset.scopeReplyPatched='1';
+    });
+  }
+
+  function repairReel(video){
+    if(!video||video.dataset.scopeFinalReelReady==='1')return;video.dataset.scopeFinalReelReady='1';
+    video.controls=true;video.setAttribute('controls','');video.setAttribute('playsinline','');video.preload='metadata';
+    const wrap=video.closest('.reel-video-wrap');if(!wrap)return;
+    let tools=wrap.querySelector('.scope-final-reel-tools');
+    if(!tools){
+      tools=document.createElement('div');tools.className='scope-final-reel-tools';
+      const speed=document.createElement('button');speed.type='button';speed.textContent='1×';speed.title='Playback speed';
+      speed.addEventListener('click',()=>{const rates=[1,1.25,1.5,2],next=rates[(rates.indexOf(video.playbackRate)+1)%rates.length];video.playbackRate=next;speed.textContent=next+'×'});
+      const dl=document.createElement('a');dl.textContent='↓';dl.title='Download Reel';dl.setAttribute('aria-label','Download Reel');dl.target='_blank';dl.rel='noopener';
+      dl.addEventListener('click',()=>{const src=video.currentSrc||video.src||video.dataset.src;if(src)dl.href=src});
+      tools.append(speed,dl);wrap.appendChild(tools);
+    }
+    const showError=()=>{if(wrap.querySelector('.scope-final-reel-error'))return;const layer=document.createElement('div');layer.className='scope-final-reel-error';const msg=document.createElement('div');msg.textContent='This Reel could not load.';const retry=document.createElement('button');retry.type='button';retry.textContent='Tap to retry';retry.addEventListener('click',()=>{layer.remove();video.pause();const src=video.dataset.src||video.currentSrc||video.src;if(src){video.src=src;video.load();video.play().catch(()=>{})}});layer.append(msg,retry);wrap.appendChild(layer)};
+    video.addEventListener('error',showError);video.addEventListener('stalled',()=>{if(video.readyState===0)showError()});video.addEventListener('loadeddata',()=>wrap.querySelector('.scope-final-reel-error')?.remove());
+    if('IntersectionObserver'in window){const io=new IntersectionObserver(entries=>entries.forEach(en=>{if(!en.isIntersecting)return;if(!video.src&&video.dataset.src){video.src=video.dataset.src;video.load()}if(en.intersectionRatio>=.45&&video.dataset.scopeUserMuted!=='1'){video.muted=!window.scopeReelAudioUnlocked;video.play().catch(()=>{})}}),{rootMargin:'240px 0px',threshold:[.01,.45]});io.observe(video)}
+    else if(!video.src&&video.dataset.src){video.src=video.dataset.src;video.load()}
+  }
+  function scanReels(root){(root||document).querySelectorAll('#reelsList video.reel-autoplay-video').forEach(repairReel)}
+
+  function ensureCreatorEarnings(){
+    const studio=$('creatorStudio'),dash=$('dashboard');if(!studio||!dash)return;
+    let page=$('scopeCreatorEarningsPage');
+    if(!page){page=document.createElement('section');page.id='scopeCreatorEarningsPage';page.className='scope-view';page.innerHTML='<div class="scope-earnings-head"><div><span class="badge">CREATOR FINANCE</span><h2 style="margin:4px 0">Earnings & payouts</h2></div><button class="btn secondary small" type="button" id="scopeCreatorEarningsClose">✕ Close</button></div><div class="scope-earnings-content"><div class="card"><h3>💰 Your earnings</h3><div id="scopeCreatorEarningsPageValue" class="section-title">Loading earnings…</div><p class="scope-mini">Recorded SCOPE creator earnings. Eligibility and payment checks still apply.</p></div><div id="scopeCreatorPayoutMount"></div></div>';dash.appendChild(page);page.querySelector('#scopeCreatorEarningsClose').addEventListener('click',()=>window.navigateScope?.('creatorStudio'))}
+    const summary=$('creatorEarningsSummary'),card=summary?.closest('.card'),mount=$('scopeCreatorPayoutMount');if(card&&mount&&card.parentElement!==mount)mount.appendChild(card);
+    const header=studio.querySelector(':scope > .split');let quick=$('scopeCreatorEarningsQuick');
+    if(!quick){quick=document.createElement('div');quick.id='scopeCreatorEarningsQuick';quick.innerHTML='<div><span class="scope-mini">Your earnings</span><strong id="scopeCreatorEarningsQuickValue">Loading…</strong><span class="scope-mini">Recorded creator earnings</span></div><button class="btn secondary small" type="button" id="scopeCreatorEarningsOpen">View details</button>';if(header)header.insertAdjacentElement('afterend',quick);else studio.prepend(quick);quick.querySelector('#scopeCreatorEarningsOpen').addEventListener('click',()=>{const v=$('creatorEarningsSummary')?.textContent||'No earnings recorded yet.';$('scopeCreatorEarningsPageValue').textContent=v;window.navigateScope?.('scopeCreatorEarningsPage')})}
+    const sync=()=>{const v=summary?.textContent?.trim()||'No earnings recorded yet.';const q=$('scopeCreatorEarningsQuickValue'),p=$('scopeCreatorEarningsPageValue');if(q)q.textContent=v.replace('Earnings are never guaranteed.','').trim();if(p)p.textContent=v};
+    sync();if(summary&&!summary.dataset.scopeEarningsObserver){summary.dataset.scopeEarningsObserver='1';new MutationObserver(sync).observe(summary,{childList:true,characterData:true,subtree:true})}
+  }
+
+  const scenery=[
+    {key:'beaches',title:'Beaches',icon:'🏖️',desc:'Coastlines, islands and turquoise waters.',examples:['Diani Beach, Kenya','Zanzibar, Tanzania','Maldives','Seychelles']},
+    {key:'mountains',title:'Mountains',icon:'🏔️',desc:'Peaks, ranges, trails and alpine landscapes.',examples:['Mount Kenya','Kilimanjaro, Tanzania','Swiss Alps','Himalayas']},
+    {key:'waterfalls',title:'Waterfalls',icon:'💧',desc:'Waterfalls, cascades and river scenery.',examples:['Thomson Falls, Kenya','Victoria Falls','Murchison Falls, Uganda','Iguazu Falls']},
+    {key:'cities',title:'Cities',icon:'🌆',desc:'City skylines, streets, landmarks and architecture.',examples:['Nairobi, Kenya','Cape Town, South Africa','Tokyo, Japan','Paris, France']}
+  ];
+  function createSceneryPage(item){
+    const id='scopeScenery'+item.key[0].toUpperCase()+item.key.slice(1);let page=$(id);if(page)return page;
+    page=document.createElement('section');page.id=id;page.className='scope-view scope-scenery-page';
+    page.innerHTML='<div class="scope-scenery-head"><div><span class="scope-mini">THEATER & SCENERIES</span><h2>'+item.icon+' '+item.title+'</h2></div><div class="scope-scenery-head-actions"><button class="btn secondary small" type="button" data-scenery-back>← Home</button><button class="btn secondary small" type="button" data-scenery-close>✕</button></div></div><div class="scope-scenery-content"><p class="sub">'+item.desc+' Search by country, region, city or exact place. Each search opens a separate results page.</p><form class="scope-scenery-search"><input name="place" placeholder="Search '+item.title.toLowerCase()+' by country or place…" autocomplete="off" required><button class="btn" type="submit">Search '+item.title+'</button></form><div class="scope-scenery-quick"></div><p class="scope-mini">Explore examples</p></div>';
+    $('dashboard')?.appendChild(page);
+    page.querySelectorAll('[data-scenery-back],[data-scenery-close]').forEach(b=>b.addEventListener('click',()=>window.navigateScope?.('theater')));
+    page.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const q=page.querySelector('input[name="place"]').value.trim();if(q)openScenerySearch(item.key,q)});
+    const quick=page.querySelector('.scope-scenery-quick');item.examples.forEach(example=>{const b=document.createElement('button');b.type='button';b.textContent=example;b.addEventListener('click',()=>openScenerySearch(item.key,example));quick.appendChild(b)});
+    return page;
+  }
+  function ensureSceneryPages(){
+    scenery.forEach(createSceneryPage);const dash=$('dashboard');if(!dash)return;
+    let search=$('scopeScenerySearchPage');
+    if(!search){search=document.createElement('section');search.id='scopeScenerySearchPage';search.className='scope-view scope-scenery-page';search.innerHTML='<div class="scope-scenery-head"><div><span class="scope-mini" id="scopeScenerySearchKind">SCENERY SEARCH</span><h2 id="scopeScenerySearchTitle">Search results</h2></div><div class="scope-scenery-head-actions"><button class="btn secondary small" type="button" id="scopeScenerySearchBack">← Back</button><button class="btn secondary small" type="button" id="scopeScenerySearchClose">✕</button></div></div><div class="scope-scenery-content"><p id="scopeScenerySearchQuery" class="sub"></p><div id="scopeScenerySearchResults" class="scope-scenery-results"></div><p id="scopeScenerySearchStatus" class="scope-mini"></p></div>';dash.appendChild(search);$('scopeScenerySearchBack').addEventListener('click',()=>window.navigateScope?.(window.__scopeSceneryKind?'scopeScenery'+window.__scopeSceneryKind[0].toUpperCase()+window.__scopeSceneryKind.slice(1):'theater'));$('scopeScenerySearchClose').addEventListener('click',()=>window.navigateScope?.('theater'))}
+    const home=$('scopeTheaterHome');
+    if(home&&!home.querySelector('.scope-scenery-launch')){const block=document.createElement('section');block.className='scope-scenery-launch';block.innerHTML='<span class="badge">EXPLORE THE WORLD</span><h3 style="margin:8px 0 3px;color:#172033">🌍 Sceneries & places</h3><p class="sub">Explore real beaches, mountains, waterfalls and cities by country or exact place.</p><div class="scope-scenery-grid"></div>';scenery.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='scope-scenery-card';b.innerHTML='<span class="scope-scenery-icon">'+item.icon+'</span><span><b>'+item.title+'</b><small>'+item.desc+'</small></span>';b.addEventListener('click',()=>window.navigateScope?.('scopeScenery'+item.key[0].toUpperCase()+item.key.slice(1)));block.querySelector('.scope-scenery-grid').appendChild(b)});home.appendChild(block);home.querySelectorAll('h1,h2,h3').forEach(h=>{if(/theatre home|theater home/i.test(h.textContent))h.textContent='Theater & Sceneries'})}
+  }
+  function searchCommons(item,query){
+    const results=$('scopeScenerySearchResults'),status=$('scopeScenerySearchStatus');if(!results||!status)return;
+    const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:'filetype:bitmap '+item.title+' '+query,gsrnamespace:'6',gsrlimit:'16',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'900',format:'json',origin:'*'});
+    fetch('https://commons.wikimedia.org/w/api.php?'+params.toString(),{mode:'cors'}).then(r=>{if(!r.ok)throw new Error('Image source unavailable');return r.json()}).then(data=>{results.replaceChildren();const pages=Object.values(data.query?.pages||{});pages.forEach(p=>{const info=p.imageinfo?.[0];if(!info?.thumburl)return;const a=document.createElement('a');a.className='scope-scenery-result';a.href=info.descriptionurl||'#';a.target='_blank';a.rel='noopener noreferrer';const img=document.createElement('img');img.src=info.thumburl;img.alt=p.title||item.title;img.loading='lazy';img.decoding='async';const b=document.createElement('b');b.textContent=String(p.title||'').replace(/^File:/,'').replace(/_/g,' ');const sm=document.createElement('small');sm.textContent=String(info.extmetadata?.LicenseShortName?.value||'Wikimedia Commons').replace(/<[^>]*>/g,'').slice(0,70)+' · Source & licence';a.append(img,b,sm);results.appendChild(a)});status.textContent=pages.length?pages.length+' open-licensed image results. Open an image for its source and licence.':'No matching images found. Try a broader place or country name'}).catch(()=>{status.textContent='Scenery search could not load right now. Check your connection and try again.'});
+  }
+  function openScenerySearch(kind,query){
+    const item=scenery.find(x=>x.key===kind);if(!item||!query)return;window.__scopeSceneryKind=kind;window.__scopeSceneryQuery=query;
+    $('scopeScenerySearchKind').textContent=item.title.toUpperCase();$('scopeScenerySearchTitle').textContent=item.icon+' '+item.title+' results';$('scopeScenerySearchQuery').textContent='Open-licensed images for: '+query;$('scopeScenerySearchResults').replaceChildren();$('scopeScenerySearchStatus').textContent='Searching Wikimedia Commons…';
+    window.navigateScope?.('scopeScenerySearchPage');
+    try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage',sceneryKind:kind,sceneryQuery:query},'',location.pathname+location.search+'#scope=scenerySearch&kind='+encodeURIComponent(kind)+'&q='+encodeURIComponent(query))}catch(_){}
+    searchCommons(item,query);
+  }
+  function restoreSceneryRoute(){
+    const hash=location.hash||'';if(!hash.startsWith('#scope=scenerySearch'))return;const p=new URLSearchParams(hash.slice(1)),kind=p.get('kind'),query=p.get('q');if(!kind||!query)return;
+    const item=scenery.find(x=>x.key===kind);if(!item)return;window.__scopeSceneryKind=kind;window.__scopeSceneryQuery=query;
+    $('scopeScenerySearchKind').textContent=item.title.toUpperCase();$('scopeScenerySearchTitle').textContent=item.icon+' '+item.title+' results';$('scopeScenerySearchQuery').textContent='Open-licensed images for: '+query;
+    window.navigateScope?.('scopeScenerySearchPage',true);searchCommons(item,query);
+  }
+  function install(){
+    syncViewportVars();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();restoreSceneryRoute();
+    document.querySelectorAll('.scope-tv-face').forEach(el=>{if(!el.closest('#scopePuzzleRescueTV'))el.remove()});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+  const observer=new MutationObserver(records=>{if(records.some(r=>r.addedNodes&&r.addedNodes.length))install()});
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('click',e=>{if(e.target.closest?.('.feed-card .post-actions button[onclick*="openPostComments"]'))setTimeout(fixCommentsOverlay,60)},true);
+  document.addEventListener('click',e=>{if(e.target.closest?.('#scopeFocusedCommentsClose'))setTimeout(()=>{document.body.style.overflow=''},0)},true);
+  window.scopeOpenScenerySearch=openScenerySearch;
+})();
