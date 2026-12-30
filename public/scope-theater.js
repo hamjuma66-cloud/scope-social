@@ -392,8 +392,44 @@
     };
     const x=catalog[sport]||catalog.football;
     const links=x.links.map(a=>'<a class="scope-th-sport-source" href="'+a[1]+'" target="_blank" rel="noopener noreferrer"><b>'+thEscape(a[0])+'</b><small>Official sport organisation or competition</small></a>').join('');
-    thPanel('sports','<button type="button" class="scope-th-action" data-th-action="sports-home">← All sports</button><div class="scope-th-sport-feature"><span>'+x.icon+'</span><div><h3>'+thEscape(x.name)+'</h3><p>'+thEscape(x.about)+'</p></div></div><h3>Explore competitions & learn more</h3><div class="scope-th-sport-sources">'+links+'</div><div class="card"><h3>Athlete profiles</h3><p class="sub">Find athletes, champions and sporting legends in this sport.</p><div class="scope-th-tools"><input id="scopeThAthleteSearch" placeholder="Search '+thEscape(x.name)+' athletes"><button class="scope-th-action" data-th-action="athlete-search">Search profiles</button></div><div id="scopeThAthleteResults"></div></div><div class="scope-th-note">SCOPE brings different sports together. Competition coverage and broadcast availability depend on each official organiser and country.</div>');
+    const footballMatchCentre=sport==='football'?'<section class="scope-th-football-centre"><h3>Football match centre</h3><p class="sub">Your football schedule and broadcast destination, together in one place.</p><div class="scope-th-sport-grid"><button type="button" class="scope-th-sport-card" data-th-action="football-fixtures"><span>📅</span><b>Today’s fixtures & scores</b><small>Daily matches, current scores and live match status.</small></button><button type="button" class="scope-th-sport-card" data-th-action="football-live-tv"><span>📺</span><b>Live Football TV</b><small>Official broadcasts when the required rights are secured.</small></button></div></section>':'';\n    thPanel('sports','<button type="button" class="scope-th-action" data-th-action="sports-home">← All sports</button><div class="scope-th-sport-feature"><span>'+x.icon+'</span><div><h3>'+thEscape(x.name)+'</h3><p>'+thEscape(x.about)+'</p></div></div>'+footballMatchCentre+'<h3>Explore competitions & learn more</h3><div class="scope-th-sport-sources">'+links+'</div><div class="card"><h3>Athlete profiles</h3><p class="sub">Find athletes, champions and sporting legends in this sport.</p><div class="scope-th-tools"><input id="scopeThAthleteSearch" placeholder="Search '+thEscape(x.name)+' athletes"><button class="scope-th-action" data-th-action="athlete-search">Search profiles</button></div><div id="scopeThAthleteResults"></div></div><div class="scope-th-note">SCOPE brings different sports together. Competition coverage and broadcast availability depend on each official organiser and country.</div>');
   }
+  function thOpenFootballFixtures(){
+    thViewer('Today’s fixtures & scores','<p class="sub">Today’s matches across major competitions. Scores and match status refresh automatically while this page is open.</p><button type="button" class="scope-th-action" data-th-action="football-refresh">↻ Refresh matches</button><div id="scopeThFootballFixtures" aria-live="polite" class="scope-th-football-fixtures">Loading today’s fixtures…</div><p id="scopeThFootballStatus" class="scope-th-note" role="status">Connecting to the match-data provider…</p>');
+    thLoadDailyFootballFixtures();
+  }
+  async function thLoadDailyFootballFixtures(){
+    const list=$('scopeThFootballFixtures'),status=$('scopeThFootballStatus');if(!list||!status)return;
+    const now=new Date(),date=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
+    const leagues=[['Premier League','eng.1'],['La Liga','esp.1'],['Bundesliga','ger.1'],['Serie A','ita.1'],['Ligue 1','fra.1'],['UEFA Champions League','uefa.champions'],['AFCON','africa.cup_of_nations'],['FKF Premier League','ken.1']];
+    status.textContent='Refreshing today’s fixtures and scores…';
+    const responses=await Promise.allSettled(leagues.map(async([name,key])=>{
+      const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(key)+'/scoreboard?dates='+date+'&limit=100';
+      const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(name+' feed unavailable');
+      const data=await response.json();return (data.events||[]).map(event=>({event,league:name}));
+    }));
+    const groups=responses.filter(x=>x.status==='fulfilled').map(x=>x.value),rows=groups.flat().sort((a,b)=>new Date(a.event.date||0)-new Date(b.event.date||0));
+    list.replaceChildren();
+    if(!groups.length){list.innerHTML='<div class="scope-th-empty">The live match-data service is temporarily unavailable. No sample fixtures are shown.</div>';status.textContent='Match data could not be refreshed. Try again later.';return}
+    if(!rows.length){list.innerHTML='<div class="scope-th-empty">No fixtures are listed for today by the available competitions. Check again later.</div>';status.textContent='Checked the available score feeds. Some competitions may not publish fixtures through this provider.';return}
+    rows.forEach(({event,league})=>{
+      const competition=event.competitions?.[0]||{},teams=competition.competitors||[],home=teams.find(x=>x.homeAway==='home')||teams[0]||{},away=teams.find(x=>x.homeAway==='away')||teams[1]||{},state=competition.status?.type||event.status?.type||{};
+      const card=document.createElement('article');card.className='scope-th-match';card.dataset.live=String(state.state==='in');
+      const meta=document.createElement('div');meta.className='scope-th-live';meta.textContent=(state.state==='in'?'● LIVE · ':'')+league+' · '+(state.shortDetail||state.detail||'Scheduled');
+      const score=document.createElement('div');score.className='scope-th-score';
+      const h=document.createElement('span');h.className='scope-th-team';h.textContent=home.team?.displayName||'Home';
+      const result=document.createElement('b');result.textContent=(home.score??'–')+' : '+(away.score??'–');
+      const a=document.createElement('span');a.className='scope-th-team';a.textContent=away.team?.displayName||'Away';
+      score.append(h,result,a);card.append(meta,score);list.appendChild(card);
+    });
+    const updated=new Intl.DateTimeFormat('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}).format(new Date());
+    status.textContent='Updated '+updated+' (East Africa Time). Scores supplied by ESPN; refreshes every minute while this page is open.';
+    if(!window.__scopeThFootballRefreshTimer)window.__scopeThFootballRefreshTimer=window.setInterval(()=>{const v=$('scopeTheaterViewer');if(v&&!v.classList.contains('hidden')&&$('scopeThFootballFixtures'))thLoadDailyFootballFixtures()},60000);
+  }
+  function thOpenFootballTV(){
+    thViewer('Live Football TV','<div class="scope-th-note"><b>Feature not yet available.</b><p>SCOPE has not yet acquired the broadcast licences and provider agreements needed to show live football matches.</p><p>Live sports rights are licensed by competition, broadcaster and territory. When SCOPE secures the required rights for Kenya and other supported countries, authorised streams can appear here.</p><p>Until then, SCOPE will not rebroadcast unauthorised streams or protected match footage.</p></div>');
+  }
+
   async function thSearchAthletes(){
     const q=($('scopeThAthleteSearch')?.value||'').trim(),box=$('scopeThAthleteResults');if(!box)return;
     if(!q){box.innerHTML='<div class="scope-th-empty">Enter an athlete or team name first.</div>';return}
@@ -502,6 +538,9 @@ let thPictureTouchStart=null;
     if(action==='mystery-open')return thOpenMystery(Number(data.index));
     if(action==='mystery-answer'){$('scopeThMysteryAnswer')?.classList.remove('hidden');return}
     if(action==='sports-category')return thSportsCategory(data.sport);
+    if(action==='football-fixtures')return thOpenFootballFixtures();
+    if(action==='football-live-tv')return thOpenFootballTV();
+    if(action==='football-refresh')return thLoadDailyFootballFixtures();
     if(action==='sports-home')return thSports();
     if(action==='athlete-search')return thSearchAthletes();
     if(action==='met-view')return thOpenPictureViewer('met',Number(data.index));
