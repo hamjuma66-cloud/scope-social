@@ -14,6 +14,7 @@ on:
       - "public/scope-messages-comments-polish.js"
       - "public/scope-performance-observer.js"
       - "public/scope-living-worlds.js"
+      - "public/scope-living-world-pages.js"
       - ".github/workflows/android-apk.yml"
 
 permissions:
