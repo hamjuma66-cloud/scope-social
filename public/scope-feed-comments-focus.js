@@ -29,6 +29,7 @@
       panel.classList.add('hidden');
       panel.style.display = '';
     }
+    card.classList.remove('scope-focused-comments-card');
     card.style.cssText = active.originalStyle || '';
     document.getElementById('scopeFocusedCommentsOverlay')?.remove();
     active = null;
