@@ -292,6 +292,27 @@
     window.openScopeProfile(id);
     return true;
   }
+  async function openDirectMessage(id) {
+    if (!id || !window.currentUser || id === window.currentUser.id) return false;
+    if (typeof window.openChatWith !== 'function') {
+      window.notify && window.notify('Messaging is temporarily unavailable. Please try again.', true);
+      return false;
+    }
+    try {
+      if (typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
+      await window.openChatWith(id);
+      document.querySelectorAll('#dashboard>.scope-view, main>section.scope-view')
+        .forEach(view => view.classList.toggle('active', view.id === 'messages'));
+      $('inboxView')?.classList.add('hidden');
+      $('aiChatThreadView')?.classList.add('hidden');
+      $('chatThreadView')?.classList.remove('hidden');
+      $('chatInput')?.focus({ preventScroll: true });
+      return true;
+    } catch (error) {
+      window.notify && window.notify('Could not open this conversation: ' + (error && error.message || error), true);
+      return false;
+    }
+  }
   function startMemberCall(id, video, name) {
     if (!id || typeof window.startInAppCall !== 'function') {
       window.notify && window.notify('This calling option is not available right now.', true);
@@ -341,7 +362,7 @@
   /* Route taps on names to the correct member profile, not the enclosing chat/card. */
   document.addEventListener('click', function (event) {
     const target = event.target && event.target.closest
-      ? event.target.closest('#chatHeaderName, #chatHeaderAvatar, .member-card .member-name, .convo-item .convo-name, .comm-msg-meta b, .comm-msg-meta span')
+      ? event.target.closest('#chatHeaderName, #chatHeaderAvatar, .member-card .member-name, .comm-msg-meta b, .comm-msg-meta span')
       : null;
     if (!target) return;
 
@@ -379,15 +400,7 @@
     if (/^message$/i.test(label)) {
       event.preventDefault(); event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-      if (typeof window.openChatWith === 'function') {
-        Promise.resolve(window.openChatWith(id)).catch((error) => {
-          window.notify && window.notify('Could not open this conversation: ' + (error?.message || error), true);
-        });
-      } else if (typeof window.scopeOpenProfileMessage === 'function') {
-        window.scopeOpenProfileMessage(id);
-      } else {
-        window.notify && window.notify('Messaging is temporarily unavailable. Please try again.', true);
-      }
+      void openDirectMessage(id);
     } else if (label.includes('📞') || /voice call/i.test(button.title || '')) {
       event.preventDefault(); event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
@@ -412,21 +425,7 @@
     if (/^message$/i.test(label)) {
       event.preventDefault(); event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-      (async function(){
-  try {
-    if (typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
-    if (typeof window.openChatWith !== 'function') throw new Error('Messaging is not ready. Please try again.');
-    await window.openChatWith(id);
-    document.querySelectorAll('#dashboard>.scope-view, main>section.scope-view').forEach(view => view.classList.toggle('active', view.id === 'messages'));
-    $('inboxView')?.classList.add('hidden');
-    $('aiChatThreadView')?.classList.add('hidden');
-    $('chatThreadView')?.classList.remove('hidden');
-    const input = $('chatInput');
-    if (input) input.focus({ preventScroll: true });
-  } catch (error) {
-    window.notify && window.notify('Could not open this conversation: ' + (error && error.message || error), true);
-  }
-})();
+      void openDirectMessage(id);
     } else if (label.includes('📞') || /^call$/i.test(label)) {
       event.preventDefault(); event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
