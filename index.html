@@ -2894,7 +2894,7 @@ body.scope-app .scope-comment .comment-reaction-attachment{position:absolute!imp
 <div class="empty">No one is live right now. Tap <b>Go Live Now</b> to start streaming!
 </div>
 </div> 
-<div id="scopePuzzleArenaPanel" class="card hidden" style="margin-top:12px;border-color:var(--gold);background:linear-gradient(145deg,#182b48,#0d1728 70%,#302719)"><div class="split"><div><span class="badge">SCOPE LIVE</span><h3 style="margin:5px 0;color:var(--gold)">🧩 Live Puzzle Arena</h3><p class="sub" style="margin:0">Think fast. Beat the clock. Reveal when you need a hand. Earn points and build your streak.</p></div><span class="badge live">● LIVE ROUND</span></div><div class="split" style="margin-top:8px"><span class="scope-mini">Dedicated full-screen game view</span><button type="button" class="btn secondary small" onclick="navigateScope('theaterGamePark')">← Game Park</button></div><div id="scopePuzzleArenaMount" style="margin-top:12px"></div></div>
+
 </div> 
 </div> <!-- PRIVATE INSIGHTS PAGE --> 
 <section class="section scope-view" id="creatorStudio">
@@ -10687,51 +10687,22 @@ body.scope-app .reel-body{padding:15px!important}
 })();
 </script>
 
-<script id="scope-live-three-independent-modes">
+<script id="scope-live-two-modes-only-v1">
 (function(){
+ 'use strict';
  const $=id=>document.getElementById(id);
- const bar=document.querySelector('#liveSection .feed-pref-bar');
- const panel=$('scopePuzzleArenaPanel');
- const active=$('activeLivesList');
- // Puzzle Arena is a first-class Live mode, never nested inside Duo Live.
- if(bar&&!$('scopePuzzleLiveTab')){
-  const tab=document.createElement('button');
-  tab.type='button';tab.className='feed-pref-pill';tab.id='scopePuzzleLiveTab';
-  tab.textContent='🧩 Puzzle Arena';
-  tab.addEventListener('click',()=>window.scopeSetLiveBrowseMode('puzzle'));
-  bar.appendChild(tab);
- }
- if(panel&&active&&panel.parentElement!==active.parentElement)active.insertAdjacentElement('afterend',panel);
- if(panel){
-  panel.classList.add('hidden');
-  const head=panel.querySelector('.split');
-  if(head&&!$('scopePuzzleArenaClose')){
-   const close=document.createElement('button');
-   close.type='button';close.id='scopePuzzleArenaClose';close.className='btn secondary small';
-   close.textContent='✕ Close Puzzle Arena';
-   close.addEventListener('click',()=>window.scopeSetLiveBrowseMode('solo'));
-   head.appendChild(close);
-  }
- }
- window.scopeToggleDuoPuzzleArena=function(){
-  window.scopeSetLiveBrowseMode('puzzle');
- };
+ $('scopePuzzleLiveTab')?.remove();$('scopePuzzleArenaPanel')?.remove();$('scopePuzzleArenaClose')?.remove();
+ window.scopeToggleDuoPuzzleArena=undefined;
  window.scopeSetLiveBrowseMode=function(mode){
-  const selected=['solo','duo','puzzle'].includes(mode)?mode:'solo';
-  const solo=selected==='solo',duo=selected==='duo',puzzle=selected==='puzzle';
+  const duo=mode==='duo',solo=!duo;
   ['scopeSoloLiveControls','liveStageWrap','scopeSoloLiveHeading','activeLivesList'].forEach(id=>$(id)?.classList.toggle('hidden',!solo));
   $('scopeDuelPanel')?.classList.toggle('hidden',!duo);
-  $('scopePuzzleArenaPanel')?.classList.toggle('hidden',!puzzle);
-  $('scopeSoloLiveTab')?.classList.toggle('active',solo);
-  $('scopeDuoLiveTab')?.classList.toggle('active',duo);
-  $('scopePuzzleLiveTab')?.classList.toggle('active',puzzle);
-  if(solo&&typeof renderActiveLivesList==='function')renderActiveLivesList();
-  if(duo&&typeof scopeLoadDuels==='function')scopeLoadDuels();
-  if(puzzle){
-   if(typeof scopeLoadPuzzleArena==='function')scopeLoadPuzzleArena();
-   else if(!window.scopeCurrentPuzzle&&typeof window.generateScopePuzzle==='function')window.generateScopePuzzle();
-  }
+  $('scopeSoloLiveTab')?.classList.toggle('active',solo);$('scopeDuoLiveTab')?.classList.toggle('active',duo);
+  if(solo&&typeof window.renderActiveLivesList==='function')window.renderActiveLivesList();
+  if(duo&&typeof window.scopeLoadDuels==='function')window.scopeLoadDuels();
  };
+ const removeLegacyPuzzle=()=>{$('scopePuzzleLiveTab')?.remove();$('scopePuzzleArenaPanel')?.remove()};
+ removeLegacyPuzzle();new MutationObserver(removeLegacyPuzzle).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 <script id="scope-native-runtime-support">
@@ -16633,3 +16604,30 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
 <script src="/scope-performance-observer.js?v=1" defer></script>
 <script src="/scope-mobile-stability.js?v=1" defer></script>
 <script src="/scope-profile-theater-boundaries.js?v=20261230-p3" defer></script>
+
+
+<style id="scope-final-fixed-five-shortcuts-and-two-live-modes-v1">
+@media(max-width:850px){
+ body.scope-app header.scope-header{
+  position:fixed!important;top:0!important;left:0!important;right:0!important;width:100vw!important;
+  max-width:none!important;margin:0!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;overflow:visible!important;max-height:none!important;transform:none!important;
+  padding-top:calc(10px + var(--scope-native-top-inset,env(safe-area-inset-top,0px)))!important;
+  z-index:1200!important;visibility:visible!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  align-items:center!important;justify-content:stretch!important;gap:4px!important;width:100%!important;
+  min-width:0!important;height:auto!important;min-height:50px!important;max-height:none!important;
+  overflow:visible!important;flex-wrap:unset!important;padding:5px 6px!important;box-sizing:border-box!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button{
+  display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;
+  min-width:0!important;max-width:none!important;min-height:36px!important;height:36px!important;
+  flex:none!important;margin:0!important;padding:0 2px!important;font-size:clamp(9px,2.65vw,12px)!important;
+  line-height:1.1!important;letter-spacing:-.25px!important;white-space:nowrap!important;
+  overflow:visible!important;text-overflow:clip!important;visibility:visible!important;opacity:1!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button:nth-child(n){display:flex!important}
+}
+</style>
