@@ -16,7 +16,28 @@
  #scopeFocusedCommentsOverlay .scope-focused-comments-card>.scope-editbox[id^="scope-comments-"]{display:block!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;overflow:visible!important;height:auto!important;max-height:none!important;box-shadow:none!important}
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .scope-editbox .post-text,
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .post-content{white-space:normal!important;overflow:visible!important;max-height:none!important}
- #scopeFocusedCommentsOverlay .scope-comment{background:#EAF0F6!important;color:#152536!important;border:0!important;border-radius:13px!important;padding:11px 13px!important;box-shadow:none!important;margin:0 0 10px!important}
+ /* Compact, content-sized comment bubbles; retain the existing light-blue palette. */
+ body.scope-app .scope-comment,body.scope-app .scope-editbox .scope-comment{
+  display:table!important;table-layout:auto!important;width:fit-content!important;
+  min-width:0!important;max-width:min(78vw,460px)!important;
+  box-sizing:border-box!important;overflow-wrap:anywhere!important;
+ }
+ body.scope-app .scope-comment .post-text{
+  max-width:100%!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+ }
+ #scopeFocusedCommentsOverlay .scope-comment{
+  display:table!important;table-layout:auto!important;width:fit-content!important;
+  min-width:0!important;max-width:min(78vw,460px)!important;
+  background:#EAF0F6!important;color:#152536!important;
+  border:1px solid #8CB8DC!important;border-radius:13px 13px 13px 4px!important;
+  padding:9px 12px 17px!important;box-shadow:0 2px 7px #16324d24!important;
+  margin:6px 0 14px!important;box-sizing:border-box!important;
+ }
+ #scopeFocusedCommentsOverlay .scope-comment .scope-comment{
+  max-width:min(74vw,420px)!important;margin-left:12px!important;
+  background:#EAF0F6!important;border-color:#8CB8DC!important;
+ }
+
  #scopeFocusedCommentsOverlay .scope-comment .post-text,
  #scopeFocusedCommentsOverlay .scope-comment .post-text *,
  #scopeFocusedCommentsOverlay .scope-comment .scope-mini,
