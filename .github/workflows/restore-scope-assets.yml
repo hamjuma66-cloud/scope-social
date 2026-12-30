@@ -22,23 +22,40 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const payload = JSON.parse(process.env.ISSUE_BODY || '{}');
-          const jwt = payload.upload_jwt;
-          const runId = String(payload.artifact_run_id || '');
-          const manifest = payload.manifest;
-          const buckets = payload.buckets;
-          if (typeof jwt !== 'string' || !jwt.startsWith('cfwau_')) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
-          if (!/^\d+$/.test(runId)) throw new Error('A valid successful build artifact run ID is required.');
-          if (payload.hash_algorithm !== 'sha256') throw new Error('Only the verified SHA-256 manifest format is accepted by this recovery workflow.');
-          if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest) || !Object.keys(manifest).length) throw new Error('A complete static asset manifest is required.');
-          if (!Array.isArray(buckets)) throw new Error('Cloudflare upload buckets are required.');
-          for (const [path, entry] of Object.entries(manifest)) {
-            if (!path.startsWith('/') || !entry || !/^[0-9a-f]{2,32}$/.test(entry.hash || '') || !Number.isSafeInteger(entry.size) || entry.size < 0) throw new Error('Invalid asset manifest entry: ' + path);
+          const mode = payload.mode || 'upload';
+          let jwt = '';
+          if (mode === 'deploy_only') {
+            const completion = payload.completion_jwt;
+            if (typeof completion !== 'string' || !completion.startsWith('eyJ')) throw new Error('A valid Cloudflare completion token is required.');
+            jwt = completion;
+            process.stdout.write('::add-mask::' + completion + '\n');
+            await fs.writeFile('completion.jwt', completion, { mode: 0o600 });
+          await fs.appendFile(process.env.GITHUB_ENV, 'CF_COMPLETION_JWT=' + completion + '\n');
+            await fs.appendFile(process.env.GITHUB_ENV, 'CF_COMPLETION_JWT=' + completion + '\n');
+            await fs.appendFile(process.env.GITHUB_OUTPUT, 'mode=deploy_only\n');
+          } else if (mode === 'upload') {
+            jwt = payload.upload_jwt;
+            const runId = String(payload.artifact_run_id || '');
+            const manifest = payload.manifest;
+            const buckets = payload.buckets;
+            if (typeof jwt !== 'string' || !jwt.startsWith('cfwau_')) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
+            if (!/^\d+$/.test(runId)) throw new Error('A valid successful build artifact run ID is required.');
+            if (payload.hash_algorithm !== 'sha256') throw new Error('Only the verified SHA-256 manifest format is accepted by this recovery workflow.');
+            if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest) || !Object.keys(manifest).length) throw new Error('A complete static asset manifest is required.');
+            if (!Array.isArray(buckets)) throw new Error('Cloudflare upload buckets are required.');
+            for (const [path, entry] of Object.entries(manifest)) {
+              if (!path.startsWith('/') || !entry || !/^[0-9a-f]{2,32}$/.test(entry.hash || '') || !Number.isSafeInteger(entry.size) || entry.size < 0) throw new Error('Invalid asset manifest entry: ' + path);
+            }
+            const hashes = new Set(Object.values(manifest).map(entry => entry.hash));
+            for (const bucket of buckets) {
+              if (!Array.isArray(bucket) || bucket.some(hash => !hashes.has(hash))) throw new Error('An upload bucket references an unknown asset hash.');
+            }
+            process.stdout.write('::add-mask::' + jwt + '\n');
+            await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\nCF_MANIFEST_JSON=' + JSON.stringify(manifest) + '\nCF_BUCKETS_JSON=' + JSON.stringify(buckets) + '\n');
+            await fs.appendFile(process.env.GITHUB_OUTPUT, 'mode=upload\nartifact_run_id=' + runId + '\n');
+          } else {
+            throw new Error('Unsupported SCOPE asset workflow mode.');
           }
-          const hashes = new Set(Object.values(manifest).map(entry => entry.hash));
-          for (const bucket of buckets) {
-            if (!Array.isArray(bucket) || bucket.some(hash => !hashes.has(hash))) throw new Error('An upload bucket references an unknown asset hash.');
-          }
-          process.stdout.write('::add-mask::' + jwt + '\n');
           const url = 'https://api.github.com/repos/' + process.env.REPOSITORY + '/issues/' + process.env.ISSUE_NUMBER;
           const response = await fetch(url, {
             method: 'PATCH',
@@ -50,6 +67,7 @@ jobs:
           await fs.appendFile(process.env.GITHUB_OUTPUT, 'artifact_run_id=' + runId + '\n');
           NODE
       - name: Download verified SCOPE build
+        if: steps.payload.outputs.mode == 'upload'
         uses: actions/download-artifact@v4
         with:
           name: scope-build-output
@@ -57,6 +75,7 @@ jobs:
           run-id: ${{ steps.payload.outputs.artifact_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload the changed assets while preserving the complete manifest
+        if: steps.payload.outputs.mode == 'upload'
         env:
           CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
         run: |
@@ -95,6 +114,30 @@ jobs:
           process.stdout.write('::add-mask::' + completion + '\n');
           await fs.writeFile('completion.jwt', completion, { mode: 0o600 });
           console.log('SCOPE static assets uploaded and verified.');
+          NODE
+      - name: Deploy SCOPE static assets to Cloudflare
+        if: env.CF_COMPLETION_JWT != ''
+        env:
+          CF_ACCOUNT_ID: "570b58cfa5523712656028424e6d53bb"
+          CF_COMPLETION_JWT: ${{ env.CF_COMPLETION_JWT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const token = process.env.CLOUDFLARE_API_TOKEN;
+          const jwt = process.env.CF_COMPLETION_JWT;
+          if (!token) {
+            console.log('Assets uploaded. CLOUDFLARE_API_TOKEN is not configured; deployment remains pending.');
+            process.exit(0);
+          }
+          const url = 'https://api.cloudflare.com/client/v4/accounts/' + process.env.CF_ACCOUNT_ID + '/workers/workers/scope-social/versions/latest?deploy=true';
+          const response = await fetch(url, {
+            method: 'PATCH',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ assets: { jwt }, annotations: { 'workers/message': 'SCOPE dedicated pages, full-width fixed navigation and football destinations' } })
+          });
+          const data = await response.json();
+          if (!response.ok || !data.success) throw new Error('Cloudflare deployment failed: ' + JSON.stringify(data.errors || data));
+          console.log('SCOPE deployed as Worker version ' + data.result?.number + ' (' + data.result?.id + ').');
           NODE
       - name: Save one-time completion token for deployment
         uses: actions/upload-artifact@v4
