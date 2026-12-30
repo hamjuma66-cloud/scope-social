@@ -16705,3 +16705,30 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
  }
 }
 </style>
+
+
+<style id="scope-restore-full-dark-top-surface-buttons-above-v2">
+@media(max-width:850px){
+ body.scope-app header.scope-header{
+  position:fixed!important;isolation:isolate!important;overflow:visible!important;background:#091a2d!important;
+ }
+ /* Continuous dark surface restored across the top and both outer edges. */
+ body.scope-app header.scope-header::before{
+  content:""!important;display:block!important;position:absolute!important;
+  inset:-30px -10px -10px!important;z-index:1!important;pointer-events:none!important;
+  background:#091a2d!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ body.scope-app header.scope-header>.brand-wrap,
+ body.scope-app header.scope-header>.top-actions{
+  position:relative!important;z-index:2!important;
+ }
+ body.scope-app header.scope-header>.scope-top-shortcuts,
+ body.scope-app header.scope-header .scope-top-shortcuts{
+  position:relative!important;z-index:1301!important;isolation:isolate!important;
+  background:transparent!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button{
+  position:relative!important;z-index:1302!important;
+ }
+}
+</style>
