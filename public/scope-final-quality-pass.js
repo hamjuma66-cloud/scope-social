@@ -233,7 +233,7 @@
     };
     const COLLAPSE_DISTANCE=150;
     const positions=new WeakMap();
-    let progress=0,frame=0;
+    let progress=0,frame=0,settleFrame=0;
 
     nav.style.setProperty('box-sizing','border-box','important');
     nav.style.setProperty('overflow','hidden','important');
@@ -267,20 +267,42 @@
         if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay();
       });
     }
+    function cancelTopSettle(){
+      if(settleFrame)cancelAnimationFrame(settleFrame);
+      settleFrame=0;
+    }
+    function settleAtTop(){
+      cancelTopSettle();
+      if(progress<=0)return;
+      const from=progress,duration=220;
+      let started=0;
+      const tick=now=>{
+        if(!started)started=now;
+        const t=Math.min(1,(now-started)/duration);
+        const eased=t*t*(3-2*t);
+        progress=from*(1-eased);
+        applyProgress();
+        syncViewportVars();
+        if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay();
+        if(t<1)settleFrame=requestAnimationFrame(tick);
+        else{progress=0;settleFrame=0;applyProgress();syncViewportVars()}
+      };
+      settleFrame=requestAnimationFrame(tick);
+    }
     const handleScroll=event=>{
       const root=document.scrollingElement||document.documentElement;
       const target=event.target===document||event.target===window?root:event.target;
       if(!target||target===header||target===nav||header.contains(target))return;
       const y=target===root?window.scrollY:target.scrollTop;
       if(!Number.isFinite(y))return;
-      const previous=positions.get(target);
+      const previous=positions.has(target)?positions.get(target):0;
       positions.set(target,y);
-      if(previous===undefined)return;
       const delta=y-previous;
       if(Math.abs(delta)<0.5)return;
-      if(y<=0.5)progress=0;
-      else progress=Math.max(0,Math.min(1,progress+delta/COLLAPSE_DISTANCE));
+      cancelTopSettle();
+      progress=Math.max(0,Math.min(1,progress+delta/COLLAPSE_DISTANCE));
       queueFrame();
+      if(y<=0.5)settleAtTop();
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
     window.addEventListener('scroll',handleScroll,{passive:true});
