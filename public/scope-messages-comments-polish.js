@@ -44,6 +44,38 @@
  #scopeFocusedCommentsOverlay .scope-comment .comment-actions,
  #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{color:#152536!important}
  #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{background:transparent!important;border:0!important;box-shadow:none!important}
+
+ /* Give each inbox section and each person's conversation its own breathing room. */
+ body.scope-app #messages #inboxView{
+  gap:14px!important;
+ }
+ body.scope-app #messages #inboxView>.split{
+  margin:0 0 2px!important;
+ }
+ body.scope-app #messages #inboxView>.convo-item,
+ body.scope-app #messages #conversationList .convo-item{
+  display:flex!important;align-items:center!important;gap:12px!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:13px 14px!important;
+  border-radius:14px!important;box-sizing:border-box!important;
+ }
+ body.scope-app #messages #conversationList{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:12px!important;padding:2px 2px 16px!important;
+ }
+ body.scope-app #messages #messageSettingsPanel{
+  display:block!important;flex:0 0 auto!important;width:100%!important;
+  margin:0!important;padding:15px!important;box-sizing:border-box!important;
+  border-radius:14px!important;overflow:visible!important;
+ }
+ body.scope-app #messages #messageSettingsPanel.hidden{display:none!important}
+ body.scope-app #messages #messageSettingsPanel+.convo-item,
+ body.scope-app #messages #messageSettingsPanel+#conversationList{
+  margin-top:2px!important;
+ }
+ body.scope-app #messages .convo-meta{flex:1 1 auto!important;min-width:0!important}
+ body.scope-app #messages .convo-name,
+ body.scope-app #messages .convo-preview{min-width:0!important;overflow-wrap:anywhere!important}
   `;
  const s=document.createElement('style');s.id='scope-messages-comments-polish-v1';s.textContent=css;document.head.appendChild(s);
  function polishHeader(){
