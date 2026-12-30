@@ -146,8 +146,8 @@
       align-items:center!important;
       justify-content:space-between!important;
       padding:2px 12px!important;
-      background:#101b32!important;
-      color:#f8fafc!important;
+      background:#fff!important;
+      color:#172033!important;
       border:0!important;
       box-shadow:none!important;
       font-size:15px!important;
@@ -255,8 +255,8 @@
       border-radius:13px!important;
       outline:0!important;
       box-shadow:none!important;
-      background:#173653!important;
-      color:#f8fafc!important;
+      background:#123b67!important;
+      color:#fff!important;
       overflow-wrap:anywhere!important;
       box-sizing:border-box!important;
     }
@@ -265,7 +265,7 @@
     #scopeFocusedCommentsStage .scope-comment .scope-mini,
     #scopeFocusedCommentsStage .scope-comment .comment-actions,
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
-      color:#f8fafc!important;
+      color:#fff!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-reaction-attachment,
     #scopeFocusedCommentsStage .scope-comment .comm-react-chip {
@@ -273,7 +273,7 @@
       border:0!important;
       border-radius:0!important;
       box-shadow:none!important;
-      color:#f8fafc!important;
+      color:#fff!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
       background:transparent!important;
