@@ -55,7 +55,15 @@
     '.scope-scenery-results{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;margin-top:14px!important}',
     '.scope-scenery-result{display:block!important;min-width:0!important;overflow:hidden!important;border:1px solid #e2e8f0!important;border-radius:12px!important;background:#fff!important;color:#172033!important;text-decoration:none!important}.scope-scenery-result img{display:block!important;width:100%!important;aspect-ratio:4/3!important;object-fit:cover!important;background:#edf2f7!important}',
     '.scope-scenery-result b{display:block!important;padding:8px 9px 2px!important;color:#172033!important;font-size:13px!important;line-height:1.3!important}.scope-scenery-result small{display:block!important;padding:0 9px 9px!important;color:#64748b!important;font-size:10px!important;line-height:1.35!important}',
-    '@media(max-width:420px){#scopeTheaterHome .scope-scenery-grid,.scope-scenery-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.scope-scenery-head{padding:10px!important}.scope-scenery-head h2{font-size:16px!important}.scope-scenery-head-actions button{padding:6px 8px!important;font-size:11px!important}}'
+    '@media(max-width:420px){#scopeTheaterHome .scope-scenery-grid,.scope-scenery-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.scope-scenery-head{padding:10px!important}.scope-scenery-head h2{font-size:16px!important}.scope-scenery-head-actions button{padding:6px 8px!important;font-size:11px!important}},
+    '#scopeTheaterHome .scope-football-launch{margin:18px 0 10px!important;padding:14px 0!important;border-top:1px solid #e6eaf0!important}',
+        '#scopeTheaterHome .scope-football-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-top:12px!important}',
+        '#scopeTheaterHome .scope-football-card{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;padding:13px!important;border:1px solid #d8e0e9!important;border-radius:13px!important;background:#fff!important;color:#172033!important;text-align:left!important}',
+        '.scope-football-page{position:fixed!important;inset:var(--scope-header-bottom,64px) 0 var(--scope-dock-height,72px)!important;z-index:1185!important;display:none;flex-direction:column!important;overflow:hidden!important;background:#fff!important;color:#172033!important}.scope-football-page.active{display:flex!important}',
+        '.scope-football-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:12px 14px!important;border-bottom:1px solid #e2e8f0!important;background:#fff!important}.scope-football-head h2{font-size:18px!important;margin:3px 0!important;color:#172033!important}',
+        '.scope-football-content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:14px 14px 26px!important;background:#fff!important;color:#172033!important}',
+        '.scope-football-status{margin:14px 0!important;padding:14px!important;border-left:3px solid #d5b15c!important;background:#f8fafc!important;color:#172033!important;line-height:1.55!important}',
+        '.scope-football-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:9px 14px!important;border-radius:10px!important;background:#14243b!important;color:#fff!important;font-weight:700!important}''
   ].join('\n');
   const st=document.createElement('style');st.id='scope-final-quality-pass-v1-style';st.textContent=css;document.head.appendChild(st);
 
@@ -164,8 +172,35 @@
     try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage',sceneryKind:kind,sceneryQuery:query},'',location.pathname+location.search+'#scope=scenerySearch&kind='+encodeURIComponent(kind)+'&q='+encodeURIComponent(query))}catch(_){}
     searchCommons(item,query);
   }
+  function ensureFootballPages(){
+    const dash=$('dashboard'),home=$('scopeTheaterHome');
+    if(!dash)return;
+    const pages=[
+      {id:'scopeFootballFixturesPage',title:'⚽ Football fixtures & scores',eyebrow:'DAILY FOOTBALL',body:'Daily match schedules, results, live scores and match events will appear here once SCOPE connects an approved sports-data provider.',note:'Fixtures and live scores are not connected yet. This page will refresh match information when a licensed data feed is configured. No sample or invented fixtures are shown.'},
+      {id:'scopeFootballLiveTVPage',title:'📺 Live Football TV',eyebrow:'LIVE MATCH BROADCASTS',body:'Watch official live football broadcasts inside SCOPE when the required rights are secured.',note:'Feature not yet available. Showing live matches requires broadcast rights for the relevant competitions and territories. SCOPE will not embed or rebroadcast unauthorized streams.'}
+    ];
+    pages.forEach(item=>{
+      let page=$(item.id);
+      if(!page){
+        page=document.createElement('section');page.id=item.id;page.className='scope-view scope-football-page';
+        page.innerHTML='<div class="scope-football-head"><div><span class="scope-mini">'+item.eyebrow+'</span><h2>'+item.title+'</h2></div><button class="btn secondary small" type="button" data-football-close>✕ Close</button></div><div class="scope-football-content"><p>'+item.body+'</p><div class="scope-football-status" role="status">'+item.note+'</div><p class="scope-mini" id="'+item.id+'Updated"></p></div>';
+        dash.appendChild(page);
+        page.querySelector('[data-football-close]').addEventListener('click',()=>window.navigateScope?.('theater'));
+      }
+      const stamp=$(item.id+'Updated');
+      if(stamp)stamp.textContent=item.id==='scopeFootballFixturesPage'?'Today · '+new Intl.DateTimeFormat('en-KE',{dateStyle:'full'}).format(new Date())+' · Live data source not connected.':'Broadcast availability · Pending rights and provider agreements.';
+    });
+    if(home&&!home.querySelector('.scope-football-launch')){
+      const block=document.createElement('section');block.className='scope-football-launch';
+      block.innerHTML='<span class="badge">SPORTS & ENTERTAINMENT</span><h3 style="margin:8px 0 3px;color:#172033">⚽ Football</h3><p class="sub">Fixtures, live scores and official match broadcasts will each have their own page.</p><div class="scope-football-grid"></div>';
+      const items=[{id:'scopeFootballFixturesPage',icon:'📅',title:'Today’s fixtures & scores',desc:'Daily matches, results and live updates.'},{id:'scopeFootballLiveTVPage',icon:'📺',title:'Live Football TV',desc:'Official broadcasts when rights are secured.'}];
+      items.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='scope-football-card';b.innerHTML='<span style="font-size:27px">'+item.icon+'</span><span><b>'+item.title+'</b><small style="display:block;color:#64748b;margin-top:3px">'+item.desc+'</small></span>';b.addEventListener('click',()=>window.navigateScope?.(item.id));block.querySelector('.scope-football-grid').appendChild(b)});
+      home.appendChild(block);
+    }
+  }
+
   function install(){
-    syncViewportVars();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();restoreSceneryRoute();
+    syncViewportVars();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
     document.querySelectorAll('.scope-tv-face').forEach(el=>{if(!el.closest('#scopePuzzleRescueTV'))el.remove()});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
@@ -178,7 +213,7 @@
       window.setTimeout(()=>{
         syncViewportVars();
         if(view==='creatorStudio')ensureCreatorEarnings();
-        if(view==='theater')ensureSceneryPages();
+        if(view==='theater'){ensureSceneryPages();ensureFootballPages();}
         if(view==='reels')scanReels(document);
         if(view==='feed'||view==='reels')patchReplyButtons(document);
         if(view==='feed'&&fromHistory&&priorSearchRoute){
