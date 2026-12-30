@@ -1436,7 +1436,7 @@ imageObserver.observe(document.documentElement,{subtree:true,childList:true,attr
  document.head.appendChild(style);
 })();
 <\/script>`;
-      if (!finalHtml.includes("scope-focused-comments-runtime-v1")) {
+      if (!finalHtml.includes("scope-feed-comments-focus.js")) {
         const scopeFocusedEnd = finalHtml.toLowerCase().lastIndexOf("</body>");
         if (scopeFocusedEnd >= 0) finalHtml = finalHtml.slice(0, scopeFocusedEnd) + scopeFocusedCommentsPatch + finalHtml.slice(scopeFocusedEnd);
         else finalHtml += scopeFocusedCommentsPatch;
