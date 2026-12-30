@@ -76,6 +76,32 @@
  body.scope-app #messages .convo-meta{flex:1 1 auto!important;min-width:0!important}
  body.scope-app #messages .convo-name,
  body.scope-app #messages .convo-preview{min-width:0!important;overflow-wrap:anywhere!important}
+
+ /* Direct and AI chat messages should hug their text instead of stretching wide. */
+ body.scope-app #chatMessages,
+ body.scope-app #aiChatMessages{
+  align-items:stretch!important;
+ }
+ body.scope-app #chatMessages .bubble,
+ body.scope-app #aiChatMessages .bubble{
+  display:inline-block!important;flex:0 1 auto!important;
+  width:fit-content!important;min-width:0!important;
+  max-width:min(76vw,520px)!important;
+  align-self:flex-start!important;
+  box-sizing:border-box!important;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  padding:8px 11px 13px!important;
+  margin:3px 0 9px!important;
+ }
+ body.scope-app #chatMessages .bubble.mine,
+ body.scope-app #aiChatMessages .bubble.mine{
+  align-self:flex-end!important;margin-left:auto!important;
+ }
+ body.scope-app #chatMessages .bubble.theirs,
+ body.scope-app #aiChatMessages .bubble.theirs{
+  align-self:flex-start!important;margin-right:auto!important;
+ }
   `;
  const s=document.createElement('style');s.id='scope-messages-comments-polish-v1';s.textContent=css;document.head.appendChild(s);
  function polishHeader(){
