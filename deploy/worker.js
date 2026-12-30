@@ -1425,6 +1425,7 @@ imageObserver.observe(document.documentElement,{subtree:true,childList:true,attr
   const overlay=document.createElement('section');overlay.id='scopeFocusedCommentsOverlay';overlay.setAttribute('aria-label','Post comments');
   overlay.innerHTML='<div class="scope-focused-comments-bar"><strong>Post comments</strong><button type="button" aria-label="Close comments" id="scopeFocusedCommentsClose">✕</button></div><div class="scope-focused-comments-stage" id="scopeFocusedCommentsStage"></div>';
   document.body.appendChild(overlay);
+  overlay.classList.add('open');
   overlay.querySelector('#scopeFocusedCommentsClose').addEventListener('click',closeFocused);
   overlay.querySelector('#scopeFocusedCommentsStage').appendChild(card);
   card.classList.add('scope-focused-comments-card');
