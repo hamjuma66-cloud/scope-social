@@ -96,7 +96,7 @@ function start(n){
 }
 function hidePuzzleTab(){
  const remove=()=>{$('scopePuzzleLiveTab')?.remove();document.querySelectorAll('#liveSection [data-live-mode="puzzle"],#liveSection button').forEach(b=>{if(/puzzle arena/i.test(b.textContent||''))b.remove()});$('scopePuzzleArenaPanel')?.classList.add('hidden')};
- remove();const mo=new MutationObserver(remove);mo.observe($('liveSection')||document.body,{childList:true,subtree:true});setTimeout(()=>mo.disconnect(),10000);
+ remove();const mo=new MutationObserver(remove);mo.observe($('liveSection')||document.body,{childList:true,subtree:true});
 }
 function init(){
  if(!$('dashboard'))return;
