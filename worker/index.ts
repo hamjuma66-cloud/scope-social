@@ -1238,7 +1238,7 @@ body.scope-app .scope-comment>.inline,body.scope-app .scope-comment>.post-text,b
 body.scope-app .scope-comment .post-text{white-space:pre-wrap!important;line-height:1.42!important}
 body.scope-app .scope-comment .comment-reaction-attachment{background:#202b3b!important;border:1px solid #65748a!important;box-shadow:none!important}
 body.scope-app .scope-comment .comm-react-chip,body.scope-app .comm-react-bar .comm-react-chip{background:transparent!important;color:#f3f6fb!important;border-color:transparent!important;box-shadow:none!important}
-body.scope-app .scope-reaction-total,body.scope-app .scope-post-action-line .scope-reaction-total,body.scope-app .message-reaction-summary,body.scope-app .scope-comment .comment-reaction-attachment{background:#202b3b!important;color:#f3f6fb!important;border:1px solid #65748a!important;box-shadow:none!important}
+body.scope-app .scope-reaction-total,body.scope-app .scope-post-action-line .scope-reaction-total{background:#dff4ff!important;color:#101827!important;border:1px solid #8acfff!important;box-shadow:none!important}body.scope-app .message-reaction-summary,body.scope-app .scope-comment .comment-reaction-attachment{background:#202b3b!important;color:#f3f6fb!important;border:1px solid #65748a!important;box-shadow:none!important}
 body.scope-app .scope-reaction-total b,body.scope-app .message-reaction-summary b{color:#f3f6fb!important}
 body.scope-app .scope-post-reactions .scope-star-react.active{background:#263449!important;color:#f3f6fb!important;border:1px solid #91a0b5!important;box-shadow:none!important}
 @media(max-width:420px){body.scope-app .scope-comment{max-width:94%!important}}
