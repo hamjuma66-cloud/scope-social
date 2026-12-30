@@ -317,6 +317,28 @@
       line-height:1.25!important;
       white-space:nowrap!important;
     }
+    /* Read-more controls stay in normal flow below the post; they never cover its text or template. */
+    body.scope-app .feed-card > .scope-read-more,
+    body.scope-app .feed-card > .repost-embed > .scope-read-more {
+      display:flex!important;
+      position:relative!important;
+      float:none!important;
+      clear:both!important;
+      width:max-content!important;
+      max-width:100%!important;
+      min-height:32px!important;
+      margin:8px 0 10px auto!important;
+      padding:6px 10px!important;
+      line-height:1.25!important;
+      white-space:nowrap!important;
+      box-sizing:border-box!important;
+      z-index:auto!important;
+    }
+    body.scope-app .feed-card > .post-text.scope-read-collapsed,
+    body.scope-app .feed-card > .repost-embed > .post-text.scope-read-collapsed {
+      position:relative!important;
+      z-index:auto!important;
+    }
     .scope-focused-comments-placeholder { display:none!important; }
     @media(max-width:600px) {
       #scopeFocusedCommentsStage { padding-left:12px!important;padding-right:12px!important; }
