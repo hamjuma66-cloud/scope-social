@@ -578,7 +578,7 @@ jobs:
           for attempt in $(seq 1 12); do
             if curl -fsSL --compressed --connect-timeout 5 --max-time 10 "$LIVE_URL" -o /tmp/scope-live.html && grep -Fq "scopeStartupWithTimeout(db.auth.getSession()" /tmp/scope-live.html; then
               echo "Latest startup repair is live."
-              if grep -Eq 'src=["'][^"']*scope-living-world(?:s|-pages)\.js' /tmp/scope-live.html; then
+              if grep -Fq "scope-living-worlds.js" /tmp/scope-live.html || grep -Fq "scope-living-world-pages.js" /tmp/scope-live.html; then
                 echo "Living Worlds game is still linked from SCOPE Social."
                 exit 1
               fi
