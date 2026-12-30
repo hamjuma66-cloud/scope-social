@@ -16663,3 +16663,45 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
  body.scope-app header.scope-header .scope-top-shortcuts button:nth-child(n){display:flex!important}
 }
 </style>
+
+
+<style id="scope-flat-top-shortcuts-no-recess-v1">
+@media(max-width:850px){
+ body.scope-app header.scope-header{
+  background:#091a2d!important;overflow:visible!important;
+  clip-path:none!important;-webkit-clip-path:none!important;
+ }
+ body.scope-app header.scope-header::before,
+ body.scope-app header.scope-header::after,
+ body.scope-app header.scope-header .scope-top-shortcuts::before,
+ body.scope-app header.scope-header .scope-top-shortcuts::after{
+  content:none!important;display:none!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts{
+  position:relative!important;z-index:2147483001!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:5px!important;width:100%!important;min-height:42px!important;height:auto!important;
+  max-height:none!important;padding:0!important;margin:0!important;
+  overflow:visible!important;background:transparent!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  transform:none!important;filter:none!important;opacity:1!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button,
+ body.scope-app header.scope-header .scope-top-shortcuts button:nth-child(n){
+  position:relative!important;z-index:2147483002!important;
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;min-height:40px!important;height:40px!important;
+  margin:0!important;padding:4px 1px!important;overflow:visible!important;
+  clip-path:none!important;transform:none!important;
+  border:1px solid #536d8a!important;border-radius:9px!important;
+  background:linear-gradient(145deg,#1a3b5d,#10263e)!important;
+  color:#f2f6fc!important;font-size:clamp(9px,2.65vw,12px)!important;
+  font-weight:800!important;line-height:1.1!important;white-space:nowrap!important;
+  box-shadow:none!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button.active{
+  border-color:#e9b94e!important;background:#4a3a1c!important;color:#ffe29a!important;
+ }
+}
+</style>
