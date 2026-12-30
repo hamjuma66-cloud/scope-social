@@ -134,7 +134,7 @@
 
   function repairReel(video){
     if(!video||video.dataset.scopeFinalReelReady==='1')return;video.dataset.scopeFinalReelReady='1';
-    video.controls=true;video.setAttribute('controls','');video.setAttribute('playsinline','');video.preload='metadata';
+    video.controls=true;video.setAttribute('controls','');video.setAttribute('playsinline','');video.preload='none';
     const wrap=video.closest('.reel-video-wrap');if(!wrap)return;
     let tools=wrap.querySelector('.scope-final-reel-tools');
     if(!tools){
@@ -147,8 +147,7 @@
     }
     const showError=()=>{if(wrap.querySelector('.scope-final-reel-error'))return;const layer=document.createElement('div');layer.className='scope-final-reel-error';const msg=document.createElement('div');msg.textContent='This Reel could not load.';const retry=document.createElement('button');retry.type='button';retry.textContent='Tap to retry';retry.addEventListener('click',()=>{layer.remove();video.pause();const src=video.dataset.src||video.currentSrc||video.src;if(src){video.src=src;video.load();video.play().catch(()=>{})}});layer.append(msg,retry);wrap.appendChild(layer)};
     video.addEventListener('error',showError);video.addEventListener('stalled',()=>{if(video.readyState===0)showError()});video.addEventListener('loadeddata',()=>wrap.querySelector('.scope-final-reel-error')?.remove());
-    if('IntersectionObserver'in window){const io=new IntersectionObserver(entries=>entries.forEach(en=>{if(!en.isIntersecting)return;if(!video.src&&video.dataset.src){video.src=video.dataset.src;video.load()}if(en.intersectionRatio>=.45&&video.dataset.scopeUserMuted!=='1'){video.muted=!window.scopeReelAudioUnlocked;video.play().catch(()=>{})}}),{rootMargin:'240px 0px',threshold:[.01,.45]});io.observe(video)}
-    else if(!video.src&&video.dataset.src){video.src=video.dataset.src;video.load()}
+    /* Reel visibility, lazy loading and playback are owned by bindReelsAutoplay. */
   }
   function scanReels(root){(root||document).querySelectorAll('#reelsList video.reel-autoplay-video').forEach(repairReel)}
 
