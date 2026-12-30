@@ -795,8 +795,9 @@
       positions.set(target, now);
       if (previous === undefined) return;
       const delta = now - previous;
-      /* A focused comments scroll must never toggle the shortcut row. */
-      if (document.getElementById('scopeFocusedCommentsOverlay')?.classList.contains('open')) return;
+      /* Detail-thread scrolling must not fight the fixed header or animate its shortcut row. */
+      if (document.getElementById('scopeFocusedCommentsOverlay')?.classList.contains('open') ||
+          target.closest?.('#aiChatThreadView')) return;
       if (target === main && now <= 8) {
         accumulated = 0;
         header.classList.remove('scope-shortcuts-collapsed');
