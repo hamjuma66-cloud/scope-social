@@ -98,6 +98,34 @@ function hidePuzzleTab(){
  const remove=()=>{$('scopePuzzleLiveTab')?.remove();document.querySelectorAll('#liveSection [data-live-mode="puzzle"],#liveSection button').forEach(b=>{if(/puzzle arena/i.test(b.textContent||''))b.remove()});$('scopePuzzleArenaPanel')?.classList.add('hidden')};
  remove();const mo=new MutationObserver(remove);mo.observe($('liveSection')||document.body,{childList:true,subtree:true});
 }
+
+const lwStyle=document.createElement('style');
+lwStyle.textContent=`
+#lwIntro,#lwEpisodes,#lwLocked,#lwGame{background:#14283d;color:#f8f4e9;min-height:100%;padding:12px;overflow:auto}
+.lw-page-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}.lw-page-head>div{min-width:0}.lw-page-head small{font-size:9px;letter-spacing:1.4px;color:#f0d28f}.lw-page-head h2{font:700 19px Georgia,serif;color:#fff0c7;margin:4px 0}
+.lw-back,.lw-game-foot button{border:1px solid #9d8a69;background:#334f68;color:#fff;border-radius:9px;padding:9px 12px}
+.lw-hero{position:relative;min-height:390px;border:1px solid #c4a66a;border-radius:18px;overflow:hidden;background:linear-gradient(#243c5d,#668b9b 54%,#23495a 55%,#122c40)}
+.lw-orb{position:absolute;right:17%;top:12%;width:58px;height:58px;border-radius:50%;background:#f7e2ad;box-shadow:0 0 55px 18px #edce8c66;animation:lwGlow 4s ease-in-out infinite}
+.lw-ruins{position:absolute;inset:23% 0 35%;display:flex;align-items:flex-end;justify-content:space-around}.lw-ruins i{width:11%;height:72%;background:linear-gradient(90deg,#20374a,#b5a27e,#344a5a);clip-path:polygon(15% 0,85% 0,100% 100%,0 100%)}.lw-ruins i:nth-child(2){height:95%}.lw-ruins i:nth-child(3){height:83%}.lw-ruins i:nth-child(4){height:91%}
+.lw-water{position:absolute;left:-10%;right:-10%;bottom:0;height:39%;background:repeating-linear-gradient(174deg,#315d70 0 3px,#23495f 4px 9px,#396579 10px 12px);animation:lwWater 5s ease-in-out infinite}
+.lw-hero-copy{position:absolute;z-index:2;left:14px;right:14px;bottom:18px;padding:15px;border-radius:13px;background:linear-gradient(90deg,#14283df2,#14283dce);border:1px solid #e2c88d88}.lw-hero-copy small{color:#f5d996;letter-spacing:1.3px;font-size:9px}.lw-hero-copy h3{font:700 27px Georgia,serif;color:#fff0c7;margin:7px 0}.lw-hero-copy p{font-size:13px;line-height:1.5;color:#fff;margin:0 0 12px}
+.lw-gold{border:1px solid #f1d391;border-radius:10px;padding:11px 15px;background:linear-gradient(120deg,#f3dca7,#bd9451);color:#1a2c40;font-weight:900}
+.lw-future{display:flex;flex-direction:column;gap:5px;padding:14px;margin-top:12px;border:1px dashed #b99d69;border-radius:12px;color:#ffedc3}.lw-future span,.lw-sub{font-size:12px;line-height:1.5;color:#edf1f6}
+.lw-episode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lw-episode{min-height:150px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:7px;text-align:left;padding:12px;border:1px solid #c2a66e;border-radius:13px;color:#fff;background:linear-gradient(150deg,#4c6d80,#1c3b55 65%,#4b3b2b);position:relative;overflow:hidden}
+.lw-episode:before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 78% 18%,#f3d89555,transparent 35%);pointer-events:none}.lw-episode>*{position:relative}.lw-episode span{font-size:9px;letter-spacing:1.2px;color:#ffe2a0}.lw-episode b{font:700 15px Georgia,serif;color:#fff}.lw-episode small{font-size:10px;color:#e4eaf1}.lw-episode em{font-size:10px;color:#ffe2a0;font-style:normal}.lw-episode.locked{background:linear-gradient(145deg,#536373,#34495c);border-color:#a8b8c5}.lw-episode.done{border-color:#9bd2a8}
+.lw-lock-scene{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;border:1px solid #c2a66e;border-radius:16px;background:radial-gradient(circle at 50% 18%,#678496,#29465d 60%,#172e43)}.lw-lock-scene>div{font-size:52px}.lw-lock-scene h3{font:700 22px Georgia,serif;color:#fff0c7}.lw-lock-scene p{color:#fff;line-height:1.5}
+.lw-game{border:1px solid #c2a66e;border-radius:14px;overflow:hidden;background:#203b52}.lw-hud{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px;background:#38566d}.lw-hud small{display:block;color:#ffe1a1;font-size:9px;letter-spacing:1px}.lw-hud b{display:block;color:#fff;font:700 15px Georgia,serif;margin-top:4px}.lw-hud span{font-size:9px;color:#c8f0d2;border:1px solid #a3d4af;border-radius:99px;padding:6px}
+.lw-canvas-wrap{position:relative}.lw-canvas-wrap canvas{display:block;width:100%;height:clamp(270px,54vh,480px);background:#294b61}.lw-caption{position:absolute;bottom:10px;left:10px;right:10px;text-align:center;padding:9px;background:#0d2034e8;border:1px solid #e0c17d88;border-radius:9px;color:#fff;font-size:12px}
+.lw-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px}.lw-controls>div{display:flex;gap:8px}.lw-controls [data-lw-move]{width:48px;height:44px;border:1px solid #b5c2ce;border-radius:10px;background:#536f83;color:#fff;font-size:18px}
+.lw-challenge{padding:14px;margin:0 12px 12px;border:1px solid #d9bd80;border-radius:12px;background:#35556c;color:#fff}.lw-challenge>b{color:#ffe2a0;font-size:10px;letter-spacing:1px}.lw-challenge p{font-size:13px;line-height:1.5}.lw-answers{display:grid;gap:8px}.lw-answers button{padding:11px;border:1px solid #b5c2ce;border-radius:9px;background:#526e83;color:#fff;text-align:left}.lw-challenge #lwFeedback{font-size:12px;color:#ffe2a0;margin-top:9px}
+.lw-game-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;color:#fff;font-size:11px;border-top:1px solid #ffffff22}
+@keyframes lwWater{0%,100%{transform:translateX(-2%) translateY(0)}50%{transform:translateX(2%) translateY(4px)}}@keyframes lwGlow{0%,100%{box-shadow:0 0 38px 13px #edce8c55}50%{box-shadow:0 0 65px 25px #edce8c99}}
+@media(max-width:420px){.lw-episode-grid{grid-template-columns:1fr}.lw-episode{min-height:125px}.lw-hero{min-height:360px}.lw-hud{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.lw-orb,.lw-water{animation:none!important}}
+`;
+document.head.appendChild(lwStyle);
+
 function init(){
  if(!$('dashboard'))return;
  build();loadProgress().then(renderCards);
