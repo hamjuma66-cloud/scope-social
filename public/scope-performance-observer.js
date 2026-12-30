@@ -13,7 +13,7 @@
     version: 1,
     startedAt: new Date(Date.now()).toISOString(),
     environment: window.Capacitor?.isNativePlatform?.() ? 'capacitor' : 'web',
-    vitals: { lcp: null, cls: 0, inp: null },
+    vitals: { lcp: null, cls: 0, worstInteractionEventMs: null },
     longTasks: { count: 0, totalMs: 0, maxMs: 0 },
     scrolling: { sessions: 0, framesOver50ms: 0, maxFrameGapMs: 0 },
     media: { playRequests: 0, firstFrames: 0, waiting: 0, stalled: 0, errors: 0 },
@@ -45,7 +45,7 @@
 
   safeObserve('event', entry => {
     if (entry.interactionId && entry.duration > 0) {
-      metrics.vitals.inp = Math.max(metrics.vitals.inp || 0, Math.round(entry.duration));
+      metrics.vitals.worstInteractionEventMs = Math.max(metrics.vitals.worstInteractionEventMs || 0, Math.round(entry.duration));
     }
   }, { buffered: true, durationThreshold: 40 });
 
@@ -81,27 +81,18 @@
     };
   };
 
-  const mediaSeen = new WeakSet();
-  const bindMedia = media => {
-    if (!(media instanceof HTMLMediaElement) || mediaSeen.has(media)) return;
-    mediaSeen.add(media);
-    media.addEventListener('play', () => { metrics.media.playRequests++; }, { passive: true });
-    media.addEventListener('playing', () => { metrics.media.firstFrames++; }, { passive: true });
-    media.addEventListener('waiting', () => { metrics.media.waiting++; }, { passive: true });
-    media.addEventListener('stalled', () => { metrics.media.stalled++; }, { passive: true });
-    media.addEventListener('error', () => { metrics.media.errors++; }, { passive: true });
+  const mediaEvents = {
+    play: 'playRequests',
+    playing: 'firstFrames',
+    waiting: 'waiting',
+    stalled: 'stalled',
+    error: 'errors'
   };
-  document.querySelectorAll('video,audio').forEach(bindMedia);
-  const mediaObserver = 'MutationObserver' in window ? new MutationObserver(records => {
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (node.nodeType !== 1) continue;
-        bindMedia(node);
-        node.querySelectorAll?.('video,audio').forEach(bindMedia);
-      }
-    }
-  }) : null;
-  mediaObserver?.observe(document.documentElement, { childList: true, subtree: true });
+  for (const [eventName, metricName] of Object.entries(mediaEvents)) {
+    document.addEventListener(eventName, event => {
+      if (event.target instanceof HTMLMediaElement) metrics.media[metricName]++;
+    }, true);
+  }
 
   let scrolling = false;
   let rafId = 0;
