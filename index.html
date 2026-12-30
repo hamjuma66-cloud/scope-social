@@ -16105,3 +16105,142 @@ body.scope-app .scope-comment .comm-react-chip.mine{
 }
 </style>
 <script type="module" src="/src/scope-regression-fixes.js"></script>
+
+
+<!-- SCOPE final mobile bubble, reaction contrast and profile-message correction v4 -->
+<style id="scope-final-bubble-reaction-comment-fix-v4">
+/* Tight message bubbles: content-sized, never stretched across the chat row. */
+body.scope-app #chatMessages .bubble,
+body.scope-app .chat-thread .bubble,
+body.scope-app #communityChatList .bubble,
+body.scope-app #communityDiscussionList .bubble.comment {
+  display:table !important;
+  width:max-content !important;
+  min-width:0 !important;
+  max-width:min(76vw,520px) !important;
+  padding:5px 8px 13px !important;
+  margin:4px 0 9px !important;
+  box-sizing:border-box !important;
+  flex:0 1 auto !important;
+  overflow-wrap:anywhere !important;
+  line-height:1.35 !important;
+}
+body.scope-app #chatMessages .bubble.mine,
+body.scope-app .chat-thread .bubble.mine,
+body.scope-app #communityChatList .bubble.mine,
+body.scope-app #communityDiscussionList .bubble.comment.mine {
+  margin-left:auto !important;
+  margin-right:0 !important;
+}
+body.scope-app #chatMessages .bubble.theirs,
+body.scope-app .chat-thread .bubble.theirs,
+body.scope-app #communityChatList .bubble.theirs,
+body.scope-app #communityDiscussionList .bubble.comment.theirs {
+  margin-left:0 !important;
+  margin-right:auto !important;
+}
+/* Comments: compact pale bubbles with very dark, readable writing. */
+body.scope-app .scope-comment {
+  display:table !important;
+  width:max-content !important;
+  min-width:0 !important;
+  max-width:min(76vw,520px) !important;
+  padding:5px 8px 13px !important;
+  margin:5px 0 11px !important;
+  background:#F1F3F5 !important;
+  border:1px solid #C9CED4 !important;
+  border-radius:11px 11px 11px 3px !important;
+  color:#101318 !important;
+  box-sizing:border-box !important;
+  overflow-wrap:anywhere !important;
+}
+body.scope-app .scope-comment .inline,
+body.scope-app .scope-comment .inline b,
+body.scope-app .scope-comment .post-text,
+body.scope-app .scope-comment .post-text *,
+body.scope-app .scope-comment .scope-mini,
+body.scope-app .scope-comment .comment-actions,
+body.scope-app .scope-comment .comment-actions button {
+  color:#101318 !important;
+}
+body.scope-app .scope-comment .post-text {
+  font-size:14px !important;
+  line-height:1.35 !important;
+  white-space:pre-wrap !important;
+  overflow-wrap:anywhere !important;
+}
+body.scope-app .scope-comment .scope-mini { opacity:.72 !important; }
+body.scope-app .scope-comment .comment-actions { margin-top:4px !important; }
+body.scope-app .scope-comment .comment-actions button {
+  padding:2px 5px !important;
+  font-size:11px !important;
+}
+body.scope-app #scope-comments-feed- input,
+body.scope-app input[id^="scope-comment-"] {
+  color:#101318 !important;
+  background:#FFFFFF !important;
+  caret-color:#101318 !important;
+}
+body.scope-app input[id^="scope-comment-"]::placeholder {
+  color:#555B63 !important;
+  opacity:1 !important;
+}
+/* Reaction counters/pills: charcoal enclosure, gold/orange reaction accents. */
+body.scope-app .scope-reaction-total,
+body.scope-app .scope-post-action-line .scope-reaction-total,
+body.scope-app .message-reaction-summary,
+body.scope-app .scope-comment .comment-reaction-attachment,
+body.scope-app .scope-comment .comm-react-chip,
+body.scope-app .comm-react-bar .comm-react-chip {
+  background:#343434 !important;
+  color:#F2F2F2 !important;
+  border:1px solid #686868 !important;
+  box-shadow:none !important;
+  border-radius:999px !important;
+}
+body.scope-app .scope-reaction-total b,
+body.scope-app .message-reaction-summary b,
+body.scope-app .scope-comment .comm-react-chip,
+body.scope-app .comm-react-bar .comm-react-chip {
+  color:#F4C542 !important;
+  font-weight:800 !important;
+}
+body.scope-app .scope-post-reactions .scope-star-react.active {
+  background:#343434 !important;
+  color:#F4C542 !important;
+  border:1px solid #777 !important;
+  box-shadow:none !important;
+}
+body.scope-app .scope-comment .comment-reaction-attachment {
+  padding:2px 5px !important;
+}
+body.scope-app .scope-comment .comm-react-chip,
+body.scope-app .comm-react-bar .comm-react-chip {
+  padding:1px 5px !important;
+}
+</style>
+<script id="scope-profile-message-direct-open-v4">
+(function(){
+  'use strict';
+  window.scopeOpenProfileMessage = function(userId) {
+    if (!window.currentUser || !window.currentUser.id) {
+      window.notify && window.notify('Sign in to message SCOPE members.', true);
+      return;
+    }
+    if (!userId || userId === window.currentUser.id) {
+      window.notify && window.notify('Choose another member to start a conversation.', true);
+      return;
+    }
+    try {
+      if (typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
+      if (typeof window.openChatWith !== 'function') throw new Error('Chat is not ready yet.');
+      const result = window.openChatWith(userId);
+      if (result && typeof result.catch === 'function') {
+        result.catch(error => window.notify && window.notify('Could not open this conversation: ' + (error?.message || error), true));
+      }
+    } catch (error) {
+      window.notify && window.notify('Could not open this conversation: ' + (error?.message || error), true);
+    }
+  };
+})();
+</script>
