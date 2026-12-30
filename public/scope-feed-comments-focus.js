@@ -255,8 +255,8 @@
       border-radius:13px!important;
       outline:0!important;
       box-shadow:none!important;
-      background:#123b67!important;
-      color:#fff!important;
+      background:#EAF0F6!important;
+      color:#152536!important;
       overflow-wrap:anywhere!important;
       box-sizing:border-box!important;
     }
@@ -265,7 +265,7 @@
     #scopeFocusedCommentsStage .scope-comment .scope-mini,
     #scopeFocusedCommentsStage .scope-comment .comment-actions,
     #scopeFocusedCommentsStage .scope-comment .comment-actions button {
-      color:#fff!important;
+      color:#152536!important;
     }
     #scopeFocusedCommentsStage .scope-comment .comment-reaction-attachment,
     #scopeFocusedCommentsStage .scope-comment .comm-react-chip {
@@ -279,9 +279,9 @@
       background:transparent!important;
       border:0!important;
       box-shadow:none!important;
-      color:#f5cf70!important;
+      color:#174f91!important;
     }
-    #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
+    #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#64748b!important}
     #scopeFocusedCommentsStage .scope-comment .scope-comment{background:#174a78!important;color:#fff!important}
     #scopeFocusedCommentsStage .scope-comment .scope-mini{color:#dbeafe!important}
     #scopeFocusedCommentsStage .scope-editbox > .inline:last-child {
