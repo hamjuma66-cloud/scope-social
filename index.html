@@ -3857,7 +3857,7 @@ body.scope-app .reactor-item[role="button"]:focus-visible{outline:2px solid #F4C
 <h2 class="section-title">Settings, Privacy & Security
 </h2>
 <div class="card" id="scope-ambient-lighting-v1" style="margin-top:12px">
- <div class="split"><div><h3 style="margin:0">✨ Ambient Lighting & Visual Effects</h3><div class="scope-mini">Give the top and bottom navigation blocks a premium illuminated look.</div></div><label class="switch"><input id="scopeLightingEnabled" type="checkbox" aria-label="Enable ambient lighting"><span class="slider"></span></label></div>
+ <div class="split"><div><h3 style="margin:0">✨ Ambient Lighting & Visual Effects</h3><div class="scope-mini">Add moving ambient light rays and a premium glow across the navigation and the main screen.</div></div><label class="switch"><input id="scopeLightingEnabled" type="checkbox" aria-label="Enable ambient lighting"><span class="slider"></span></label></div>
  <div class="field" style="margin-top:14px"><label for="scopeLightingStyle">Lighting style</label><select id="scopeLightingStyle"><option value="blue">Electric blue rays</option><option value="violet">Violet club glow</option><option value="gold">SCOPE gold beams</option><option value="aurora">Aurora blend</option><option value="pulse">Soft neon pulse</option></select></div>
  <div class="field"><label for="scopeLightingIntensity">Brightness</label><select id="scopeLightingIntensity"><option value="soft">Soft — subtle glow</option><option value="balanced" selected>Balanced — recommended</option><option value="vivid">Vivid — stronger rays</option></select></div>
  <div class="scope-mini" id="scopeLightingStatus" aria-live="polite">Lighting is off. Turn it on to preview your chosen effect.</div>
@@ -16342,5 +16342,60 @@ body.scope-app #reelsList>.reel-card .reel-body>.post-actions button[onclick*="o
 body.scope-app #reelsList>.reel-card .reel-body>.post-actions button[onclick*="deletePost"]::before{content:"⌫"}
 body.scope-app #reelsList>.reel-card .reel-body>.post-actions button:focus-visible{
  outline:2px solid #d6ad45!important;outline-offset:2px!important;
+}
+</style>
+
+
+<style id="scope-ambient-lighting-workspace-correction-v2">
+/* Make the optional lighting visible across the scrolling workspace, not just the nav bars.
+   The overlay is pointer-transparent and stays inside the existing main viewport. */
+body.scope-lighting-enabled main{
+  isolation:isolate!important;
+  background:transparent!important;
+}
+body.scope-lighting-enabled main::before{display:none!important}
+body.scope-lighting-enabled main::after{
+  content:""!important;
+  display:block!important;
+  position:fixed!important;
+  inset:var(--scope-header-bottom,150px) 0 var(--scope-dock-height,72px)!important;
+  z-index:900!important;
+  pointer-events:none!important;
+  opacity:var(--scope-workspace-light-opacity,.48)!important;
+  mix-blend-mode:screen!important;
+  background-image:
+    radial-gradient(ellipse 42% 35% at 12% 8%,var(--scope-ray-a),transparent 78%),
+    radial-gradient(ellipse 48% 38% at 88% 82%,var(--scope-ray-b),transparent 78%),
+    radial-gradient(ellipse 38% 55% at 52% 48%,var(--scope-ray-c),transparent 82%),
+    linear-gradient(118deg,transparent 8%,var(--scope-ray-beam) 24%,transparent 38%,transparent 61%,var(--scope-ray-beam) 74%,transparent 88%);
+  background-size:180% 180%,180% 180%,160% 160%,220% 220%;
+  background-position:0% 0%,100% 100%,50% 50%,0% 50%;
+  animation:scopeWorkspaceLightSweep 12s ease-in-out infinite alternate!important;
+}
+body.scope-lighting-enabled[data-scope-lighting="blue"]{
+  --scope-ray-a:#168bff99;--scope-ray-b:#36d9ff88;--scope-ray-c:#397bff55;--scope-ray-beam:#65caff55;
+}
+body.scope-lighting-enabled[data-scope-lighting="violet"]{
+  --scope-ray-a:#a855f799;--scope-ray-b:#ec489988;--scope-ray-c:#8b5cf655;--scope-ray-beam:#d39aff55;
+}
+body.scope-lighting-enabled[data-scope-lighting="gold"]{
+  --scope-ray-a:#e9b94eaa;--scope-ray-b:#fff0a088;--scope-ray-c:#d69b3155;--scope-ray-beam:#f4d27b66;
+}
+body.scope-lighting-enabled[data-scope-lighting="aurora"]{
+  --scope-ray-a:#22d3ee99;--scope-ray-b:#a78bfa99;--scope-ray-c:#34d39966;--scope-ray-beam:#8bdcff66;
+}
+body.scope-lighting-enabled[data-scope-lighting="pulse"]{
+  --scope-ray-a:#e9b94e88;--scope-ray-b:#58a6ff88;--scope-ray-c:#bd70ff66;--scope-ray-beam:#e9b94e55;
+}
+body.scope-lighting-enabled[data-scope-lighting-intensity="soft"]{--scope-workspace-light-opacity:.28}
+body.scope-lighting-enabled[data-scope-lighting-intensity="balanced"]{--scope-workspace-light-opacity:.50}
+body.scope-lighting-enabled[data-scope-lighting-intensity="vivid"]{--scope-workspace-light-opacity:.76}
+@keyframes scopeWorkspaceLightSweep{
+  0%{background-position:0% 0%,100% 100%,35% 50%,0% 50%;filter:brightness(.82) saturate(1.05)}
+  50%{background-position:65% 35%,30% 65%,70% 30%,100% 50%;filter:brightness(1.18) saturate(1.25)}
+  100%{background-position:100% 100%,0% 0%,45% 75%,0% 50%;filter:brightness(.96) saturate(1.15)}
+}
+@media(prefers-reduced-motion:reduce){
+ body.scope-lighting-enabled main::after{animation:none!important}
 }
 </style>
