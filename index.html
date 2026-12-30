@@ -6210,7 +6210,7 @@ async function openChatWith(userId) {
     allMessagesCache=[...fresh,...allMessagesCache.filter(m=>!freshIds.has(m.id))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,200);
     scopeRenderDmMessages(fresh,box);
     if(typeof window.scopeLoadDmReactions==='function'&&fresh.length){
-      void window.scopeLoadDmReactions(fresh.map(m=>m.id)).then(()=>{if(activeChatUserId===userId)scopeRenderDmMessages(fresh,box)}).catch(()=>{});
+      void window.scopeLoadDmReactions(fresh.map(m=>m.id)).then(()=>{if(activeChatUserId===userId)window.scopeRefreshDmReactionBadges?.(fresh,box)}).catch(()=>{});
     }
   }).catch(()=>{});
 }
@@ -16630,3 +16630,4 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
 
 <script src="/scope-final-quality-pass.js?v=20261230-fq16" defer></script>
 <script src="/scope-performance-observer.js?v=1" defer></script>
+<script src="/scope-mobile-stability.js?v=1" defer></script>
