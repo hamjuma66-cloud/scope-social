@@ -374,6 +374,10 @@
         const close=document.createElement('button');close.type='button';close.className='btn secondary small';close.dataset.scopeTheaterClose='1';close.textContent='✕ Close';close.setAttribute('aria-label','Close Theater category');
         close.addEventListener('click',()=>{window.scopeTheaterHome?.();window.navigateScope?.('theater')});
         head.appendChild(close);
+      }else if(!head&&panel.querySelector('[data-th-back]')&&!panel.querySelector('[data-scope-theater-close]')){
+        const close=document.createElement('button');close.type='button';close.className='scope-th-action';close.dataset.scopeTheaterClose='1';close.textContent='✕ Close';close.setAttribute('aria-label','Close Theater category');
+        close.addEventListener('click',()=>{window.scopeTheaterHome?.()});
+        panel.querySelector('[data-th-back]').insertAdjacentElement('afterend',close);
       }
     }
     if(viewer){
