@@ -25,7 +25,7 @@
     const preview = document.createElement('div');
     preview.className = 'scope-focused-comments-post';
     const byline = card.querySelector('.byline');
-    const template = card.querySelector('.post-text.post-template');
+    const postText = card.querySelector('.post-text');
     const media = card.querySelector('.post-image, .post-video');
     if (byline) {
       const author = byline.cloneNode(true);
@@ -33,15 +33,47 @@
       author.querySelectorAll('[onclick]').forEach(node => node.removeAttribute('onclick'));
       preview.appendChild(author);
     }
-    if (template) {
-      const post = template.cloneNode(true);
+    if (postText) {
+      const post = postText.cloneNode(true);
       post.classList.remove('scope-read-more-ready', 'scope-read-collapsed', 'scope-read-expanded');
       post.removeAttribute('id');
+      post.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      post.querySelectorAll('[onclick]').forEach(node => node.removeAttribute('onclick'));
       post.style.removeProperty('max-height');
       post.style.removeProperty('overflow');
+      const original = window.getComputedStyle(postText);
+      Object.assign(post.style, {
+        width: original.width,
+        maxWidth: '100%',
+        minHeight: original.minHeight,
+        aspectRatio: original.aspectRatio,
+        padding: original.padding,
+        margin: '0 auto',
+        background: original.background,
+        color: original.color,
+        border: original.border,
+        borderRadius: original.borderRadius,
+        boxShadow: original.boxShadow,
+        fontFamily: original.fontFamily,
+        fontSize: original.fontSize,
+        fontWeight: original.fontWeight,
+        lineHeight: original.lineHeight,
+        textAlign: original.textAlign,
+        display: original.display,
+        alignItems: original.alignItems,
+        justifyContent: original.justifyContent,
+        boxSizing: 'border-box',
+        overflowWrap: 'anywhere'
+      });
       preview.appendChild(post);
     } else if (media) {
-      preview.appendChild(media.cloneNode(true));
+      const copy = media.cloneNode(true);
+      if (copy.tagName === 'VIDEO') {
+        copy.pause?.();
+        copy.removeAttribute('autoplay');
+        copy.preload = 'none';
+      }
+      preview.appendChild(copy);
     }
     preview.querySelectorAll('[class*="suggested" i],[aria-label*="suggested" i],[data-testid*="suggested" i]').forEach(node=>node.remove());
     Array.from(preview.querySelectorAll('*')).filter(node=>/^suggested for you$/i.test((node.textContent||'').trim())).forEach(node=>node.remove());
@@ -94,13 +126,9 @@
     overlay.classList.add('open');
     stage.scrollTop = 0;
     stage.setAttribute('aria-label', 'Post preview and comments');
-    window.requestAnimationFrame(() => {
-      const panelTop = panel.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
-      stage.scrollTop = Math.max(0, panelTop);
-    });
-    const input = panel.querySelector('input[id^="scope-comment-"]');
-    if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 80);
-    else overlay.querySelector('#scopeFocusedCommentsClose').focus({ preventScroll: true });
+    // Start at the original post. The post and comments share one natural scroll area.
+    // Do not focus the composer automatically: mobile keyboards must not hide the post.
+    overlay.querySelector('#scopeFocusedCommentsClose').focus({ preventScroll: true });
   }
 
   document.addEventListener('click', function (event) {
@@ -134,7 +162,7 @@
       position:fixed!important;
       inset:var(--scope-header-bottom, 120px) 0 var(--scope-dock-height, 76px) 0!important;
       z-index:1100!important;
-      background:#101b32!important;
+      background:#fff!important;
       color:#fff!important;
       flex-direction:column!important;
       min-height:0!important;
@@ -263,7 +291,7 @@
       display:table!important;
       width:fit-content!important;
       max-width:min(88%,520px)!important;
-      margin:8px 0 14px 12px!important;
+      margin:6px 0 8px 12px!important;
       background:#174a78!important;
       border-color:#3986c3!important;
       color:#fff!important;

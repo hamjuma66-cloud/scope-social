@@ -252,7 +252,7 @@ jobs:
             await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app">
               <header class="scope-header"><div style="height:56px">SCOPE</div><nav class="scope-top-shortcuts" style="height:44px">Reels · Live · Community · Profile · Market</nav></header>
               <main style="position:fixed;top:110px;bottom:64px;left:0;right:0;overflow-y:auto"><div id="dashboard">
-                <article class="feed-card"><div class="byline">SCOPE member</div><div class="post-text post-template">A test post that remains scrollable above its comments.</div>
+                <article class="feed-card"><div class="byline">SCOPE member</div><div class="post-text post-template" style="background:rgb(30,80,120);color:rgb(255,255,255);width:100%;aspect-ratio:1 / 1">A test post that remains scrollable above its comments.</div>
                   <div class="post-actions"><button type="button" onclick="openPostComments()">Comment</button></div>
                   <div class="scope-editbox hidden" id="scope-comments-qa">
                     ${Array.from({length:16},(_,i)=>'<div class="scope-comment"><div class="post-text">Comment '+(i+1)+' — a readable SCOPE comment bubble used to verify scrolling and contrast.</div><div class="scope-mini">Member · just now</div><div class="comment-actions"><button type="button">Reply</button></div></div>').join('')}
@@ -282,11 +282,15 @@ jobs:
                 bubbleText:color,
                 bubbleWidth:bubble.getBoundingClientRect().width,
                 stageWidth:stage.clientWidth,
+                previewPresent:Boolean(stage.querySelector('.scope-focused-comments-post .post-text')),
+                previewAboveComments:Boolean(stage.querySelector('.scope-focused-comments-post')?.getBoundingClientRect().top < bubble.getBoundingClientRect().top),
+                previewBackground:getComputedStyle(stage.querySelector('.scope-focused-comments-post .post-text')).backgroundColor,
+                stageBackground:getComputedStyle(stage).backgroundColor,
                 closeSticky:getComputedStyle(close).position==='sticky',
                 dockClear:overlay.getBoundingClientRect().bottom<=dock.getBoundingClientRect().top+1
               };
             });
-            if(!open.open||!open.scrollable||open.bubbleBackground!=='rgb(18, 59, 103)'||open.bubbleText!=='rgb(255, 255, 255)'||open.bubbleWidth>=open.stageWidth||!open.closeSticky||!open.dockClear) {
+            if(!open.open||!open.scrollable||open.bubbleBackground!=='rgb(18, 59, 103)'||open.bubbleText!=='rgb(255, 255, 255)'||open.bubbleWidth>=open.stageWidth||!open.previewPresent||!open.previewAboveComments||open.previewBackground!=='rgb(30, 80, 120)'||open.stageBackground!=='rgb(255, 255, 255)'||!open.closeSticky||!open.dockClear) {
               throw new Error('Focused comments layout failed: '+JSON.stringify(open));
             }
             await page.evaluate(()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=140;stage.dispatchEvent(new Event('scroll'))});
