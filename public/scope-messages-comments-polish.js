@@ -12,7 +12,7 @@
  body.scope-app #aiChatThreadView .chat-status{display:none!important}
  body.scope-app #aiChatThreadView .scope-ai-brand-avatar{flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
  #scopeFocusedCommentsOverlay .scope-focused-comments-stage{padding:8px 10px 24px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
- #scopeFocusedCommentsOverlay .scope-focused-comments-card{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0 0 14px!important;overflow:visible!important;box-shadow:none!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card{border:0!important;border-radius:0!important;padding:0!important;margin:0 0 14px!important;overflow:visible!important;box-shadow:none!important}
  #scopeFocusedCommentsOverlay .scope-focused-comments-card>.scope-editbox[id^="scope-comments-"]{display:block!important;background:#0c1728!important;border:1px solid #34445d!important;border-radius:14px!important;padding:12px!important;margin:12px 0 20px!important;overflow:visible!important;height:auto!important;max-height:none!important}
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .scope-editbox .post-text,
  #scopeFocusedCommentsOverlay .scope-focused-comments-card .post-content{white-space:normal!important;overflow:visible!important;max-height:none!important}
@@ -46,7 +46,7 @@
    const result=original.call(this,index);
    const button=Array.from(document.querySelectorAll('[onclick*="scopeSpeakAiReply"]')).find(b=>(b.getAttribute('onclick')||'').includes('('+index+')'));
    if(button){button.textContent='⏹';button.setAttribute('aria-label','Stop audio')}
-   try{await result}catch(_){}
+   try{await result}catch(_){}\n   if(window.speechSynthesis){const poll=setInterval(()=>{if(speakingIndex!==index){clearInterval(poll);return}if(!window.speechSynthesis.speaking&&!window.speechSynthesis.pending){speakingIndex=null;clearInterval(poll);if(button){button.textContent='🔊';button.setAttribute('aria-label','Listen to SCOPE AI reply')}}},300)}
    if(window.speechSynthesis&&!window.speechSynthesis.speaking) {if(speakingIndex===index){speakingIndex=null;if(button){button.textContent='🔊';button.setAttribute('aria-label','Listen to SCOPE AI reply')}}}
   };
   wrapped.__scopeToggleAudio=true;window.scopeSpeakAiReply=wrapped;
@@ -54,7 +54,7 @@
  document.addEventListener('click',function(e){
   const b=e.target.closest?.('[onclick*="scopeSpeakAiReply"]');if(!b)return;
   const m=(b.getAttribute('onclick')||'').match(/scopeSpeakAiReply\((\d+)\)/);if(!m)return;
-  const index=Number(m[1]);if(speakingIndex===index){e.preventDefault();e.stopImmediatePropagation();stopSpeech()}
+  const index=Number(m[1]);if(speakingIndex===index){if(window.speechSynthesis&&!window.speechSynthesis.speaking&&!window.speechSynthesis.pending){speakingIndex=null;return}e.preventDefault();e.stopImmediatePropagation();stopSpeech()}
  },true);
  document.addEventListener('click',e=>{if(e.target.closest?.('#scopeFocusedCommentsClose'))stopSpeech()});
 })();
