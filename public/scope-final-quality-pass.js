@@ -76,7 +76,7 @@
       if(!(button.getAttribute('onclick')||'').includes('\${scopeJsArg'))return;
       const comment=button.closest('.scope-comment'),panel=button.closest('[id^="scope-comments-"]');if(!comment||!panel)return;
       const raw=comment.getAttribute('ontouchstart')||comment.getAttribute('onmousedown')||'';
-      const m=raw.match(/scopeCommentHoldStart\\(this,'([^']+)'/);if(!m)return;
+      const marker="scopeCommentHoldStart(this,'",start=raw.indexOf(marker);if(start<0)return;const from=start+marker.length,end=raw.indexOf("'",from),commentId=raw.slice(from,end);if(!commentId)return;
       const domId=panel.id.slice('scope-comments-'.length),handle=comment.querySelector('.inline b')?.textContent?.trim()||'member';
       button.removeAttribute('onclick');
       button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof window.replyToComment==='function')window.replyToComment(domId,handle,commentId)});
