@@ -99,8 +99,8 @@
 
   function syncViewportVars(){
     const h=document.querySelector('body.scope-app header.scope-header'),d=$('mobileDock');
-    if(h)document.documentElement.style.setProperty('--scope-header-bottom',Math.ceil(h.getBoundingClientRect().height)+'px');
-    if(d)document.documentElement.style.setProperty('--scope-dock-height',Math.ceil(d.getBoundingClientRect().height)+'px');
+    if(h)document.documentElement.style.setProperty('--scope-header-bottom',Math.max(56,Math.ceil(h.getBoundingClientRect().height))+'px');
+    if(d)document.documentElement.style.setProperty('--scope-dock-height',Math.max(64,Math.ceil(d.getBoundingClientRect().height))+'px');
   }
   syncViewportVars();window.addEventListener('resize',syncViewportVars,{passive:true});
   if('ResizeObserver'in window){const ro=new ResizeObserver(syncViewportVars);const h=document.querySelector('header.scope-header'),d=$('mobileDock');if(h)ro.observe(h);if(d)ro.observe(d)}
@@ -109,7 +109,7 @@
     const overlay=$('scopeFocusedCommentsOverlay');if(!overlay||!overlay.classList.contains('open'))return;
     if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
     syncViewportVars();
-    [['position','fixed'],['left','0'],['right','0'],['top','var(--scope-header-bottom,0px)'],['bottom','var(--scope-dock-height,0px)'],['z-index','1490'],['display','flex'],['visibility','visible'],['opacity','1'],['background','#fff'],['color','#172033']].forEach(([k,v])=>overlay.style.setProperty(k,v,'important'));
+    [['position','fixed'],['left','0'],['right','0'],['top','var(--scope-header-bottom,0px)'],['bottom','max(var(--scope-dock-height,72px),64px)'],['z-index','1490'],['display','flex'],['visibility','visible'],['opacity','1'],['background','#fff'],['color','#172033']].forEach(([k,v])=>overlay.style.setProperty(k,v,'important'));
     const stage=$('scopeFocusedCommentsStage');
     if(stage)[['display','flex'],['flex','1 1 auto'],['min-height','0'],['overflow-y','auto'],['visibility','visible'],['opacity','1']].forEach(([k,v])=>stage.style.setProperty(k,v,'important'));
     const panel=overlay.querySelector('.scope-editbox[id^="scope-comments-"]');
@@ -236,6 +236,25 @@
     window.addEventListener('scroll',handleScroll,{passive:true});
     const main=document.querySelector('body.scope-app main');
     if(main)main.addEventListener('scroll',handleScroll,{passive:true});
+    let lastTouchY=null;
+    document.addEventListener('touchstart',event=>{lastTouchY=event.touches?.[0]?.clientY??null},{capture:true,passive:true});
+    document.addEventListener('touchmove',event=>{
+      const y=event.touches?.[0]?.clientY;if(y==null||lastTouchY==null)return;
+      const delta=y-lastTouchY;lastTouchY=y;if(Math.abs(delta)<5)return;
+      let node=event.target instanceof Element?event.target:null,offset=window.scrollY||0;
+      while(node&&node!==document.body){if(node.scrollHeight>node.clientHeight+4&&node.scrollTop>0){offset=node.scrollTop;break}node=node.parentElement}
+      if(delta<0&&offset>18)header.classList.add('scope-shortcuts-hidden');
+      else if(delta>0)header.classList.remove('scope-shortcuts-hidden');
+      window.requestAnimationFrame(()=>{syncViewportVars();if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay()});
+    },{capture:true,passive:true});
+    document.addEventListener('wheel',event=>{
+      if(Math.abs(event.deltaY)<4)return;
+      let node=event.target instanceof Element?event.target:null,offset=window.scrollY||0;
+      while(node&&node!==document.body){if(node.scrollHeight>node.clientHeight+4&&node.scrollTop>0){offset=node.scrollTop;break}node=node.parentElement}
+      if(event.deltaY>0&&offset>18)header.classList.add('scope-shortcuts-hidden');
+      else if(event.deltaY<0)header.classList.remove('scope-shortcuts-hidden');
+      window.requestAnimationFrame(syncViewportVars);
+    },{capture:true,passive:true});
     header.classList.remove('scope-shortcuts-hidden');
   }
   function installLegacyRoutes(){
