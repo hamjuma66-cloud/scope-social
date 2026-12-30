@@ -266,10 +266,10 @@ jobs:
             if(!instruction.includes('Welcome to Blackthorn Manor')||!instruction.includes('Next instruction'))throw new Error('Sequential instructor opening did not appear.');
             for(let i=0;i<5;i++)await page.locator('#lwInstructor [data-next]').click();
             await page.locator('#lwInstructor [data-start]').click();
-            await page.locator('#lwPanel [data-inspect="glass"]').click();
             await page.locator('#lwPanel [data-hint]').click();
             const hint=await page.locator('#lwHintResult').innerText();
             if(!hint.includes('blue ink')||!hint.includes('1 test credit used'))throw new Error('Clue hint did not consume and return a test credit.');
+            await page.locator('#lwPanel [data-inspect="glass"]').click();
             await page.locator('#lwEpisode [data-tab="people"]').click();
             if(!(await page.locator('#lwPanel').innerText()).includes('Mara Vale'))throw new Error('Witness dialogue did not render.');
             await page.locator('#lwPanel [data-speak]').first().click();
