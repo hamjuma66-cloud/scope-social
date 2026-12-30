@@ -77,7 +77,7 @@
       const comment=button.closest('.scope-comment'),panel=button.closest('[id^="scope-comments-"]');if(!comment||!panel)return;
       const raw=comment.getAttribute('ontouchstart')||comment.getAttribute('onmousedown')||'';
       const m=raw.match(/scopeCommentHoldStart\\(this,'([^']+)'/);if(!m)return;
-      const domId=panel.id.slice('scope-comments-'.length),commentId=m[1],handle=comment.querySelector('.inline b')?.textContent?.trim()||'member';
+      const domId=panel.id.slice('scope-comments-'.length),handle=comment.querySelector('.inline b')?.textContent?.trim()||'member';
       button.removeAttribute('onclick');
       button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof window.replyToComment==='function')window.replyToComment(domId,handle,commentId)});
       button.dataset.scopeReplyPatched='1';
