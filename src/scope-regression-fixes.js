@@ -412,7 +412,21 @@
     if (/^message$/i.test(label)) {
       event.preventDefault(); event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-      window.scopeOpenProfileMessage ? window.scopeOpenProfileMessage(id) : window.openChatWith && window.openChatWith(id);
+      (async function(){
+  try {
+    if (typeof window.closeScopeProfile === 'function') window.closeScopeProfile();
+    if (typeof window.openChatWith !== 'function') throw new Error('Messaging is not ready. Please try again.');
+    await window.openChatWith(id);
+    document.querySelectorAll('#dashboard>.scope-view, main>section.scope-view').forEach(view => view.classList.toggle('active', view.id === 'messages'));
+    $('inboxView')?.classList.add('hidden');
+    $('aiChatThreadView')?.classList.add('hidden');
+    $('chatThreadView')?.classList.remove('hidden');
+    const input = $('chatInput');
+    if (input) input.focus({ preventScroll: true });
+  } catch (error) {
+    window.notify && window.notify('Could not open this conversation: ' + (error && error.message || error), true);
+  }
+})();
     } else if (label.includes('📞') || /^call$/i.test(label)) {
       event.preventDefault(); event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
