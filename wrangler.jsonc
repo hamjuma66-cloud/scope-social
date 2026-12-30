@@ -6,7 +6,10 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index.html"]
+    "run_worker_first": [
+      "/",
+      "/index.html"
+    ]
   },
   "ai": {
     "binding": "AI"
@@ -24,6 +27,18 @@
       "SUPABASE_URL": "https://djhatdgbqfxtzwposail.supabase.co",
       "SUPABASE_SECOND_URL": "https://ngkuopgaikdbcaooqotq.supabase.co",
       "SUPABASE_SECOND_PUBLISHABLE_KEY": "sb_publishable_17_1_uukbuA-kgCvvz2v-Q_87ca-wca"
+    }
+  },
+  "observability": {
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
     }
   }
 }
