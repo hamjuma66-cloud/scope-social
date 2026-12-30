@@ -27,7 +27,7 @@ jobs:
           const manifest = payload.manifest;
           const buckets = payload.buckets;
           if (typeof jwt !== 'string' || !jwt.startsWith('cfwau_')) throw new Error('A valid one-time Cloudflare upload token was not supplied.');
-          if (!/^\\d+$/.test(runId)) throw new Error('A valid successful build artifact run ID is required.');
+          if (!/^\d+$/.test(runId)) throw new Error('A valid successful build artifact run ID is required.');
           if (payload.hash_algorithm !== 'sha256') throw new Error('Only the verified SHA-256 manifest format is accepted by this recovery workflow.');
           if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest) || !Object.keys(manifest).length) throw new Error('A complete static asset manifest is required.');
           if (!Array.isArray(buckets)) throw new Error('Cloudflare upload buckets are required.');
@@ -38,7 +38,7 @@ jobs:
           for (const bucket of buckets) {
             if (!Array.isArray(bucket) || bucket.some(hash => !hashes.has(hash))) throw new Error('An upload bucket references an unknown asset hash.');
           }
-          process.stdout.write('::add-mask::' + jwt + '\\n');
+          process.stdout.write('::add-mask::' + jwt + '\n');
           const url = 'https://api.github.com/repos/' + process.env.REPOSITORY + '/issues/' + process.env.ISSUE_NUMBER;
           const response = await fetch(url, {
             method: 'PATCH',
@@ -46,8 +46,8 @@ jobs:
             body: JSON.stringify({ body: 'One-time SCOPE asset upload token, manifest and bucket list redacted by the recovery workflow.' })
           });
           if (!response.ok) throw new Error('Could not redact the temporary issue body: HTTP ' + response.status);
-          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\\nCF_MANIFEST_JSON=' + JSON.stringify(manifest) + '\\nCF_BUCKETS_JSON=' + JSON.stringify(buckets) + '\\n');
-          await fs.appendFile(process.env.GITHUB_OUTPUT, 'artifact_run_id=' + runId + '\\n');
+          await fs.appendFile(process.env.GITHUB_ENV, 'CF_UPLOAD_JWT=' + jwt + '\\nCF_MANIFEST_JSON=' + JSON.stringify(manifest) + '\\nCF_BUCKETS_JSON=' + JSON.stringify(buckets) + '\n');
+          await fs.appendFile(process.env.GITHUB_OUTPUT, 'artifact_run_id=' + runId + '\n');
           NODE
       - name: Download verified SCOPE build
         uses: actions/download-artifact@v4
@@ -76,7 +76,7 @@ jobs:
             for (const hash of bucket) {
               const entry = Object.entries(manifest).find(([, value]) => value.hash === hash);
               if (!entry) throw new Error('Missing manifest entry for hash ' + hash);
-              const relative = entry[0].replace(/^\\/+/, '');
+              const relative = entry[0].replace(/^\/+/, '');
               const bytes = await fs.readFile('build-artifact/dist/' + relative);
               if (bytes.length !== entry[1].size) throw new Error('Asset size mismatch for ' + relative);
               const extension = relative.toLowerCase().split('.').pop() || '';
@@ -92,7 +92,7 @@ jobs:
             if (data.result?.jwt) completion = data.result.jwt;
           }
           if (buckets.length && completion === jwt) throw new Error('Cloudflare did not return the final completion token.');
-          process.stdout.write('::add-mask::' + completion + '\\n');
+          process.stdout.write('::add-mask::' + completion + '\n');
           await fs.writeFile('completion.jwt', completion, { mode: 0o600 });
           console.log('SCOPE static assets uploaded and verified.');
           NODE
