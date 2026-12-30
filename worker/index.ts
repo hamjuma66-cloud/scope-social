@@ -1174,7 +1174,7 @@ body.scope-app #reelsSection .reel-body{flex:0 0 auto!important;padding:9px 12px
         }
         const scopeReactorViewerPatch = '<script id="scope-reaction-viewer-and-visibility-v2">(function(){\'use strict\';async function ensureProfiles(ids){const missing=[...new Set(ids.filter(id=>id&&id!==SCOPE_OWNER_UID&&!memberMap.has(id)))].slice(0,100);if(!missing.length||!db)return;try{const {data,error}=await db.from(\'profiles\').select(\'*\').in(\'id\',missing);if(!error)(data||[]).forEach(p=>memberMap.set(p.id,p))}catch(error){console.warn(\'SCOPE reactor profile lookup:\',error)}}async function renderReactors(entries,title){const modal=$(\'reactionsModal\'),box=$(\'reactionsModalList\');if(!modal||!box)return;$(\'reactionsModalTitle\').textContent=title+\' (\'+entries.length+\')\';modal.classList.add(\'open\');box.innerHTML=\'<div class="empty">Loading people who reacted…</div>\';await ensureProfiles(entries.map(x=>x.userId));box.replaceChildren();if(!entries.length){box.innerHTML=\'<div class="empty">No reactions yet.</div>\';return}entries.forEach(entry=>{const id=entry.userId,privateOwner=id===SCOPE_OWNER_UID&&currentUser?.id!==SCOPE_OWNER_UID,prof=privateOwner?{display_name:\'SCOPE\'}:(memberMap.get(id)||{display_name:\'SCOPE Member\'}),name=memberDisplayName(prof),row=document.createElement(\'div\');row.className=\'reactor-item\';row.innerHTML=\'<div class="inline" style="gap:10px">\'+avatarHtml(privateOwner?\'\':memberImage(prof),name,\'scope-avatar\',privateOwner?\'\':id)+\'<div><b>\'+esc(name)+\'</b><div class="scope-mini">\'+(privateOwner?\'\':\'@\'+esc(prof.username||\'member\'))+\'</div></div></div><span style="font-size:20px">\'+esc(entry.emoji||\'👍\')+\'</span>\';if(!privateOwner){row.setAttribute(\'role\',\'button\');row.tabIndex=0;const open=()=>{modal.classList.remove(\'open\');openScopeProfile(id)};row.addEventListener(\'click\',open);row.addEventListener(\'keydown\',event=>{if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();open()}})}box.appendChild(row)})}window.openReactionsModal=async function(postId){const list=(window._reactions||[]).filter(r=>String(r.post_id)===String(postId));await renderReactors(list.map(r=>({userId:r.user_id,emoji:(REACTIONS.find(x=>x.key===r.reaction)||{}).emoji||\'👍\'})),\'Reactions\')};window.openUserMapReactorsModal=async function(mapObj,itemId,title=\'Reactions\'){const pairs=Object.entries(mapObj?.[itemId]||{});await renderReactors(pairs.map(([userId,emoji])=>({userId,emoji})),title)}})();</script>';
         if (!finalHtml.includes("scope-reaction-viewer-and-visibility-v2")) finalHtml += scopeReactorViewerPatch;
-        const scopeReelReportNavigationPatch = \`<style id="scope-reel-report-navigation-v1">
+        const scopeReelReportNavigationPatch = `<style id="scope-reel-report-navigation-v1">
 #reportModal.scope-modal.open{position:fixed!important;inset:var(--scope-report-top,0px) 0 var(--scope-report-bottom,0px) 0!important;width:100vw!important;height:auto!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;padding:12px max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))!important;background:#07111fef!important;z-index:540!important}
 #reportModal.scope-modal.open>.scope-modal-inner{display:block!important;width:min(100%,560px)!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;margin:0 auto!important;padding:12px 14px 18px!important;border:1px solid #b88b37!important;border-radius:16px!important;background:#091426!important;box-shadow:0 12px 38px #0008!important}
 #reportModal.scope-modal.open .scope-modal-inner>.split{position:sticky!important;top:0!important;z-index:8!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:8px 0 12px!important;background:#091426!important;border-bottom:1px solid #46536a!important}
@@ -1220,13 +1220,13 @@ const closeButton=modal.querySelector('.scope-modal-inner>.split button');
 if(closeButton){closeButton.type='button';closeButton.setAttribute('aria-label','Close report and return to Reels');closeButton.textContent='Close ✕'}
 const observer=new MutationObserver(()=>{if(modal.classList.contains('open'))measure()});
 observer.observe(modal,{attributes:true,attributeFilter:['class']});
-})();</script>\`;
+})();</script>`;
         if (!finalHtml.includes("scope-reel-report-navigation-v1")) {
           const scopeReportClose = finalHtml.toLowerCase().lastIndexOf("</body>");
           if (scopeReportClose >= 0) finalHtml = finalHtml.slice(0, scopeReportClose) + scopeReelReportNavigationPatch + finalHtml.slice(scopeReportClose);
           else finalHtml += scopeReelReportNavigationPatch;
         }
-        const scopeMessagingAndBubblePatch = \`<style id="scope-profile-message-and-neutral-bubble-v4">
+        const scopeMessagingAndBubblePatch = `<style id="scope-profile-message-and-neutral-bubble-v4">
 /* Keep the profile screen between the fixed top and bottom navigation blocks. */
 body.scope-app #scopeProfileModal.open{position:fixed!important;inset:var(--scope-profile-top,0px) 0 var(--scope-profile-bottom,0px)!important;width:100vw!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;box-sizing:border-box!important;align-items:initial!important;justify-content:initial!important}
 body.scope-app #scopeProfileModal.open>.scope-modal-inner{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:100%!important;max-height:none!important;margin:0!important;padding:12px 14px 28px!important;overflow:visible!important;border-radius:0!important;box-sizing:border-box!important}
@@ -1291,7 +1291,7 @@ if(profile){
  window.addEventListener('orientationchange',()=>setTimeout(measureProfile,80),{passive:true});
  measureProfile();
 }
-})();</script>\`;
+})();</script>`;
         if (!finalHtml.includes("scope-profile-message-and-neutral-bubble-v4")) {
           const scopeMessagingEnd = finalHtml.toLowerCase().lastIndexOf("</body>");
           if (scopeMessagingEnd >= 0) finalHtml = finalHtml.slice(0, scopeMessagingEnd) + scopeMessagingAndBubblePatch + finalHtml.slice(scopeMessagingEnd);
