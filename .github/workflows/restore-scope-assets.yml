@@ -124,8 +124,9 @@ jobs:
           const token = process.env.CLOUDFLARE_API_TOKEN;
           const jwt = process.env.CF_COMPLETION_JWT;
           if (!token) {
-            console.log('Assets uploaded. CLOUDFLARE_API_TOKEN is not configured; deployment remains pending.');
-            process.exit(0);
+            console.log('Assets uploaded, but deployment is blocked because CLOUDFLARE_API_TOKEN is not configured.');
+            await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, '### Cloudflare deployment pending\nAdd a repository Actions secret named `CLOUDFLARE_API_TOKEN` with Workers Scripts:Edit permission, then rerun the deployment workflow. The completion token artifact has been saved.\n');
+            throw new Error('Missing required repository secret CLOUDFLARE_API_TOKEN.');
           }
           const url = 'https://api.cloudflare.com/client/v4/accounts/' + process.env.CF_ACCOUNT_ID + '/workers/workers/scope-social/versions/latest?deploy=true';
           const response = await fetch(url, {
