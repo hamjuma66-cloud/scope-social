@@ -255,13 +255,14 @@
           ?'<div class="scope-football-head"><div><span class="scope-mini">'+item.eyebrow+'</span><h2>'+item.title+'</h2></div><button class="btn secondary small" type="button" data-football-close>✕ Close</button></div><div class="scope-football-content"><p>Matches scheduled for today across major competitions, with scores refreshed while this page is open.</p><button class="scope-football-refresh" type="button" id="scopeFootballRefresh">↻ Refresh matches</button><div id="scopeFootballFixturesList" class="scope-football-fixtures-list"></div><p class="scope-mini" id="scopeFootballFixturesStatus" role="status">Match data will load when you open this page.</p><p class="scope-mini">Match data source: ESPN scoreboard feed. Schedules and availability may vary by competition.</p></div>'
           :'<div class="scope-football-head"><div><span class="scope-mini">'+item.eyebrow+'</span><h2>'+item.title+'</h2></div><button class="btn secondary small" type="button" data-football-close>✕ Close</button></div><div class="scope-football-content"><p>Official live football broadcasts will appear here when SCOPE has the required rights and an authorised streaming-provider agreement for the relevant competition and country.</p><div class="scope-football-status" role="status"><b>Feature not yet available.</b> SCOPE does not rebroadcast unofficial streams or display protected matches without permission.</div><p class="scope-mini">Rights and provider access are still to be secured.</p></div>';
         page.dataset.scopeFootballPageVersion='2';
-        page.querySelector('[data-football-close]')?.addEventListener('click',()=>window.navigateScope?.('theater'));
+        page.querySelector('[data-football-close]')?.addEventListener('click',()=>{window.scopeTheaterOpenCategory?.('sports');window.setTimeout(()=>{const tile=document.querySelector('#scopeTheaterCategory [data-th-action="sports-category"][data-sport="football"]');if(tile)tile.click()},0)});
         page.querySelector('#scopeFootballRefresh')?.addEventListener('click',loadFootballFixtures);
       }
     });
     home?.querySelector('.scope-football-launch')?.remove();
     if(!theater)return;
-    const footballHeading=Array.from(theater.querySelectorAll('.scope-th-sport-feature h3')).find(h=>/football/i.test(h.textContent||''));
+    const sportsPanel=$('scopeTheaterCategory');
+    const footballHeading=Array.from((sportsPanel||theater).querySelectorAll('.scope-th-sport-feature h3')).find(h=>/^football$/i.test((h.textContent||'').trim()));
     if(!footballHeading)return;
     const host=footballHeading.closest('.scope-th-sport-feature')?.parentElement;
     if(!host||host.querySelector(':scope > .scope-football-launch'))return;
@@ -277,6 +278,15 @@
       const page=$('scopeFootballFixturesPage');
       if(page&&getComputedStyle(page).display!=='none'&&document.visibilityState!=='hidden')loadFootballFixtures();
     },60000);
+  }
+
+  function installFootballCategoryHook(){
+    if(window.__scopeFootballCategoryHook)return;
+    window.__scopeFootballCategoryHook=true;
+    document.addEventListener('click',event=>{
+      const tile=event.target?.closest?.('[data-th-action="sports-category"][data-sport="football"]');
+      if(tile)window.setTimeout(()=>ensureFootballPages(),0);
+    },true);
   }
 
   function installNavigationPolish(){
@@ -394,7 +404,7 @@
   }
 
   function install(){
-    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();installFootballRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
+    syncViewportVars();installNavigationPolish();installLegacyRoutes();labelAlertsRefresh();watchTheaterSubpages();installLiveSessionGuard();installFootballCategoryHook();installFootballRefresh();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();ensureFootballPages();restoreSceneryRoute();
     const theaterTitle=$('theater')?.querySelector('.section-title');if(theaterTitle)theaterTitle.textContent='Theater & Sceneries';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
