@@ -160,7 +160,9 @@
     const hash=location.hash||'';if(!hash.startsWith('#scope=scenerySearch'))return;const p=new URLSearchParams(hash.slice(1)),kind=p.get('kind'),query=p.get('q');if(!kind||!query)return;
     const item=scenery.find(x=>x.key===kind);if(!item)return;window.__scopeSceneryKind=kind;window.__scopeSceneryQuery=query;
     $('scopeScenerySearchKind').textContent=item.title.toUpperCase();$('scopeScenerySearchTitle').textContent=item.icon+' '+item.title+' results';$('scopeScenerySearchQuery').textContent='Open-licensed images for: '+query;
-    window.navigateScope?.('scopeScenerySearchPage',true);searchCommons(item,query);
+    window.navigateScope?.('scopeScenerySearchPage',true);
+    try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage',sceneryKind:kind,sceneryQuery:query},'',location.pathname+location.search+'#scope=scenerySearch&kind='+encodeURIComponent(kind)+'&q='+encodeURIComponent(query))}catch(_){}
+    searchCommons(item,query);
   }
   function install(){
     syncViewportVars();fixCommentsOverlay();patchReplyButtons(document);scanReels(document);ensureCreatorEarnings();ensureSceneryPages();restoreSceneryRoute();
@@ -170,6 +172,8 @@
   const originalNavigate=window.navigateScope;
   if(typeof originalNavigate==='function'&&!originalNavigate.__scopeFinalQualityWrapped){
     const wrapped=function(view){
+      const priorSearchRoute=location.hash.startsWith('#scope=scenerySearch')?location.hash:null;
+      const fromHistory=arguments[1]===true;
       const result=originalNavigate.apply(this,arguments);
       window.setTimeout(()=>{
         syncViewportVars();
@@ -177,6 +181,10 @@
         if(view==='theater')ensureSceneryPages();
         if(view==='reels')scanReels(document);
         if(view==='feed'||view==='reels')patchReplyButtons(document);
+        if(view==='feed'&&fromHistory&&priorSearchRoute){
+          try{history.replaceState({...history.state,scopeView:'scopeScenerySearchPage'},'',location.pathname+location.search+priorSearchRoute)}catch(_){}
+          restoreSceneryRoute();
+        }
       },180);
       return result;
     };
