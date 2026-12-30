@@ -215,18 +215,18 @@
     if(window.__scopeFootballRefreshTimer){window.clearInterval(window.__scopeFootballRefreshTimer);window.__scopeFootballRefreshTimer=null;}
   }
   function installNavigationPolish(){
-    const header=document.querySelector('body.scope-app header.scope-header');
+    const header=document.querySelector('header.scope-header');
     const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
     if(more){more.setAttribute('aria-label','Open More menu');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true')}
     if(!header||header.dataset.scopeShortcutScrollBound==='1')return;
     header.dataset.scopeShortcutScrollBound='1';
     const positions=new WeakMap();
     const handleScroll=event=>{
-      const target=event.target===document?document.scrollingElement:event.target;
+      const target=event.target===document||event.target===window?document.scrollingElement:event.target;
       if(!target||target===header||target===header.querySelector('.scope-top-shortcuts'))return;
       const y=target===document.scrollingElement?window.scrollY:target.scrollTop;
       if(!Number.isFinite(y))return;
-      const previous=positions.has(target)?positions.get(target):0;
+      const previous=positions.has(target)?positions.get(target):y;
       if(y<28||y<previous-4)header.classList.remove('scope-shortcuts-hidden');
       else if(y>previous+4&&y>72)header.classList.add('scope-shortcuts-hidden');
       positions.set(target,y);
