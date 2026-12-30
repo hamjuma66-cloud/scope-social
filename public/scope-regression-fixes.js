@@ -804,6 +804,11 @@
       const bottom = Math.ceil(header.getBoundingClientRect().bottom);
       document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
     }, { passive: true });
+    header.addEventListener('transitionend', function (event) {
+      if (event.target !== header && !event.target.classList.contains('scope-top-shortcuts')) return;
+      const bottom = Math.ceil(header.getBoundingClientRect().bottom);
+      document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
+    });
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', installHeaderScroll, { once: true });
