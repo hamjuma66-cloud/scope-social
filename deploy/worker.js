@@ -1350,9 +1350,9 @@ window.createReel=async function(){
   const posterPromise=scopeCreateVideoPoster(file).catch(()=>null);
   const posterUploadPromise=posterPromise.then(blob=>blob?scopeModeratedStorageUpload(posterPath,blob,{contentType:'image/jpeg',caption}):null);
   const [videoResult,duration,posterBlob,posterResult]=await Promise.all([videoPromise,durationPromise,posterPromise,posterUploadPromise]);
+  if(posterBlob&&posterResult&&!posterResult.error)posterSaved=true;
   if(videoResult?.error)throw new Error(videoResult.error.message||'The video did not pass SCOPE safety upload.');
   videoSaved=true;
-  if(posterBlob&&posterResult&&!posterResult.error)posterSaved=true;
   const videoUrl=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;
   const posterUrl=posterSaved?db.storage.from('scope-media').getPublicUrl(posterPath).data.publicUrl:null;
   const {error}=await db.from('posts').insert({user_id:user.id,content:caption,image_url:posterUrl,video_url:videoUrl,post_type:'reel',category:'casual',content_origin:'undisclosed',video_format:'short',video_destination:'reels',video_duration_seconds:duration||null}).select('id').single();
@@ -1390,6 +1390,8 @@ hintImages(document);
 const imageObserver=new MutationObserver(records=>{for(const record of records){if(record.type==='childList')record.addedNodes.forEach(node=>{if(node.nodeType===1)hintImages(node)});else if(record.target?.tagName==='IMG')hintImages(record.target)}});
 imageObserver.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
 })();<\/script>`;
+            finalHtml = finalHtml.replaceAll('Videos up to 25 MB.', 'Videos up to 24 MB.');
+            finalHtml = finalHtml.replaceAll('Videos must be 25 MB or smaller with the current storage plan.', 'Videos must be 24 MB or smaller with the current safety upload limit.');
             if (!finalHtml.includes("scope-performance-repair-v1")) {
                 const scopePerformanceEnd = finalHtml.toLowerCase().lastIndexOf("</body>");
                 if (scopePerformanceEnd >= 0)
