@@ -68,18 +68,18 @@
   const wrapped=async function(userId){
    const result=await original.apply(this,arguments);
    try{
-    if(!userId||typeof window.db==='undefined')return result;
+    if(!userId||typeof db==='undefined')return result;
     const {data:posts,error}=await db.from('posts').select('*').eq('user_id',userId).order('created_at',{ascending:false}).limit(40);
     if(error||!posts?.length)return result;
     const ids=posts.map(p=>p.id);
     const [commentsResult,reactionsResult]=await Promise.all([
-     db.from('post_comments').select('*').in('post_id',ids).eq('moderation_status','visible').order('created_at',{ascending:true}),
+     db.from('post_comments').select('*').in('post_id',ids).order('created_at',{ascending:true}),
      db.from('post_reactions').select('*').in('post_id',ids)
     ]);
     if(commentsResult.error||reactionsResult.error)return result;
     const keepComments=(window._comments||[]).filter(c=>!ids.includes(c.post_id));
     const keepReactions=(window._reactions||[]).filter(r=>!ids.includes(r.post_id));
-    window._comments=[...keepComments,...(commentsResult.data||[])];
+    window._comments=[...keepComments,...(commentsResult.data||[]).filter(c=>!['pending_ai_scan','under_review','removed'].includes(c.moderation_status))];
     window._reactions=[...keepReactions,...(reactionsResult.data||[])];
     const box=document.getElementById('scopeProfileContent');
     if(!box||!document.getElementById('scopeProfileModal')?.classList.contains('open'))return result;
