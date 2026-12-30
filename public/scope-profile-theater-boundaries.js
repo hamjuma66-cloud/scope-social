@@ -22,8 +22,6 @@
  #theater .scope-theater-frame-wrap{min-width:0;max-width:100%;overflow:hidden}
  #theater .scope-th-tools input,#theater .scope-th-tools select{min-width:0;max-width:100%}
  @media(max-width:430px){
-  #theater .scope-theater-grid,#theater .scope-th-grid,#theater .scope-th-list,
-  #theater .scope-th-sport-grid,#theater .scope-th-photo-grid{grid-template-columns:minmax(0,1fr)!important}
   #theater .scope-th-global-bar{max-width:100%;flex-wrap:wrap}
  }
  /* The profile identity surface is white, including the avatar/name row. */
@@ -52,7 +50,6 @@
   min-width:0!important;box-sizing:border-box!important;
  }
  body.scope-app #scopeProfileContent article.feed-card .post-template{
-  aspect-ratio:var(--scope-post-template-ratio,1/1);
   max-width:100%!important;overflow-wrap:anywhere!important;
  }
  body.scope-app #scopeProfileContent article.feed-card .more-menu-wrap{position:relative!important}
