@@ -8,6 +8,7 @@ on:
       - scope/profile-links-test-20261230
     paths:
       - "index.html"
+      - "capacitor.config.json"
       - "public/scope-regression-fixes.js"
       - ".github/workflows/android-apk.yml"
 
@@ -101,9 +102,9 @@ jobs:
 
       - name: Add SCOPE runtime media permission bridge
         run: |
-          mkdir -p android/app/src/main/java/com/scope/social
-          cat > android/app/src/main/java/com/scope/social/ScopeMediaPermissionsPlugin.java <<'EOF'
-          package com.scope.social;
+          mkdir -p android/app/src/main/java/com/scope/social/test
+          cat > android/app/src/main/java/com/scope/social/test/ScopeMediaPermissionsPlugin.java <<'EOF'
+          package com.scope.social.test;
 
           import android.Manifest;
           import com.getcapacitor.JSObject;
@@ -148,8 +149,8 @@ jobs:
             }
           }
           EOF
-          cat > android/app/src/main/java/com/scope/social/MainActivity.java <<'EOF'
-          package com.scope.social;
+          cat > android/app/src/main/java/com/scope/social/test/MainActivity.java <<'EOF'
+          package com.scope.social.test;
 
           import android.content.Intent;
           import android.graphics.Color;
@@ -256,10 +257,10 @@ jobs:
           mkdir -p scope-android-package
           cp android/app/build/outputs/apk/debug/app-debug.apk scope-android-package/SCOPE-Android.apk
           cat > scope-android-package/INSTALL.txt <<'EOF'
-          SCOPE Android installation package
+          SCOPE Test Android installation package
 
           1. Extract this ZIP on your Android phone.
-          2. Open SCOPE-Android.apk.
+          2. Open SCOPE-Android.apk (it installs separately as SCOPE Test).
           3. If Android asks, allow installation from this source.
           4. Install and open SCOPE.
 
