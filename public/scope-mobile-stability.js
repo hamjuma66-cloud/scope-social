@@ -40,7 +40,7 @@
     (messages||[]).forEach(message=>{
       const bubble=box.querySelector('[data-message-id="'+CSS.escape(String(message.id))+'"]');
       if(!bubble)return;
-      const entry=window.dmUserReacts&&window.dmUserReacts[message.id]||{};
+      const entry=(typeof dmUserReacts!=='undefined'&&dmUserReacts[message.id])||{};
       const values=Object.values(entry);
       let badge=bubble.querySelector('.message-reaction-summary');
       if(!values.length){badge?.remove();return}
