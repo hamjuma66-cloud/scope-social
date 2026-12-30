@@ -635,3 +635,203 @@
     void run();
   }, true);
 })();
+
+
+/* SCOPE focused visual polish and safe post-link support — isolated release patch. */
+(function () {
+  'use strict';
+
+  if (!document.getElementById('scope-status-profile-link-polish-v1')) {
+    const style = document.createElement('style');
+    style.id = 'scope-status-profile-link-polish-v1';
+    style.textContent = `
+      /* Replace the old white 2px top hairline with a quiet SCOPE navy tone.
+         This does not change the header, safe-area inset, or navigation geometry. */
+      @media (max-width: 850px) {
+        html::before {
+          background: #11283f !important;
+          border: 0 !important;
+          box-shadow: none !important;
+        }
+      }
+
+      /* Profiles use the same clean white canvas as the rest of the app. */
+      body.scope-app #scopeProfileModal,
+      body.scope-app #scopeProfileModal > .scope-modal-inner,
+      body.scope-app #scopeProfileModal #scopeProfileContent {
+        background: #ffffff !important;
+        color: #172033 !important;
+        border-color: #e2e8f0 !important;
+      }
+      body.scope-app #scopeProfileModal > .scope-modal-inner > .split {
+        background: #ffffff !important;
+        color: #172033 !important;
+        border-bottom-color: #e2e8f0 !important;
+      }
+      body.scope-app #scopeProfileModal #scopeProfileContent .profile-detail,
+      body.scope-app #scopeProfileModal #scopeProfileContent .scope-editbox,
+      body.scope-app #scopeProfileModal #scopeProfileContent .feed-card,
+      body.scope-app #scopeProfileModal #scopeProfileContent .member-card,
+      body.scope-app #scopeProfileModal #scopeProfileContent .card,
+      body.scope-app #scopeProfileModal #scopeProfileContent .empty,
+      body.scope-app #scopeProfileModal #scopeProfileContent .repost-embed {
+        background: #ffffff !important;
+        color: #172033 !important;
+        border-color: #e2e8f0 !important;
+        box-shadow: none !important;
+      }
+      body.scope-app #scopeProfileModal #scopeProfileContent h1,
+      body.scope-app #scopeProfileModal #scopeProfileContent h2,
+      body.scope-app #scopeProfileModal #scopeProfileContent h3,
+      body.scope-app #scopeProfileModal #scopeProfileContent h4,
+      body.scope-app #scopeProfileModal #scopeProfileContent p,
+      body.scope-app #scopeProfileModal #scopeProfileContent b,
+      body.scope-app #scopeProfileModal #scopeProfileContent strong,
+      body.scope-app #scopeProfileModal #scopeProfileContent .profile-detail span {
+        color: #172033 !important;
+      }
+      body.scope-app #scopeProfileModal #scopeProfileContent .scope-mini,
+      body.scope-app #scopeProfileModal #scopeProfileContent .sub,
+      body.scope-app #scopeProfileModal #scopeProfileContent .muted,
+      body.scope-app #scopeProfileModal #scopeProfileContent .stats,
+      body.scope-app #scopeProfileModal #scopeProfileContent label,
+      body.scope-app #scopeProfileModal #scopeProfileContent .profile-detail strong {
+        color: #64748b !important;
+      }
+      body.scope-app #scopeProfileModal #scopeProfileContent input,
+      body.scope-app #scopeProfileModal #scopeProfileContent textarea,
+      body.scope-app #scopeProfileModal #scopeProfileContent select {
+        background: #ffffff !important;
+        color: #172033 !important;
+        border-color: #cbd5e1 !important;
+      }
+      body.scope-app #scopeProfileModal #scopeProfileContent .scope-chip {
+        background: #f1f5f9 !important;
+        color: #9a6a13 !important;
+        border-color: #dbe3ed !important;
+      }
+
+      /* External post URLs look like links and remain easy to tap on phones. */
+      body.scope-app .scope-post-link {
+        color: #1764a4 !important;
+        text-decoration: underline !important;
+        text-decoration-thickness: 1px !important;
+        text-underline-offset: 2px !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        cursor: pointer !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const urlPattern = /(?:https?:\\/\\/|www\\.)[^\\s<>"']+/gi;
+
+  function linkifyTextNode(node) {
+    const value = node.nodeValue || '';
+    if (!/(?:https?:\\/\\/|www\\.)/i.test(value)) return false;
+
+    const parent = node.parentElement;
+    if (!parent || parent.closest('a,button,script,style,textarea,input,select,.mention-link,.scope-chip,.scope-post-link')) return false;
+
+    const matches = [...value.matchAll(urlPattern)];
+    if (!matches.length) return false;
+
+    const fragment = document.createDocumentFragment();
+    let cursor = 0;
+    let changed = false;
+
+    for (const match of matches) {
+      let candidate = match[0];
+      let trailing = '';
+      while (/[.,!?;:)}\\]]$/.test(candidate)) {
+        trailing = candidate.slice(-1) + trailing;
+        candidate = candidate.slice(0, -1);
+      }
+      if (!candidate) continue;
+
+      const href = /^www\\./i.test(candidate) ? 'https://' + candidate : candidate;
+      let parsed;
+      try {
+        parsed = new URL(href);
+      } catch (_) {
+        continue;
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') continue;
+
+      fragment.appendChild(document.createTextNode(value.slice(cursor, match.index)));
+      const anchor = document.createElement('a');
+      anchor.className = 'scope-post-link';
+      anchor.href = parsed.href;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer nofollow';
+      anchor.textContent = candidate;
+      anchor.setAttribute('aria-label', 'Open link: ' + candidate);
+      fragment.appendChild(anchor);
+      if (trailing) fragment.appendChild(document.createTextNode(trailing));
+      cursor = match.index + match[0].length;
+      changed = true;
+    }
+
+    if (!changed) return false;
+    fragment.appendChild(document.createTextNode(value.slice(cursor)));
+    node.parentNode.replaceChild(fragment, node);
+    return true;
+  }
+
+  function linkifyPostText(root) {
+    if (!root || !root.querySelectorAll) return;
+    const containers = [];
+    if (root.matches && root.matches('.post-text,.post-template-content')) containers.push(root);
+    root.querySelectorAll('.feed-card .post-text, .feed-card .post-template-content, #scopeProfileContent .post-text, #scopeProfileContent .post-template-content')
+      .forEach(el => containers.push(el));
+
+    for (const container of containers) {
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (/(?:https?:\\/\\/|www\\.)/i.test(node.nodeValue || '') &&
+            !node.parentElement?.closest('a,button,script,style,textarea,input,select,.mention-link,.scope-chip,.scope-post-link')) {
+          nodes.push(node);
+        }
+      }
+      nodes.forEach(linkifyTextNode);
+    }
+  }
+
+  linkifyPostText(document);
+
+  if (!window.__scopePostUrlLinkifierV1) {
+    window.__scopePostUrlLinkifierV1 = true;
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === Node.ELEMENT_NODE) linkifyPostText(node);
+          else if (node.nodeType === Node.TEXT_NODE) {
+            const parent = node.parentElement?.closest('.post-text,.post-template-content');
+            if (parent) linkifyPostText(parent);
+          }
+        });
+      }
+    });
+    observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+
+    /* In the APK, open external URLs in Android's browser via the native bridge.
+       On the web, the normal new-tab link behaviour is retained. */
+    document.addEventListener('click', function (event) {
+      const anchor = event.target && event.target.closest
+        ? event.target.closest('a.scope-post-link')
+        : null;
+      if (!anchor) return;
+      const bridge = window.ScopeExternalLinks;
+      if (!bridge || typeof bridge.openExternal !== 'function') return;
+      event.preventDefault();
+      try {
+        bridge.openExternal(anchor.href);
+      } catch (error) {
+        window.open(anchor.href, '_blank', 'noopener,noreferrer');
+      }
+    }, true);
+  }
+})();
