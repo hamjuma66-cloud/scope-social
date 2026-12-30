@@ -774,15 +774,24 @@
   function installHeaderScroll() {
     const header = document.querySelector('body.scope-app header.scope-header');
     const main = document.querySelector('body.scope-app main');
-    if (!header || !main || main.dataset.scopeHeaderScrollBound === '1') return;
-    main.dataset.scopeHeaderScrollBound = '1';
-    let last = main.scrollTop || 0;
+    if (!header || !main || document.documentElement.dataset.scopeHeaderScrollBound === '1') return;
+    document.documentElement.dataset.scopeHeaderScrollBound = '1';
+    const positions = new WeakMap();
     let accumulated = 0;
-    main.addEventListener('scroll', function () {
-      const now = main.scrollTop || 0;
-      const delta = now - last;
-      last = now;
-      if (now <= 8) {
+    const updateBottom = function () {
+      const bottom = Math.ceil(header.getBoundingClientRect().bottom);
+      document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
+    };
+    document.addEventListener('scroll', function (event) {
+      const target = event.target && event.target.nodeType === 1 ? event.target : main;
+      const now = target === document.documentElement || target === document.body
+        ? (window.scrollY || 0)
+        : (Number(target.scrollTop) || 0);
+      const previous = positions.get(target);
+      positions.set(target, now);
+      if (previous === undefined) return;
+      const delta = now - previous;
+      if (target === main && now <= 8) {
         accumulated = 0;
         header.classList.remove('scope-shortcuts-collapsed');
       } else if (Math.abs(delta) >= 2) {
@@ -795,20 +804,14 @@
           accumulated = 0;
         }
       }
-      requestAnimationFrame(function () {
-        const bottom = Math.ceil(header.getBoundingClientRect().bottom);
-        document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
-      });
-    }, { passive: true });
-    window.addEventListener('resize', function () {
-      const bottom = Math.ceil(header.getBoundingClientRect().bottom);
-      document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
-    }, { passive: true });
+      requestAnimationFrame(updateBottom);
+    }, { passive: true, capture: true });
+    window.addEventListener('resize', updateBottom, { passive: true });
     header.addEventListener('transitionend', function (event) {
       if (event.target !== header && !event.target.classList.contains('scope-top-shortcuts')) return;
-      const bottom = Math.ceil(header.getBoundingClientRect().bottom);
-      document.documentElement.style.setProperty('--scope-header-bottom', bottom + 'px');
+      updateBottom();
     });
+    updateBottom();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', installHeaderScroll, { once: true });
