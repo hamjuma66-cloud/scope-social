@@ -89,7 +89,9 @@
  body.scope-app #messages #inboxView>.ai-pin{min-height:82px!important;padding:14px!important}
  body.scope-app #messages #inboxView>#messageSettingsPanel{padding:15px!important}
  body.scope-app #messages #inboxView>#conversationList{
-  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;
+  flex-direction:column!important;align-items:stretch!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
   gap:13px!important;padding:0 2px 18px!important;
  }
  body.scope-app #messages #inboxView>#conversationList>.convo-item{
