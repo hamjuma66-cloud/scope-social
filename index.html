@@ -8556,7 +8556,7 @@ window.renderReels=function(){
    b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();window.scopeReelAudioUnlocked=true;v.dataset.scopeUserMuted=v.muted?'0':'1';v.muted=!v.muted;v.defaultMuted=v.muted;v.volume=.95;b.textContent=v.muted?'🔇':'🔊';if(v.paused)v.play().catch(function(){})});
    v.parentElement.appendChild(b);
   }
-  v.play().catch(function(error){if(error&&error.name==='NotAllowedError'&&!window.scopeReelAudioUnlocked){v.muted=true;v.defaultMuted=true;}});
+  /* Single visibility observer controls Reel playback. */
  });
 };
 window.bindReelsAutoplay=function(){
