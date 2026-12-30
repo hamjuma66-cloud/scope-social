@@ -146,6 +146,69 @@ jobs:
             }
           }
           EOF
+          cat > android/app/src/main/java/com/scope/social/ScopeTextToSpeechPlugin.java <<'EOF'
+          package com.scope.social;
+
+          import android.speech.tts.TextToSpeech;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.util.Locale;
+
+          @CapacitorPlugin(name = "ScopeTextToSpeech")
+          public class ScopeTextToSpeechPlugin extends Plugin {
+            private TextToSpeech engine;
+            private volatile boolean initialized = false;
+
+            @Override
+            public void load() {
+              engine = new TextToSpeech(getContext(), status -> {
+                initialized = status == TextToSpeech.SUCCESS;
+                if (initialized && engine != null) {
+                  engine.setLanguage(Locale.forLanguageTag("en-KE"));
+                }
+              });
+            }
+
+            @PluginMethod
+            public void speak(PluginCall call) {
+              String text = call.getString("text", "").trim();
+              if (text.isEmpty()) {
+                call.reject("There is no AI response to read.");
+                return;
+              }
+              if (!initialized || engine == null) {
+                call.reject("Android speech is still starting. Please try again.");
+                return;
+              }
+              String language = call.getString("language", "en-KE");
+              int languageResult = engine.setLanguage(Locale.forLanguageTag(language));
+              if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                  languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                languageResult = engine.setLanguage(Locale.ENGLISH);
+              }
+              if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                  languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                call.reject("No supported English text-to-speech voice is installed on this device.");
+                return;
+              }
+              Double rate = call.getDouble("rate");
+              Double pitch = call.getDouble("pitch");
+              if (rate != null) engine.setSpeechRate((float) Math.max(0.5, Math.min(2.0, rate)));
+              if (pitch != null) engine.setPitch((float) Math.max(0.5, Math.min(2.0, pitch)));
+              int result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "scope-ai-reply");
+              if (result == TextToSpeech.ERROR) call.reject("Android could not start AI audio reading.");
+              else call.resolve();
+            }
+
+            @PluginMethod
+            public void stop(PluginCall call) {
+              if (engine != null) engine.stop();
+              call.resolve();
+            }
+          }
+          EOF
           cat > android/app/src/main/java/com/scope/social/MainActivity.java <<'EOF'
           package com.scope.social;
 
@@ -169,6 +232,7 @@ jobs:
             @Override
             public void onCreate(Bundle savedInstanceState) {
               registerPlugin(ScopeMediaPermissionsPlugin.class);
+            registerPlugin(ScopeTextToSpeechPlugin.class);
               WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
               getWindow().setStatusBarColor(Color.parseColor("#091A2D"));
               getWindow().setNavigationBarColor(Color.TRANSPARENT);
