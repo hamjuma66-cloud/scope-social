@@ -132,7 +132,7 @@ function init(){
  const old=window.scopeSetLiveBrowseMode;
  window.scopeSetLiveBrowseMode=function(mode){if(mode==='worlds'){loadProgress().then(renderCards);$('scopeLivingWorldsPanel')?.classList.add('hidden');nav('lwIntro');return true}if(mode==='puzzle'){return window.scopeOpenPuzzleArenaPage?.()}return old?.apply(this,arguments)};
  const oldNav=window.navigateScope;
- if(typeof oldNav==='function'&&!oldNav.__lwPageExit){const wrap=function(id){if(!String(id).startsWith('lw'))stop();return oldNav.apply(this,arguments)};wrap.__lwPageExit=true;window.navigateScope=wrap}
+ if(typeof oldNav==='function'&&!oldNav.__lwPageExit){const wrap=function(id){if(id!=='lwGame')stop();return oldNav.apply(this,arguments)};wrap.__lwPageExit=true;window.navigateScope=wrap}
  hidePuzzleTab();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
