@@ -1,0 +1,60 @@
+/* SCOPE message spacing, AI header/audio toggle and comments readability polish. */
+(function(){
+ 'use strict';
+ if(window.__scopeMessagesCommentsPolish)return;
+ window.__scopeMessagesCommentsPolish=true;
+ const css=`
+ body.scope-app #chatMessages,.scope-app #aiChatMessages,.scope-app #communityChatList,.scope-app #communityDiscussionList{display:flex!important;flex-direction:column!important;gap:12px!important;padding:12px 10px 18px!important;box-sizing:border-box!important}
+ body.scope-app #chatMessages .bubble,body.scope-app #aiChatMessages .bubble,body.scope-app .chat-thread .bubble{margin:3px 0 5px!important;padding:10px 13px!important;line-height:1.48!important;border-radius:15px!important}
+ body.scope-app #aiChatThreadView>.split{position:relative!important;min-height:58px!important;padding:8px 52px 8px 10px!important;gap:8px!important;background:#101b32!important;border:1px solid #d4a63d!important}
+ body.scope-app #aiChatThreadView>.split>.inline{gap:8px!important;align-items:center!important}
+ body.scope-app #aiChatThreadView>.split>.inline>button{position:absolute!important;right:8px!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important;width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;border-radius:50%!important;font-size:20px!important}
+ body.scope-app #aiChatThreadView .chat-status{display:none!important}
+ body.scope-app #aiChatThreadView .scope-ai-brand-avatar{flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-stage{padding:8px 10px 24px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0 0 14px!important;overflow:visible!important;box-shadow:none!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card>.scope-editbox[id^="scope-comments-"]{display:block!important;background:#0c1728!important;border:1px solid #34445d!important;border-radius:14px!important;padding:12px!important;margin:12px 0 20px!important;overflow:visible!important;height:auto!important;max-height:none!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card .scope-editbox .post-text,
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card .post-content{white-space:normal!important;overflow:visible!important;max-height:none!important}
+ #scopeFocusedCommentsOverlay .scope-focused-comments-card button{position:static}
+ `;
+ const s=document.createElement('style');s.id='scope-messages-comments-polish-v1';s.textContent=css;document.head.appendChild(s);
+ function polishHeader(){
+  const root=document.getElementById('aiChatThreadView');if(!root)return;
+  const header=root.querySelector(':scope > .split');if(!header)return;
+  const inline=header.querySelector(':scope > .inline');if(!inline)return;
+  const close=inline.querySelector('button');if(close){close.textContent='×';close.setAttribute('aria-label','Close SCOPE AI chat');close.title='Close';header.appendChild(close)}
+  const status=header.querySelector('.chat-status');if(status)status.remove();
+  const brand=header.querySelector('.scope-ai-brand-avatar');if(brand){brand.style.margin='0';brand.style.alignSelf='center'}
+  const name=header.querySelector('b');if(name){name.textContent='SCOPE AI Help';name.style.display='block';name.style.lineHeight='1.2'}
+ }
+ polishHeader();
+ new MutationObserver(polishHeader).observe(document.getElementById('aiChatThreadView')||document.body,{childList:true,subtree:true});
+ let speakingIndex=null;
+ function stopSpeech(){
+  try{window.speechSynthesis?.cancel()}catch(_){}
+  const native=window.Capacitor?.Plugins?.ScopeTextToSpeech;
+  try{native?.stop?.();native?.cancel?.()}catch(_){}
+  speakingIndex=null;
+  document.querySelectorAll('[onclick*="scopeSpeakAiReply"]').forEach(b=>{b.textContent='🔊';b.setAttribute('aria-label','Listen to SCOPE AI reply')});
+ }
+ const original=window.scopeSpeakAiReply;
+ if(typeof original==='function'&&!original.__scopeToggleAudio){
+  const wrapped=async function(index){
+   if(speakingIndex===index){stopSpeech();return}
+   stopSpeech();speakingIndex=index;
+   const result=original.call(this,index);
+   const button=Array.from(document.querySelectorAll('[onclick*="scopeSpeakAiReply"]')).find(b=>(b.getAttribute('onclick')||'').includes('('+index+')'));
+   if(button){button.textContent='⏹';button.setAttribute('aria-label','Stop audio')}
+   try{await result}catch(_){}
+   if(window.speechSynthesis&&!window.speechSynthesis.speaking) {if(speakingIndex===index){speakingIndex=null;if(button){button.textContent='🔊';button.setAttribute('aria-label','Listen to SCOPE AI reply')}}}
+  };
+  wrapped.__scopeToggleAudio=true;window.scopeSpeakAiReply=wrapped;
+ }
+ document.addEventListener('click',function(e){
+  const b=e.target.closest?.('[onclick*="scopeSpeakAiReply"]');if(!b)return;
+  const m=(b.getAttribute('onclick')||'').match(/scopeSpeakAiReply\((\d+)\)/);if(!m)return;
+  const index=Number(m[1]);if(speakingIndex===index){e.preventDefault();e.stopImmediatePropagation();stopSpeech()}
+ },true);
+ document.addEventListener('click',e=>{if(e.target.closest?.('#scopeFocusedCommentsClose'))stopSpeech()});
+})();
