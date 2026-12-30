@@ -8,7 +8,8 @@ const episodes=[
  {n:2,title:'The Sunken Archive',subtitle:'The records below',question:'The archive says: “I have pages but no voice, a spine but no bones.” What restores the mechanism?',answers:['A book','A compass','A lantern'],correct:0,objective:'Restore the archive mechanism and recover its record.'},
  {n:3,title:'The Heart of the City',subtitle:'The final signal',question:'The beacon needs knowledge, direction and light. Which set completes the circuit?',answers:['Book, compass and lantern','Crown, sword and shield','Shell, feather and stone'],correct:0,objective:'Reach the tower and restore the signal beacon.'}
 ];
-let completed=[],unlocked=1,selected=1,avatar=.5,raf=0,scene=1,started=0,answerChosen=null;\nlet lwScore=0,lwFinds=[],lwTargets=[],lwKeysBound=false,lwLastTime=0,lwRole='explorer';
+let completed=[],unlocked=1,selected=1,avatar=.5,raf=0,scene=1,started=0,answerChosen=null;
+let lwScore=0,lwFinds=[],lwTargets=[],lwKeysBound=false,lwLastTime=0,lwRole='explorer';
 const roles=[['explorer','Explorer'],['detective','Detective'],['actor','Actor'],['strategist','Strategist'],['creator','Creator']];
 function nav(id){
  const worldPages=()=>Array.from(document.querySelectorAll('#dashboard > .scope-view[id^="lw"]'));
