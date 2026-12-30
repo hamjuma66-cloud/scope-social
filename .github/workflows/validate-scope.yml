@@ -71,7 +71,7 @@ jobs:
           const source=fs.readFileSync('worker/index.ts','utf8');
           const compile=(name,code)=>{if(!code.trim())throw new Error(name+' is empty');new vm.Script(code,{filename:name});console.log(name+' syntax OK')};
           const theatreStart=source.indexOf('const SCOPE_THEATRE_SOURCE = ');
-          const theatreEnd=source.indexOf('"\nconst SCOPE_INDEX_HTML = "',theatreStart);
+          const theatreEnd=source.indexOf('\";\nconst SCOPE_INDEX_HTML = ',theatreStart);
           if(theatreStart<0||theatreEnd<0)throw new Error('SCOPE_THEATRE_SOURCE was not found');
           const theatreLiteral=source.slice(theatreStart+'const SCOPE_THEATRE_SOURCE = '.length,theatreEnd+1);
           compile('SCOPE_THEATRE_SOURCE.js',JSON.parse(theatreLiteral));
