@@ -412,20 +412,36 @@ jobs:
             if (await page.locator('#scopeThResults .scope-th-track-row').count() !== 1) throw new Error('Music search did not render one clean track row.');
             await page.locator('[data-th-action="archive-play"]').click();
             if (await page.locator('#scopeThResults .scope-th-track-row audio').count() !== 1) throw new Error('Music play button did not create the inline audio player.');
+            await page.route('https://site.api.espn.com/**', route => route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({events:[{id:'scope-test-match',date:new Date().toISOString(),competitions:[{competitors:[{homeAway:'home',team:{displayName:'Nairobi FC'},score:'2'},{homeAway:'away',team:{displayName:'Mombasa FC'},score:'1'}],status:{type:{state:'in',shortDetail:'67\''}}}]}]})
+            }));
             await page.evaluate(() => window.scopeTheaterOpenCategory('sports'));
             const sportsPanel = await page.locator('#scopeTheaterCategory').innerText();
-            if (!sportsPanel.includes('Follow competition') || !sportsPanel.includes('Following') || !sportsPanel.includes('Basketball') || !sportsPanel.includes('Rugby') || !sportsPanel.includes('Athletics')) throw new Error('Sports Center is missing multi-sport discovery or follow controls.');
+            if (!sportsPanel.includes('Basketball') || !sportsPanel.includes('Rugby') || !sportsPanel.includes('Athletics')) throw new Error('Sports Center is missing multi-sport discovery.');
             if (await page.locator('#scopeTheaterCategory [data-th-action="sports-category"]').count() < 12) throw new Error('Sports Center must offer multiple sports, not football alone.');
-            await page.waitForFunction(() => document.querySelector('#scopeThResults')?.innerText.includes('Nairobi FC'));
-            const scores = await page.locator('#scopeThResults').innerText();
-            if (!scores.includes('2 : 1') || !scores.includes('Mombasa FC')) throw new Error('Sports match-centre score cards did not render.');
-            await page.locator('#scopeThLeague').selectOption('esp.1');
-            await page.locator('[data-th-action="follow-league"]').click();
-            const followed = await page.evaluate(() => JSON.parse(localStorage.getItem('scope_theater_followed_leagues') || '[]'));
-            if (!followed.includes('LaLiga')) throw new Error('League follow selection was not saved.');
-            if (!(await page.locator('[data-th-action="follow-league"]').innerText()).includes('Following')) throw new Error('Follow button did not change to Following after selection.');
+            if (await page.locator('#scopeTheaterHome .scope-football-launch').count()) throw new Error('Football shortcuts must not be scattered on Theater home.');
+            await page.locator('#scopeTheaterCategory [data-th-action="sports-category"][data-sport="football"]').click();
+            await page.waitForFunction(() => document.querySelector('#scopeTheaterCategory')?.innerText.includes('Today’s fixtures & scores'));
+            const footballPanel = await page.locator('#scopeTheaterCategory').innerText();
+            if (!footballPanel.includes('Live Football TV')) throw new Error('Football page is missing the separate live-TV destination.');
+            if (await page.locator('#scopeTheaterCategory .scope-football-card').count() !== 2) throw new Error('Football must contain exactly the fixtures and live-TV destinations.');
+            await page.locator('#scopeTheaterCategory .scope-football-card').first().click();
+            await page.waitForFunction(() => getComputedStyle(document.querySelector('#scopeFootballFixturesPage')).display !== 'none');
+            await page.waitForFunction(() => document.querySelector('#scopeFootballFixturesList')?.innerText.includes('Nairobi FC'));
+            const scores = await page.locator('#scopeFootballFixturesList').innerText();
+            if (!scores.includes('2 : 1') || !scores.includes('Mombasa FC')) throw new Error('Daily fixture cards did not render live score data.');
+            if (!await page.locator('#scopeFootballFixturesPage [data-football-close]').count()) throw new Error('Daily fixtures page is missing its Close control.');
+            await page.locator('#scopeFootballFixturesPage [data-football-close]').click();
+            await page.evaluate(() => window.scopeTheaterOpenCategory('sports'));
+            await page.locator('#scopeTheaterCategory [data-th-action="sports-category"][data-sport="football"]').click();
+            await page.waitForFunction(() => document.querySelector('#scopeTheaterCategory')?.innerText.includes('Live Football TV'));
+            await page.locator('#scopeTheaterCategory .scope-football-card').nth(1).click();
+            await page.waitForFunction(() => getComputedStyle(document.querySelector('#scopeFootballLiveTVPage')).display !== 'none');
+            if (!(await page.locator('#scopeFootballLiveTVPage').innerText()).includes('Feature not yet available')) throw new Error('Live Football TV must clearly explain that authorised streaming is not available yet.');
             if (errors.length) throw new Error('Browser JavaScript errors: ' + errors.join(' | '));
-            console.log('THEATER_AND_PUZZLE_NAV_TEST', JSON.stringify({state,museumSourceCards:6,viewer,followed,errors}));
+            console.log('THEATER_AND_PUZZLE_NAV_TEST', JSON.stringify({state,museumSourceCards:6,viewer,sportsPanel,footballPanel,scores,errors}));
           } finally {
             await browser.close();
             server.closeAllConnections?.();
