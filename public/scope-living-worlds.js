@@ -123,7 +123,7 @@
   const panel=$('scopeWorldStory');panel?.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
    const data=await worldApi({action:'choose',runId:currentRunId,choiceId});
-   if(data.completed){currentRunId=null;renderStory(data);await loadWorldCatalog()}
+   if(data.completed){currentRunId=null;await loadWorldCatalog();renderStory(data)}
    else renderStory(data);
   }catch(error){alert(error.message||'Your choice could not be saved.');await loadWorldCatalog()}
   finally{storyBusy=false}
@@ -199,6 +199,7 @@
     <p class="scope-world-intro">A world that moves when its people do. Enter as a character, meet your expedition, uncover clues and shape a story together while other members are playing live.</p>
     <div class="scope-world-season"><span>SEASON 01</span><b>THE LOST CITY</b><span>SHARED WORLD · LIVE PLAY</span></div>
    </div>
+   <div class="scope-world-library"><div class="scope-world-section-title"><span>✦</span><div><b>Choose your world</b><small>Each world has its own characters, story and saved episodes. More worlds will be added as separate adventures.</small></div></div><button type="button" class="scope-world-active-card"><span>THE FIRST WORLD</span><b>✧ The Lost City</b><small>The Door Beneath the Lake · Episode-based live adventure</small><strong>AVAILABLE NOW</strong></button><div class="scope-world-coming-card"><b>More worlds are coming</b><small>New worlds will have independent stories, characters and episode progress.</small></div></div>
    <div class="scope-world-play">
     <div class="scope-world-section-title"><span>01</span><div><b>Choose your character</b><small>Each team needs different roles. If a role is already taken, you will be matched into another team with that same character.</small></div></div>
     <select id="scopeWorldRole" aria-label="Choose your character">${ROLES.map(r=>'<option value="'+r.id+'">'+r.symbol+' '+r.name+' — '+r.desc+'</option>').join('')}</select>
@@ -311,6 +312,17 @@
  #scopeLivingWorldsPanel .scope-world-story-finish>span{color:#d9bd80;font-size:10px;letter-spacing:1.5px;font-weight:800}
  #scopeLivingWorldsPanel .scope-world-story-finish p{font-size:12px;line-height:1.6;color:#e0e5ed}
  #scopeLivingWorldsPanel .scope-world-error{padding:12px;border:1px solid #a76c5e;border-radius:8px;color:#ffd4c9;background:#3a2425;font-size:12px}
+
+
+ #scopeLivingWorldsPanel .scope-world-library{padding:16px;border-bottom:1px solid rgba(217,189,128,.25)}
+ #scopeLivingWorldsPanel .scope-world-active-card{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:15px;border:1px solid #b99755;border-radius:12px;background:linear-gradient(130deg,#243a56,#152238 72%,#302719);color:#fff;text-align:left;gap:6px}
+ #scopeLivingWorldsPanel .scope-world-active-card>span{font-size:9px;letter-spacing:1.5px;color:#d9bd80}
+ #scopeLivingWorldsPanel .scope-world-active-card>b{font-family:Georgia,serif;font-size:21px;color:#f4dfad}
+ #scopeLivingWorldsPanel .scope-world-active-card>small{color:#d0d9e6;font-size:11px}
+ #scopeLivingWorldsPanel .scope-world-active-card>strong{color:#d9bd80;font-size:9px;letter-spacing:1px}
+ #scopeLivingWorldsPanel .scope-world-coming-card{margin-top:8px;padding:12px;border:1px dashed rgba(217,189,128,.35);border-radius:10px;color:#d9bd80}
+ #scopeLivingWorldsPanel .scope-world-coming-card b,#scopeLivingWorldsPanel .scope-world-coming-card small{display:block}
+ #scopeLivingWorldsPanel .scope-world-coming-card small{color:#aab7c8;font-size:10px;margin-top:4px}
 
  const original=window.scopeSetLiveBrowseMode;
  window.scopeSetLiveBrowseMode=function(mode){
