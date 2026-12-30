@@ -293,7 +293,9 @@
     return true;
   }
   async function openDirectMessage(id) {
-    if (!id || !window.currentUser || id === window.currentUser.id) return false;
+    let me = window.currentUser || null;
+    try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) me = currentUser; } catch (_) {}
+    if (!id || !me || id === me.id) return false;
     if (typeof window.openChatWith !== 'function') {
       window.notify && window.notify('Messaging is temporarily unavailable. Please try again.', true);
       return false;
