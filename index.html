@@ -7534,12 +7534,16 @@ async function scopeLoadFounderAnnouncements(){
  if(!scopeOwnerAccess)return;const box=$('founderScheduledList');if(!box)return;box.textContent='Loading scheduled announcements…';
  const {data,error}=await db.from('scope_announcements').select('id,title,status,scheduled_at,recipient_count,delivered_count,failed_count').order('created_at',{ascending:false}).limit(20);
  if(error){box.textContent='Could not load announcements: '+error.message;return}
- box.innerHTML=(data||[]).map(a=>'<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(a.title)+'</b><div class="scope-mini">'+esc(a.status)+' · '+(a.scheduled_at?new Date(a.scheduled_at).toLocaleString():'Not scheduled')+' · '+Number(a.delivered_count||0)+' delivered</div></div>'+(a.status==='scheduled'?'<button class="btn danger small" onclick="scopeCancelFounderAnnouncement(\''+a.id+'\')">Cancel</button>':'')+'</div>').join('')||'No announcements yet.';
+ box.innerHTML=(data||[]).map(a=>'<div class="split" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(a.title)+'</b><div class="scope-mini">'+esc(a.status)+' · '+(a.scheduled_at?new Date(a.scheduled_at).toLocaleString():'Not scheduled')+' · '+Number(a.delivered_count||0)+' delivered</div></div>'+(a.status==='scheduled'?'<button class="btn danger small" onclick="scopeCancelFounderAnnouncement(\''+a.id+'\')">Cancel</button>':'')+'<button class="btn danger small" onclick="scopeDeleteFounderAnnouncement(\''+a.id+'\')">Delete</button></div>').join('')||'No announcements yet.';
 }
 async function scopeCancelFounderAnnouncement(id){
  if(!scopeOwnerAccess||!await window.scopeConfirmAction('Are you sure you want to cancel this scheduled announcement?'))return;
  const {error}=await db.from('scope_announcements').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('id',id).eq('status','scheduled');
  if(error)notify(error.message,true);else{notify('Scheduled announcement cancelled.');scopeLoadFounderAnnouncements()}
+}
+async function scopeDeleteFounderAnnouncement(id){
+ if(!scopeOwnerAccess||!await window.scopeConfirmAction('Permanently delete this announcement record from the Owner Centre? This does not retract notifications already delivered to members.'))return;
+ try{const {error}=await db.from('scope_announcements').delete().eq('id',id);if(error)throw error;notify('Announcement record deleted.');await scopeLoadFounderAnnouncements()}catch(e){notify('Announcement could not be deleted: '+e.message,true)}
 }
 async function scopeDraftFounderAnnouncement(){
  if(!scopeOwnerAccess){notify('Owner access only.',true);return}
@@ -9643,11 +9647,11 @@ window.scopeLoadPortalVerificationQueue=async function(){
  const portalIds=[...new Set(rows.map(x=>x.portal_id))],userIds=[...new Set(rows.map(x=>x.user_id))];
  const [pr,ur]=await Promise.all([db.from('scope_portals').select('id,name,category').in('id',portalIds),db.from('profiles').select('id,display_name,username').in('id',userIds)]);
  const pm=new Map((pr.data||[]).map(x=>[x.id,x])),um=new Map((ur.data||[]).map(x=>[x.id,x]));
- box.innerHTML=await Promise.all(rows.map(async x=>{
+ box.innerHTML=(await Promise.all(rows.map(async x=>{
   const [ev,face]=await Promise.all([x.evidence_path?db.storage.from('scope-portal-verification').createSignedUrl(x.evidence_path,600):Promise.resolve({data:null}),x.face_capture_path?db.storage.from('scope-portal-verification').createSignedUrl(x.face_capture_path,600):Promise.resolve({data:null})]);
   const person=um.get(x.user_id)||{},portal=pm.get(x.portal_id)||{};
   return '<article class="card" style="margin:8px 0;border-color:var(--gold)"><b>'+esc(memberDisplayName(person)||'SCOPE member')+'</b><div class="scope-mini">'+esc(portal.name||portal.category||'Portal')+' · '+esc(x.country||'')+' · '+esc(x.institution||x.organization_name||'')+'</div><div class="scope-mini">'+esc(x.verification_email||'')+' · ID ending '+esc(x.student_id_last4||'—')+'</div><div class="actions">'+(ev.data?.signedUrl?'<a class="btn secondary small" href="'+esc(ev.data.signedUrl)+'" target="_blank" rel="noopener">Review ID / proof</a>':'')+(face.data?.signedUrl?'<a class="btn secondary small" href="'+esc(face.data.signedUrl)+'" target="_blank" rel="noopener">Review face capture</a>':'')+'</div><div class="actions"><button class="btn green small" onclick="scopeReviewPortalMembership(\''+x.id+'\',\'approved\')">Approve</button><button class="btn danger small" onclick="scopeReviewPortalMembership(\''+x.id+'\',\'rejected\')">Reject</button></div></article>';
- })).join('');
+ }))).join('');
 };
 window.scopeReviewPortalMembership=async function(id,status){
  if(!scopeOwnerAccess||!['approved','rejected'].includes(status))return;
