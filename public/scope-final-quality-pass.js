@@ -99,8 +99,8 @@
   function syncViewportVars(){
     const h=document.querySelector('body.scope-app header.scope-header'),d=$('mobileDock');
     const nav=h?.nextElementSibling?.matches('.scope-top-shortcuts')?h.nextElementSibling:h?.querySelector('.scope-top-shortcuts');
-    const logoBottom=h?Math.ceil(h.getBoundingClientRect().bottom+1):56;
-    document.documentElement.style.setProperty('--scope-logo-bottom',Math.max(56,logoBottom)+'px');
+    const logoBottom=h?Math.ceil(h.getBoundingClientRect().bottom):56;
+    document.documentElement.style.setProperty('--scope-logo-bottom',logoBottom+'px');
     const navBottom=nav?Math.ceil(nav.getBoundingClientRect().bottom):logoBottom;
     document.documentElement.style.setProperty('--scope-header-bottom',Math.max(logoBottom,navBottom)+'px');
     if(d)document.documentElement.style.setProperty('--scope-dock-height',Math.max(64,Math.ceil(d.getBoundingClientRect().height))+'px');
