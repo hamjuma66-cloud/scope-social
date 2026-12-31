@@ -257,6 +257,7 @@
       header.style.setProperty('gap',(metrics.gap*remaining).toFixed(3)+'px','important');
       header.style.setProperty('padding-bottom',(metrics.headerPaddingBottom*remaining).toFixed(3)+'px','important');
       header.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
+      header.style.setProperty('--scope-shortcut-base-bottom',(-10*remaining).toFixed(3)+'px');
       document.documentElement.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
       header.classList.toggle('scope-shortcuts-hidden',eased>=0.995);
     }
