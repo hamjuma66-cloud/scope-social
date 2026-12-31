@@ -1,5 +1,5 @@
 /* SCOPE PWA cache policy
- * Cache only versioned/static same-origin assets. Never cache the app shell,
+ * Cache only static same-origin assets. Never cache the app shell,
  * authenticated data, API responses, uploads, or user media.
  */
 const CACHE_NAME = "scope-static-v2";
@@ -14,9 +14,11 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
+    // Remove only caches created by this service-worker cache policy.
+    // Leave unrelated SCOPE caches owned by other app features untouched.
     await Promise.all(
       keys
-        .filter(key => key.startsWith("scope-") && key !== CACHE_NAME)
+        .filter(key => /^scope-(?:cache-v\d+|static-v\d+)$/.test(key) && key !== CACHE_NAME)
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
@@ -44,11 +46,19 @@ self.addEventListener("fetch", event => {
   if (!isStaticAsset && !isManifest) return;
 
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
+    let cache = null;
+    // Cache storage can be unavailable or full. A cache failure must not
+    // prevent a normal network response from being returned.
+    try {
+      cache = await caches.open(CACHE_NAME);
+    } catch (error) {
+      console.warn("SCOPE cache unavailable:", error);
+    }
+
     try {
       const response = await fetch(request);
       const cacheControl = response.headers.get("Cache-Control") || "";
-      if (response.ok &&
+      if (cache && response.ok &&
           response.type === "basic" &&
           !/\bno-store\b/i.test(cacheControl)) {
         try {
@@ -60,8 +70,14 @@ self.addEventListener("fetch", event => {
       }
       return response;
     } catch (error) {
-      const cached = await cache.match(request);
-      if (cached) return cached;
+      if (cache) {
+        try {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+        } catch (cacheError) {
+          console.warn("SCOPE offline cache read skipped:", cacheError);
+        }
+      }
       throw error;
     }
   })());
