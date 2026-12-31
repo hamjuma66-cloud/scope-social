@@ -229,7 +229,8 @@
       paddingTop:parseFloat(style.paddingTop)||0,
       paddingBottom:parseFloat(style.paddingBottom)||0,
       borderTop:parseFloat(style.borderTopWidth)||0,
-      gap:parseFloat(getComputedStyle(header).rowGap||getComputedStyle(header).gap)||0
+      gap:parseFloat(getComputedStyle(header).rowGap||getComputedStyle(header).gap)||0,
+      headerPaddingBottom:parseFloat(getComputedStyle(header).paddingBottom)||0
     };
     const COLLAPSE_DISTANCE=150;
     const positions=new WeakMap();
@@ -254,6 +255,7 @@
       nav.style.setProperty('transform','translate3d(0,'+(-8*eased).toFixed(3)+'px,0)','important');
       nav.style.setProperty('pointer-events',eased>=0.995?'none':'auto','important');
       header.style.setProperty('gap',(metrics.gap*remaining).toFixed(3)+'px','important');
+      header.style.setProperty('padding-bottom',(metrics.headerPaddingBottom*remaining).toFixed(3)+'px','important');
       header.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
       document.documentElement.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
       header.classList.toggle('scope-shortcuts-hidden',eased>=0.995);
@@ -303,6 +305,7 @@
         metrics.paddingBottom=parseFloat(next.paddingBottom)||0;
         metrics.borderTop=parseFloat(next.borderTopWidth)||0;
         metrics.gap=parseFloat(getComputedStyle(header).rowGap||getComputedStyle(header).gap)||0;
+        metrics.headerPaddingBottom=parseFloat(getComputedStyle(header).paddingBottom)||0;
         applyProgress();
       }
       queueFrame();
