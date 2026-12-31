@@ -70,14 +70,6 @@
  body.scope-app #scopeProfileContent .scope-profile-section{
   background:#fff!important;color:#171717!important;border-color:#e5e7eb!important;box-shadow:none!important;
  }
- body.scope-app #scopeProfileContent h1,
- body.scope-app #scopeProfileContent h2,
- body.scope-app #scopeProfileContent h3,
- body.scope-app #scopeProfileContent h4,
- body.scope-app #scopeProfileContent p,
- body.scope-app #scopeProfileContent label,
- body.scope-app #scopeProfileContent .scope-mini,
- body.scope-app #scopeProfileContent .sub{color:#262626!important}
 
  `;
  document.head.appendChild(style);
