@@ -94,7 +94,7 @@
         'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay .scope-theater-source p,body.scope-app #scopeTheaterViewer.scope-theater-page-overlay .scope-theater-source p{color:#475569!important}',
         'body.scope-app #scopeTheaterCategory.scope-theater-page-overlay [data-scope-theater-close],body.scope-app #scopeTheaterViewer.scope-theater-page-overlay [data-scope-theater-close]{white-space:nowrap!important}'
   ].join('\n');
-  const st=document.createElement('style');st.id='scope-final-quality-pass-v1-style';st.textContent=css;document.head.appendChild(st);
+  const st=document.createElement('style');st.id='scope-final-quality-pass-v2-style';st.textContent=css;document.head.appendChild(st);
 
   function syncViewportVars(){
     const h=document.querySelector('body.scope-app header.scope-header'),d=$('mobileDock');
@@ -218,7 +218,10 @@
   }
   function installNavigationPolish(){
     const header=document.querySelector('header.scope-header');
-    const nav=header?.nextElementSibling?.matches('.scope-top-shortcuts')?header.nextElementSibling:header?.querySelector('.scope-top-shortcuts');
+    let nav=header?.nextElementSibling?.matches('.scope-top-shortcuts')?header.nextElementSibling:header?.querySelector('.scope-top-shortcuts');
+    /* On mobile, separate the shortcut strip from the logo bar so its collapse cannot resize or shift the logo surface. */
+    if(header&&nav&&window.matchMedia('(max-width:850px)').matches&&nav.parentElement===header){header.insertAdjacentElement('afterend',nav);}
+    else if(header&&nav&&!window.matchMedia('(max-width:850px)').matches&&nav.parentElement!==header){header.appendChild(nav);}
     const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
     if(more){more.setAttribute('aria-label','Open More menu');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true')}
     if(!header||!nav||header.dataset.scopeShortcutScrollBound==='1')return;
