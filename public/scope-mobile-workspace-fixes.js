@@ -72,9 +72,8 @@ function marketPages(){
  });
  if(banner)pages.explore.append(banner);if(filters)pages.explore.append(filters);pages.explore.append(listTitle,search,list);
  const h=form.querySelector('h3');if(h)h.textContent='Product or service details';if($('submitTradeBtn'))$('submitTradeBtn').textContent='Submit Listing for Review';pages.add.append(form);
- const biz=document.createElement('div');biz.className='card';biz.innerHTML='<h3>Register your business on SCOPE</h3><p>Set up a dedicated business identity, contacts and organization workspace. Business profiles are separate from individual Market listings.</p>';
- const actions=document.createElement('div');actions.className='actions';const create=document.createElement('button');create.type='button';create.className='btn';create.textContent='Create / Manage Storefront';create.onclick=()=>{window.navigateScope?.('organizations');window.openOrganizationCreate?.()};
- const explore=document.createElement('button');explore.type='button';explore.className='btn secondary';explore.textContent='Explore Businesses';explore.onclick=()=>window.navigateScope?.('organizations');actions.append(create,explore);biz.append(actions);pages.business.append(biz);
+ const biz=document.createElement('div');biz.className='card';biz.innerHTML='<h3>Business Storefront</h3><p class="scope-market-help">Create or update your public business identity. Your storefront uses SCOPE organization profiles and is separate from individual product listings.</p><label>Business name *</label><input id="scopeStoreName" maxlength="160" placeholder="Registered or trading name"><label>Business description *</label><textarea id="scopeStoreDescription" maxlength="4000" rows="3" placeholder="What does your business offer?"></textarea><div class="two-col"><div><label>Category</label><select id="scopeStoreCategory"><option>Retail</option><option>Food & Hospitality</option><option>Professional Services</option><option>Education</option><option>Technology</option><option>Health</option><option>Creative</option><option>Manufacturing</option><option>Agriculture</option><option>Other</option></select></div><div><label>Country</label><input id="scopeStoreCountry" maxlength="100" value="Kenya"></div></div><label>Website</label><input id="scopeStoreWebsite" type="url" maxlength="500" placeholder="https://example.com"><div class="two-col"><div><label>Business email</label><input id="scopeStoreEmail" type="email" maxlength="200" placeholder="contact@example.com"></div><div><label>Business phone</label><input id="scopeStorePhone" maxlength="60" placeholder="+254..."></div></div><div class="actions"><button type="button" class="btn" onclick="scopeMarketSaveStorefront()">Save Storefront</button><button type="button" class="btn secondary" onclick="window.navigateScope?.(\'organizations\')">Open Organization Workspace</button></div><p id="scopeMarketStorefrontStatus" class="scope-market-help" aria-live="polite">Your storefront details are private until saved to your organization profile.</p>';
+ const explore=document.createElement('button');explore.type='button';explore.className='btn secondary small';explore.textContent='Explore Businesses';explore.onclick=()=>window.navigateScope?.('organizations');biz.append(explore);pages.business.append(biz);
  const own=document.createElement('div');own.id='scopeMarketOwnListings';own.innerHTML='<div class="empty">Your listings will appear here.</div>';pages.mine.append(own);
  root.replaceChildren(head,nav,wrap);root.dataset.scopeMarketPages='ready';window.scopeMarketShowPage('explore');
 }
@@ -82,7 +81,24 @@ window.scopeMarketShowPage=function(key){
  const keys=['explore','add','business','mine'];if(!keys.includes(key))key='explore';
  document.querySelectorAll('.scope-market-tab').forEach((b,i)=>b.classList.toggle('active',keys[i]===key));
  document.querySelectorAll('.scope-market-page').forEach(p=>p.hidden=p.id!=='scopeMarketPage-'+key);
- if(key==='mine')void loadMine();window.scrollTo({top:0,behavior:'smooth'});
+ if(key==='mine')void loadMine();if(key==='business')void loadStorefront();window.scrollTo({top:0,behavior:'smooth'});
+};
+async function loadStorefront(){
+ const status=$('scopeMarketStorefrontStatus');if(!window.db||!window.currentUser){if(status)status.textContent='Sign in to create or manage your business storefront.';return}
+ if(status)status.textContent='Loading your storefront…';
+ try{const {data,error}=await window.db.from('scope_organization_profiles').select('organization_name,description,category,country,website,contact_email,phone').eq('user_id',window.currentUser.id).maybeSingle();if(error)throw error;
+ const v=data||{};const fields={scopeStoreName:v.organization_name,scopeStoreDescription:v.description,scopeStoreCategory:v.category,scopeStoreCountry:v.country||'Kenya',scopeStoreWebsite:v.website,scopeStoreEmail:v.contact_email,scopeStorePhone:v.phone};
+ Object.entries(fields).forEach(([id,value])=>{const el=$(id);if(el&&value!==null&&value!==undefined)el.value=value});
+ if(status)status.textContent=data?'Your existing business storefront is loaded. Edit the details and save to update it.':'No storefront yet. Complete the details above and save to create one.';
+ }catch(e){if(status)status.textContent='Could not load your storefront: '+e.message}
+}
+window.scopeMarketSaveStorefront=async function(){
+ const status=$('scopeMarketStorefrontStatus');if(!window.db||!window.currentUser){if(status)status.textContent='Sign in before saving a storefront.';return}
+ const name=$('scopeStoreName')?.value.trim()||'',description=$('scopeStoreDescription')?.value.trim()||'';
+ if(name.length<2||description.length<5){if(status)status.textContent='Enter a business name and a description of at least five characters.';return}
+ const args={p_organization_name:name,p_description:description,p_category:$('scopeStoreCategory')?.value||null,p_country:$('scopeStoreCountry')?.value.trim()||null,p_website:$('scopeStoreWebsite')?.value.trim()||null,p_contact_email:$('scopeStoreEmail')?.value.trim()||null,p_phone:$('scopeStorePhone')?.value.trim()||null,p_logo_url:null};
+ if(status)status.textContent='Saving your business storefront…';
+ try{const {data,error}=await window.db.rpc('scope_create_organization_profile',args);if(error)throw error;if(status)status.textContent='Storefront saved successfully. Your organization workspace is ready.';if(typeof window.notify==='function')window.notify('Business storefront saved.');}catch(e){if(status)status.textContent='Could not save storefront: '+e.message;if(typeof window.notify==='function')window.notify('Could not save storefront: '+e.message,true)}
 };
 async function loadMine(){
  const box=$('scopeMarketOwnListings');if(!box||!window.db||!window.currentUser)return;
