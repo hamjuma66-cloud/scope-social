@@ -9096,9 +9096,11 @@ window.scopeOpenCreatorStudio=function(){
    activeFeedTab='posts';
    if(typeof window.switchFeedView==='function')window.switchFeedView('posts');
   }else if(id==='reelsSection'){
+   activeFeedTab='reels';
    const section=document.getElementById(id);section?.classList.remove('hidden');
    Promise.resolve(loadFeed()).then(function(){window.renderReels()}).catch(function(error){notify(error.message,true)});
   }else if(id==='liveSection'){
+   activeFeedTab='live';
    document.getElementById(id)?.classList.remove('hidden');
    Promise.resolve().then(function(){renderActiveLivesList();return scopeLoadDuels()}).catch(function(error){notify(error.message,true)});
   }
