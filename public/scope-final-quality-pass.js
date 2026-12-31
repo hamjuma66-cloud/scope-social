@@ -101,7 +101,24 @@
     const nav=h?.nextElementSibling?.matches('.scope-top-shortcuts')?h.nextElementSibling:h?.querySelector('.scope-top-shortcuts');
     const logoBottom=h?Math.ceil(h.getBoundingClientRect().bottom):56;
     document.documentElement.style.setProperty('--scope-logo-bottom',logoBottom+'px');
-    const navBottom=nav?Math.ceil(nav.getBoundingClientRect().bottom):logoBottom;
+    let navBottom=logoBottom;
+    if(nav&&h&&window.matchMedia('(max-width:850px)').matches){
+      /* The shortcut row is the second half of the top navigation block.
+         Anchor it immediately under the fixed logo bar and reserve its full,
+         currently visible height before any page content begins. */
+      nav.style.setProperty('position','fixed','important');
+      nav.style.setProperty('top',logoBottom+'px','important');
+      nav.style.setProperty('left','0','important');
+      nav.style.setProperty('right','0','important');
+      nav.style.setProperty('width','100vw','important');
+      nav.style.setProperty('max-width','100vw','important');
+      nav.style.setProperty('margin','0','important');
+      nav.style.setProperty('z-index','1199','important');
+      nav.style.setProperty('transform','none','important');
+      navBottom=logoBottom+Math.ceil(nav.getBoundingClientRect().height);
+    }else if(nav){
+      navBottom=Math.ceil(nav.getBoundingClientRect().bottom);
+    }
     document.documentElement.style.setProperty('--scope-header-bottom',Math.max(logoBottom,navBottom)+'px');
     if(d)document.documentElement.style.setProperty('--scope-dock-height',Math.max(64,Math.ceil(d.getBoundingClientRect().height))+'px');
   }
@@ -284,7 +301,13 @@
 
     nav.style.setProperty('box-sizing','border-box','important');
     nav.style.setProperty('overflow','hidden','important');
-    nav.style.setProperty('position','relative','important');
+    nav.style.setProperty('position','fixed','important');
+    nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
+    nav.style.setProperty('left','0','important');
+    nav.style.setProperty('right','0','important');
+    nav.style.setProperty('width','100vw','important');
+    nav.style.setProperty('max-width','100vw','important');
+    nav.style.setProperty('margin','0','important');
     nav.style.setProperty('z-index','1199','important');
     nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
     nav.style.setProperty('transition','none','important');
@@ -305,7 +328,13 @@
       nav.style.setProperty('padding-bottom',(metrics.paddingBottom*remaining).toFixed(3)+'px','important');
       nav.style.setProperty('border-top-width',(metrics.borderTop*remaining).toFixed(3)+'px','important');
       nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
-      nav.style.setProperty('position','relative','important');
+      nav.style.setProperty('position','fixed','important');
+      nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
+      nav.style.setProperty('left','0','important');
+      nav.style.setProperty('right','0','important');
+      nav.style.setProperty('width','100vw','important');
+      nav.style.setProperty('max-width','100vw','important');
+      nav.style.setProperty('margin','0','important');
       nav.style.setProperty('z-index','1199','important');
       nav.style.setProperty('opacity',remaining.toFixed(4),'important');
       nav.style.setProperty('transform','none','important');
