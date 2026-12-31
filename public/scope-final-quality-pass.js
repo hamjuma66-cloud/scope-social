@@ -286,7 +286,7 @@
       header.style.setProperty('animation','none','important');
       header.style.setProperty('transition','none','important');
       header.style.setProperty('will-change','auto','important');
-      header.style.setProperty('border-bottom','1px solid #e9b94e','important');
+      header.style.setProperty('border-bottom','0','important');
       header.style.setProperty('box-sizing','border-box','important');
       header.style.setProperty('z-index','1200','important');
       header.style.setProperty('isolation','isolate','important');
@@ -345,7 +345,7 @@
     nav.style.setProperty('max-width','100vw','important');
     nav.style.setProperty('margin','0','important');
     nav.style.setProperty('z-index','1199','important');
-    nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
+    nav.style.setProperty('border-bottom','0','important');
     nav.style.setProperty('transition','none','important');
     nav.style.setProperty('will-change','height,opacity,transform','important');
 
@@ -363,7 +363,7 @@
       nav.style.setProperty('padding-top',(metrics.paddingTop*remaining).toFixed(3)+'px','important');
       nav.style.setProperty('padding-bottom',(metrics.paddingBottom*remaining).toFixed(3)+'px','important');
       nav.style.setProperty('border-top-width',(metrics.borderTop*remaining).toFixed(3)+'px','important');
-      nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
+      nav.style.setProperty('border-bottom','0','important');
       nav.style.setProperty('position','fixed','important');
       nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
       nav.style.setProperty('left','calc(50% - 50vw)','important');
