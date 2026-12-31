@@ -382,14 +382,10 @@
       if(!target||target===header||target===nav||header.contains(target))return;
       const y=target===root?window.scrollY:target.scrollTop;
       if(!Number.isFinite(y))return;
-      const previous=positions.get(target);
-      positions.set(target,y);
-      const delta=y-(previous===undefined?0:previous);
-      if(y<=0.5)targetProgress=0;
-      else {
-        if(Math.abs(delta)<1.25)return;
-        targetProgress=Math.max(0,Math.min(1,targetProgress+delta/COLLAPSE_DISTANCE));
-      }
+      /* Derive collapse directly from the active scroll container. This avoids
+         missing the first scroll event and keeps the shortcut row synchronized
+         with the page position rather than accumulating stale deltas. */
+      targetProgress=Math.max(0,Math.min(1,y/COLLAPSE_DISTANCE));
       queueFrame();
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
