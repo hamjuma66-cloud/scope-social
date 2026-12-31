@@ -30,7 +30,7 @@ function chatKeyboard(){
   setTimeout(()=>{const b=$('chatMessages')||$('aiChatMessages');if(b)b.scrollTop=b.scrollHeight},180);
  },true);
  document.addEventListener('focusout',()=>setTimeout(()=>{
-  if(!document.activeElement?.matches('input,textarea,[contenteditable=true]'))document.body.classList.remove('scope-chat-keyboard-open');
+  if(!document.activeElement?.matches('input,textarea,[contenteditable=true]')){document.body.classList.remove('scope-chat-keyboard-open');measureChatViewport();}
  },200),true);
  window.visualViewport?.addEventListener('resize',()=>{
   if(!active())return;
