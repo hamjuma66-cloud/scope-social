@@ -26,7 +26,7 @@ function chatKeyboard(){
  const active=()=>!!(($('chatThreadView')&&!$('chatThreadView').classList.contains('hidden'))||($('aiChatThreadView')&&!$('aiChatThreadView').classList.contains('hidden')));
  document.addEventListener('focusin',e=>{
   if(!active()||!e.target.matches('input,textarea,[contenteditable=true]'))return;
-  document.body.classList.add('scope-chat-keyboard-open');
+  try{e.target.focus({preventScroll:true})}catch(_){}document.body.classList.add('scope-chat-keyboard-open');window.scrollTo({top:0,left:0,behavior:'instant'});
   setTimeout(()=>{const b=$('chatMessages')||$('aiChatMessages');if(b)b.scrollTop=b.scrollHeight},180);
  },true);
  document.addEventListener('focusout',()=>setTimeout(()=>{
