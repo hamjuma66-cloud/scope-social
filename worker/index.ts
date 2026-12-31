@@ -1,3 +1,4 @@
+// @ts-expect-error Cloudflare Worker upload bundles this root HTML text module.
 import scopeIndexHtml from "../index.html";
 // SCOPE release trigger: publish the current static assets and Episode One gameplay bundle.
 // SCOPE CI: validate dedicated organization page navigation
