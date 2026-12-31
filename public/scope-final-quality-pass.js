@@ -295,19 +295,20 @@
       const eased=progress*progress*(3-2*progress);
       const remaining=1-eased;
       const height=metrics.height*remaining;
-      /* Keep measured dimensions fixed; translate the whole strip behind the fixed logo bar.
-         Shrinking height AND translating moved the lower gold rule twice as far. */
-      nav.style.setProperty('height',metrics.height.toFixed(3)+'px','important');
-      nav.style.setProperty('max-height',metrics.height.toFixed(3)+'px','important');
-      nav.style.setProperty('min-height',metrics.height.toFixed(3)+'px','important');
-      nav.style.setProperty('padding-top',metrics.paddingTop.toFixed(3)+'px','important');
-      nav.style.setProperty('padding-bottom',metrics.paddingBottom.toFixed(3)+'px','important');
-      nav.style.setProperty('border-top-width',metrics.borderTop.toFixed(3)+'px','important');
+      /* Collapse only the shortcut strip from its lower edge. Do not translate it:
+         that made the bottom gold rule race past the shortcut labels. The logo bar
+         and its separate gold cutoff rule remain fixed at all times. */
+      nav.style.setProperty('height',height.toFixed(3)+'px','important');
+      nav.style.setProperty('max-height',height.toFixed(3)+'px','important');
+      nav.style.setProperty('min-height','0px','important');
+      nav.style.setProperty('padding-top',(metrics.paddingTop*remaining).toFixed(3)+'px','important');
+      nav.style.setProperty('padding-bottom',(metrics.paddingBottom*remaining).toFixed(3)+'px','important');
+      nav.style.setProperty('border-top-width',(metrics.borderTop*remaining).toFixed(3)+'px','important');
       nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
       nav.style.setProperty('position','relative','important');
       nav.style.setProperty('z-index','1199','important');
       nav.style.setProperty('opacity',remaining.toFixed(4),'important');
-      nav.style.setProperty('transform','translate3d(0,'+(-metrics.height*eased).toFixed(3)+'px,0)','important');
+      nav.style.setProperty('transform','none','important');
       nav.style.setProperty('pointer-events',eased>=0.995?'none':'auto','important');
       header.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
       document.documentElement.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
