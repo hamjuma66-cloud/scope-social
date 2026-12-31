@@ -11345,35 +11345,101 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   }
  });
 
- // Put AI creation tools on their own page, never inside the AI Help conversation.
+ // AI Studio is a chooser first. Each creative tool then opens its own isolated page.
  let aiStudio=$('aiStudio');
  if(!aiStudio){
   aiStudio=document.createElement('section');
   aiStudio.id='aiStudio';
   aiStudio.className='section scope-view';
-  aiStudio.innerHTML='<div class="split"><div><h2 class="section-title">✦ SCOPE AI Studio</h2><p class="sub">Create images, videos and original music in a dedicated workspace, separate from SCOPE AI Help chat.</p></div><button type="button" class="btn secondary small" onclick="scopeMoreGo(\'creatorStudio\')">Creator Studio</button></div>';
   dashboard.appendChild(aiStudio);
  }
+ aiStudio.innerHTML='<div class="scope-ai-hub"><div class="scope-ai-hub-head"><div><div class="eyebrow">CREATE BEYOND THE ORDINARY</div><h2 class="section-title">✦ SCOPE AI Studio</h2><p class="sub">Choose where you want to create. Nothing else lives on this page.</p></div></div><div class="scope-ai-choice-grid"><button type="button" class="scope-ai-choice" data-ai-tool="pictures"><span class="scope-ai-choice-icon">✧</span><b>Picture Creation</b><small>Generate and edit images</small><span class="scope-ai-choice-arrow">Open workspace →</span></button><button type="button" class="scope-ai-choice" data-ai-tool="video"><span class="scope-ai-choice-icon">▶</span><b>Video Generation</b><small>Create AI video scenes</small><span class="scope-ai-choice-arrow">Open workspace →</span></button><button type="button" class="scope-ai-choice" data-ai-tool="liveStudio"><span class="scope-ai-choice-icon">🎙</span><b>Live Studio</b><small>Record video or sing with audio tools</small><span class="scope-ai-choice-arrow">Choose Video or Audio →</span></button></div></div>';
  const aiPanel=$('scopeAiStudioPanel');
  if(aiPanel){
   const studioCard=aiPanel.closest('.card');
-  if(studioCard){
-   studioCard.classList.add('scope-ai-studio-card');
-   const oldOpen=studioCard.querySelector('button[onclick*="scopeToggleAiStudio"]');
-   if(oldOpen)oldOpen.remove();
-   aiPanel.classList.remove('hidden');
-   if(studioCard.parentElement!==aiStudio)aiStudio.appendChild(studioCard);
+  const toolCards=Array.from(aiPanel.querySelectorAll(':scope > .card'));
+  const notice=aiPanel.querySelector(':scope > .notice');
+  const makeToolPage=(id,title,subtitle,cardIndexes)=>{
+   let page=$(id);
+   if(!page){page=document.createElement('section');page.id=id;page.className='section scope-view';dashboard.appendChild(page);}
+   page.innerHTML='<div class="scope-ai-tool-page"><div class="scope-ai-tool-head"><button type="button" class="btn secondary small" data-ai-back>← AI Studio</button><div class="eyebrow">SCOPE AI STUDIO</div><h2 class="section-title">'+title+'</h2><p class="sub">'+subtitle+'</p></div><div class="scope-ai-tool-content"></div></div>';
+   const area=page.querySelector('.scope-ai-tool-content');
+   if(notice){const n=notice.cloneNode(true);n.classList.add('scope-ai-cost-note');area.appendChild(n);}
+   cardIndexes.forEach(function(index){const card=toolCards[index];if(card){card.classList.add('scope-ai-tool-card');area.appendChild(card);}});
+   page.querySelector('[data-ai-back]').addEventListener('click',function(){window.navigateScope('aiStudio')});
+   return page;
+  };
+  makeToolPage('aiStudioPictures','Picture Creation','Generate a new image or edit an uploaded picture. This page contains picture tools only.',[0,1]);
+  makeToolPage('aiStudioVideo','Video Generation','Describe the scene, choose the format and generate your video. This page contains video tools only.',[2]);
+
+  makeToolPage('aiStudioMusic','AI Music Creation','Generate original songs and instrumentals. Recording and vocal performance tools are in Live Studio.',[3]);
+  // Live Studio is a second-level chooser. Recording tools are never placed on the AI Studio landing page.
+  const liveHub=document.createElement('section');liveHub.id='aiStudioLiveStudio';liveHub.className='section scope-view';
+  liveHub.innerHTML='<div class="scope-ai-tool-page"><div class="scope-ai-tool-head"><button type="button" class="btn secondary small" data-live-back>← AI Studio</button><div class="eyebrow">SCOPE LIVE STUDIO</div><h2 class="section-title">Live Studio</h2><p class="sub">Choose your recording mode.</p></div><div class="scope-ai-choice-grid"><button type="button" class="scope-ai-choice" data-live-destination="video"><span class="scope-ai-choice-icon">📹</span><b>Video Studio</b><small>Full-screen camera and video recording</small><span class="scope-ai-choice-arrow">Open Video Studio →</span></button><button type="button" class="scope-ai-choice" data-live-destination="audio"><span class="scope-ai-choice-icon">🎙</span><b>Audio Studio</b><small>Sing, record vocals, use beats and shape your sound</small><span class="scope-ai-choice-arrow">Open Audio Studio →</span></button></div></div>';
+  dashboard.appendChild(liveHub);
+  liveHub.querySelector('[data-live-back]').addEventListener('click',()=>window.navigateScope('aiStudio'));
+  liveHub.querySelectorAll('[data-live-destination]').forEach(b=>b.addEventListener('click',()=>window.navigateScope(b.dataset.liveDestination==='video'?'aiStudioLiveVideo':'aiStudioLiveAudio')));
+  const liveVideo=document.createElement('section');liveVideo.id='aiStudioLiveVideo';liveVideo.className='section scope-view';
+  liveVideo.innerHTML='<div id="scopeLiveVideoCapture"><video id="scopeLiveCameraPreview" autoplay playsinline muted></video><div class="scope-live-camera-top"><button type="button" class="scope-live-camera-back" id="scopeLiveVideoBack">← Live Studio</button><span class="scope-live-camera-label">SCOPE VIDEO STUDIO</span></div><div class="scope-live-camera-bottom"><div id="scopeLiveCameraStatus" role="status">Allow camera and microphone to start recording.</div><label class="scope-live-look-control">Lighting <select id="scopeLiveLighting"><option value="natural">Natural</option><option value="studio">Studio</option><option value="warm">Warm studio</option><option value="bright">Bright</option><option value="cinematic">Cinematic</option></select></label><div class="scope-live-camera-controls"><button type="button" id="scopeLiveCameraFlip" aria-label="Flip camera" title="Flip camera" disabled>↻</button><button type="button" id="scopeLiveCameraStart" class="scope-live-camera-start">Open Camera</button><button type="button" id="scopeLiveCameraRecord" class="scope-live-camera-record" disabled>●</button></div><a id="scopeLiveCameraDownload" hidden download="SCOPE-video-studio.webm">Save video</a></div></div>';
+  dashboard.appendChild(liveVideo);
+  const liveAudio=document.createElement('section');liveAudio.id='aiStudioLiveAudio';liveAudio.className='section scope-view';
+  liveAudio.innerHTML='<div class="scope-ai-tool-page"><div class="scope-ai-tool-head"><button type="button" class="btn secondary small" id="scopeLiveAudioBack">← Live Studio</button><div class="eyebrow">SCOPE LIVE STUDIO</div><h2 class="section-title">Audio Studio</h2><p class="sub">Your dedicated singing and vocal-recording workspace.</p></div><div id="scopeLiveAudioWorkspace"></div></div>';
+  dashboard.append(liveAudio);
+  liveAudio.querySelector('#scopeLiveAudioBack').addEventListener('click',()=>window.navigateScope('aiStudioLiveStudio'));
+  liveVideo.querySelector('#scopeLiveVideoBack').addEventListener('click',()=>{window.scopeStopLiveStudioCamera?.();window.navigateScope('aiStudioLiveStudio')});
+  const liveCss=document.createElement('style');liveCss.id='scope-live-studio-camera-v1';
+  liveCss.textContent='#scopeLiveVideoCapture{position:relative;width:100%;height:calc(100dvh - var(--scope-header-bottom,132px) - var(--scope-dock-height,76px));min-height:340px;max-height:100%;overflow:hidden;background:#05070b;border-radius:0;color:#fff}#scopeLiveCameraPreview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;background:#05070b}#scopeLiveVideoCapture:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0008,transparent 22%,transparent 62%,#000b)}.scope-live-camera-top,.scope-live-camera-bottom{position:absolute;z-index:2;left:0;right:0;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}.scope-live-camera-top{top:0}.scope-live-camera-bottom{bottom:0;display:flex;flex-direction:column;align-items:stretch}.scope-live-camera-back,.scope-live-camera-controls button{border:1px solid #ffffff55;background:#101827bb;color:#fff;border-radius:999px;padding:10px 14px;font-weight:800;backdrop-filter:blur(12px)}.scope-live-camera-label{font-size:11px;font-weight:900;letter-spacing:2px;text-shadow:0 1px 6px #000}.scope-live-look-control{display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:12px;font-weight:800;text-shadow:0 1px 6px #000}.scope-live-look-control select{width:auto;min-width:145px;margin:0;padding:8px 30px 8px 10px;border:1px solid #ffffff55;border-radius:20px;background:#101827dd;color:#fff;font-size:12px}.scope-live-camera-controls{display:flex;align-items:center;justify-content:center;gap:24px}.scope-live-camera-controls button{width:54px;height:54px;padding:0;font-size:25px}.scope-live-camera-controls .scope-live-camera-start{width:auto;min-width:124px;height:44px;padding:0 18px;font-size:14px;border-radius:24px;background:#e9b94e;color:#172033;border:0}.scope-live-camera-controls .scope-live-camera-record{width:66px;height:66px;border:5px solid #fff;background:#e43c4b;color:#fff}.scope-live-camera-controls button:disabled{opacity:.35}.scope-live-camera-bottom #scopeLiveCameraStatus{font-size:12px;text-align:center;text-shadow:0 1px 6px #000;min-height:20px}.scope-live-camera-bottom>a{color:#fff;text-align:center;font-weight:800;text-decoration:underline}@media(max-width:850px){body.scope-app #aiStudioLiveVideo.active{position:fixed!important;inset:var(--scope-header-bottom,132px) 0 var(--scope-dock-height,76px)!important;z-index:23!important;margin:0!important;padding:0!important;max-width:none!important;width:100vw!important;overflow:hidden!important;background:#05070b!important}body.scope-app #aiStudioLiveVideo.active #scopeLiveVideoCapture{height:100%!important;min-height:0!important;width:100%!important}body.scope-app #aiStudioLiveVideo.active .scope-live-camera-bottom{padding-bottom:max(14px,env(safe-area-inset-bottom))}}';
+  document.head.appendChild(liveCss);
+  let liveCameraStream=null,liveCameraRecorder=null,liveCameraChunks=[],liveFacing='user',liveCameraUrl=null,liveCanvas=null,liveCanvasStream=null,liveDrawFrame=0;
+  const liveStatus=message=>{const el=document.getElementById('scopeLiveCameraStatus');if(el)el.textContent=message};
+  const livePreview=document.getElementById('scopeLiveCameraPreview'),liveStart=document.getElementById('scopeLiveCameraStart'),liveFlip=document.getElementById('scopeLiveCameraFlip'),liveRecord=document.getElementById('scopeLiveCameraRecord'),liveDownload=document.getElementById('scopeLiveCameraDownload');
+  const liveLighting=document.getElementById('scopeLiveLighting');
+  const liveLookFilters={natural:'none',studio:'brightness(1.08) contrast(1.06) saturate(1.06)',warm:'brightness(1.08) contrast(1.04) sepia(.12) saturate(1.12)',bright:'brightness(1.18) contrast(1.03) saturate(1.05)',cinematic:'contrast(1.14) saturate(.88) brightness(1.02)'};
+  function applyLiveLighting(){if(livePreview)livePreview.style.filter=liveLookFilters[liveLighting?.value]||'none'}
+  function prepareLiveCanvas(){if(!liveCanvas)liveCanvas=document.createElement('canvas');const track=liveCameraStream?.getVideoTracks()[0],settings=track?.getSettings?.()||{};liveCanvas.width=settings.width||livePreview.videoWidth||1280;liveCanvas.height=settings.height||livePreview.videoHeight||720;}
+  function drawLiveCanvas(){if(!liveCanvas||!livePreview||livePreview.readyState<2)return;const ctx=liveCanvas.getContext('2d');if(!ctx)return;ctx.filter=liveLookFilters[liveLighting?.value]||'none';ctx.drawImage(livePreview,0,0,liveCanvas.width,liveCanvas.height);liveDrawFrame=requestAnimationFrame(drawLiveCanvas)}
+  liveLighting?.addEventListener('change',applyLiveLighting);
+  async function openLiveCamera(){
+   try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera and microphone are not supported in this browser. Open SCOPE in Chrome over HTTPS.');
+    liveStatus('Requesting camera and microphone permission…');
+    liveCameraStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{facingMode:{ideal:liveFacing},width:{ideal:1080},height:{ideal:1920}}});
+    livePreview.srcObject=liveCameraStream;await livePreview.play().catch(()=>{});prepareLiveCanvas();applyLiveLighting();
+    liveStart.textContent='Camera Ready';liveStart.disabled=true;liveFlip.disabled=false;liveRecord.disabled=false;
+    liveStatus('Camera and microphone are ready. Tap the red button to record.');
+   }catch(error){liveStatus('Camera/microphone permission is required: '+(error?.message||error));liveStart.disabled=false;liveStart.textContent='Try Camera Again'}
   }
+  async function flipLiveCamera(){
+   if(!liveCameraStream)return;
+   const next=liveFacing==='user'?'environment':'user';let replacement;
+   try{replacement=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1080},height:{ideal:1920}}});const track=replacement.getVideoTracks()[0];if(!track)throw new Error('The selected camera is unavailable.');const old=liveCameraStream.getVideoTracks()[0];if(old){liveCameraStream.removeTrack(old);old.stop()}liveCameraStream.addTrack(track);liveFacing=next;livePreview.srcObject=liveCameraStream;await livePreview.play().catch(()=>{});prepareLiveCanvas();liveStatus(next==='user'?'Front camera selected.':'Back camera selected.')}catch(error){replacement?.getTracks().forEach(t=>t.stop());liveStatus('Could not flip camera: '+(error?.message||error))}
+  }
+  function recordLiveVideo(){
+   if(!liveCameraStream)return;
+   if(liveCameraRecorder?.state==='recording'){liveCameraRecorder.stop();liveRecord.textContent='●';liveRecord.disabled=true;liveFlip.disabled=false;return}
+   if(!window.MediaRecorder){liveStatus('Video recording is not supported by this browser. Update Chrome and try again.');return}
+   try{const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));liveCameraChunks=[];let recordStream=liveCameraStream;if(typeof liveCanvas?.captureStream==='function'){prepareLiveCanvas();if(liveDrawFrame)cancelAnimationFrame(liveDrawFrame);liveCanvasStream=liveCanvas.captureStream(30);drawLiveCanvas();recordStream=new MediaStream([...liveCanvasStream.getVideoTracks(),...liveCameraStream.getAudioTracks()])}liveCameraRecorder=new MediaRecorder(recordStream,mime?{mimeType:mime}:undefined);liveCameraRecorder.ondataavailable=e=>{if(e.data?.size)liveCameraChunks.push(e.data)};liveCameraRecorder.onstop=()=>{if(liveDrawFrame)cancelAnimationFrame(liveDrawFrame);liveDrawFrame=0;if(liveCanvasStream){liveCanvasStream.getTracks().forEach(t=>t.stop());liveCanvasStream=null}const blob=new Blob(liveCameraChunks,{type:liveCameraRecorder.mimeType||'video/webm'});if(liveCameraUrl)URL.revokeObjectURL(liveCameraUrl);liveCameraUrl=URL.createObjectURL(blob);liveDownload.href=liveCameraUrl;liveDownload.hidden=false;liveRecord.disabled=false;liveStatus('Recording ready. Save your video below.')};liveCameraRecorder.start(250);liveRecord.textContent='■';liveFlip.disabled=false;liveStatus('Recording video with microphone audio…')}catch(error){liveStatus('Could not start recording: '+(error?.message||error))}
+  }
+  liveStart.addEventListener('click',openLiveCamera);liveFlip.addEventListener('click',flipLiveCamera);liveRecord.addEventListener('click',recordLiveVideo);
+  window.scopeStopLiveStudioCamera=function(){try{if(liveCameraRecorder?.state==='recording')liveCameraRecorder.stop()}catch(_){}if(liveDrawFrame)cancelAnimationFrame(liveDrawFrame);liveDrawFrame=0;if(liveCanvasStream){liveCanvasStream.getTracks().forEach(t=>t.stop());liveCanvasStream=null}if(liveCameraStream){liveCameraStream.getTracks().forEach(t=>t.stop());liveCameraStream=null}livePreview.srcObject=null;liveStart.disabled=false;liveStart.textContent='Open Camera';liveFlip.disabled=true;liveRecord.disabled=true;liveRecord.textContent='●';};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)window.scopeStopLiveStudioCamera()});
+  const originalNavigateForLive=window.navigateScope;if(typeof originalNavigateForLive==='function'&&!originalNavigateForLive.__scopeLiveStudioCamera){const wrapped=function(id){if(id!=='aiStudioLiveVideo')window.scopeStopLiveStudioCamera();return originalNavigateForLive.apply(this,arguments)};wrapped.__scopeLiveStudioCamera=true;window.navigateScope=wrapped;}
+
+  if(studioCard)studioCard.remove();
+  aiStudio.querySelectorAll('[data-ai-tool]').forEach(function(button){
+   button.addEventListener('click',function(){
+    const routes={pictures:'aiStudioPictures',video:'aiStudioVideo',music:'aiStudioMusic',liveStudio:'aiStudioLiveStudio'};
+    const route=routes[button.dataset.aiTool];if(route)window.navigateScope(route);
+   });
+  });
  }
- const creatorPage=$('creatorStudio');
- if(creatorPage&&!creatorPage.querySelector('[data-open-ai-studio]')){
-  const action=document.createElement('div');
-  action.className='card';
-  action.style.margin='12px 0';
-  action.innerHTML='<div class="split"><div><b>✦ AI Creation Studio</b><div class="scope-mini">Open the dedicated workspace for AI image, video and music creation.</div></div><button type="button" class="btn small" data-open-ai-studio>Open AI Studio</button></div>';
-  action.querySelector('button').addEventListener('click',function(){window.navigateScope('aiStudio')});
-  creatorPage.insertBefore(action,creatorPage.firstChild);
+ const aiStudioCssId='scope-ai-studio-separated-pages';
+ if(!document.getElementById(aiStudioCssId)){
+  const style=document.createElement('style');style.id=aiStudioCssId;
+  style.textContent='.scope-ai-hub{max-width:980px;margin:0 auto;padding:8px 0 24px}.scope-ai-hub-head{margin:8px 0 20px}.scope-ai-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.scope-ai-choice{min-height:190px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:20px;border:1px solid #d9c38b;border-radius:18px;background:linear-gradient(145deg,#fff,#fbf7ec);color:#172033;box-shadow:0 8px 24px #1720330d;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s}.scope-ai-choice:hover{transform:translateY(-3px);box-shadow:0 14px 30px #17203318;border-color:#c69a3b}.scope-ai-choice-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#fff5d8,#ead19a);color:#785719;font-size:27px}.scope-ai-choice b{font-size:17px}.scope-ai-choice small{color:#687386;font-size:13px}.scope-ai-choice-arrow{margin-top:auto;color:#8b6720;font-size:12px;font-weight:800}.scope-ai-tool-page{max-width:900px;margin:0 auto;padding:8px 0 24px}.scope-ai-tool-head{margin-bottom:14px}.scope-ai-tool-head .eyebrow{margin-top:12px}.scope-ai-tool-content{display:grid;gap:12px}.scope-ai-tool-card{margin:0!important;background:#fff!important;color:#172033!important;border:1px solid #e0e5ec!important;border-radius:16px!important;box-shadow:0 6px 22px #1720330a}.scope-ai-tool-card h3,.scope-ai-tool-card label{color:#172033!important}.scope-ai-tool-card textarea,.scope-ai-tool-card input:not([type=checkbox]),.scope-ai-tool-card select{background:#f8fafc!important;color:#172033!important;border-color:#d6deea!important}.scope-ai-cost-note{background:#fff9e9!important;color:#775719!important;border:1px solid #ead7a5!important}@media(max-width:700px){.scope-ai-choice-grid{grid-template-columns:1fr;gap:10px}.scope-ai-choice{min-height:130px;padding:16px}.scope-ai-tool-page,.scope-ai-hub{padding:4px 0 18px}}';
+  document.head.appendChild(style);
  }
+ // AI Studio has one dedicated entry point; do not add a duplicate shortcut inside Creator Studio.
 
  // Add AI Studio to More without duplicating it.
  const sidebar=$('appSidebar');
@@ -14746,7 +14812,7 @@ function mount(){
  '<label>Low cut <span class="labval" id="scopeLabHpV">80 Hz</span><input id="scopeLabHp" type="range" min="30" max="180" value="80"></label><label>Bass <span class="labval" id="scopeLabBassV">0 dB</span><input id="scopeLabBass" type="range" min="-12" max="12" value="0"></label><label>Body · 250 Hz <span class="labval" id="scopeLabBodyV">0 dB</span><input id="scopeLabBody" type="range" min="-12" max="12" value="0"></label><label>Presence · 3 kHz <span class="labval" id="scopeLabPresenceV">0 dB</span><input id="scopeLabPresence" type="range" min="-12" max="12" value="0"></label><label>Air · 10 kHz <span class="labval" id="scopeLabAirV">0 dB</span><input id="scopeLabAir" type="range" min="-12" max="12" value="0"></label><label>Pitch / speed · track <span class="labval" id="scopeLabPitchV">0 semitones</span><input id="scopeLabPitch" type="range" min="-5" max="5" value="0"></label></div><p>Pitch shift here changes playback speed as well. True automatic pitch correction and independent time-stretching require a dedicated pitch-processing engine.</p></div>'+
  '<div class="labcard"><b>4. Dynamics, effects & mix</b><div class="labgrid" style="margin-top:10px"><label>Compression <span class="labval" id="scopeLabCompV">35%</span><input id="scopeLabComp" type="range" min="0" max="100" value="35"></label><label>Noise gate <span class="labval" id="scopeLabGateV">-48 dB</span><input id="scopeLabGate" type="range" min="-65" max="-20" value="-48"></label><label>Reverb <span class="labval" id="scopeLabVerbV">12%</span><input id="scopeLabVerb" type="range" min="0" max="70" value="12"></label><label>Delay / echo <span class="labval" id="scopeLabDelayV">0%</span><input id="scopeLabDelay" type="range" min="0" max="60" value="0"></label><label>Vocal level <span class="labval" id="scopeLabVolumeV">85%</span><input id="scopeLabVolume" type="range" min="0" max="120" value="85"></label><label>Stereo pan <span class="labval" id="scopeLabPanV">Centre</span><input id="scopeLabPan" type="range" min="-100" max="100" value="0"></label></div><div class="labrow"><button id="scopeLabPolish" class="primary" type="button">✦ Apply vocal polish</button><button id="scopeLabReset" type="button">Reset controls</button></div><p>Signal chain includes filtering, EQ, compression, a simple noise gate, reverb, delay, stereo positioning and a final output limiter.</p></div>'+
  '<div class="labcard"><b>Production roadmap</b><p>Next advanced modules: multi-track timeline and overdubbing, true auto-tune / pitch correction, independent time-stretch, vocal comping, stem separation, AI mix feedback, loudness analysis and mastering presets. These need dedicated processing engines; they are not falsely represented as active in this first workstation layer.</p></div>';
- page.appendChild(host);
+ const workspace=page.querySelector('#scopeLiveAudioWorkspace')||page;const freeBeats=document.createElement('div');freeBeats.className='labcard';freeBeats.id='scopeFreeOnlineBeats';freeBeats.innerHTML='<b>🎵 SCOPE Beat Library · TEST TRACKS</b><p>Temporary free tracks for testing Audio Studio playback. These will be replaced when the licensed SCOPE catalogue is ready.</p><div class=\'labcard\' style=\'margin-top:10px\'><div class=\'split\'><div><b>Afrobeat Afro Beat</b><div class=\'scope-mini\'>SolarFLEX · 1:48 · Pixabay free-use track</div></div><span class=\'badge\'>TEST</span></div><audio id=\'scopeBeatAfroPlayer\' controls preload=\'none\' style=\'width:100%;margin-top:10px\' src=\'https://cdn.pixabay.com/audio/2026-04-07-08-52-59-485.mp3\'></audio><p class=\'scope-mini\'>Track source and licence: <a href=\'https://pixabay.com/music/beats-afrobeat-afro-beat-515507/\' target=\'_blank\' rel=\'noopener noreferrer\'>Pixabay · SolarFLEX ↗</a>. Free under the Pixabay Content License; do not redistribute the beat as a standalone file.</p></div><p class=\'scope-mini\'>Use the 16-step beat maker below to create additional test rhythms while this temporary track plays.</p>';workspace.appendChild(freeBeats);workspace.appendChild(host);
  const defaults=[[0,8],[4,12],[0,2,4,6,8,10,12,14],[]],names=['KICK','SNARE','HAT','CLAP'],seq=$('scopeLabSequencer');
  names.forEach((name,r)=>{const line=document.createElement('div');line.style.cssText='display:grid;grid-template-columns:48px 1fr;gap:6px;align-items:center;margin:8px 0';const label=document.createElement('b');label.textContent=name;const grid=document.createElement('div');grid.className='steps';for(let i=0;i<16;i++){const b=document.createElement('button');b.type='button';b.className='step'+(defaults[r].includes(i)?' on':'');b.setAttribute('aria-label',name+' step '+(i+1));b.setAttribute('aria-pressed',defaults[r].includes(i)?'true':'false');b.addEventListener('click',()=>{b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on')?'true':'false')});grid.appendChild(b)}line.append(label,grid);seq.appendChild(line)});
  let ctx=null,stream=null,src=null,micSource=null,elSource=null,objectUrl=null,rec=null,chunks=[],beatTimer=null,step=0,gateAnim=0,sources=new Set(),nodes={};
@@ -15052,7 +15118,7 @@ body.scope-app .feed-card .more-menu-wrap>button[aria-label="Post options"]{marg
 (function(){
  'use strict';
  if(window.__scopeAiStudioMediaGuard)return;window.__scopeAiStudioMediaGuard=true;
- const studio=()=>document.getElementById('aiStudio');
+ const studio=()=>document.querySelector('.scope-view[id^="aiStudio"].active')||document.getElementById('aiStudio');
  const stopBeat=()=>{try{if(typeof window.scopeStopAiBeat==='function')window.scopeStopAiBeat()}catch(_){}};
  const pauseStudioAudio=()=>{const root=studio();if(root)root.querySelectorAll('audio,video').forEach(m=>{try{m.pause()}catch(_){}});try{if(typeof window.scopeSuspendAiStudioAudio==='function')window.scopeSuspendAiStudioAudio();else stopBeat()}catch(_){stopBeat()}};
  let mediaObserver=null,beatObserver=null;
