@@ -5998,7 +5998,12 @@ async function createPost() {
  if(!content&&!file&&!audioFile&&!onlineVal){notify('Write something or attach media/music.',true);return}
  const b=$('publishPost');b.disabled=true;
  try{
-  const frames=file?await scopeBuildMediaFrames(file):[],audioData=audioFile&&audioFile.size<=2000000?await scopeBlobToDataUri(audioFile):'';
+  let frames=[],mediaScanNeedsReview=false;
+  if(file){
+   try{frames=await scopeBuildMediaFrames(file)}
+   catch(scanError){mediaScanNeedsReview=true;console.warn('SCOPE image safety preview could not decode the selected file; the original upload will continue to private safety review.',scanError)}
+  }
+  const audioData=audioFile&&audioFile.size<=2000000?await scopeBlobToDataUri(audioFile):'';
   let image_url=null,video_url=null,audio_url=null,audio_title=null,audio_artist=null;
   const isVideo=!!(file&&(file.type.startsWith('video/')||/\.(mp4|webm|mov|m4v)$/i.test(file.name)));
   if(file){
@@ -6020,7 +6025,7 @@ async function createPost() {
   if(inserted.error)inserted=await db.from('posts').insert({user_id:currentUser.id,content,image_url,video_url,category,post_template:$('postTemplate')?.value||'plain'}).select('id').single();
   if(inserted.error||!inserted.data?.id)throw inserted.error||new Error('The post was saved without an ID for moderation.');
   const moderationText=content||audio_title||'New SCOPE media post';
-  const moderation=await scopeModerateContent('post',inserted.data.id,moderationText,frames,audioData,Boolean(audioFile&&!audioData),'post');
+  const moderation=await scopeModerateContent('post',inserted.data.id,moderationText,frames,audioData,mediaScanNeedsReview||Boolean(audioFile&&!audioData),'post');
   if(moderation.decision==='allow')notify(`Published as ${category==='professional'?'Professional':'Casual'} post!`);else notify('Your post is held privately for SCOPE safety review. '+(moderation.reason||''),true);
   $('postContent').value='';$('postImage').value='';$('postAudioFile').value='';scopeClearPostMusic();$('postCategory').value='';scopeChoosePostTemplate('plain');await loadFeed();
  }catch(e){notify(e.message,true)}finally{b.disabled=false}
@@ -16943,7 +16948,19 @@ body.scope-app header.scope-header>.scope-top-shortcuts>button{
 </style>
 
 <style id="scope-natural-media-no-black-matte-v1">
-/* Uploaded media keeps its source proportions. The post card remains the only frame. */
+/* Uploaded media fills the post's available width with no white side gutters or inner matte. */
+body.scope-app .feed-card .scope-download-wrap,
+body.scope-app #scopeProfileContent .scope-download-wrap,
+body.scope-app #reelsList .scope-download-wrap{
+ display:block!important;width:100%!important;max-width:100%!important;
+ margin:0!important;padding:0!important;box-sizing:border-box!important;
+ background:transparent!important;border:0!important;border-radius:0!important;
+}
+body.scope-app .feed-card .post-image,
+body.scope-app #scopeProfileContent .post-image{
+ width:100%!important;max-width:100%!important;height:auto!important;
+ object-fit:contain!important;background:transparent!important;
+}
 body.scope-app .post-image,
 body.scope-app .post-video,
 body.scope-app .feed-card .post-image,
