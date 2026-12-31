@@ -6057,14 +6057,31 @@ async function createReel(){
 
 async function loadFeed() {
   if(!currentUser)return;await scopeLoadPublicPages();
-  let postsQuery=db.from('posts').select('*').order('created_at',{ascending:false}).limit(100);
-  // Reels render only records with video URLs; avoid fetching unrelated posts
-  // and then loading reactions/comments for those records.
-  if(activeFeedTab==='reels')postsQuery=postsQuery.not('video_url','is',null);
-  const {data:posts,error}=await postsQuery;
-  if(error) {
-    $('feedList').innerHTML='<div class="empty">Feed error: '+esc(error.message)+'</div>';return
+  const geographyFilter=(activeFeedTab==='posts'||activeFeedTab==='reels')?window.scopeGetFeedGeographyFilter?.():null;
+  window.scopeGeoFeedFilterActive=Boolean(geographyFilter?.enabled);
+  window.scopeGeoFeedFilterArea=geographyFilter?.area||geographyFilter?.matchLocation||'';
+  const feedErrorBox=activeFeedTab==='reels'?'reelsList':'feedList';
+  let postsResult;
+  let matchingAuthorIds=null;
+  if(geographyFilter?.enabled){
+    const location=String(geographyFilter.matchLocation||'').replace(/[%_]/g,'').trim();
+    if(!location){$(feedErrorBox).innerHTML='<div class="empty">Scan and select a geography in My Geography to use this filter.</div>';return}
+    const {data:matchingProfiles,error:profileError}=await db.from('profiles').select('id').ilike('location','%'+location+'%').limit(1000);
+    if(profileError){$(feedErrorBox).innerHTML='<div class="empty">Geography filter could not load member locations: '+esc(profileError.message)+'</div>';return}
+    matchingAuthorIds=[...new Set((matchingProfiles||[]).map(profile=>profile.id).filter(Boolean))];
   }
+  let postsQuery=db.from('posts').select('*').order('created_at',{ascending:false}).limit(100);
+  // Keep the Reels request video-only, including when opened from the fixed top shortcut.
+  if(activeFeedTab==='reels')postsQuery=postsQuery.not('video_url','is',null);
+  if(matchingAuthorIds)postsQuery=matchingAuthorIds.length?postsQuery.in('user_id',matchingAuthorIds):null;
+  if(matchingAuthorIds&&!matchingAuthorIds.length)postsResult={data:[],error:null};
+  else postsResult=await postsQuery;
+  const {data:posts,error}=postsResult;
+  if(error) {
+    $(feedErrorBox).innerHTML='<div class="empty">Feed error: '+esc(error.message)+'</div>';return
+  }
+  window.scopeGeoFeedFilterActive=Boolean(geographyFilter?.enabled);
+  window.scopeGeoFeedFilterArea=geographyFilter?.area||geographyFilter?.matchLocation||'';
    scopeFeedCache=posts||[];const postIds=scopeFeedCache.map(p=>p.id); const [rr,cr]=await Promise.all([ postIds.length?db.from('post_reactions').select('id,post_id,user_id,reaction').in('post_id',postIds): {
     data:[]
   }, postIds.length?db.from('post_comments').select('id,post_id,user_id,page_id,content,created_at,audio_url,parent_id,moderation_status').in('post_id',postIds).order('created_at'): {
@@ -6074,7 +6091,7 @@ async function loadFeed() {
 }
  function renderFeed() {
   const box=$('feedList'),q=($('scopeFeedSearch')?.value||'').trim().toLowerCase(),mode=activeFeedPref||'all'; $('clearFilterBtn').style.display=q?'inline-flex':'none'; const terms=q.split(/\s+/).filter(Boolean);const rows=scopeFeedCache .filter(p=>p.post_type!=='reel'&&p.video_destination!=='reels'&&(p.user_id!==SCOPE_OWNER_UID||!!p.page_id)&&p.moderation_status!=='pending_ai_scan'&&p.moderation_status!=='under_review'&&p.moderation_status!=='removed'&&!blockedIds.has(p.user_id)&&!hiddenPostIds.has(p.id)&&(!q||terms.some(t=>[p.content,p.category,memberDisplayName(memberMap.get(p.user_id)),memberMap.get(p.user_id)?.username].some(v=>String(v||'').toLowerCase().includes(t))))&&(mode==='all'||String(p.category||'casual').toLowerCase()===mode)) .sort((a,b)=>{const pin=scopeOfficialPage?.pinned_post_id;return (b.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(b.user_id)?3:0)+scorePostForFeed(b)-((a.id===pin?100000:0)+(scopeProfessionalConnectionIds.has(a.user_id)?3:0)+scorePostForFeed(a))}); if(!rows.length) {
-    box.innerHTML='<div class="empty">No posts match.</div>';return
+    box.innerHTML=window.scopeGeoFeedFilterActive?'<div class="empty">No posts from members with a matching profile location in '+esc(window.scopeGeoFeedFilterArea||'your selected geography')+' yet. Turn off the geography filter to see worldwide posts.</div>':'<div class="empty">No posts match.</div>';return
   }
    let html='',adIdx=0; rows.forEach((p,i)=> {
     html+=renderPostCardHtml(p,'feed'); if(ownerAdFrequency>0&&activeFeedAdsCache.length&&(i+1)%ownerAdFrequency===0) {
@@ -6090,7 +6107,7 @@ function renderReels(){
   if(p.user_id===SCOPE_OWNER_UID&&!p.page_id)return false;
   return p.moderation_status!=='pending_ai_scan'&&p.moderation_status!=='under_review'&&p.moderation_status!=='removed'&&!blockedIds.has(p.user_id)&&!hiddenPostIds.has(p.id);
  }).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
- if(!reels.length){box.innerHTML='<div class="empty">No Reels currently available.</div>';return}
+ if(!reels.length){box.innerHTML=window.scopeGeoFeedFilterActive?'<div class="empty">No Reels from members with a matching profile location in '+esc(window.scopeGeoFeedFilterArea||'your selected geography')+' yet. Turn off the geography filter to see worldwide Reels.</div>':'<div class="empty">No Reels currently available.</div>';return}
  box.innerHTML=reels.map(p=>{
   const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},domId='reel-'+p.id,comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'),canDelete=p.user_id===currentUser.id||scopeOwnerAccess,authorAction=page?'scopeOpenPageProfile(\''+page.id+'\')':'openScopeProfile(\''+p.user_id+'\')';
   return '<article class="reel-card"><div class="reel-video-wrap"><video class="reel-autoplay-video" muted autoplay loop playsinline webkit-playsinline preload="auto" data-src="'+esc(scopeSafeUrl(publicProfileImage(p.video_url)))+'"'+(p.image_url&&p.image_url!==p.video_url&&scopeSafeUrl(publicProfileImage(p.image_url))?' poster="'+esc(scopeSafeUrl(publicProfileImage(p.image_url)))+'"':'')+' disablepictureinpicture></video></div><div class="reel-body"><div class="byline" onclick="'+authorAction+'">'+avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)+'<div><b>'+esc(memberDisplayName(prof))+'</b><div class="scope-mini">@'+esc(prof.username||'member')+' · '+new Date(p.created_at).toLocaleString()+'</div></div></div>'+(p.content?'<div class="post-text">'+formatPostText(p.content)+'</div>':'')+renderReactionRow(p.id,domId)+'<div class="post-actions"><button class="btn secondary small" onclick="scopeToggleComments(\''+domId+'\')">💬 '+(comments.length?'View comments ('+comments.length+')':'Comment')+'</button><button class="btn secondary small" onclick="repostPost(\''+p.id+'\')">🔁 Repost</button><button class="btn secondary small" title="Share this Reel outside SCOPE" aria-label="Share this Reel outside SCOPE" onclick="scopeSharePost(\''+p.id+'\')">↗ Share</button><button class="btn secondary small" title="Report video" aria-label="Report video" onclick="openReportModal(\''+p.id+'\')">⚑ Report</button>'+(canDelete?'<button class="btn danger small" onclick="deletePost(\''+p.id+'\')">🗑 Delete</button>':'')+'</div>'+renderCommentsBoxHtml(p.id,domId)+'</div></article>';
@@ -14338,7 +14355,7 @@ body.scope-app #reels .reel-card video{will-change:transform}
 (function(){if(window.__scopeStatusAutoExitNavigationV1)return;window.__scopeStatusAutoExitNavigationV1=true;document.addEventListener('click',function(event){const modal=document.getElementById('statusViewModal');if(!modal||!modal.classList.contains('open'))return;const target=event.target&&event.target.closest?event.target.closest('header,nav,.top-actions,.bottom-nav,.bottom-navigation,.mobile-nav,.top-nav,[data-scope-nav],.nav-item,[data-view],[onclick*="navigateScope"],[onclick*="scopeShowView"],[onclick*="switchView"],[onclick*="openAiChat"]'):null;if(!target||modal.contains(target))return;try{if(typeof window.scopeStopStatusAudio==='function')window.scopeStopStatusAudio()}catch(_){}try{modal.querySelectorAll('video,audio').forEach(function(m){m.pause()})}catch(_){}try{if(typeof window.closeStatusView==='function')window.closeStatusView();else modal.classList.remove('open')}catch(_){modal.classList.remove('open')}},true)})();
 </script>
 
-<script src="/geography.js?v=20261231-geo-v3" defer></script>
+<script src="/geography.js?v=20261231-geo-v4" defer></script>
 <script src="/scope-creator-workstation.js?v=20261231-creator-v8" defer></script>
 <script src="/scope-post-effects.js?v=20261231-effects-v2" defer></script>
 <script>
