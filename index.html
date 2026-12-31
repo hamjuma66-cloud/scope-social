@@ -11344,25 +11344,46 @@ body.scope-app #reelsSection>.scope-reel-publish-trigger{display:flex!important}
   }
  });
 
- // Put AI creation tools on their own page, never inside the AI Help conversation.
+ // AI Studio is a chooser first. Each creative tool then opens its own isolated page.
  let aiStudio=$('aiStudio');
  if(!aiStudio){
   aiStudio=document.createElement('section');
   aiStudio.id='aiStudio';
   aiStudio.className='section scope-view';
-  aiStudio.innerHTML='<div class="split"><div><h2 class="section-title">✦ SCOPE AI Studio</h2><p class="sub">Create images, videos and original music in a dedicated workspace, separate from SCOPE AI Help chat.</p></div><button type="button" class="btn secondary small" onclick="scopeMoreGo(\'creatorStudio\')">Creator Studio</button></div>';
   dashboard.appendChild(aiStudio);
  }
+ aiStudio.innerHTML='<div class="scope-ai-hub"><div class="scope-ai-hub-head"><div><div class="eyebrow">CREATE BEYOND THE ORDINARY</div><h2 class="section-title">✦ SCOPE AI Studio</h2><p class="sub">Choose one creative workspace to open. Each tool works on its own page.</p></div></div><div class="scope-ai-choice-grid"><button type="button" class="scope-ai-choice" data-ai-tool="pictures"><span class="scope-ai-choice-icon">✧</span><b>Picture Creation</b><small>Generate and edit images</small><span class="scope-ai-choice-arrow">Open workspace →</span></button><button type="button" class="scope-ai-choice" data-ai-tool="video"><span class="scope-ai-choice-icon">▶</span><b>Video Generation</b><small>Create short videos and scenes</small><span class="scope-ai-choice-arrow">Open workspace →</span></button><button type="button" class="scope-ai-choice" data-ai-tool="music"><span class="scope-ai-choice-icon">♫</span><b>Music Creation</b><small>Compose original songs and audio</small><span class="scope-ai-choice-arrow">Open workspace →</span></button></div></div>';
  const aiPanel=$('scopeAiStudioPanel');
  if(aiPanel){
   const studioCard=aiPanel.closest('.card');
-  if(studioCard){
-   studioCard.classList.add('scope-ai-studio-card');
-   const oldOpen=studioCard.querySelector('button[onclick*="scopeToggleAiStudio"]');
-   if(oldOpen)oldOpen.remove();
-   aiPanel.classList.remove('hidden');
-   if(studioCard.parentElement!==aiStudio)aiStudio.appendChild(studioCard);
-  }
+  const toolCards=Array.from(aiPanel.querySelectorAll(':scope > .card'));
+  const notice=aiPanel.querySelector(':scope > .notice');
+  const makeToolPage=(id,title,subtitle,cardIndexes)=>{
+   let page=$(id);
+   if(!page){page=document.createElement('section');page.id=id;page.className='section scope-view';dashboard.appendChild(page);}
+   page.innerHTML='<div class="scope-ai-tool-page"><div class="scope-ai-tool-head"><button type="button" class="btn secondary small" data-ai-back>← AI Studio</button><div class="eyebrow">SCOPE AI STUDIO</div><h2 class="section-title">'+title+'</h2><p class="sub">'+subtitle+'</p></div><div class="scope-ai-tool-content"></div></div>';
+   const area=page.querySelector('.scope-ai-tool-content');
+   if(notice){const n=notice.cloneNode(true);n.classList.add('scope-ai-cost-note');area.appendChild(n);}
+   cardIndexes.forEach(function(index){const card=toolCards[index];if(card){card.classList.add('scope-ai-tool-card');area.appendChild(card);}});
+   page.querySelector('[data-ai-back]').addEventListener('click',function(){window.navigateScope('aiStudio')});
+   return page;
+  };
+  makeToolPage('aiStudioPictures','Picture Creation','Generate a new image or edit an uploaded picture. This page contains picture tools only.',[0,1]);
+  makeToolPage('aiStudioVideo','Video Generation','Describe the scene, choose the format and generate your video. This page contains video tools only.',[2]);
+  makeToolPage('aiStudioMusic','Music Creation','Create original songs and instrumentals. This page contains music tools only.',[3]);
+  if(studioCard)studioCard.remove();
+  aiStudio.querySelectorAll('[data-ai-tool]').forEach(function(button){
+   button.addEventListener('click',function(){
+    const routes={pictures:'aiStudioPictures',video:'aiStudioVideo',music:'aiStudioMusic'};
+    const route=routes[button.dataset.aiTool];if(route)window.navigateScope(route);
+   });
+  });
+ }
+ const aiStudioCssId='scope-ai-studio-separated-pages';
+ if(!document.getElementById(aiStudioCssId)){
+  const style=document.createElement('style');style.id=aiStudioCssId;
+  style.textContent='.scope-ai-hub{max-width:980px;margin:0 auto;padding:8px 0 24px}.scope-ai-hub-head{margin:8px 0 20px}.scope-ai-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.scope-ai-choice{min-height:190px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:20px;border:1px solid #d9c38b;border-radius:18px;background:linear-gradient(145deg,#fff,#fbf7ec);color:#172033;box-shadow:0 8px 24px #1720330d;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s}.scope-ai-choice:hover{transform:translateY(-3px);box-shadow:0 14px 30px #17203318;border-color:#c69a3b}.scope-ai-choice-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#fff5d8,#ead19a);color:#785719;font-size:27px}.scope-ai-choice b{font-size:17px}.scope-ai-choice small{color:#687386;font-size:13px}.scope-ai-choice-arrow{margin-top:auto;color:#8b6720;font-size:12px;font-weight:800}.scope-ai-tool-page{max-width:900px;margin:0 auto;padding:8px 0 24px}.scope-ai-tool-head{margin-bottom:14px}.scope-ai-tool-head .eyebrow{margin-top:12px}.scope-ai-tool-content{display:grid;gap:12px}.scope-ai-tool-card{margin:0!important;background:#fff!important;color:#172033!important;border:1px solid #e0e5ec!important;border-radius:16px!important;box-shadow:0 6px 22px #1720330a}.scope-ai-tool-card h3,.scope-ai-tool-card label{color:#172033!important}.scope-ai-tool-card textarea,.scope-ai-tool-card input:not([type=checkbox]),.scope-ai-tool-card select{background:#f8fafc!important;color:#172033!important;border-color:#d6deea!important}.scope-ai-cost-note{background:#fff9e9!important;color:#775719!important;border:1px solid #ead7a5!important}@media(max-width:700px){.scope-ai-choice-grid{grid-template-columns:1fr;gap:10px}.scope-ai-choice{min-height:130px;padding:16px}.scope-ai-tool-page,.scope-ai-hub{padding:4px 0 18px}}';
+  document.head.appendChild(style);
  }
  const creatorPage=$('creatorStudio');
  if(creatorPage&&!creatorPage.querySelector('[data-open-ai-studio]')){
