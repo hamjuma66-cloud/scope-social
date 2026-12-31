@@ -10867,7 +10867,7 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
  function layout(){if(!document.body.classList.contains('scope-app'))return;const h=$('.scope-header'),m=document.querySelector('body.scope-app main');if(!h||!m)return;document.documentElement.style.setProperty('--scope-header-bottom',Math.ceil(h.getBoundingClientRect().bottom)+'px')}
  function repairShortcuts(){const nav=$('.scope-header .scope-top-shortcuts');if(!nav)return;const keys=['reels','live','community','profile','market'];keys.forEach(key=>{let b=nav.querySelector('[data-scope-shortcut="'+key+'"]');if(!b){b=document.createElement('button');b.type='button';b.dataset.scopeShortcut=key;b.textContent=key==='community'?'Community':key[0].toUpperCase()+key.slice(1);nav.appendChild(b)}b.hidden=false;b.onclick=function(e){e.preventDefault();e.stopPropagation();if(typeof window.scopeTopGo==='function')window.scopeTopGo(key)};b.setAttribute('aria-label','Open '+(key==='profile'?'Profile':key==='community'?'Community':key[0].toUpperCase()+key.slice(1))) });nav.querySelectorAll('[data-scope-shortcut]').forEach(b=>{if(!keys.includes(b.dataset.scopeShortcut))b.remove()});keys.forEach(key=>{const b=nav.querySelector('[data-scope-shortcut="'+key+'"]');if(b)nav.appendChild(b)})}
  function addReadMore(root){if(!root)return;root.querySelectorAll('.feed-card > .post-text:not(.scope-read-more-ready),.feed-card > .repost-embed > .post-text:not(.scope-read-more-ready)').forEach(el=>{el.classList.add('scope-read-more-ready');if((el.textContent||'').trim().length<280&&el.scrollHeight<=el.clientHeight+4)return;el.classList.add('scope-read-collapsed');const btn=document.createElement('button');btn.type='button';btn.className='scope-read-more';btn.textContent='Read more';btn.setAttribute('aria-expanded','false');btn.addEventListener('click',()=>{const collapsed=el.classList.toggle('scope-read-collapsed');el.classList.toggle('scope-read-expanded',!collapsed);btn.textContent=collapsed?'Read more':'Read less';btn.setAttribute('aria-expanded',String(!collapsed))});el.insertAdjacentElement('afterend',btn)})}
- function start(){repairShortcuts();layout();const h=$('.scope-header');if(h&&'ResizeObserver'in window)new ResizeObserver(layout).observe(h);window.addEventListener('resize',layout,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(layout,120),{passive:true});['#feedList','#reelsList'].forEach(sel=>{const root=$(sel);if(root){addReadMore(root);new MutationObserver(()=>addReadMore(root)).observe(root,{childList:true,subtree:true})}});const classObserver=new MutationObserver(()=>{if(document.body.classList.contains('scope-app')){repairShortcuts();layout()}});classObserver.observe(document.body,{attributes:true,attributeFilter:['class']});document.addEventListener('click',e=>{if(e.target.closest('.scope-top-shortcuts button'))setTimeout(layout,80)})}
+ function start(){repairShortcuts();layout();const h=$('.scope-header');if(h&&'ResizeObserver'in window)new ResizeObserver(layout).observe(h);window.addEventListener('resize',layout,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(layout,120),{passive:true});['#feedList','#reelsList','#scopeProfileContent'].forEach(sel=>{const root=$(sel);if(root){addReadMore(root);new MutationObserver(()=>addReadMore(root)).observe(root,{childList:true,subtree:true})}});const classObserver=new MutationObserver(()=>{if(document.body.classList.contains('scope-app')){repairShortcuts();layout()}});classObserver.observe(document.body,{attributes:true,attributeFilter:['class']});document.addEventListener('click',e=>{if(e.target.closest('.scope-top-shortcuts button'))setTimeout(layout,80)})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
@@ -16642,7 +16642,7 @@ body.scope-app .scope-call-log-card small{display:block;margin-top:3px;font-size
 <script src="/scope-final-quality-pass.js?v=20261231-gold-joined-compact-header-v3" defer></script>
 <script src="/scope-performance-observer.js?v=1" defer></script>
 <script src="/scope-mobile-stability.js?v=1" defer></script>
-<script src="/scope-profile-theater-boundaries.js?v=20261230-p3" defer></script>
+<script src="/scope-profile-theater-boundaries.js?v=20261231-profile-white-feed-parity-v2" defer></script>
 
 <style id="scope-final-fixed-five-shortcuts-and-two-live-modes-v1">
 @media(max-width:850px){
@@ -16908,6 +16908,28 @@ body.scope-app header.scope-header>.scope-top-shortcuts>button{
  body.scope-app nav.scope-top-shortcuts button,
  body.scope-app .scope-top-shortcuts button{
   min-height:36px!important;height:36px!important;
+ }
+}
+</style>
+
+<!-- SCOPE: one aligned shortcut strip; keep it in normal header flow. -->
+<style id="scope-single-aligned-shortcut-strip-v2">
+@media(max-width:850px){
+ body.scope-app header.scope-header{gap:0!important;border-bottom:0!important;overflow:visible!important}
+ body.scope-app header.scope-header>.scope-top-shortcuts,
+ body.scope-app header.scope-header nav.scope-top-shortcuts,
+ body.scope-app .scope-header .scope-top-shortcuts{
+  position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:4px 6px 5px!important;box-sizing:border-box!important;
+  align-self:stretch!important;border-top:1px solid #e9b94e!important;
+  border-bottom:1px solid #e9b94e!important;border-left:0!important;border-right:0!important;
+  border-radius:0!important;box-shadow:none!important;background:#091a2d!important;
+  transform-origin:top center!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button{
+  min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;
  }
 }
 </style>
