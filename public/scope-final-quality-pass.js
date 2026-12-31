@@ -390,7 +390,8 @@
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
     window.addEventListener('scroll',handleScroll,{passive:true});
-    document.querySelector('main')?.addEventListener('scroll',handleScroll,{passive:true});
+    const mainScroller=document.querySelector('main');
+    mainScroller?.addEventListener('scroll',()=>{const y=mainScroller.scrollTop;targetProgress=Math.max(0,Math.min(1,y/COLLAPSE_DISTANCE));queueFrame();},{passive:true});
     header.classList.remove('scope-shortcuts-hidden');
     applyProgress();
     syncViewportVars();
