@@ -235,6 +235,19 @@
     const COLLAPSE_DISTANCE=150;
     const positions=new WeakMap();
     let progress=0,targetProgress=0,frame=0;
+    const forceShortcutContrast=()=>{
+      nav.querySelectorAll('button').forEach(button=>{
+        [button,...button.querySelectorAll('*')].forEach(node=>{
+          node.style.setProperty('color','#ffe29a','important');
+          node.style.setProperty('-webkit-text-fill-color','#ffe29a','important');
+          node.style.setProperty('background-clip','border-box','important');
+          node.style.setProperty('-webkit-background-clip','border-box','important');
+          node.style.setProperty('text-shadow','0 1px 2px #000','important');
+          node.style.setProperty('font-weight','800','important');
+        });
+      });
+    };
+    forceShortcutContrast();
 
     nav.style.setProperty('box-sizing','border-box','important');
     nav.style.setProperty('overflow','hidden','important');
@@ -242,6 +255,7 @@
     nav.style.setProperty('will-change','height,opacity,transform','important');
 
     function applyProgress(){
+      forceShortcutContrast();
       const eased=progress*progress*(3-2*progress);
       const remaining=1-eased;
       const height=metrics.height*remaining;
