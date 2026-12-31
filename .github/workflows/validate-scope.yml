@@ -340,7 +340,7 @@ jobs:
               throw new Error('Focused comments layout failed: '+JSON.stringify(open));
             }
             await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(r));stage.scrollTop=140;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
-            const hidden=await page.locator('header.scope-header').evaluate(el=>{const nav=document.querySelector('.scope-top-shortcuts');const progress=Number(el.style.getPropertyValue('--scope-shortcut-progress'));return progress>0&&progress<1&&nav.getBoundingClientRect().height>0&&nav.getBoundingClientRect().height<52});
+            const hidden=await page.locator('header.scope-header').evaluate(el=>{const nav=document.querySelector('.scope-top-shortcuts');const progress=Number(el.style.getPropertyValue('--scope-shortcut-progress'));const headerRect=el.getBoundingClientRect(),navRect=nav.getBoundingClientRect(),zNav=Number(getComputedStyle(nav).zIndex),zHeader=Number(getComputedStyle(el).zIndex);return progress>0&&progress<1&&navRect.height>0&&navRect.height<52&&navRect.top<headerRect.bottom&&zNav<zHeader});
             if(!hidden)throw new Error('Shortcut strip did not progressively collapse during comments scrolling.');
             await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
             await page.waitForTimeout(700);
