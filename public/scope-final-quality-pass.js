@@ -98,11 +98,15 @@
 
   function syncViewportVars(){
     const h=document.querySelector('body.scope-app header.scope-header'),d=$('mobileDock');
-    if(h)document.documentElement.style.setProperty('--scope-header-bottom',Math.max(56,Math.ceil(h.getBoundingClientRect().height))+'px');
+    const nav=h?.nextElementSibling?.matches('.scope-top-shortcuts')?h.nextElementSibling:h?.querySelector('.scope-top-shortcuts');
+    const logoBottom=h?Math.ceil(h.getBoundingClientRect().bottom+1):56;
+    document.documentElement.style.setProperty('--scope-logo-bottom',Math.max(56,logoBottom)+'px');
+    const navBottom=nav?Math.ceil(nav.getBoundingClientRect().bottom):logoBottom;
+    document.documentElement.style.setProperty('--scope-header-bottom',Math.max(logoBottom,navBottom)+'px');
     if(d)document.documentElement.style.setProperty('--scope-dock-height',Math.max(64,Math.ceil(d.getBoundingClientRect().height))+'px');
   }
   syncViewportVars();window.addEventListener('resize',syncViewportVars,{passive:true});
-  if('ResizeObserver'in window){const ro=new ResizeObserver(syncViewportVars);const h=document.querySelector('header.scope-header'),d=$('mobileDock');if(h)ro.observe(h);if(d)ro.observe(d)}
+  if('ResizeObserver'in window){const ro=new ResizeObserver(syncViewportVars);const h=document.querySelector('header.scope-header'),nav=h?.nextElementSibling?.matches('.scope-top-shortcuts')?h.nextElementSibling:null,d=$('mobileDock');if(h)ro.observe(h);if(nav)ro.observe(nav);if(d)ro.observe(d)}
 
   function fixCommentsOverlay(){
     const overlay=$('scopeFocusedCommentsOverlay');if(!overlay||!overlay.classList.contains('open'))return;
@@ -214,7 +218,7 @@
   }
   function installNavigationPolish(){
     const header=document.querySelector('header.scope-header');
-    const nav=header?.querySelector('.scope-top-shortcuts');
+    const nav=header?.nextElementSibling?.matches('.scope-top-shortcuts')?header.nextElementSibling:header?.querySelector('.scope-top-shortcuts');
     const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
     if(more){more.setAttribute('aria-label','Open More menu');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true')}
     if(!header||!nav||header.dataset.scopeShortcutScrollBound==='1')return;
@@ -228,9 +232,7 @@
       height:Math.max(0,nav.getBoundingClientRect().height),
       paddingTop:parseFloat(style.paddingTop)||0,
       paddingBottom:parseFloat(style.paddingBottom)||0,
-      borderTop:parseFloat(style.borderTopWidth)||0,
-      gap:parseFloat(getComputedStyle(header).rowGap||getComputedStyle(header).gap)||0,
-      headerPaddingBottom:parseFloat(getComputedStyle(header).paddingBottom)||0
+      borderTop:parseFloat(style.borderTopWidth)||0
     };
     const COLLAPSE_DISTANCE=150;
     const positions=new WeakMap();
@@ -268,10 +270,7 @@
       nav.style.setProperty('opacity',remaining.toFixed(4),'important');
       nav.style.setProperty('transform','translate3d(0,'+(-8*eased).toFixed(3)+'px,0)','important');
       nav.style.setProperty('pointer-events',eased>=0.995?'none':'auto','important');
-      header.style.setProperty('gap',(metrics.gap*remaining).toFixed(3)+'px','important');
-      header.style.setProperty('padding-bottom',(metrics.headerPaddingBottom*remaining).toFixed(3)+'px','important');
       header.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
-      header.style.setProperty('--scope-shortcut-base-bottom',(-10*remaining).toFixed(3)+'px');
       document.documentElement.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
       header.classList.toggle('scope-shortcuts-hidden',eased>=0.995);
     }
@@ -319,8 +318,6 @@
         metrics.paddingTop=parseFloat(next.paddingTop)||0;
         metrics.paddingBottom=parseFloat(next.paddingBottom)||0;
         metrics.borderTop=parseFloat(next.borderTopWidth)||0;
-        metrics.gap=parseFloat(getComputedStyle(header).rowGap||getComputedStyle(header).gap)||0;
-        metrics.headerPaddingBottom=parseFloat(getComputedStyle(header).paddingBottom)||0;
         applyProgress();
       }
       queueFrame();
