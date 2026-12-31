@@ -98,6 +98,36 @@
   background:#fff!important;color:#171717!important;border-color:#e5e7eb!important;box-shadow:none!important;
  }
 
+  /* Profile is white throughout; profile posts mirror the main Feed card styling. */
+  body.scope-app #scopeProfileModal,body.scope-app #scopeProfileModal.open,
+  body.scope-app #scopeProfileModal .scope-modal-inner,
+  body.scope-app #scopeProfileModal.open>.scope-modal-inner,
+  body.scope-app #scopeProfileModal #scopeProfileContent,
+  body.scope-app #scopeProfileContent,body.scope-app #scopeProfileContent .profile-hero,
+  body.scope-app #scopeProfileContent>.scope-editbox,body.scope-app #scopeProfileContent>.card,
+  body.scope-app #scopeProfileContent>.profile-section,body.scope-app #scopeProfileContent .profile-details,
+  body.scope-app #scopeProfileContent .profile-stats,body.scope-app #scopeProfileContent .profile-stat,
+  body.scope-app #scopeProfileContent .scope-profile-section{background:#fff!important;color:#172033!important}
+  body.scope-app #scopeProfileContent article.feed-card,body.scope-app #scopeProfileContent>.feed-card{
+    display:block!important;position:relative!important;box-sizing:border-box!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;margin:0 0 14px!important;padding:14px!important;
+    border:1px solid #d8e2ed!important;border-left:4px solid #1769aa!important;border-radius:15px!important;
+    background:#fff!important;color:#172033!important;box-shadow:0 5px 18px #1720330a!important;overflow:visible!important;
+  }
+  body.scope-app #scopeProfileContent .feed-card .post-text{color:#172033!important;font-size:17px!important;line-height:1.65!important;margin:13px 0 8px!important;overflow-wrap:anywhere!important}
+  body.scope-app #scopeProfileContent .feed-card .sub,body.scope-app #scopeProfileContent .feed-card .muted,
+  body.scope-app #scopeProfileContent .feed-card .scope-mini{color:#64748b!important}
+  body.scope-app #scopeProfileContent .feed-card .badge{background:#eaf3fc!important;color:#17517e!important;border-color:#c5d9ed!important}
+  body.scope-app #scopeProfileContent .feed-card .badge.sponsored{background:#e8f7ef!important;color:#176443!important;border-color:#b8e3cc!important}
+  body.scope-app #scopeProfileContent .feed-card .badge.live{background:#fff0f1!important;color:#a51f32!important;border-color:#f0c4ca!important}
+  body.scope-app #scopeProfileContent .feed-card .post-actions .btn,body.scope-app #scopeProfileContent .feed-card .stats-btn,
+  body.scope-app #scopeProfileContent .feed-card .comment-actions button{color:#1769aa!important}
+  body.scope-app #scopeProfileContent .feed-card .react-btn{background:#eef4fb!important;color:#244c78!important;border-color:#cbd8e8!important}
+  body.scope-app #scopeProfileContent .feed-card .react-btn.active{background:#e8e1ff!important;color:#4d348f!important;border-color:#b7a6eb!important}
+  body.scope-app #scopeProfileContent .feed-card .post-image,body.scope-app #scopeProfileContent .feed-card .post-video{
+    display:block!important;width:100%!important;height:auto!important;max-height:min(48dvh,420px)!important;object-fit:contain!important;border-radius:10px!important}
+  body.scope-app #scopeProfileContent .feed-card .post-actions,body.scope-app #scopeProfileContent .feed-card .react-row{
+    display:flex!important;flex-wrap:wrap!important;gap:7px!important;align-items:center!important}
  `;
  document.head.appendChild(style);
 
