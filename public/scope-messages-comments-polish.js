@@ -129,21 +129,19 @@
  body.scope-app #aiChatMessages .bubble.theirs{
   align-self:flex-start!important;margin-right:auto!important;
  }
-  /* One continuous scroll surface for the Messages inbox. */
-  @media(max-width:850px){
-   body.scope-app #messages.scope-view.active{
-    overflow-x:hidden!important;overflow-y:auto!important;
-    -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
-    touch-action:pan-y!important;scrollbar-width:thin!important;
-   }
-   body.scope-app #messages #inboxView{
-    flex:0 0 auto!important;min-height:max-content!important;height:auto!important;
-    overflow:visible!important;touch-action:pan-y!important;
-   }
-   body.scope-app #messages #inboxView>#conversationList{
-    flex:0 0 auto!important;min-height:max-content!important;height:auto!important;
-    max-height:none!important;overflow:visible!important;touch-action:pan-y!important;
-   }
+  /* One continuous scroll surface for the Messages inbox (not a nested list scroller). */
+  body.scope-app #messages.scope-view.active{
+   overflow-x:hidden!important;overflow-y:auto!important;
+   -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+   touch-action:pan-y!important;scrollbar-width:thin!important;
+  }
+  body.scope-app #messages #inboxView{
+   flex:0 0 auto!important;min-height:max-content!important;height:auto!important;
+   overflow:visible!important;touch-action:pan-y!important;
+  }
+  body.scope-app #messages #inboxView>#conversationList{
+   flex:0 0 auto!important;min-height:max-content!important;height:auto!important;
+   max-height:none!important;overflow:visible!important;touch-action:pan-y!important;
   }
   /* Readable SCOPE comment bubbles: warm gold-tinted surface, generous text area. */
   body.scope-app #scopeFocusedCommentsOverlay .scope-comment,
