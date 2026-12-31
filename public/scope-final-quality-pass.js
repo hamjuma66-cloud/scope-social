@@ -394,6 +394,7 @@
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
     window.addEventListener('scroll',handleScroll,{passive:true});
+    document.querySelector('main')?.addEventListener('scroll',handleScroll,{passive:true});
     header.classList.remove('scope-shortcuts-hidden');
     applyProgress();
     syncViewportVars();
