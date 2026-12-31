@@ -54,6 +54,33 @@
  }
  body.scope-app #scopeProfileContent article.feed-card .more-menu-wrap{position:relative!important}
  body.scope-app #scopeProfileContent article.feed-card .dropdown-menu{z-index:600!important}
+ /* Remove the old navy modal shell/header: profile information is pure white. */
+ body.scope-app #scopeProfileModal,
+ body.scope-app #scopeProfileModal.open,
+ body.scope-app #scopeProfileModal .scope-modal-inner,
+ body.scope-app #scopeProfileModal.open>.scope-modal-inner,
+ body.scope-app #scopeProfileModal #scopeProfileContent,
+ body.scope-app #scopeProfileModal .scope-modal-inner>.split{
+  background:#fff!important;color:#171717!important;
+ }
+ body.scope-app #scopeProfileModal .scope-modal-inner>.split{
+  border:0!important;box-shadow:none!important;padding:8px 0 12px!important;
+ }
+ body.scope-app #scopeProfileContent .profile-hero{
+  background:#fff!important;color:#171717!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;
+ }
+ body.scope-app #scopeProfileContent>.scope-editbox,
+ body.scope-app #scopeProfileContent>.card,
+ body.scope-app #scopeProfileContent>.profile-section,
+ body.scope-app #scopeProfileContent .profile-details,
+ body.scope-app #scopeProfileContent .profile-stats,
+ body.scope-app #scopeProfileContent .profile-stat,
+ body.scope-app #scopeProfileContent .scope-profile-section{
+  background:#fff!important;color:#171717!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ /* Do not style profile feed-card surfaces: their original Feed renderer owns their boundaries and colours. */
  /* Make the whole profile canvas and its information sections consistently white. */
  body.scope-app #scopeProfileModal.open,
  body.scope-app #scopeProfileModal.open>.scope-modal-inner,
