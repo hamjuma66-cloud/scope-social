@@ -268,7 +268,7 @@
       nav.style.setProperty('padding-bottom',(metrics.paddingBottom*remaining).toFixed(3)+'px','important');
       nav.style.setProperty('border-top-width',(metrics.borderTop*remaining).toFixed(3)+'px','important');
       nav.style.setProperty('opacity',remaining.toFixed(4),'important');
-      nav.style.setProperty('transform','translate3d(0,'+(-8*eased).toFixed(3)+'px,0)','important');
+      nav.style.setProperty('transform','translate3d(0,'+(-metrics.height*eased).toFixed(3)+'px,0)','important');
       nav.style.setProperty('pointer-events',eased>=0.995?'none':'auto','important');
       header.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
       document.documentElement.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
