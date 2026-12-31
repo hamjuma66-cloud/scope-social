@@ -253,7 +253,7 @@ jobs:
           const browser=await chromium.launch({headless:true});
           try{
             const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><header class="scope-header" style="display:flex;flex-direction:column;gap:8px;padding:8px"><div class="brand-wrap" style="height:52px">SCOPE</div><nav class="scope-top-shortcuts" style="height:52px;min-height:52px;padding:7px 0;border-top:1px solid #53657b">Reels · Live · Community · Profile · Market</nav></header><main style="position:fixed;top:120px;bottom:64px;left:0;right:0;overflow-y:auto"><div style="height:1800px">Scrollable feed</div></main><nav id="mobileDock" style="position:fixed;left:0;right:0;bottom:0;height:64px">Feed · People · Chats · Alerts · More</nav></body></html>');
+            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><header class="scope-header" style="position:fixed;top:0;left:0;right:0;display:flex;flex-direction:column;padding:8px"><div class="brand-wrap" style="height:52px">SCOPE</div></header><nav class="scope-top-shortcuts" style="position:fixed;top:68px;left:0;right:0;height:52px;min-height:52px;padding:7px 0;border-top:1px solid #53657b">Reels · Live · Community · Profile · Market</nav><main style="position:fixed;top:120px;bottom:64px;left:0;right:0;overflow-y:auto"><div style="height:1800px">Scrollable feed</div></main><nav id="mobileDock" style="position:fixed;left:0;right:0;bottom:0;height:64px">Feed · People · Chats · Alerts · More</nav></body></html>');
             await page.addScriptTag({path:'dist/scope-final-quality-pass.js'});
             await page.waitForFunction(()=>document.querySelector('header.scope-header')?.dataset.scopeShortcutScrollBound==='1');
             const initial=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,header:document.querySelector('header.scope-header').getBoundingClientRect().height}));
@@ -292,8 +292,9 @@ jobs:
           try {
             const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
             await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app">
-              <header class="scope-header"><div style="height:56px">SCOPE</div><nav class="scope-top-shortcuts" style="height:44px">Reels · Live · Community · Profile · Market</nav></header>
-              <main style="position:fixed;top:110px;bottom:64px;left:0;right:0;overflow-y:auto"><div id="dashboard">
+              <header class="scope-header" style="position:fixed;top:0;left:0;right:0"><div style="height:56px">SCOPE</div></header>
+              <nav class="scope-top-shortcuts" style="position:fixed;top:56px;left:0;right:0;height:44px">Reels · Live · Community · Profile · Market</nav>
+              <main style="position:fixed;top:100px;bottom:64px;left:0;right:0;overflow-y:auto"><div id="dashboard">
                 <article class="feed-card"><div class="byline">SCOPE member</div><div class="post-text post-template" style="background:rgb(30,80,120);color:rgb(255,255,255);width:100%;aspect-ratio:1 / 1">A test post that remains scrollable above its comments.</div>
                   <div class="post-actions"><button type="button" onclick="openPostComments()">Comment</button></div>
                   <div class="scope-editbox hidden" id="scope-comments-qa">
@@ -305,6 +306,7 @@ jobs:
             </body></html>`);
             await page.addScriptTag({ path: 'dist/scope-feed-comments-focus.js' });
             await page.addScriptTag({ path: 'dist/scope-final-quality-pass.js' });
+            await page.addScriptTag({ path: 'dist/scope-messages-comments-polish.js' });
             const before = await page.locator('#scope-comments-qa').evaluate(el => getComputedStyle(el).display === 'none');
             if (!before) throw new Error('Comments must remain hidden until the Comments control is tapped.');
             await page.locator('.post-actions button').click();
@@ -329,14 +331,16 @@ jobs:
                 previewBackground:getComputedStyle(stage.querySelector('.scope-focused-comments-post .post-text')).backgroundColor,
                 stageBackground:getComputedStyle(stage).backgroundColor,
                 closeSticky:getComputedStyle(close).position==='sticky',
-                dockClear:overlay.getBoundingClientRect().bottom<=dock.getBoundingClientRect().top+1
+                dockClear:overlay.getBoundingClientRect().bottom<=dock.getBoundingClientRect().top+1,
+                navBottom:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().bottom,
+                overlayTop:overlay.getBoundingClientRect().top
               };
             });
-            if(!open.open||!open.scrollable||open.bubbleBackground!=='rgb(18, 59, 103)'||open.bubbleText!=='rgb(255, 255, 255)'||open.bubbleWidth>=open.stageWidth||!open.previewPresent||!open.previewAboveComments||open.previewBackground!=='rgb(30, 80, 120)'||open.stageBackground!=='rgb(255, 255, 255)'||!open.closeSticky||!open.dockClear) {
+            if(!open.open||!open.scrollable||open.bubbleBackground!=='rgb(255, 244, 213)'||open.bubbleText!=='rgb(37, 52, 72)'||open.bubbleWidth>=open.stageWidth||!open.previewPresent||!open.previewAboveComments||open.previewBackground!=='rgb(30, 80, 120)'||open.stageBackground!=='rgb(255, 255, 255)'||!open.closeSticky||!open.dockClear||open.overlayTop<open.navBottom-1) {
               throw new Error('Focused comments layout failed: '+JSON.stringify(open));
             }
             await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(r));stage.scrollTop=140;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
-            const hidden=await page.locator('header.scope-header').evaluate(el=>{const nav=el.querySelector('.scope-top-shortcuts');const progress=Number(el.style.getPropertyValue('--scope-shortcut-progress'));return progress>0&&progress<1&&nav.getBoundingClientRect().height>0&&nav.getBoundingClientRect().height<52});
+            const hidden=await page.locator('header.scope-header').evaluate(el=>{const nav=document.querySelector('.scope-top-shortcuts');const progress=Number(el.style.getPropertyValue('--scope-shortcut-progress'));return progress>0&&progress<1&&nav.getBoundingClientRect().height>0&&nav.getBoundingClientRect().height<52});
             if(!hidden)throw new Error('Shortcut strip did not progressively collapse during comments scrolling.');
             await page.evaluate(async()=>{const stage=document.querySelector('#scopeFocusedCommentsStage');stage.scrollTop=0;stage.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
             await page.waitForTimeout(700);
@@ -346,7 +350,21 @@ jobs:
             await page.locator('#scopeFocusedCommentsOverlay').waitFor({state:'detached',timeout:5000});
             const closed=(await page.locator('#scopeFocusedCommentsOverlay').count())===0;
             if(!closed)throw new Error('Close control did not return to the feed.');
-            console.log('MOBILE_COMMENTS_NAV_TEST',JSON.stringify({open,hidden,restored,closed}));
+            await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app">
+              <section id="messages" class="scope-view active" style="position:fixed;top:100px;bottom:64px;left:0;right:0;display:flex;flex-direction:column;overflow:hidden">
+                <div id="inboxView"><div class="split"><h2>Messages</h2></div><div class="convo-item ai-pin">SCOPE AI Help</div>
+                  <div id="conversationList">${Array.from({length:18},(_,i)=>'<div class="convo-item">Conversation '+(i+1)+'</div>').join('')}</div>
+                </div>
+              </section>
+            </body></html>`);
+            await page.addScriptTag({ path: 'dist/scope-messages-comments-polish.js' });
+            const inboxScroll=await page.evaluate(()=>{
+              const root=document.querySelector('#messages'),inbox=document.querySelector('#inboxView'),list=document.querySelector('#conversationList');
+              const before=root.scrollTop;root.scrollTop=240;
+              return {overflow:getComputedStyle(root).overflowY,scrollHeight:root.scrollHeight,clientHeight:root.clientHeight,scrollTop:root.scrollTop,inboxOverflow:getComputedStyle(inbox).overflowY,listOverflow:getComputedStyle(list).overflowY};
+            });
+            if(inboxScroll.overflow!=='auto'||inboxScroll.scrollHeight<=inboxScroll.clientHeight||inboxScroll.scrollTop===0||inboxScroll.inboxOverflow!=='visible'||inboxScroll.listOverflow!=='visible')throw new Error('Messages inbox must scroll as one continuous surface: '+JSON.stringify(inboxScroll));
+            console.log('MOBILE_COMMENTS_NAV_TEST',JSON.stringify({open,hidden,restored,closed,inboxScroll}));
           } finally { await browser.close(); }
           NODE
       - name: Validate SCOPE Theater and puzzle leaderboard navigation
