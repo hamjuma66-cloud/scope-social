@@ -54,6 +54,31 @@
  }
  body.scope-app #scopeProfileContent article.feed-card .more-menu-wrap{position:relative!important}
  body.scope-app #scopeProfileContent article.feed-card .dropdown-menu{z-index:600!important}
+ /* Make the whole profile canvas and its information sections consistently white. */
+ body.scope-app #scopeProfileModal.open,
+ body.scope-app #scopeProfileModal.open>.scope-modal-inner,
+ body.scope-app #scopeProfileModal.open #scopeProfileContent{
+  background:#fff!important;color:#171717!important;
+ }
+ body.scope-app #scopeProfileModal.open>.scope-modal-inner{border:0!important;box-shadow:none!important}
+ body.scope-app #scopeProfileContent>.scope-editbox,
+ body.scope-app #scopeProfileContent>.card,
+ body.scope-app #scopeProfileContent>.profile-section,
+ body.scope-app #scopeProfileContent .profile-details,
+ body.scope-app #scopeProfileContent .profile-stats,
+ body.scope-app #scopeProfileContent .profile-stat,
+ body.scope-app #scopeProfileContent .scope-profile-section{
+  background:#fff!important;color:#171717!important;border-color:#e5e7eb!important;box-shadow:none!important;
+ }
+ body.scope-app #scopeProfileContent h1,
+ body.scope-app #scopeProfileContent h2,
+ body.scope-app #scopeProfileContent h3,
+ body.scope-app #scopeProfileContent h4,
+ body.scope-app #scopeProfileContent p,
+ body.scope-app #scopeProfileContent label,
+ body.scope-app #scopeProfileContent .scope-mini,
+ body.scope-app #scopeProfileContent .sub{color:#262626!important}
+
  `;
  document.head.appendChild(style);
 
