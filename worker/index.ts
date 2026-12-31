@@ -1,3 +1,4 @@
+import scopeIndexHtml from "../index.html";
 // SCOPE release trigger: publish the current static assets and Episode One gameplay bundle.
 // SCOPE CI: validate dedicated organization page navigation
 // SCOPE CI: theatre track-row test update
@@ -26,6 +27,9 @@ const SCOPE_SUPABASE_GLOBAL_SOURCE = "(() => {\n  // node_modules/@supabase/supa
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      return new Response(scopeIndexHtml, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/__scope-download" && request.method === "GET") {
       const rawMediaUrl = url.searchParams.get("url") || "";
       let mediaUrl: URL;
