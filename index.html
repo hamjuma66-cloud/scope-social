@@ -6056,12 +6056,13 @@ async function createReel(){
 }
 
 async function loadFeed() {
-  if(!currentUser)return;await scopeLoadPublicPages();const  {
-    data:posts,error
-  }
-  =await db.from('posts').select('*').order('created_at', {
-    ascending:false
-  }).limit(100); if(error) {
+  if(!currentUser)return;await scopeLoadPublicPages();
+  let postsQuery=db.from('posts').select('*').order('created_at',{ascending:false}).limit(100);
+  // Reels render only records with video URLs; avoid fetching unrelated posts
+  // and then loading reactions/comments for those records.
+  if(activeFeedTab==='reels')postsQuery=postsQuery.not('video_url','is',null);
+  const {data:posts,error}=await postsQuery;
+  if(error) {
     $('feedList').innerHTML='<div class="empty">Feed error: '+esc(error.message)+'</div>';return
   }
    scopeFeedCache=posts||[];const postIds=scopeFeedCache.map(p=>p.id); const [rr,cr]=await Promise.all([ postIds.length?db.from('post_reactions').select('id,post_id,user_id,reaction').in('post_id',postIds): {
