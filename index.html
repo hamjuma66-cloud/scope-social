@@ -6586,16 +6586,16 @@ function filterScopeMarketListings(){
  let empty=box.querySelector('.scope-market-no-results');if(!shown&&q){if(!empty){empty=document.createElement('div');empty.className='empty scope-market-no-results';empty.textContent='No listings match that search.';box.appendChild(empty)}empty.hidden=false}else if(empty)empty.hidden=true;
 }
 function generateScopePuzzle(){
- const bank=[
-  {q:'I have keys but no locks, space but no room. What am I?',a:['keyboard','a keyboard']},
-  {q:'What number comes next: 2, 6, 12, 20, 30, __?',a:['42']},
-  {q:'Unscramble this science word: NEOG',a:['gene']},
-  {q:'A lab has 3 boxes with 4 slides each. How many slides are there?',a:['12','twelve']},
-  {q:'What has a face and two hands but no arms or legs?',a:['clock','a clock']},
-  {q:'Which is heavier: 1 kg of cotton or 1 kg of iron?',a:['same','equal','they weigh the same']}
- ];
- const p=bank[Math.floor(Math.random()*bank.length)];window.scopeCurrentPuzzle=p;
- $('scopePuzzleQuestion').textContent=p.q;$('scopePuzzleAnswer').value='';$('scopePuzzleFeedback').textContent='';
+ const bank=[["What gets wetter the more it dries?","towel"],["What has one eye but cannot see?","needle"],["What has lots of teeth but never bites?","comb"],["What has a neck but no head?","bottle"],["What belongs to you, but other people use it more than you do?","your name","name"],["What can travel around the world while staying in one corner?","stamp","a stamp"],["What has cities but no houses, forests but no trees, and rivers but no water?","map","a map"],["What has words but never speaks?","book","a book"],["What can be cracked, made, told and played?","joke","a joke"],["What kind of room has no doors or windows?","mushroom","a mushroom"],["What has thirteen hearts but no other organs?","a deck of cards","deck of cards","cards"],["What runs but never walks, has a mouth but never talks?","river","a river"],["What goes up but never comes back down?","your age","age"],["What starts with T, ends with T and has T inside?","teapot","a teapot"],["What has four wheels and flies?","garbage truck","a garbage truck"],["What can you catch but cannot throw?","cold","a cold"],["What has ears but cannot hear?","corn","an ear of corn"],["What has a thumb and four fingers but is not alive?","glove","a glove"],["What has a head and a tail but no body?","coin","a coin"],["What kind of band never plays music?","rubber band","a rubber band"],["What can fill a room but takes up no space?","light"],["What disappears as soon as you say its name?","silence"],["What is always in front of you but you can never see?","future","the future"],["What has branches but no leaves, trunk or fruit?","bank","a bank"],["What has keys but cannot open a single lock?","keyboard","a keyboard","piano","a piano"],["What has a ring but no finger?","telephone","a phone","phone"],["What has legs but never walks?","table","a table"],["What can you hold without ever touching it?","your breath","breath"],["What has a bed but never sleeps?","river","a river"],["What goes through towns and over hills but never moves?","road","a road"],["What is full of holes but still holds water?","sponge","a sponge"],["What has a bark but no bite?","tree","a tree"],["What is easy to get into but hard to get out of?","trouble"],["What has many rings but no fingers?","tree","a tree"],["What can you serve but never eat?","tennis ball","a tennis ball"],["What has a bottom at the top?","your legs","legs"],["What has a face but no mouth?","clock","a clock"],["What can be opened but has no lid, door or handle?","your mind","mind"],["What has a spine but no bones?","book","a book"],["What can be stolen, shared and kept, but is not money?","idea","an idea"],["Why did the scarecrow win an award?","because he was outstanding in his field","outstanding in his field"],["What do you call cheese that is not yours?","nacho cheese","nachos"],["What do you call a bear with no teeth?","gummy bear","a gummy bear"],["Why don't eggs tell jokes?","they might crack up","they would crack up","they crack up"],["What did the zero say to the eight?","nice belt","nice belt!"],["What do you call a sleeping bull?","bulldozer","a bulldozer"],["Why was the broom late?","it swept in","it over swept","it overswept"],["What kind of key opens a banana?","monkey","a monkey"],["What has a head, a foot and four legs but no body?","bed","a bed"],["What can jump higher than a building?","anything","anything that can jump"],["A cowboy rides into town on Friday, stays three days and leaves on Friday. How?","his horse is named friday","the horse is named friday","friday is the horse's name"],["A rooster lays an egg on a roof. Which side does it roll down?","neither","roosters do not lay eggs","roosters don't lay eggs"],["A plane crashes on the border of two countries. Where do they bury the survivors?","nowhere","you do not bury survivors","they don't bury survivors"],["You pass the person in second place in a race. What place are you in?","second","second place"],["Before Mount Everest was discovered, what was the highest mountain in the world?","mount everest","everest"],["A man shaves many times a day but still has a beard. Who is he?","barber","a barber"],["Two fathers and two sons go fishing. They catch three fish and each gets one. How?","grandfather father and son","grandfather, father and son","three people"],["A boat is full of people, yet there isn't a single person aboard. How?","everyone is married","they are all married"],["What word is spelled incorrectly in every dictionary?","incorrectly"],["What can you keep after giving it to someone?","your word","a promise","promise"],["What question can you never honestly answer yes to while asleep?","are you asleep","are you sleeping"],["What has six faces and twenty-one eyes but cannot see?","die","a dice","dice"],["A man walks in the rain with no hat or umbrella, but not one hair gets wet. Why?","he is bald","he has no hair"],["What appears once in a minute, twice in a moment, but never in a thousand years?","letter m","the letter m","m"],["What is so fragile that saying its name breaks it?","silence"],["What can you make that nobody—not even you—can see?","noise","a noise"],["What has a tongue but cannot taste?","shoe","a shoe"],["What can go up a chimney down, but cannot go down a chimney up?","umbrella","an umbrella"],["What has no beginning, no end and no middle?","circle","a circle"],["What can be swallowed, but can also swallow you?","pride"],["What has a mouth but never eats, and a bank but no money?","river","a river"],["What gets bigger the more you take away from it?","hole","a hole"],["What is always coming but never arrives?","tomorrow"],["What can you break without touching it?","promise","a promise"],["What has four fingers and a thumb, but is not a hand?","glove","a glove"],["What has a lot of stories but no words?","building","a building"],["What can run around a garden without moving?","fence","a fence"],["What is black when clean and white when dirty?","blackboard","a chalkboard"],["What has a crown but is not a king?","tooth","a tooth"],["What has a heart that doesn't beat?","artichoke","an artichoke"],["What can you hear but not touch or see, and it only answers when spoken to?","echo","an echo"],["What has no life but can die?","battery","a battery"],["What kind of cup doesn't hold water?","cupcake","a cupcake"],["What has a tail and a head but no legs?","coin","a coin"],["What can you put in a bucket to make it lighter?","a hole","hole"]];
+ const lastId=window.scopeLastPuzzleQuestion||'';
+ let choices=bank.filter(item=>item[0]!==lastId);
+ if(!choices.length)choices=bank;
+ const p=choices[Math.floor(Math.random()*choices.length)];
+ window.scopeLastPuzzleQuestion=p[0];
+ window.scopeCurrentPuzzle={q:p[0],a:p.slice(1)};
+ $('scopePuzzleQuestion').textContent=p[0];
+ $('scopePuzzleAnswer').value='';
+ $('scopePuzzleFeedback').textContent='';
 }
 function checkScopePuzzleAnswer(){
  const p=window.scopeCurrentPuzzle;if(!p){notify('Generate a puzzle first.',true);return}
@@ -9036,45 +9036,97 @@ window.scopeOpenCreatorStudio=function(){
    dashboard.appendChild(section);
   }
  });
- function syncScopeShortcut(){
-  const view=document.querySelector('#dashboard>.scope-view.active,main>section.scope-view.active')?.id||'feed';
-  const key=view==='feed'?'home':view==='reelsSection'?'reels':view==='liveSection'?'live':view==='communities'?'community':view==='trade'?'market':'';
-  document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key)});
- }
  const shortcutNav=document.querySelector('.scope-top-shortcuts');
+ let lastShortcutKey='home';
+ let shortcutIndicator=null;
+ function shortcutKeyForView(view){
+  return view==='feed'?'home':view==='reelsSection'?'reels':view==='liveSection'?'live':view==='communities'?'community':view==='trade'?'market':'';
+ }
+ function ensureShortcutIndicator(){
+  if(!shortcutNav)return null;
+  shortcutNav.style.position='relative';
+  shortcutNav.style.isolation='isolate';
+  if(!shortcutIndicator||!shortcutIndicator.isConnected){
+   shortcutIndicator=document.createElement('span');
+   shortcutIndicator.className='scope-shortcut-gold-indicator';
+   shortcutIndicator.setAttribute('aria-hidden','true');
+   shortcutNav.insertBefore(shortcutIndicator,shortcutNav.firstChild);
+  }
+  return shortcutIndicator;
+ }
+ const shortcutIndicatorStyle=document.createElement('style');
+ shortcutIndicatorStyle.id='scope-single-moving-shortcut-indicator-v1';
+ shortcutIndicatorStyle.textContent=
+  'body.scope-app .scope-top-shortcuts{position:relative!important;isolation:isolate!important;overflow-x:auto!important;overflow-y:hidden!important}'+
+  'body.scope-app .scope-top-shortcuts .scope-shortcut-gold-indicator{position:absolute!important;left:0!important;top:4px!important;bottom:4px!important;z-index:0!important;display:block!important;pointer-events:none!important;opacity:0!important;border:1px solid #e1b94f!important;border-radius:9px!important;background:linear-gradient(135deg,#ffe49a,#e9bd55 58%,#d5a13a)!important;box-shadow:0 2px 10px #d9aa4540,inset 0 1px #fff8!important;transform:translate3d(0,0,0)!important;transition:transform .24s cubic-bezier(.2,.8,.2,1),width .24s cubic-bezier(.2,.8,.2,1),opacity .12s ease!important;will-change:transform,width}'+
+  'body.scope-app .scope-top-shortcuts button[data-scope-shortcut]{position:relative!important;z-index:1!important;background:transparent!important;box-shadow:none!important;transition:color .18s ease!important}'+
+  'body.scope-app .scope-top-shortcuts button[data-scope-shortcut].active{background:transparent!important;color:#172033!important;border-color:transparent!important;box-shadow:none!important}'+
+  'body.scope-app .scope-top-shortcuts button[data-scope-shortcut]:not(.active){color:#e8eef8!important}'+
+  '@media(prefers-reduced-motion:reduce){body.scope-app .scope-top-shortcuts .scope-shortcut-gold-indicator{transition:none!important}}';
+ (document.head||document.documentElement).appendChild(shortcutIndicatorStyle);
+ function positionShortcutIndicator(key){
+  if(!shortcutNav)return;
+  const button=shortcutNav.querySelector('[data-scope-shortcut="'+key+'"]');
+  const indicator=ensureShortcutIndicator();
+  if(!button||!indicator)return;
+  const navRect=shortcutNav.getBoundingClientRect();
+  const buttonRect=button.getBoundingClientRect();
+  const left=buttonRect.left-navRect.left-shortcutNav.clientLeft+shortcutNav.scrollLeft;
+  indicator.style.width=Math.max(0,buttonRect.width)+'px';
+  indicator.style.transform='translate3d('+left.toFixed(2)+'px,0,0)';
+  indicator.style.opacity='1';
+ }
+ function syncScopeShortcut(forcedKey){
+  const view=document.querySelector('#dashboard>.scope-view.active,main>section.scope-view.active')?.id||'feed';
+  const detected=shortcutKeyForView(view);
+  const key=forcedKey||detected||lastShortcutKey;
+  if(!key)return;
+  lastShortcutKey=key;
+  document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(button){
+   button.classList.toggle('active',button.dataset.scopeShortcut===key);
+  });
+  positionShortcutIndicator(key);
+ }
  if(shortcutNav)shortcutNav.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
  const baseNavigate=window.navigateScope;
  if(typeof baseNavigate==='function')window.navigateScope=function(id,fromHistory){
   const result=baseNavigate.call(this,id,fromHistory);
-  
   if(id==='feed'&&!fromHistory){
    activeFeedTab='posts';
    if(typeof window.switchFeedView==='function')window.switchFeedView('posts');
   }else if(id==='reelsSection'){
    const section=document.getElementById(id);section?.classList.remove('hidden');
-   Promise.resolve(loadFeed()).then(function(){window.renderReels()}).catch(function(e){notify(e.message,true)});
+   Promise.resolve(loadFeed()).then(function(){window.renderReels()}).catch(function(error){notify(error.message,true)});
   }else if(id==='liveSection'){
    document.getElementById(id)?.classList.remove('hidden');
-   Promise.resolve().then(function(){renderActiveLivesList();return scopeLoadDuels()}).catch(function(e){notify(e.message,true)});
+   Promise.resolve().then(function(){renderActiveLivesList();return scopeLoadDuels()}).catch(function(error){notify(error.message,true)});
   }
-  syncScopeShortcut();return result;
+  const forced=id==='reelsSection'?'reels':id==='liveSection'?'live':id==='communities'?'community':id==='trade'?'market':id==='feed'?'home':null;
+  syncScopeShortcut(forced);return result;
  };
  const baseSwitch=window.switchFeedView;
  if(typeof baseSwitch==='function')window.switchFeedView=function(tab){
   if(tab==='reels'){window.navigateScope('reelsSection');return}
   if(tab==='live'){window.navigateScope('liveSection');return}
   const result=baseSwitch.call(this,'posts');
-  syncScopeShortcut();return result;
+  syncScopeShortcut('home');return result;
  };
  window.scopeTopGo=function(key){
   if(!currentUser)return;
+  syncScopeShortcut(key);
   if(key==='home'){window.navigateScope('feed');return}
   if(key==='reels'){window.navigateScope('reelsSection');return}
   if(key==='live'){window.navigateScope('liveSection');return}
   if(key==='community'){window.navigateScope('communities');return}
   if(key==='market'){window.navigateScope('trade');return}
-  if(key==='profile'){window.openScopeProfile(currentUser.id);document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut==='profile'));return}
+  if(key==='profile'){window.openScopeProfile(currentUser.id);return}
  };
+ if(shortcutNav){
+  shortcutNav.addEventListener('scroll',function(){positionShortcutIndicator(lastShortcutKey)},{passive:true});
+  window.addEventListener('resize',function(){positionShortcutIndicator(lastShortcutKey)},{passive:true});
+  if('ResizeObserver'in window){const ro=new ResizeObserver(function(){positionShortcutIndicator(lastShortcutKey)});ro.observe(shortcutNav)}
+  requestAnimationFrame(function(){syncScopeShortcut()});
+ }
  /* Muted autoplay is browser-permitted; only the visible Reel plays. */
  window.bindReelsAutoplay=function(){
   if(window.reelsObserver)window.reelsObserver.disconnect();
