@@ -9036,45 +9036,97 @@ window.scopeOpenCreatorStudio=function(){
    dashboard.appendChild(section);
   }
  });
- function syncScopeShortcut(){
-  const view=document.querySelector('#dashboard>.scope-view.active,main>section.scope-view.active')?.id||'feed';
-  const key=view==='feed'?'home':view==='reelsSection'?'reels':view==='liveSection'?'live':view==='communities'?'community':view==='trade'?'market':'';
-  document.querySelectorAll('[data-scope-shortcut]').forEach(function(b){b.classList.toggle('active',!!key&&b.dataset.scopeShortcut===key)});
- }
  const shortcutNav=document.querySelector('.scope-top-shortcuts');
+ let lastShortcutKey='home';
+ let shortcutIndicator=null;
+ function shortcutKeyForView(view){
+  return view==='feed'?'home':view==='reelsSection'?'reels':view==='liveSection'?'live':view==='communities'?'community':view==='trade'?'market':'';
+ }
+ function ensureShortcutIndicator(){
+  if(!shortcutNav)return null;
+  shortcutNav.style.position='relative';
+  shortcutNav.style.isolation='isolate';
+  if(!shortcutIndicator||!shortcutIndicator.isConnected){
+   shortcutIndicator=document.createElement('span');
+   shortcutIndicator.className='scope-shortcut-gold-indicator';
+   shortcutIndicator.setAttribute('aria-hidden','true');
+   shortcutNav.insertBefore(shortcutIndicator,shortcutNav.firstChild);
+  }
+  return shortcutIndicator;
+ }
+ const shortcutIndicatorStyle=document.createElement('style');
+ shortcutIndicatorStyle.id='scope-single-moving-shortcut-indicator-v1';
+ shortcutIndicatorStyle.textContent=
+  'body.scope-app .scope-top-shortcuts{position:relative!important;isolation:isolate!important;overflow-x:auto!important;overflow-y:hidden!important}'+
+  'body.scope-app .scope-top-shortcuts .scope-shortcut-gold-indicator{position:absolute!important;left:0!important;top:4px!important;bottom:4px!important;z-index:0!important;display:block!important;pointer-events:none!important;opacity:0!important;border:1px solid #e1b94f!important;border-radius:9px!important;background:linear-gradient(135deg,#ffe49a,#e9bd55 58%,#d5a13a)!important;box-shadow:0 2px 10px #d9aa4540,inset 0 1px #fff8!important;transform:translate3d(0,0,0)!important;transition:transform .24s cubic-bezier(.2,.8,.2,1),width .24s cubic-bezier(.2,.8,.2,1),opacity .12s ease!important;will-change:transform,width}'+
+  'body.scope-app .scope-top-shortcuts button[data-scope-shortcut]{position:relative!important;z-index:1!important;background:transparent!important;box-shadow:none!important;transition:color .18s ease!important}'+
+  'body.scope-app .scope-top-shortcuts button[data-scope-shortcut].active{background:transparent!important;color:#172033!important;border-color:transparent!important;box-shadow:none!important}'+
+  'body.scope-app .scope-top-shortcuts button[data-scope-shortcut]:not(.active){color:#e8eef8!important}'+
+  '@media(prefers-reduced-motion:reduce){body.scope-app .scope-top-shortcuts .scope-shortcut-gold-indicator{transition:none!important}}';
+ (document.head||document.documentElement).appendChild(shortcutIndicatorStyle);
+ function positionShortcutIndicator(key){
+  if(!shortcutNav)return;
+  const button=shortcutNav.querySelector('[data-scope-shortcut="'+key+'"]');
+  const indicator=ensureShortcutIndicator();
+  if(!button||!indicator)return;
+  const navRect=shortcutNav.getBoundingClientRect();
+  const buttonRect=button.getBoundingClientRect();
+  const left=buttonRect.left-navRect.left-shortcutNav.clientLeft+shortcutNav.scrollLeft;
+  indicator.style.width=Math.max(0,buttonRect.width)+'px';
+  indicator.style.transform='translate3d('+left.toFixed(2)+'px,0,0)';
+  indicator.style.opacity='1';
+ }
+ function syncScopeShortcut(forcedKey){
+  const view=document.querySelector('#dashboard>.scope-view.active,main>section.scope-view.active')?.id||'feed';
+  const detected=shortcutKeyForView(view);
+  const key=forcedKey||detected||lastShortcutKey;
+  if(!key)return;
+  lastShortcutKey=key;
+  document.querySelectorAll('.scope-top-shortcuts [data-scope-shortcut]').forEach(function(button){
+   button.classList.toggle('active',button.dataset.scopeShortcut===key);
+  });
+  positionShortcutIndicator(key);
+ }
  if(shortcutNav)shortcutNav.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
  const baseNavigate=window.navigateScope;
  if(typeof baseNavigate==='function')window.navigateScope=function(id,fromHistory){
   const result=baseNavigate.call(this,id,fromHistory);
-  
   if(id==='feed'&&!fromHistory){
    activeFeedTab='posts';
    if(typeof window.switchFeedView==='function')window.switchFeedView('posts');
   }else if(id==='reelsSection'){
    const section=document.getElementById(id);section?.classList.remove('hidden');
-   Promise.resolve(loadFeed()).then(function(){window.renderReels()}).catch(function(e){notify(e.message,true)});
+   Promise.resolve(loadFeed()).then(function(){window.renderReels()}).catch(function(error){notify(error.message,true)});
   }else if(id==='liveSection'){
    document.getElementById(id)?.classList.remove('hidden');
-   Promise.resolve().then(function(){renderActiveLivesList();return scopeLoadDuels()}).catch(function(e){notify(e.message,true)});
+   Promise.resolve().then(function(){renderActiveLivesList();return scopeLoadDuels()}).catch(function(error){notify(error.message,true)});
   }
-  syncScopeShortcut();return result;
+  const forced=id==='reelsSection'?'reels':id==='liveSection'?'live':id==='communities'?'community':id==='trade'?'market':id==='feed'?'home':null;
+  syncScopeShortcut(forced);return result;
  };
  const baseSwitch=window.switchFeedView;
  if(typeof baseSwitch==='function')window.switchFeedView=function(tab){
   if(tab==='reels'){window.navigateScope('reelsSection');return}
   if(tab==='live'){window.navigateScope('liveSection');return}
   const result=baseSwitch.call(this,'posts');
-  syncScopeShortcut();return result;
+  syncScopeShortcut('home');return result;
  };
  window.scopeTopGo=function(key){
   if(!currentUser)return;
+  syncScopeShortcut(key);
   if(key==='home'){window.navigateScope('feed');return}
   if(key==='reels'){window.navigateScope('reelsSection');return}
   if(key==='live'){window.navigateScope('liveSection');return}
   if(key==='community'){window.navigateScope('communities');return}
   if(key==='market'){window.navigateScope('trade');return}
-  if(key==='profile'){window.openScopeProfile(currentUser.id);document.querySelectorAll('[data-scope-shortcut]').forEach(b=>b.classList.toggle('active',b.dataset.scopeShortcut==='profile'));return}
+  if(key==='profile'){window.openScopeProfile(currentUser.id);return}
  };
+ if(shortcutNav){
+  shortcutNav.addEventListener('scroll',function(){positionShortcutIndicator(lastShortcutKey)},{passive:true});
+  window.addEventListener('resize',function(){positionShortcutIndicator(lastShortcutKey)},{passive:true});
+  if('ResizeObserver'in window){const ro=new ResizeObserver(function(){positionShortcutIndicator(lastShortcutKey)});ro.observe(shortcutNav)}
+  requestAnimationFrame(function(){syncScopeShortcut()});
+ }
  /* Muted autoplay is browser-permitted; only the visible Reel plays. */
  window.bindReelsAutoplay=function(){
   if(window.reelsObserver)window.reelsObserver.disconnect();
