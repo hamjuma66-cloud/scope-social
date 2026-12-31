@@ -16802,3 +16802,11 @@ body.scope-app header.scope-header>.scope-top-shortcuts>button{
   box-sizing:border-box!important;white-space:nowrap!important;
 }
 </style>
+
+<style id="scope-header-base-collapses-with-shortcuts-v1">
+@media(max-width:850px){
+ body.scope-app header.scope-header::before{
+  bottom:calc(-10px * (1 - var(--scope-shortcut-progress,0)))!important;
+ }
+}
+</style>
