@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id), esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const G={lat:null,lon:null,area:"",matchLocation:"",country:"",filterEnabled:false,events:[],places:[],month:new Date()};
+const G={lat:null,lon:null,area:"",matchLocation:"",country:"",filterEnabled:false,preferenceUserId:"",events:[],places:[],month:new Date()};
 const page=[
 '<section class="section scope-view" id="scopeGeographyView"><div class="geo-shell">',
 '<div class="geo-head"><div><small>SCOPE LOCAL DISCOVERY</small><h2>My Geography</h2><p id="geoStatus">Scan your area to discover what is happening around you.</p></div><button class="btn secondary small" onclick="scopeGeographyClose()">✕ Close</button></div>',
@@ -20,15 +20,18 @@ const page=[
 const css="body.scope-app #scopeGeographyView.active{position:fixed!important;z-index:1005!important;top:var(--scope-header-bottom,148px)!important;right:0!important;bottom:var(--scope-dock-height,76px)!important;left:0!important;max-width:none!important;margin:0!important;padding:0!important;overflow:auto!important;background:#f5f7fb!important;color:#172033!important;display:block!important}#scopeGeographyView .geo-shell{max-width:1100px;margin:auto;padding:14px;color:#172033}#scopeGeographyView .geo-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}#scopeGeographyView h2{font-size:27px;margin:3px 0;color:#172033}#scopeGeographyView h3{font-size:16px;color:#172033}#scopeGeographyView p{font-size:13px;color:#657187}#scopeGeographyView .geo-actions,#scopeGeographyView .geo-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}#scopeGeographyView .geo-feed-filter{background:#fff;border:1px solid #e2e7ef;border-radius:12px;padding:12px;margin:10px 0;color:#172033}#scopeGeographyView .geo-feed-filter label{display:flex;align-items:center;gap:8px;color:#172033!important;font-size:13px}#scopeGeographyView .geo-feed-filter input{width:18px;height:18px;accent-color:#c99a36}#scopeGeographyView .geo-feed-filter p{margin:7px 0 4px}#scopeGeographyView .geo-feed-filter small{color:#8b641c;font-weight:700}#scopeGeographyView .geo-chip{background:#fff9e9;border:1px solid #e2d4ad;color:#775719;border-radius:25px;padding:6px 10px;font-size:11px}#scopeGeographyView .geo-tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 12px}#scopeGeographyView .geo-tab{white-space:nowrap;border:1px solid #dce2eb;background:white;color:#526077;border-radius:25px;padding:9px 14px;font-weight:800}#scopeGeographyView .geo-tab.active{background:#f5dfaa;color:#33280e}#scopeGeographyView .geo-panel.hidden{display:none!important}#scopeGeographyView .geo-card{background:white;border:1px solid #e1e6ee;border-radius:14px;padding:14px;margin:10px 0}#scopeGeographyView .geo-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#scopeGeographyView .geo-map{height:250px;background:#eaf0f5;border-radius:12px;overflow:hidden;display:grid;place-items:center}#scopeGeographyView .geo-map iframe{width:100%;height:100%;border:0}#scopeGeographyView .geo-item{background:#fff;border:1px solid #e2e7ef;border-radius:12px;padding:12px;margin:8px 0;color:#172033}#scopeGeographyView .geo-item p{margin:5px 0}#scopeGeographyView input,#scopeGeographyView textarea,#scopeGeographyView select{background:#fff!important;color:#172033!important;border-color:#d6deea!important}#scopeGeographyView label{color:#58657a!important}#scopeGeographyView .geo-privacy{background:#f4f7fb;border-left:3px solid #d7ae55;padding:10px;font-size:11px}#scopeGeographyView #geoGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;background:white;padding:10px;border-radius:12px}#scopeGeographyView .geo-day{min-height:48px;border:1px solid #edf0f5;border-radius:8px;background:white;color:#344054}#scopeGeographyView .geo-day.today{border:2px solid #d3a944;background:#fff9e9}#scopeGeographyView .geo-day.has-event:after{content:'•';display:block;color:#b4882c;font-size:20px}#scopeGeographyView .geo-cal-toolbar{display:flex;justify-content:center;gap:8px;margin:12px}#scopeGeographyView .geo-foot{text-align:center;font-size:10px!important}@media(max-width:650px){#scopeGeographyView .geo-two{grid-template-columns:1fr}#scopeGeographyView .geo-map{height:210px}}";
 function say(t,b){if(typeof notify==="function")notify(t,b);else alert(t)}
 function geoPrefKey(suffix){return "scope_geo_feed_"+String(currentUser?.id||"guest")+"_"+suffix}
-function saveGeoSelection(){if(!currentUser?.id||!G.matchLocation)return;try{localStorage.setItem(geoPrefKey("area"),G.area);localStorage.setItem(geoPrefKey("match"),G.matchLocation);localStorage.setItem(geoPrefKey("country"),G.country||"")}catch(e){console.warn("SCOPE geography preference could not be saved",e)}}
+function saveGeoSelection(){if(!currentUser?.id||!G.matchLocation)return;G.preferenceUserId=String(currentUser.id);try{localStorage.setItem(geoPrefKey("area"),G.area);localStorage.setItem(geoPrefKey("match"),G.matchLocation);localStorage.setItem(geoPrefKey("country"),G.country||"")}catch(e){console.warn("SCOPE geography preference could not be saved",e)}}
 window.scopeGeoLoadFilterSettings=function(){
  if(!currentUser?.id)return;
  try{
-  const area=localStorage.getItem(geoPrefKey("area"))||"";
-  const match=localStorage.getItem(geoPrefKey("match"))||"";
-  const country=localStorage.getItem(geoPrefKey("country"))||"";
+  const userId=String(currentUser.id);
+  if(G.preferenceUserId!==userId){
+   G.area=localStorage.getItem(geoPrefKey("area"))||"";
+   G.matchLocation=localStorage.getItem(geoPrefKey("match"))||"";
+   G.country=localStorage.getItem(geoPrefKey("country"))||"";
+   G.preferenceUserId=userId;
+  }
   G.filterEnabled=localStorage.getItem(geoPrefKey("enabled"))==="1";
-  if(!G.area&&area)G.area=area;if(!G.matchLocation&&match)G.matchLocation=match;if(!G.country&&country)G.country=country;
   if($("geoArea")&&G.area)$("geoArea").textContent=G.area;
   if($("geoFeedFilterToggle")){$("geoFeedFilterToggle").checked=G.filterEnabled;$("geoFeedFilterToggle").disabled=!G.matchLocation}
   if($("geoFeedFilterStatus"))$("geoFeedFilterStatus").textContent=G.filterEnabled?"On · "+(G.matchLocation||G.area):"Off · Worldwide Feed and Reels";
