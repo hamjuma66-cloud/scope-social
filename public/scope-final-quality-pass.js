@@ -256,6 +256,9 @@
 
     nav.style.setProperty('box-sizing','border-box','important');
     nav.style.setProperty('overflow','hidden','important');
+    nav.style.setProperty('position','relative','important');
+    nav.style.setProperty('z-index','1199','important');
+    nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
     nav.style.setProperty('transition','none','important');
     nav.style.setProperty('will-change','height,opacity,transform','important');
 
@@ -264,12 +267,17 @@
       const eased=progress*progress*(3-2*progress);
       const remaining=1-eased;
       const height=metrics.height*remaining;
-      nav.style.setProperty('height',height.toFixed(3)+'px','important');
-      nav.style.setProperty('max-height',height.toFixed(3)+'px','important');
-      nav.style.setProperty('min-height','0px','important');
-      nav.style.setProperty('padding-top',(metrics.paddingTop*remaining).toFixed(3)+'px','important');
-      nav.style.setProperty('padding-bottom',(metrics.paddingBottom*remaining).toFixed(3)+'px','important');
-      nav.style.setProperty('border-top-width',(metrics.borderTop*remaining).toFixed(3)+'px','important');
+      /* Keep measured dimensions fixed; translate the whole strip behind the fixed logo bar.
+         Shrinking height AND translating moved the lower gold rule twice as far. */
+      nav.style.setProperty('height',metrics.height.toFixed(3)+'px','important');
+      nav.style.setProperty('max-height',metrics.height.toFixed(3)+'px','important');
+      nav.style.setProperty('min-height',metrics.height.toFixed(3)+'px','important');
+      nav.style.setProperty('padding-top',metrics.paddingTop.toFixed(3)+'px','important');
+      nav.style.setProperty('padding-bottom',metrics.paddingBottom.toFixed(3)+'px','important');
+      nav.style.setProperty('border-top-width',metrics.borderTop.toFixed(3)+'px','important');
+      nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
+      nav.style.setProperty('position','relative','important');
+      nav.style.setProperty('z-index','1199','important');
       nav.style.setProperty('opacity',remaining.toFixed(4),'important');
       nav.style.setProperty('transform','translate3d(0,'+(-metrics.height*eased).toFixed(3)+'px,0)','important');
       nav.style.setProperty('pointer-events',eased>=0.995?'none':'auto','important');
