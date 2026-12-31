@@ -129,6 +129,44 @@
  body.scope-app #aiChatMessages .bubble.theirs{
   align-self:flex-start!important;margin-right:auto!important;
  }
+  /* One continuous scroll surface for the Messages inbox. */
+  @media(max-width:850px){
+   body.scope-app #messages.scope-view.active{
+    overflow-x:hidden!important;overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+    touch-action:pan-y!important;scrollbar-width:thin!important;
+   }
+   body.scope-app #messages #inboxView{
+    flex:0 0 auto!important;min-height:max-content!important;height:auto!important;
+    overflow:visible!important;touch-action:pan-y!important;
+   }
+   body.scope-app #messages #inboxView>#conversationList{
+    flex:0 0 auto!important;min-height:max-content!important;height:auto!important;
+    max-height:none!important;overflow:visible!important;touch-action:pan-y!important;
+   }
+  }
+  /* Readable SCOPE comment bubbles: warm gold-tinted surface, generous text area. */
+  body.scope-app #scopeFocusedCommentsOverlay .scope-comment,
+  body.scope-app #scopeFocusedCommentsOverlay .scope-editbox .scope-comment{
+   display:block!important;width:fit-content!important;
+   min-width:min(70vw,280px)!important;max-width:min(88vw,560px)!important;
+   padding:12px 15px 18px!important;margin:8px 0 14px!important;
+   background:#fff4d5!important;color:#253448!important;
+   border:1px solid #d9b65b!important;border-radius:15px 15px 15px 5px!important;
+   box-shadow:0 3px 9px #1c2b3d1c!important;
+   font-size:14px!important;line-height:1.55!important;
+   box-sizing:border-box!important;overflow-wrap:anywhere!important;
+  }
+  body.scope-app #scopeFocusedCommentsOverlay .scope-comment .post-text,
+  body.scope-app #scopeFocusedCommentsOverlay .scope-comment .post-text *,
+  body.scope-app #scopeFocusedCommentsOverlay .scope-comment .scope-mini,
+  body.scope-app #scopeFocusedCommentsOverlay .scope-comment .comment-actions,
+  body.scope-app #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{
+   color:#253448!important;-webkit-text-fill-color:#253448!important;
+  }
+  body.scope-app #scopeFocusedCommentsOverlay .scope-comment .comment-actions button{
+   background:transparent!important;border:0!important;box-shadow:none!important;
+  }
   `;
  const s=document.createElement('style');s.id='scope-messages-comments-polish-v1';s.textContent=css;document.head.appendChild(s);
  function polishHeader(){
