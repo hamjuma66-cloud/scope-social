@@ -248,7 +248,16 @@
        this bar is allowed to participate in the scroll animation. Preserve dimensions. */
     if(header&&window.matchMedia('(max-width:850px)').matches){
       header.style.setProperty('position','fixed','important');
-      header.style.setProperty('top','max(30px,calc(env(safe-area-inset-top,0px) + 8px))','important');
+      header.style.setProperty('top','max(24px,env(safe-area-inset-top,0px))','important');
+      header.style.setProperty('height','48px','important');
+      header.style.setProperty('min-height','48px','important');
+      header.style.setProperty('max-height','48px','important');
+      header.style.setProperty('padding','0 12px','important');
+      header.style.setProperty('gap','0','important');
+      header.style.setProperty('flex-direction','row','important');
+      header.style.setProperty('align-items','center','important');
+      header.style.setProperty('justify-content','flex-start','important');
+      header.style.setProperty('overflow','hidden','important');
       header.style.setProperty('transform','none','important');
       header.style.setProperty('translate','none','important');
       header.style.setProperty('animation','none','important');
@@ -276,7 +285,7 @@
     if(!document.getElementById('scope-static-logo-bar-rule')){
       const fixedStyle=document.createElement('style');
       fixedStyle.id='scope-static-logo-bar-rule';
-      fixedStyle.textContent='@media(max-width:850px){body.scope-app header.scope-header{transform:none!important;translate:none!important;animation:none!important;transition:none!important;will-change:auto!important;border-bottom:1px solid #e9b94e!important;box-sizing:border-box!important}body.scope-app header.scope-header::before,body.scope-app header.scope-header::after{content:none!important;display:none!important}body.scope-app header.scope-header>.brand-wrap,body.scope-app header.scope-header>.top-actions{transform:none!important;translate:none!important;animation:none!important;transition:none!important}}';
+      fixedStyle.textContent='@media(max-width:850px){body.scope-app header.scope-header{top:max(24px,env(safe-area-inset-top,0px))!important;height:48px!important;min-height:48px!important;max-height:48px!important;padding:0 12px!important;gap:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;overflow:hidden!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important;will-change:auto!important;border-bottom:1px solid #e9b94e!important;box-sizing:border-box!important}body.scope-app header.scope-header::before,body.scope-app header.scope-header::after{content:none!important;display:none!important}body.scope-app header.scope-header>.brand-wrap{align-self:center!important;padding:0!important;margin:0!important;gap:8px!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important}body.scope-app header.scope-header>.brand-wrap .brand-logo-img{width:30px!important;height:30px!important;flex:0 0 30px!important}body.scope-app header.scope-header>.brand-wrap .logo{font-size:21px!important;line-height:1!important}body.scope-app header.scope-header>.top-actions{display:none!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important}}';
       document.head.appendChild(fixedStyle);
     }
     const style=getComputedStyle(nav);
