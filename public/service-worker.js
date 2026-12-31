@@ -1,52 +1,68 @@
-
-const CACHE_NAME = "scope-cache-v1";
-
-const APP_FILES = [
-  "/",
-  "/manifest.json"
-];
+/* SCOPE PWA cache policy
+ * Cache only versioned/static same-origin assets. Never cache the app shell,
+ * authenticated data, API responses, uploads, or user media.
+ */
+const CACHE_NAME = "scope-static-v2";
+const STATIC_ASSET_PATTERN = /\.(?:avif|css|gif|ico|jpe?g|js|mjs|png|svg|webp|woff2?)$/i;
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
-  );
+  // Do not precache "/" or HTML: production intentionally serves the app shell
+  // with Cache-Control: no-store so sessions and releases are always fresh.
   self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key.startsWith("scope-cache-") && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith("scope-") && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
+  if (request.method !== "GET" || request.headers.has("range")) return;
 
-  const url = new URL(event.request.url);
-
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/rest/") ||
-      url.pathname.startsWith("/auth/") ||
-      url.pathname.startsWith("/storage/")) return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put(event.request, copy)
-          );
+  // Always fetch navigation and HTML from the network. Never serve a stale
+  // login/session shell after an app update.
+  if (request.mode === "navigate" ||
+      request.destination === "document" ||
+      url.pathname === "/" ||
+      url.pathname.endsWith(".html")) return;
+
+  // Only cache known static assets and the web-app manifest. All other
+  // same-origin requests (including APIs, media and signed URLs) bypass cache.
+  const isStaticAsset = STATIC_ASSET_PATTERN.test(url.pathname);
+  const isManifest = url.pathname === "/manifest.json";
+  if (!isStaticAsset && !isManifest) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(request);
+      const cacheControl = response.headers.get("Cache-Control") || "";
+      if (response.ok &&
+          response.type === "basic" &&
+          !/\bno-store\b/i.test(cacheControl)) {
+        try {
+          await cache.put(request, response.clone());
+        } catch (error) {
+          // Quota or storage failures must never break a successful request.
+          console.warn("SCOPE static cache write skipped:", error);
         }
-        return response;
-      })
-      .catch(() => caches.match(event.request))
-  );
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      throw error;
+    }
+  })());
 });
