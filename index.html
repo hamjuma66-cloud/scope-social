@@ -16941,3 +16941,55 @@ body.scope-app header.scope-header>.scope-top-shortcuts>button{
  }
 }
 </style>
+
+<style id="scope-natural-media-no-black-matte-v1">
+/* Uploaded media keeps its source proportions. The post card remains the only frame. */
+body.scope-app .post-image,
+body.scope-app .post-video,
+body.scope-app .feed-card .post-image,
+body.scope-app .feed-card .post-video,
+body.scope-app #scopeProfileContent .post-image,
+body.scope-app #scopeProfileContent .post-video{
+ display:block!important;
+ width:100%!important;
+ max-width:100%!important;
+ height:auto!important;
+ max-height:min(78dvh,820px)!important;
+ aspect-ratio:auto!important;
+ object-fit:contain!important;
+ object-position:center!important;
+ background:transparent!important;
+ border:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ padding:0!important;
+}
+/* Remove the forced 9:16 black stage from Reels; let each clip set its own height. */
+body.scope-app #reelsList .reel-video-wrap,
+body.scope-app #reelsSection .reel-video-wrap{
+ display:block!important;
+ width:100%!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ aspect-ratio:auto!important;
+ overflow:visible!important;
+ background:transparent!important;
+}
+body.scope-app #reelsList .reel-video-wrap video,
+body.scope-app #reelsSection .reel-video-wrap video,
+body.scope-app #reelsList .reel-autoplay-video,
+body.scope-app #reelsSection .reel-autoplay-video{
+ display:block!important;
+ width:100%!important;
+ max-width:100%!important;
+ height:auto!important;
+ max-height:76dvh!important;
+ aspect-ratio:auto!important;
+ object-fit:contain!important;
+ object-position:center!important;
+ background:transparent!important;
+ border:0!important;
+ outline:0!important;
+}
+</style>
