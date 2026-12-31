@@ -399,16 +399,19 @@
       if(!target||target===header||target===nav||header.contains(target))return;
       const y=target===root?window.scrollY:target.scrollTop;
       if(!Number.isFinite(y))return;
-      /* Derive collapse directly from the active scroll container. This avoids
-         missing the first scroll event and keeps the shortcut row synchronized
-         with the page position rather than accumulating stale deltas. */
-      targetProgress=Math.max(0,Math.min(1,y/COLLAPSE_DISTANCE));
+      const previous=positions.get(target);
+      positions.set(target,y);
+      if(!Number.isFinite(previous))return;
+      const delta=y-previous;
+      if(Math.abs(delta)<1.5)return;
+      /* Follow scroll direction, not absolute page position: scrolling toward
+         older content collapses the shortcut strip; scrolling back toward newer
+         content reveals it immediately from ANY feed position. */
+      targetProgress=Math.max(0,Math.min(1,targetProgress+delta/COLLAPSE_DISTANCE));
       queueFrame();
     };
     document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
     window.addEventListener('scroll',handleScroll,{passive:true});
-    const mainScroller=document.querySelector('main');
-    mainScroller?.addEventListener('scroll',()=>{const y=mainScroller.scrollTop;targetProgress=Math.max(0,Math.min(1,y/COLLAPSE_DISTANCE));queueFrame();},{passive:true});
     header.classList.remove('scope-shortcuts-hidden');
     applyProgress();
     syncViewportVars();
