@@ -82,3 +82,50 @@ self.addEventListener("fetch", event => {
     }
   })());
 });
+
+
+// Background push notifications share this worker and its root scope.
+self.addEventListener("push", event => {
+  let data = {};
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch (error) {
+      data = { body: event.data.text() };
+    }
+  }
+
+  const title = data.title || "SCOPE";
+  const options = {
+    body: data.body || "You have a new notification.",
+    icon: data.icon || "/launchericon-192x192.png",
+    badge: data.badge || "/launchericon-192x192.png",
+    tag: data.tag || "scope-notification",
+    data: { url: data.url || "/" },
+    renotify: true
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const targetUrl = new URL(
+    event.notification.data.url || "/",
+    self.location.origin
+  ).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true })
+      .then(windowClients => {
+        for (const client of windowClients) {
+          if (client.url.startsWith(self.location.origin)) {
+            return client.focus().then(focusedClient =>
+              focusedClient.navigate(targetUrl)
+            );
+          }
+        }
+        return self.clients.openWindow(targetUrl);
+      })
+  );
+});
