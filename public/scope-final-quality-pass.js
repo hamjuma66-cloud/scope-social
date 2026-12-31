@@ -112,8 +112,8 @@
          currently visible height before any page content begins. */
       nav.style.setProperty('position','fixed','important');
       nav.style.setProperty('top',logoBottom+'px','important');
-      nav.style.setProperty('left','0','important');
-      nav.style.setProperty('right','0','important');
+      nav.style.setProperty('left','calc(50% - 50vw)','important');
+      nav.style.setProperty('right','auto','important');
       nav.style.setProperty('width','100vw','important');
       nav.style.setProperty('max-width','100vw','important');
       nav.style.setProperty('margin','0','important');
@@ -254,8 +254,8 @@
       header.style.setProperty('max-height','40px','important');
       header.style.setProperty('width','100vw','important');
       header.style.setProperty('max-width','100vw','important');
-      header.style.setProperty('left','0','important');
-      header.style.setProperty('right','0','important');
+      header.style.setProperty('left','calc(50% - 50vw)','important');
+      header.style.setProperty('right','auto','important');
       header.style.setProperty('margin','0','important');
       header.style.setProperty('background','#091a2d','important');
       header.style.setProperty('padding','0 8px','important');
@@ -291,7 +291,7 @@
     if(!document.getElementById('scope-static-logo-bar-rule')){
       const fixedStyle=document.createElement('style');
       fixedStyle.id='scope-static-logo-bar-rule';
-      fixedStyle.textContent='@media(max-width:850px){body.scope-app header.scope-header{top:0!important;left:0!important;right:0!important;width:100vw!important;max-width:100vw!important;height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;padding:0 12px!important;gap:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;overflow:visible!important;background:#091a2d!important;border:0!important;border-bottom:1px solid #e9b94e!important;border-radius:0!important;box-sizing:border-box!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important;will-change:auto!important;z-index:1200!important;isolation:isolate!important}body.scope-app header.scope-header::before{content:""!important;display:block!important;position:absolute!important;inset:-30px -10px 0!important;z-index:0!important;pointer-events:none!important;background:#091a2d!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.scope-app header.scope-header::after{content:none!important;display:none!important}body.scope-app header.scope-header>.brand-wrap,body.scope-app header.scope-header>.top-actions{position:relative!important;z-index:2!important;align-self:center!important;padding:0!important;margin:0!important;gap:8px!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important}body.scope-app header.scope-header>.brand-wrap .brand-logo-img{width:24px!important;height:24px!important;flex:0 0 24px!important}body.scope-app header.scope-header>.brand-wrap .logo{font-size:18px!important;line-height:1!important}body.scope-app header.scope-header>.top-actions{display:none!important}body.scope-app .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;min-height:32px!important;height:32px!important;max-height:32px!important;grid-template-rows:28px!important;align-content:start!important;padding:2px 4px!important;margin:0!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;background:#0b1627!important;overflow:hidden!important}body.scope-app .scope-top-shortcuts button{min-width:0!important;min-height:28px!important;height:28px!important;padding:0 1px!important;white-space:nowrap!important;font-size:clamp(9px,2.4vw,11px)!important}html,body.scope-app{background:#091a2d!important}body.scope-app main{top:auto!important;padding-top:var(--scope-header-bottom,72px)!important;margin-top:0!important}}';
+      fixedStyle.textContent='@media(max-width:850px){body.scope-app header.scope-header{top:0!important;left:calc(50% - 50vw)!important;right:auto!important;width:100vw!important;max-width:100vw!important;height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;padding:0 12px!important;gap:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;overflow:visible!important;background:#091a2d!important;border:0!important;border-bottom:1px solid #e9b94e!important;border-radius:0!important;box-sizing:border-box!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important;will-change:auto!important;z-index:1200!important;isolation:isolate!important}body.scope-app header.scope-header::before{content:""!important;display:block!important;position:absolute!important;inset:-30px -10px 0!important;z-index:0!important;pointer-events:none!important;background:#091a2d!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.scope-app header.scope-header::after{content:none!important;display:none!important}body.scope-app header.scope-header>.brand-wrap,body.scope-app header.scope-header>.top-actions{position:relative!important;z-index:2!important;align-self:center!important;padding:0!important;margin:0!important;gap:8px!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important}body.scope-app header.scope-header>.brand-wrap .brand-logo-img{width:24px!important;height:24px!important;flex:0 0 24px!important}body.scope-app header.scope-header>.brand-wrap .logo{font-size:18px!important;line-height:1!important}body.scope-app header.scope-header>.top-actions{display:none!important}body.scope-app .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;min-height:32px!important;height:32px!important;max-height:32px!important;grid-template-rows:28px!important;align-content:start!important;padding:2px 4px!important;margin:0!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;background:#0b1627!important;overflow:hidden!important}body.scope-app .scope-top-shortcuts button{min-width:0!important;min-height:28px!important;height:28px!important;padding:0 1px!important;white-space:nowrap!important;font-size:clamp(9px,2.4vw,11px)!important}html,body.scope-app{background:#091a2d!important}body.scope-app main{top:auto!important;padding-top:calc(var(--scope-header-bottom,72px) + 14px)!important;margin-top:0!important}}';
       document.head.appendChild(fixedStyle);
     }
     const style=getComputedStyle(nav);
@@ -322,8 +322,8 @@
     nav.style.setProperty('overflow','hidden','important');
     nav.style.setProperty('position','fixed','important');
     nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
-    nav.style.setProperty('left','0','important');
-    nav.style.setProperty('right','0','important');
+    nav.style.setProperty('left','calc(50% - 50vw)','important');
+    nav.style.setProperty('right','auto','important');
     nav.style.setProperty('width','100vw','important');
     nav.style.setProperty('max-width','100vw','important');
     nav.style.setProperty('margin','0','important');
@@ -349,8 +349,8 @@
       nav.style.setProperty('border-bottom','1px solid #e9b94e','important');
       nav.style.setProperty('position','fixed','important');
       nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
-      nav.style.setProperty('left','0','important');
-      nav.style.setProperty('right','0','important');
+      nav.style.setProperty('left','calc(50% - 50vw)','important');
+      nav.style.setProperty('right','auto','important');
       nav.style.setProperty('width','100vw','important');
       nav.style.setProperty('max-width','100vw','important');
       nav.style.setProperty('margin','0','important');
