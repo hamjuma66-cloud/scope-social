@@ -550,6 +550,8 @@ jobs:
             if (await page.locator('#scopeThResults .scope-th-tile').count() !== 1) throw new Error('Movie search did not return in-app film cards.');
             await page.locator('[data-th-action="archive-play"]').click();
             if (await page.locator('#scopeTheaterViewer video#scopeThMedia').count() !== 1) throw new Error('Movie did not open in the in-app video player.');
+            const moviePreload = await page.locator('#scopeTheaterViewer video#scopeThMedia').getAttribute('preload');
+            if (moviePreload !== 'none') throw new Error('Opening a film must not prefetch media before the member presses Play.');
             await page.evaluate(() => window.scopeTheaterOpenCategory('music'));
             await page.locator('#scopeThSearch').fill('test music');
             await page.locator('[data-th-action="archive-search"]').click();
