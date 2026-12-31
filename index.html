@@ -16806,7 +16806,17 @@ body.scope-app header.scope-header>.scope-top-shortcuts>button{
 <style id="scope-header-base-collapses-with-shortcuts-v1">
 @media(max-width:850px){
  body.scope-app header.scope-header::before{
-  bottom:calc(-10px * (1 - var(--scope-shortcut-progress,0)))!important;
+  bottom:var(--scope-shortcut-base-bottom,-10px)!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  font-weight:800!important;text-shadow:0 1px 2px #000!important;
+  background:linear-gradient(145deg,#1a3b5d,#10263e)!important;
+  border:1px solid #6c85a4!important;opacity:1!important;
+ }
+ body.scope-app header.scope-header .scope-top-shortcuts button.active{
+  color:#ffe29a!important;-webkit-text-fill-color:#ffe29a!important;
+  border-color:#e9b94e!important;background:#4a3a1c!important;
  }
 }
 </style>
