@@ -357,6 +357,7 @@ jobs:
                 </div>
               </section>
             </body></html>`);
+            await page.evaluate(()=>{delete window.__scopeMessagesCommentsPolish;});
             await page.addScriptTag({ path: 'dist/scope-messages-comments-polish.js' });
             const inboxScroll=await page.evaluate(()=>{
               const root=document.querySelector('#messages'),inbox=document.querySelector('#inboxView'),list=document.querySelector('#conversationList');
