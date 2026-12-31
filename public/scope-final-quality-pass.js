@@ -222,6 +222,28 @@
     /* On mobile, separate the shortcut strip from the logo bar so its collapse cannot resize or shift the logo surface. */
     if(header&&nav&&window.matchMedia('(max-width:850px)').matches&&nav.parentElement===header){header.insertAdjacentElement('afterend',nav);}
     else if(header&&nav&&!window.matchMedia('(max-width:850px)').matches&&nav.parentElement!==header){header.appendChild(nav);}
+    /* The logo/header bar is a separate, permanently fixed surface. Its lower gold
+       rule is the exact cutoff for the shortcut strip; no pseudo-element or child of
+       this bar is allowed to participate in the scroll animation. Preserve dimensions. */
+    if(header&&window.matchMedia('(max-width:850px)').matches){
+      header.style.setProperty('position','fixed','important');
+      header.style.setProperty('top','max(30px,calc(env(safe-area-inset-top,0px) + 8px))','important');
+      header.style.setProperty('transform','none','important');
+      header.style.setProperty('translate','none','important');
+      header.style.setProperty('animation','none','important');
+      header.style.setProperty('transition','none','important');
+      header.style.setProperty('will-change','auto','important');
+      header.style.setProperty('border-bottom','1px solid #e9b94e','important');
+      header.style.setProperty('box-sizing','border-box','important');
+      header.style.setProperty('z-index','1200','important');
+      header.style.setProperty('isolation','isolate','important');
+      header.querySelectorAll(':scope > .brand-wrap,:scope > .top-actions').forEach(el=>{
+        el.style.setProperty('transform','none','important');
+        el.style.setProperty('translate','none','important');
+        el.style.setProperty('animation','none','important');
+        el.style.setProperty('transition','none','important');
+      });
+    }
     const more=document.querySelector('#mobileDock>button[onclick*="toggleMoreMenu"]');
     if(more){more.setAttribute('aria-label','Open More menu');more.setAttribute('aria-controls','appSidebar');more.setAttribute('aria-haspopup','true')}
     if(!header||!nav||header.dataset.scopeShortcutScrollBound==='1')return;
@@ -230,6 +252,12 @@
     /* Smooth scroll-linked collapse: a separate target is eased toward frame by frame,
        filtering tiny reversals so the shortcut row never jitters or snaps. The header/main
        boundary is measured after each visual frame to keep the workspace stable. */
+    if(!document.getElementById('scope-static-logo-bar-rule')){
+      const fixedStyle=document.createElement('style');
+      fixedStyle.id='scope-static-logo-bar-rule';
+      fixedStyle.textContent='@media(max-width:850px){body.scope-app header.scope-header{transform:none!important;translate:none!important;animation:none!important;transition:none!important;will-change:auto!important;border-bottom:1px solid #e9b94e!important;box-sizing:border-box!important}body.scope-app header.scope-header::before,body.scope-app header.scope-header::after{content:none!important;display:none!important}body.scope-app header.scope-header>.brand-wrap,body.scope-app header.scope-header>.top-actions{transform:none!important;translate:none!important;animation:none!important;transition:none!important}}';
+      document.head.appendChild(fixedStyle);
+    }
     const style=getComputedStyle(nav);
     const metrics={
       height:Math.max(0,nav.getBoundingClientRect().height),
