@@ -41,12 +41,18 @@ function itemLink(xml: string): string {
 }
 
 function deadlineDate(text: string): string | null {
-  const match = text.match(/(?:deadline|closing date)\s*:?\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/i);
-  if (!match) return null;
-  const parsed = new Date(match[1] + " 23:59:59 UTC");
+  const numeric = text.match(/(?:deadline|closing date)\s*:?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+  if (numeric) {
+    const month = Number(numeric[1]), day = Number(numeric[2]), year = Number(numeric[3]);
+    const parsed = new Date(Date.UTC(year, month - 1, day, 23, 59, 59));
+    return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day
+      ? parsed.toISOString() : null;
+  }
+  const named = text.match(/(?:deadline|closing date)\s*:?\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/i);
+  if (!named) return null;
+  const parsed = new Date(named[1] + " 23:59:59 UTC");
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
-
 const CITY_COUNTRY: Record<string, string> = {
   "NAIROBI": "Kenya", "GENEVA": "Switzerland", "BANGUI": "Central African Republic",
   "NEW YORK": "United States", "WASHINGTON": "United States", "BANGKOK": "Thailand",
