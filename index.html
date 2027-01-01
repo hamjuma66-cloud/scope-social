@@ -5398,7 +5398,7 @@ function scopeRestoreMedia(el){if(!el)return;const src=el.dataset.src||el.datase
 function pauseAllMediaExcept(activeEl){document.querySelectorAll('audio,video').forEach(el=>{if(el!==activeEl&&!scopeCallMediaIds.includes(el.id)){try{el.pause()}catch(_){}}})}
 function bindMediaPlayback(){document.querySelectorAll('audio,video').forEach(el=>{if(el.dataset.bound||scopeCallMediaIds.includes(el.id))return;el.dataset.bound='1';el.addEventListener('play',()=>pauseAllMediaExcept(el));el.addEventListener('pointerdown',()=>scopeRestoreMedia(el),{passive:true});if(el.tagName==='VIDEO')el.addEventListener('play',()=>{el.dataset.scopeUserPlayed='1'});if(mediaObserver&&!el.classList.contains('reel-autoplay-video'))mediaObserver.observe(el)})}
 function bindReelsAutoplay(){if(!('IntersectionObserver'in window))return;if(reelsObserver)reelsObserver.disconnect();reelsObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const v=en.target;if(en.isIntersecting&&en.intersectionRatio>=0.65){if(!v.dataset.loaded){const src=v.dataset.src;if(src){v.src=src;v.dataset.loaded='1';v.preload='auto';v.load()}}if(v.dataset.scopeUserMuted!=='1'){v.muted=!window.scopeReelAudioUnlocked;v.defaultMuted=v.muted}v.volume=.95;v.playsInline=true;pauseAllMediaExcept(v);if(v.readyState>=2)v.play().catch(()=>{});else v.dataset.scopePendingPlay='1'}else{v.pause();delete v.dataset.scopePendingPlay}})},{threshold:[0.3,0.65]});document.querySelectorAll('.reel-autoplay-video').forEach(v=>reelsObserver.observe(v))}
-if('IntersectionObserver'in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const el=en.target;if(en.isIntersecting){if(el.tagName==='VIDEO'&&el.dataset.src&&!el.dataset.loaded){el.src=el.dataset.src;el.dataset.loaded='1';el.preload='auto';el.load()}el.dataset.scopeHasBeenVisible='1';if(el.tagName==='VIDEO'&&el.dataset.scopeUserPlayed==='1'&&el.paused)el.play().catch(()=>{})}else if(el.dataset.scopeHasBeenVisible==='1')el.pause()})},{rootMargin:'120px 0px',threshold:0.35})} function scopeToggleBackgroundTrack(url,title){const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return;let audio=document.getElementById('scopeBackgroundAudio');if(!audio){audio=document.createElement('audio');audio.id='scopeBackgroundAudio';audio.preload='auto';audio.volume=.95;audio.style.display='none';audio.addEventListener('play',()=>pauseAllMediaExcept(audio));document.body.appendChild(audio)}if(audio.dataset.track!==safe){audio.pause();audio.src=safe;audio.dataset.track=safe;audio.dataset.title=title||'Audio Track';audio.load()}if(audio.paused)audio.play().catch(()=>notify('Tap the music control again to start playback.',true));else audio.pause()} /* Audible autoplay is unlocked by the member's first interaction, then follows the visible music post. */
+if('IntersectionObserver'in window){mediaObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const el=en.target;if(en.isIntersecting){if(el.tagName==='VIDEO'&&el.dataset.src&&!el.dataset.loaded){el.src=el.dataset.src;el.dataset.loaded='1';el.preload='metadata';el.load()}el.dataset.scopeHasBeenVisible='1';if(el.tagName==='VIDEO'&&el.dataset.scopeUserPlayed==='1'&&el.paused)el.play().catch(()=>{})}else if(el.dataset.scopeHasBeenVisible==='1')el.pause()})},{rootMargin:'120px 0px',threshold:0.35})} function scopeToggleBackgroundTrack(url,title){const safe=scopeSafeUrl(publicProfileImage(url));if(!safe)return;let audio=document.getElementById('scopeBackgroundAudio');if(!audio){audio=document.createElement('audio');audio.id='scopeBackgroundAudio';audio.preload='auto';audio.volume=.95;audio.style.display='none';audio.addEventListener('play',()=>pauseAllMediaExcept(audio));document.body.appendChild(audio)}if(audio.dataset.track!==safe){audio.pause();audio.src=safe;audio.dataset.track=safe;audio.dataset.title=title||'Audio Track';audio.load()}if(audio.paused)audio.play().catch(()=>notify('Tap the music control again to start playback.',true));else audio.pause()} /* Audible autoplay is unlocked by the member's first interaction, then follows the visible music post. */
 let scopeMusicAutoplayUnlocked=false,scopeMusicPostObserver=null;
 function scopeInitPostMusicAutoplay(root=document){
  if(!('IntersectionObserver'in window))return;
@@ -6125,8 +6125,8 @@ async function createReel(){
 }
 
 async function loadFeed() {
-  if(!currentUser)return;await scopeLoadPublicPages();
-  let postsQuery=db.from('posts').select('*').order('created_at',{ascending:false}).limit(100);
+  if(!currentUser)return;if(!scopeFeedCache?.length){const box=$('feedList');if(box)box.innerHTML='<div class="scope-skeleton-list" aria-label="Loading feed"><div class="scope-skeleton-card"></div><div class="scope-skeleton-card"></div><div class="scope-skeleton-card"></div></div>';}await scopeLoadPublicPages();
+  let postsQuery=db.from('posts').select('*').order('created_at',{ascending:false}).limit(20);
   // Reels render only records with video URLs; avoid fetching unrelated posts
   // and then loading reactions/comments for those records.
   if(activeFeedTab==='reels')postsQuery=postsQuery.not('video_url','is',null);
@@ -6374,8 +6374,9 @@ function closeChatThread() {
     /* Replace the pending bubble with the persisted thread in the background. */
     void openChatWith(peerId);
   } catch(e) {
-    document.querySelector('[data-message-id="'+tempId+'"]')?.remove();
-    input.value=content;
+    const failedBubble=document.querySelector('[data-message-id="'+tempId+'"]');
+    if(failedBubble){failedBubble.dataset.retryText=content;failedBubble.classList.add('scope-dm-failed');failedBubble.innerHTML=esc(outgoing)+'<span class="btime">Not sent · <button type="button" class="scope-dm-retry" onclick="scopeRetryFailedDm(\''+tempId+'\')">Retry</button></span>';}
+    input.value='';
     notify(e.message,true);
   } finally {
     btn.disabled=false;
@@ -15415,15 +15416,15 @@ body.scope-app .feed-card .dropdown-menu.scope-menu-open{position:fixed!importan
  function ensurePostShareActions(){document.querySelectorAll('.feed-card .more-menu-wrap .dropdown-menu').forEach(menu=>{const share=Array.from(menu.querySelectorAll('button')).find(b=>/share\s*\/\s*copy link/i.test(b.textContent||''));if(share)share.textContent='↗ Share post / Copy link'})}
  const originalRender=window.renderFeed;
  if(typeof originalRender==='function')window.renderFeed=function(){const result=originalRender.apply(this,arguments);ensurePostShareActions();let footer=$('scopeFeedLoadMore');if(!footer){footer=document.createElement('div');footer.id='scopeFeedLoadMore';$('feedList')?.appendChild(footer)}footer.innerHTML='<button type="button" class="btn secondary" id="scopeLoadMorePostsBtn">View more posts</button>'; $('scopeLoadMorePostsBtn')?.addEventListener('click',window.scopeLoadMorePosts);return result};
- let nextOffset=100,loading=false,finished=false;
+ let nextOffset=20,loading=false,finished=false;
  const originalLoad=window.loadFeed;
- if(typeof originalLoad==='function')window.loadFeed=async function(){nextOffset=100;loading=false;finished=false;return await originalLoad.apply(this,arguments)};
+ if(typeof originalLoad==='function')window.loadFeed=async function(){nextOffset=20;loading=false;finished=false;return await originalLoad.apply(this,arguments)};
  window.scopeLoadMorePosts=async function(){
   const footer=$('scopeFeedLoadMore'),button=$('scopeLoadMorePostsBtn');if(loading||finished)return;loading=true;if(button){button.disabled=true;button.textContent='Loading more posts…'}
   try{
-   const start=nextOffset,{data:posts,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).range(start,start+50);if(error)throw error;
+   const start=nextOffset,{data:posts,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).range(start,start+20);if(error)throw error;
    if(!posts?.length){finished=true;if(footer)footer.innerHTML='<div class="scope-feed-end">No more posts.</div>';return}
-   const pagePosts=posts.slice(0,50),hasMore=posts.length>50;nextOffset=start+pagePosts.length;const ids=pagePosts.map(p=>p.id);
+   const pagePosts=posts.slice(0,20),hasMore=posts.length>20;nextOffset=start+pagePosts.length;const ids=pagePosts.map(p=>p.id);
    const [rr,cr]=await Promise.all([db.from('post_reactions').select('id,post_id,user_id,reaction').in('post_id',ids),db.from('post_comments').select('id,post_id,user_id,page_id,content,created_at,audio_url,parent_id,moderation_status').in('post_id',ids).order('created_at')]);
    scopeFeedCache=[...(scopeFeedCache||[]),...pagePosts];window._reactions=[...(window._reactions||[]),...(rr.data||[])];window._comments=[...(window._comments||[]),...(cr.data||[])];
    const scrollBox=document.querySelector('body.scope-app main'),scrollsMain=!!(scrollBox&&/(auto|scroll)/.test(getComputedStyle(scrollBox).overflowY)&&scrollBox.scrollHeight>scrollBox.clientHeight),before=scrollsMain?scrollBox.scrollTop:window.scrollY;window.renderFeed?.();requestAnimationFrame(()=>{if(scrollsMain)scrollBox.scrollTop=before;else window.scrollTo(0,before)});if(!hasMore){finished=true;const end=$('scopeFeedLoadMore');if(end)end.innerHTML='<div class="scope-feed-end">No more posts.</div>'}
@@ -17314,3 +17315,53 @@ body.scope-app #reelsSection .reel-autoplay-video{
 <script src="./scope-mobile-workspace-fixes.js?v=20261231-chat-v4" defer></script>
 
 <script src="./scope-owner-centre-app-v1.js?v=1" defer></script>
+
+<script id="scope-mobile-performance-2027-01">
+/* SCOPE lightweight mobile reliability layer. No private data is cached. */
+(function(){
+ 'use strict';
+ const addStyles=()=>{
+  if(document.getElementById('scope-mobile-performance-styles'))return;
+  const st=document.createElement('style');st.id='scope-mobile-performance-styles';
+  st.textContent='.scope-skeleton-list{display:grid;gap:12px;padding:8px 0}.scope-skeleton-card{height:150px;border-radius:14px;background:linear-gradient(90deg,#f0f1f2 25%,#e4e6e8 45%,#f0f1f2 65%);background-size:200% 100%;animation:scopeSkeletonShimmer 1.35s ease-in-out infinite}.scope-dm-failed{border:1px solid #b45309!important;opacity:.96}.scope-dm-retry{border:0;background:transparent;color:inherit;text-decoration:underline;font-weight:700;padding:2px 5px;cursor:pointer}@keyframes scopeSkeletonShimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.scope-skeleton-card{animation:none}}#scopeNetworkStatus{display:none;margin:6px 10px;padding:7px 10px;border-radius:9px;font-size:12px;font-weight:650;background:#fff0d7;color:#6b4300;border:1px solid #e6c27d}';
+  document.head.appendChild(st);
+ };
+ const setup=()=>{
+  addStyles();
+  const host=document.querySelector('main')||document.getElementById('dashboard');
+  if(host&&!document.getElementById('scopeNetworkStatus')){
+   const bar=document.createElement('div');bar.id='scopeNetworkStatus';bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');bar.textContent='You are offline. SCOPE will reconnect automatically.';
+   host.insertBefore(bar,host.firstChild);
+  }
+  const showNetwork=()=>{
+   const bar=document.getElementById('scopeNetworkStatus');if(!bar)return;
+   bar.style.display=navigator.onLine?'none':'block';
+  };
+  window.addEventListener('offline',showNetwork);
+  window.addEventListener('online',()=>{
+   showNetwork();
+   const bar=document.getElementById('scopeNetworkStatus');
+   if(bar){bar.textContent='Connection restored. Refreshing your latest SCOPE updates…';bar.style.display='block';}
+   if(window.currentUser&&document.visibilityState==='visible'){
+    Promise.allSettled([typeof window.loadFeed==='function'?window.loadFeed():Promise.resolve(),typeof window.loadMessages==='function'?window.loadMessages():Promise.resolve()]).finally(()=>{if(bar){bar.textContent='Connection restored.';setTimeout(()=>{if(navigator.onLine)bar.style.display='none';},1800);}});
+   }else if(bar){setTimeout(()=>{if(navigator.onLine)bar.style.display='none';},1800);}
+  });
+  showNetwork();
+  /* Feed search filters an already-loaded page locally; debounce rendering, not network calls. */
+  const search=document.getElementById('scopeFeedSearch');let searchTimer;
+  if(search&&!search.dataset.scopeDebounced){
+   search.dataset.scopeDebounced='1';
+   search.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(typeof window.renderFeed==='function')window.renderFeed();},220);},{passive:true});
+  }
+ };
+ window.scopeRetryFailedDm=function(id){
+  const bubble=document.querySelector('[data-message-id="'+String(id).replace(/[^a-zA-Z0-9-]/g,'')+'"]');
+  if(!bubble||!window.activeChatUserId)return;
+  const input=document.getElementById('chatInput'),text=bubble.dataset.retryText||'';
+  if(!input)return;
+  input.value=text;bubble.remove();
+  if(typeof window.sendActiveChatMessage==='function')window.sendActiveChatMessage();
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
+</script>
