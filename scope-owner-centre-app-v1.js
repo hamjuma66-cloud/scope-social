@@ -64,6 +64,9 @@ function build(){
   });
   cp.append(fg,fp);pages.appendChild(cp)
  });
+ function openFeatureByLabel(catId,needle){const page=$("scopeOwnerCategory_"+catId);const tile=page&&Array.from(page.querySelectorAll("[data-feature-id]")).find(x=>(x.dataset.featureLabel||"").toLowerCase().includes(needle.toLowerCase()));if(tile){category(catId);feature(tile.dataset.featureId)}}
+ const quick=Array.from(dash.querySelectorAll(".card")).find(x=>/Founder Quick Control/i.test(x.textContent||""));
+ if(quick){const bs=quick.querySelectorAll("button");if(bs[0])bs[0].onclick=()=>openFeatureByLabel("members","Award Member");if(bs[1])bs[1].onclick=()=>openFeatureByLabel("ads","Pending Trade Requests");if(bs[2])bs[2].onclick=()=>openFeatureByLabel("ads","Ads Proposals");if(bs[3])bs[3].onclick=()=>openFeatureByLabel("communications","Founder Announcement")}
  built=true;home()
 }
 function oppStatus(t,err){const n=$("scopeOwnerOppStatus");if(n){n.textContent=t||"";n.style.color=err?"var(--red)":"var(--muted)"}}
