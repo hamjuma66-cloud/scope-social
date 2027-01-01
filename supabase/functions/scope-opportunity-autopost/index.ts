@@ -250,6 +250,8 @@ Deno.serve(async (request: Request) => {
             discovery = existing?.[0];
           }
           if (!discovery) { skippedCount++; continue; }
+          if (discovery.status === "published") continue;
+          if (discovery.status === "rejected" || discovery.status === "expired") { skippedCount++; continue; }
           if (expired) {
             if (discovery.status === "pending") {
               await rest("scope_autopost_discoveries?id=eq." + discovery.id, {
