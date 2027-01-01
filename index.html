@@ -7687,7 +7687,7 @@ async function scopeLoadAutopostControl() {
       db.from('scope_autopost_sources').select('source_name,is_active,auto_publish,last_checked_at,last_error').order('source_name'),
       db.from('opportunities').select('id', { count: 'exact', head: true }).not('external_reference', 'is', null),
       db.from('scope_autopost_discoveries').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      db.from('scope_autopost_discoveries').select('id,title,organization,category,country,location,deadline,application_url,source_url,source_name,description').eq('status', 'pending').order('deadline', { ascending: true }).limit(30),
+      db.from('scope_autopost_discoveries').select('id,title,organization,category,country,location,deadline,application_url,source_url,source_name,description').eq('status', 'pending').order('deadline', { ascending: true }).limit(100),
       db.from('scope_autopost_runs').select('status,fetched_count,parsed_count,queued_count,published_count,skipped_count,started_at,error_message').order('started_at', { ascending: false }).limit(5)
     ]);
     if (settings.error) throw settings.error;
