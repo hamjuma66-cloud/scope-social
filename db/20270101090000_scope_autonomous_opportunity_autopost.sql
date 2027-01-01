@@ -165,7 +165,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.scope_autopost_sources
   (source_name, feed_url, allowed_host, country_scope, is_active, auto_publish, max_items)
 VALUES
-  ('United Nations Careers', 'https://careers.un.org/jobfeed?isPage=true', 'careers.un.org', 'International', true, false, 40)
+  ('United Nations Careers', 'https://careers.un.org/jobfeed', 'careers.un.org', 'International', true, false, 40)
 ON CONFLICT (feed_url) DO NOTHING;
 
 DO $$
