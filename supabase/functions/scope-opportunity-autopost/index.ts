@@ -255,7 +255,7 @@ Deno.serve(async (request: Request) => {
               "opportunities?select=id&external_reference=eq." + encodeURIComponent(externalReference)
             );
             const existingOppId = existingOpp?.[0]?.id;
-            const refreshedDescription = (details + "\\n\\nSource: " + source.source_name + "\\nOriginal listing: " + link).slice(0, 12000);
+            const refreshedDescription = (details + "\n\nSource: " + source.source_name + "\nOriginal listing: " + link).slice(0, 12000);
             if (existingOppId) {
               await rest("opportunities?id=eq." + existingOppId, {
                 method: "PATCH", headers: { Prefer: "return=minimal" },
