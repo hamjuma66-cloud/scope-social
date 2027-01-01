@@ -90,16 +90,14 @@ function countryFromDescription(text: string): { country: string | null; locatio
 }
 
 function categoryFromText(text: string): string {
-  if (/intern(ship)?/i.test(text)) return "Internship";
-  if (/volunteer/i.test(text)) return "Volunteering";
+  if (/\bintern(ship)?\b/i.test(text)) return "Internship";
+  if (/\bvolunteer(ing)?\b/i.test(text)) return "Volunteering";
   return "Job";
 }
-
 function organizationFromText(text: string): string {
-  const match = text.match(/department\/office\s*:?\s*(.*?)(?:\s+(?:staffing exercise|date posted|deadline)\s*:|$)/i);
+  const match = text.match(/department\/office\s*:?\s*(.*?)(?:\s+(?:duty station|staffing exercise|posted date|date posted|deadline)\s*:|$)/i);
   return match?.[1]?.trim() || "United Nations";
 }
-
 async function rest(path: string, init: RequestInit = {}) {
   const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
     ...init,
