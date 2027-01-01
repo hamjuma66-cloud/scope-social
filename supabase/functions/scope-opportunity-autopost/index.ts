@@ -250,7 +250,36 @@ Deno.serve(async (request: Request) => {
             discovery = existing?.[0];
           }
           if (!discovery) { skippedCount++; continue; }
-          if (discovery.status === "published") continue;
+          if (discovery.status === "published") {
+            const existingOpp = await rest(
+              "opportunities?select=id&external_reference=eq." + encodeURIComponent(externalReference)
+            );
+            const existingOppId = existingOpp?.[0]?.id;
+            const refreshedDescription = (details + "\\n\\nSource: " + source.source_name + "\\nOriginal listing: " + link).slice(0, 12000);
+            if (existingOppId) {
+              await rest("opportunities?id=eq." + existingOppId, {
+                method: "PATCH", headers: { Prefer: "return=minimal" },
+                body: JSON.stringify({
+                  title: title.slice(0, 500), organization: organization.slice(0, 300),
+                  description: refreshedDescription, category, country: location.country,
+                  application_url: link, deadline, is_verified: true,
+                  source_name: source.source_name, source_url: source.feed_url,
+                  opportunity_type: category, published_at: publishedDate
+                })
+              });
+            }
+            await rest("scope_autopost_discoveries?id=eq." + discovery.id, {
+              method: "PATCH", headers: { Prefer: "return=minimal" },
+              body: JSON.stringify({
+                title: title.slice(0, 500), organization: organization.slice(0, 300),
+                category, country: location.country, location: location.location,
+                application_url: link, source_url: source.feed_url, source_name: source.source_name,
+                description: details.slice(0, 12000), deadline, published_at: publishedDate,
+                updated_at: new Date().toISOString()
+              })
+            });
+            continue;
+          }
           if (discovery.status === "rejected" || discovery.status === "expired") { skippedCount++; continue; }
           if (!inserted?.[0] && discovery.status === "pending") {
             await rest("scope_autopost_discoveries?id=eq." + discovery.id, {
