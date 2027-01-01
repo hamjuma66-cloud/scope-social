@@ -5898,7 +5898,7 @@ function renderCommentsBoxHtml(postId,domId){
  };
  return '<div id="scope-comments-'+domId+'" class="scope-editbox hidden">'+roots.map(c=>renderOne(c,0)).join('')+children.filter(c=>!all.some(p=>p.id===c.parent_id)).map(c=>renderOne(c,0)).join('')+'<div id="comment-reply-hint-'+domId+'" class="scope-mini hidden"></div><div id="comment-audio-preview-'+domId+'" class="hidden" style="margin-top:6px"></div><div class="inline" style="margin-top:8px"><button class="btn secondary small" id="comment-mic-'+domId+'" onclick="toggleCommentAudio(\''+postId+'\',\''+domId+'\')">🎙</button><input id="scope-comment-'+domId+'" placeholder="Write a comment, @mention or #hashtag…"><button class="btn small" onclick="scopeAddComment(\''+postId+'\',\''+domId+'\')">Send</button></div></div>';
 }
-function renderPostCardHtml(p,prefix='feed'){ const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'); const media=p.video_url||p.image_url||p.media_url||p.photo_url,isCasual=String(p.category||'casual').toLowerCase()==='casual',domId=`${prefix}-${p.id}`; const isRepost=!!p.repost_of,orig=isRepost?scopeFeedCache.find(x=>x.id===p.repost_of):null,origProf=orig?memberMap.get(orig.user_id):null; const isAuthor=p.user_id===currentUser.id||(!!page&&page.owner_id===currentUser.id); const canDelete=isAuthor||scopeOwnerAccess; return `<article class="feed-card" id="scope-post-${
+function renderPostCardHtml(p,prefix='feed'){ const page=p.page_id?scopePagesById.get(p.page_id):null,prof=page?{display_name:page.name||page.page_name||'SCOPE',username:page.username||'scope',avatar_url:page.avatar_url}:memberMap.get(p.user_id)||{display_name:'SCOPE Member'},comments=(window._comments||[]).filter(c=>c.post_id===p.id&&c.moderation_status!=='pending_ai_scan'&&c.moderation_status!=='under_review'&&c.moderation_status!=='removed'); const media=p.video_url||p.image_url||p.media_url||p.photo_url||p.file_url||p.attachment_url||p.document_url||p.file_path||p.attachment_path,isCasual=String(p.category||'casual').toLowerCase()==='casual',domId=`${prefix}-${p.id}`; const isRepost=!!p.repost_of,orig=isRepost?scopeFeedCache.find(x=>x.id===p.repost_of):null,origProf=orig?memberMap.get(orig.user_id):null; const isAuthor=p.user_id===currentUser.id||(!!page&&page.owner_id===currentUser.id); const canDelete=isAuthor||scopeOwnerAccess; return `<article class="feed-card" id="scope-post-${
   domId
 }
 "> ${isRepost?`<div class="repost-header">🔁 ${esc(memberDisplayName(prof))} reposted</div>`:''}${!isAuthor&&!followingIds.has(p.user_id)?'<div class="suggested-post-label">Suggested for you</div>':''} <div class="split"> <div class="byline" onclick="scopeOpenPostAuthor(${scopeJsArg(p.page_id||'')},${scopeJsArg(p.user_id)})">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div style="min-width:0"><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div> <div class="inline" style="gap:6px"> <span class="badge ${
@@ -7053,9 +7053,12 @@ async function renderCommunityDiscussions(cid) {
 }
  function renderCommunityFeedPosts(cid) {
   const box=$('communityFeedPostsList'),list=commPostsMetaMap[cid]||[]; box.innerHTML=list.map(p=> {
-    const prof=memberMap.get(p.user_id)|| {
-      display_name:'Member'
-    }; return `<article class="feed-card"><div class="split"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">${new Date(p.created_at).toLocaleString()}</div></div></div><span class="badge ${p.visibility==='public'?'sponsored':''}">${p.visibility==='public'?'🌍 Public':'👥 Members Only'}</span></div><div class="post-text">${formatPostText(p.content||'')}</div>${renderPostMedia(p.video_url||p.image_url,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'Audio','','cp-'+p.id):''}</article>`;
+    const prof=memberMap.get(p.user_id)||{display_name:'Member'};
+    const media=p.video_url||p.image_url||p.media_url||p.photo_url||p.file_url||p.attachment_url||p.document_url||p.file_path||p.attachment_path;
+    const writtenOnly=!!p.content&&!media&&!p.audio_url;
+    const template=['plain','sunset','ocean','lavender','forest','midnight'].includes(p.post_template)?p.post_template:'plain';
+    const postBody=p.content?(writtenOnly?`<div class="post-text post-template post-template-${template}"><span class="post-template-content">${formatPostText(p.content||'')}</span></div>`:`<div class="post-text">${formatPostText(p.content||'')}</div>`):'';
+    return `<article class="feed-card"><div class="split"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">${new Date(p.created_at).toLocaleString()}</div></div></div><span class="badge ${p.visibility==='public'?'sponsored':''}">${p.visibility==='public'?'🌍 Public':'👥 Members Only'}</span></div>${postBody}${renderPostMedia(media,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'Audio','','cp-'+p.id):''}</article>`;
   }).join('')||'<div class="empty">No community posts yet.</div>'; bindMediaPlayback();
 }
  /* COMMUNITY INVITE MODAL */
@@ -17457,3 +17460,36 @@ body.scope-app #reelsSection .reel-autoplay-video{
 
 
 
+
+<style id="scope-all-written-posts-use-template-v2">
+/* Every text-only post uses its selected template at the same square size.
+   Attachments stay outside the template; captions never reserve a template area. */
+body.scope-app .feed-card .post-text.post-template,
+body.scope-app .post-template-preview{
+ box-sizing:border-box!important;width:min(100%,420px)!important;max-width:100%!important;
+ aspect-ratio:1/1!important;min-height:0!important;height:auto!important;max-height:none!important;
+ margin:12px auto!important;padding:clamp(18px,5vw,30px)!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ text-align:center!important;overflow:hidden!important;white-space:pre-wrap!important;
+ overflow-wrap:anywhere!important;font-size:clamp(17px,4.2vw,21px)!important;
+ line-height:1.55!important;font-weight:650!important;border-radius:16px!important;
+}
+body.scope-app .feed-card .post-text.post-template .post-template-content{
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;text-align:center!important;
+}
+body.scope-app .feed-card .post-text.post-template-plain,
+body.scope-app .post-template-preview.post-template-plain{
+ background:linear-gradient(145deg,#f8fafc,#e8edf3)!important;color:#172033!important;border:1px solid #d6dee8!important;
+}
+body.scope-app #scopeProfileModal .feed-card .post-text.post-template-plain,
+body.scope-app #profile .feed-card .post-text.post-template-plain,
+body.scope-app .scope-profile-page .feed-card .post-text.post-template-plain{
+ background:linear-gradient(145deg,#f8fafc,#e8edf3)!important;color:#172033!important;border:1px solid #d6dee8!important;
+ aspect-ratio:1/1!important;min-height:0!important;padding:clamp(18px,5vw,30px)!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;
+}
+@media(max-width:600px){
+ body.scope-app .feed-card .post-text.post-template,
+ body.scope-app .post-template-preview{width:min(100%,min(88vw,420px))!important}
+}
+</style>
