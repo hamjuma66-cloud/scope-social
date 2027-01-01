@@ -7636,7 +7636,7 @@ async function scopeLoadAutopostControl() {
     $('scopeAutopostPublishedCount').textContent = published.count ?? 0;
     $('scopeAutopostPendingCount').textContent = pending.count ?? 0;
     $('scopeAutopostToggle').textContent = scopeAutopostEnabled ? 'Pause automation' : 'Resume automation';
-    $('scopeAutopostRunNow').disabled = !scopeAutopostEnabled;
+    $('scopeAutopostRunNow').disabled = false;
     $('scopeAutopostSources').innerHTML = (sources.data || []).map(source =>
       '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>' + esc(source.source_name) + '</b> · ' +
       (source.is_active ? 'Active' : 'Paused') + ' · ' +
@@ -7696,7 +7696,7 @@ async function scopeRunAutopostNow() {
     $('scopeAutopostStatusMessage').textContent = error.message || 'Run request failed.';
     notify('Could not start Autopost: ' + error.message, true);
   } finally {
-    button.disabled = !scopeAutopostEnabled;
+    button.disabled = false;
   }
 }
 
