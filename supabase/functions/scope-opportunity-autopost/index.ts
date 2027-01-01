@@ -363,6 +363,25 @@ Deno.serve(async (request: Request) => {
       }
     }
 
+    const expiryCheckAt = new Date().toISOString();
+    const expiredOpportunities = await rest(
+      "opportunities?external_reference=not.is.null&deadline=lt." + encodeURIComponent(expiryCheckAt) + "&is_expired=eq.false",
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ is_expired: true, expired_at: expiryCheckAt })
+      }
+    );
+    summary.expired = expiredOpportunities?.length || 0;
+    await rest(
+      "scope_autopost_discoveries?status=eq.published&deadline=lt." + encodeURIComponent(expiryCheckAt),
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status: "expired", updated_at: expiryCheckAt })
+      }
+    );
+
     await rest("scope_autopost_settings?id=eq.true", {
       method: "PATCH", headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ last_run_at: new Date().toISOString(), updated_at: new Date().toISOString() })
