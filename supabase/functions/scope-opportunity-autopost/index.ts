@@ -75,7 +75,7 @@ const CITY_COUNTRY: Record<string, string> = {
   "MONTEVIDEO": "Uruguay", "SANTIAGO": "Chile", "LIMA": "Peru",
   "BOGOTA": "Colombia", "PANAMA CITY": "Panama",
 
-  "MONTREAL":"Canada","GOMA":"Democratic Republic of the Congo","ENTEBBE":"Uganda",
+  "FO SYRIA":"Syria","MONTREAL":"Canada","GOMA":"Democratic Republic of the Congo","ENTEBBE":"Uganda",
   "MADRID":"Spain","ISLAMABAD":"Pakistan","PORT-AU-PRINCE":"Haiti","PRISTINA":"Kosovo",
   "BRINDISI":"Italy","SAN SALVADOR":"El Salvador","BANJUL":"The Gambia","CARACAS":"Venezuela",
   "KYIV":"Ukraine","BAGHDAD":"Iraq","ALGIERS":"Algeria","TEGUCIGALPA":"Honduras",
@@ -252,6 +252,19 @@ Deno.serve(async (request: Request) => {
           if (!discovery) { skippedCount++; continue; }
           if (discovery.status === "published") continue;
           if (discovery.status === "rejected" || discovery.status === "expired") { skippedCount++; continue; }
+          if (!inserted?.[0] && discovery.status === "pending") {
+            await rest("scope_autopost_discoveries?id=eq." + discovery.id, {
+              method: "PATCH",
+              headers: { Prefer: "return=minimal" },
+              body: JSON.stringify({
+                title: title.slice(0, 500), organization: organization.slice(0, 300),
+                category, country: location.country, location: location.location,
+                application_url: link, source_url: source.feed_url, source_name: source.source_name,
+                description: details.slice(0, 12000), deadline, published_at: publishedDate,
+                updated_at: new Date().toISOString()
+              })
+            });
+          }
           if (expired) {
             if (discovery.status === "pending") {
               await rest("scope_autopost_discoveries?id=eq." + discovery.id, {
