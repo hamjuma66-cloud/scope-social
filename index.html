@@ -6013,7 +6013,7 @@ async function scopeUploadProfileMedia(){
  const preview=$('postTemplatePreview');
  if(!preview)return;
  preview.className='post-template-preview post-template post-template-'+name;
- preview.textContent=input?.value?.trim()||'Your written post preview will appear here.';
+ preview.innerHTML='<span class="post-template-content"></span>';preview.querySelector('.post-template-content').textContent=input?.value?.trim()||'Your written post preview will appear here.';
 }
 function scopeChoosePostTemplate(name){
  const allowed=['plain','sunset','ocean','lavender','forest','midnight'];
