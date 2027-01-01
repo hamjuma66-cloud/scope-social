@@ -60,7 +60,7 @@ function build(){
    const page=document.createElement("section");page.id="scopeOwnerFeature_"+fid;page.className="scope-owner-feature-page hidden";
    const fh=document.createElement("div");fh.className="scope-owner-page-head";button(fh,"‹ "+d.title,()=>category(d.id),"btn secondary small");
    const ftit=document.createElement("div");ftit.className="scope-owner-page-title";ftit.textContent=label;fh.appendChild(ftit);page.appendChild(fh);
-   node.classList.add("scope-owner-original-feature");page.appendChild(node);fp.appendChild(page);ft.dataset.featureId=fid
+   node.classList.add("scope-owner-original-feature");page.appendChild(node);fp.appendChild(page);ft.dataset.featureId=fid;ft.dataset.featureLabel=label
   });
   cp.append(fg,fp);pages.appendChild(cp)
  });
