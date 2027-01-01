@@ -4655,7 +4655,7 @@ body.scope-app .scope-comment .comment-reaction-attachment{position:absolute!imp
   <div class="actions"><button class="btn secondary" id="scopeAutopostToggle" onclick="scopeToggleAutopost()">Pause automation</button><button class="btn" id="scopeAutopostRunNow" onclick="scopeRunAutopostNow()">Run now</button></div>
   <div id="scopeAutopostStatusMessage" class="scope-mini" aria-live="polite"></div>
   <hr class="hr"><b>Approved sources</b><div id="scopeAutopostSources" class="scope-mini">Loading sources…</div>
-  <hr class="hr"><b>Recent automation runs</b><div id="scopeAutopostRuns" class="scope-mini">Loading run history…</div>
+  <hr class="hr"><b>Founder review queue</b><div id="scopeAutopostReviewQueue" class="scope-mini">Loading pending listings…</div><hr class="hr"><b>Recent automation runs</b><div id="scopeAutopostRuns" class="scope-mini">Loading run history…</div>
 </div>
 <div class="card" style="margin:12px 0;border-color:var(--red)">
 <div class="split">
@@ -7278,7 +7278,7 @@ async function loadOpportunities() {
 function populateOpportunityCountries(){const select=$('oppCountryFilter');if(!select)return;const prior=select.value;const countries=[...new Set((allOppsCache||[]).map(o=>String(o.country||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));select.innerHTML='<option value="">All countries & international</option><option value="__international__">International / Global / Remote</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');if([...select.options].some(o=>o.value===prior))select.value=prior;}
  function renderOpportunities() {
  const q=($('oppSearch')?.value||'').trim().toLowerCase(),cat=$('oppFilterCat')?.value||'',sort=$('oppSort')?.value||'newest',quick=$('oppQuickFilter')?.value||'',country=$('oppCountryFilter')?.value||'';
- let rows=allOppsCache.filter(o=>{const blob=[o.title,o.organization,o.country,o.region,o.city,o.description,o.category].map(v=>String(v||'')).join(' ').toLowerCase(),deadline=o.deadline||o.application_deadline||'',reach=String(o.country||'').toLowerCase()+' '+String(o.description||'').toLowerCase();return (!cat||o.category===cat)&&(!q||blob.includes(q))&&(!country||(country==='__international__'?/global|international|multiple countries|worldwide|remote|online/i.test(reach):String(o.country||'').toLowerCase().split(/[;,|]/).some(v=>v.trim()===country.toLowerCase())||String(o.country||'').toLowerCase()===country.toLowerCase()))&&(!quick||(quick==='paid'?/paid|stipend|salary|funded|grant|allowance|scholarship/i.test(blob):quick==='remote'?/remote|online|virtual|work from home/i.test(blob):!!deadline));});
+ let rows=allOppsCache.filter(o=>{if(o.is_expired)return false;const blob=[o.title,o.organization,o.country,o.region,o.city,o.description,o.category].map(v=>String(v||'')).join(' ').toLowerCase(),deadline=o.deadline||o.application_deadline||'',reach=String(o.country||'').toLowerCase()+' '+String(o.description||'').toLowerCase();return (!cat||o.category===cat)&&(!q||blob.includes(q))&&(!country||(country==='__international__'?/global|international|multiple countries|worldwide|remote|online/i.test(reach):String(o.country||'').toLowerCase().split(/[;,|]/).some(v=>v.trim()===country.toLowerCase())||String(o.country||'').toLowerCase()===country.toLowerCase()))&&(!quick||(quick==='paid'?/paid|stipend|salary|funded|grant|allowance|scholarship/i.test(blob):quick==='remote'?/remote|online|virtual|work from home/i.test(blob):!!deadline));});
  rows.sort((a,b)=>sort==='alphabetical'?String(a.title||'').localeCompare(String(b.title||'')):sort==='deadline'?String(a.deadline||a.application_deadline||'9999').localeCompare(String(b.deadline||b.application_deadline||'9999')):String(b.created_at||'').localeCompare(String(a.created_at||'')));
  $('opportunityList').innerHTML=rows.map(o=>{const deadline=o.deadline||o.application_deadline||'',posted=o.created_at?new Date(o.created_at).toLocaleDateString():'';return `<article class="card" style="margin-top:10px"><div class="split"><span class="badge">${esc(o.category||'Opportunity')}</span><span class="scope-mini">${esc(o.country||'')}</span></div><h3>${esc(o.title)}</h3><div class="scope-mini">${esc(o.organization||'')}${posted?' · Posted '+posted:''}</div><p>${esc(String(o.description||'').slice(0,260))}${String(o.description||'').length>260?'…':''}</p><div class="actions"><button class="btn small" onclick="openOpportunityDetails('${o.id}')">View details</button>${o.application_url?`<a class="btn secondary small" href="${esc(scopeSafeUrl(o.application_url))}" target="_blank" rel="noopener">Apply ↗</a>`:''}<button class="btn secondary small" onclick="saveOpportunity('${o.id}')">☆ Save</button><button class="btn secondary small" onclick="shareOpportunity('${o.id}')">Share</button></div>${deadline?`<div class="scope-mini" style="margin-top:8px">⏳ Deadline: ${esc(deadline)}</div>`:''}</article>`}).join('')||'<div class="empty">No matching opportunities found. Try another category or search term.</div>';
  }
@@ -7615,17 +7615,19 @@ async function scopeLoadAutopostControl() {
   if (!scopeOwnerAccess) return;
   const status = $('scopeAutopostStatus');
   try {
-    const [settings, sources, published, pending, runs] = await Promise.all([
+    const [settings, sources, published, pending, reviewQueue, runs] = await Promise.all([
       db.from('scope_autopost_settings').select('enabled,interval_hours,last_run_at').eq('id', true).maybeSingle(),
       db.from('scope_autopost_sources').select('source_name,is_active,auto_publish,last_checked_at,last_error').order('source_name'),
       db.from('opportunities').select('id', { count: 'exact', head: true }).not('external_reference', 'is', null),
       db.from('scope_autopost_discoveries').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      db.from('scope_autopost_discoveries').select('title,organization,category,country,location,deadline,application_url,source_name').eq('status', 'pending').order('deadline', { ascending: true }).limit(8),
       db.from('scope_autopost_runs').select('status,fetched_count,parsed_count,queued_count,published_count,skipped_count,started_at,error_message').order('started_at', { ascending: false }).limit(5)
     ]);
     if (settings.error) throw settings.error;
     if (sources.error) throw sources.error;
     if (published.error) throw published.error;
     if (pending.error) throw pending.error;
+    if (reviewQueue.error) throw reviewQueue.error;
     if (runs.error) throw runs.error;
     const config = settings.data || { enabled: false, interval_hours: 6, last_run_at: null };
     scopeAutopostEnabled = !!config.enabled;
@@ -7643,6 +7645,13 @@ async function scopeLoadAutopostControl() {
       (source.last_error ? '<div class="scope-mini" style="color:var(--red)">' + esc(source.last_error) + '</div>' : '') +
       '</div>'
     ).join('') || 'No approved sources configured.';
+    $('scopeAutopostReviewQueue').innerHTML = (reviewQueue.data || []).map(item =>
+      '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(item.title) + '</b> · ' + esc(item.category) +
+      '<div class="scope-mini">' + esc(item.organization) + ' · ' + esc(item.country || item.location || 'Location needs review') +
+      (item.deadline ? ' · Deadline ' + esc(new Date(item.deadline).toLocaleDateString()) : ' · Deadline not confirmed') +
+      '</div>' + (item.application_url ? '<a href="' + esc(scopeSafeUrl(item.application_url)) + '" target="_blank" rel="noopener">Open official listing ↗</a>' : '') +
+      '</div>'
+    ).join('') || 'No listings awaiting Founder review.';
     $('scopeAutopostRuns').innerHTML = (runs.data || []).map(run =>
       '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>' + esc(run.status.toUpperCase()) +
       '</b> · ' + esc(new Date(run.started_at).toLocaleString()) +
