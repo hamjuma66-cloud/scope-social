@@ -24,7 +24,7 @@ function feature(id){const page=$("scopeOwnerFeature_"+id);if(!page)return;const
 function styles(){
  if($("scopeOwnerAppStyles"))return;
  const s=document.createElement("style");s.id="scopeOwnerAppStyles";
- s.textContent="#scopeOwnerAppShell{margin:12px 0 20px;color:var(--text,#172033)}"+
+ s.textContent="#ownerDashboard:not(:has(#scopeOwnerAppShell)){visibility:hidden}#scopeOwnerAppShell{visibility:visible;margin:12px 0 20px;color:var(--text,#172033)}"+
  ".scope-owner-welcome{padding:18px 16px;margin-bottom:14px;border:1px solid var(--gold,#c6a04b);border-radius:16px;background:rgba(198,160,75,.08)}"+
  ".scope-owner-eyebrow{font-size:11px;letter-spacing:1.5px;font-weight:900;color:var(--gold,#9a762d)}"+
  ".scope-owner-welcome h2{margin:7px 0 4px;font-size:24px}.scope-owner-welcome p,.scope-owner-page-desc{margin:0;color:var(--muted,#687386);font-size:13px;line-height:1.5}"+
