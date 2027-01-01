@@ -6375,7 +6375,7 @@ function closeChatThread() {
     void openChatWith(peerId);
   } catch(e) {
     const failedBubble=document.querySelector('[data-message-id="'+tempId+'"]');
-    if(failedBubble){failedBubble.dataset.retryText=content;failedBubble.classList.add('scope-dm-failed');failedBubble.innerHTML=esc(outgoing)+'<span class="btime">Not sent · <button type="button" class="scope-dm-retry" onclick="scopeRetryFailedDm(\''+tempId+'\')">Retry</button></span>';}
+    if(failedBubble){failedBubble.dataset.retryText=content||outgoing;failedBubble.classList.add('scope-dm-failed');failedBubble.innerHTML=esc(outgoing)+'<span class="btime">Not sent · <button type="button" class="scope-dm-retry" onclick="scopeRetryFailedDm(\''+tempId+'\')">Retry</button></span>';}
     input.value='';
     notify(e.message,true);
   } finally {
@@ -17342,7 +17342,7 @@ body.scope-app #reelsSection .reel-autoplay-video{
    showNetwork();
    const bar=document.getElementById('scopeNetworkStatus');
    if(bar){bar.textContent='Connection restored. Refreshing your latest SCOPE updates…';bar.style.display='block';}
-   if(window.currentUser&&document.visibilityState==='visible'){
+   if(typeof currentUser!=='undefined'&&currentUser&&document.visibilityState==='visible'){
     Promise.allSettled([typeof window.loadFeed==='function'?window.loadFeed():Promise.resolve(),typeof window.loadMessages==='function'?window.loadMessages():Promise.resolve()]).finally(()=>{if(bar){bar.textContent='Connection restored.';setTimeout(()=>{if(navigator.onLine)bar.style.display='none';},1800);}});
    }else if(bar){setTimeout(()=>{if(navigator.onLine)bar.style.display='none';},1800);}
   });
@@ -17356,7 +17356,7 @@ body.scope-app #reelsSection .reel-autoplay-video{
  };
  window.scopeRetryFailedDm=function(id){
   const bubble=document.querySelector('[data-message-id="'+String(id).replace(/[^a-zA-Z0-9-]/g,'')+'"]');
-  if(!bubble||!window.activeChatUserId)return;
+  if(!bubble||typeof activeChatUserId==='undefined'||!activeChatUserId)return;
   const input=document.getElementById('chatInput'),text=bubble.dataset.retryText||'';
   if(!input)return;
   input.value=text;bubble.remove();
