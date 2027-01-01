@@ -44,9 +44,16 @@ function deadlineDate(text: string): string | null {
   const numeric = text.match(/(?:deadline|closing date)\s*:?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
   if (numeric) {
     const month = Number(numeric[1]), day = Number(numeric[2]), year = Number(numeric[3]);
-    const parsed = new Date(Date.UTC(year, month - 1, day, 23, 59, 59));
-    return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day
-      ? parsed.toISOString() : null;
+    const localGuess = Date.UTC(year, month - 1, day, 23, 59, 59);
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date(localGuess));
+    const part = (key: string) => Number(parts.find((p) => p.type === key)?.value || 0);
+    const localAsUtc = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
+    const offset = localAsUtc - localGuess;
+    const parsed = new Date(localGuess - offset);
+    return parsed.getUTCFullYear() >= year ? parsed.toISOString() : null;
   }
   const named = text.match(/(?:deadline|closing date)\s*:?\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/i);
   if (!named) return null;
@@ -66,7 +73,18 @@ const CITY_COUNTRY: Record<string, string> = {
   "ABUJA": "Nigeria", "TUNIS": "Tunisia", "RABAT": "Morocco",
   "MEXICO CITY": "Mexico", "SUVA": "Fiji", "PORT MORESBY": "Papua New Guinea",
   "MONTEVIDEO": "Uruguay", "SANTIAGO": "Chile", "LIMA": "Peru",
-  "BOGOTA": "Colombia", "PANAMA CITY": "Panama"
+  "BOGOTA": "Colombia", "PANAMA CITY": "Panama",
+
+  "MONTREAL":"Canada","GOMA":"Democratic Republic of the Congo","ENTEBBE":"Uganda",
+  "MADRID":"Spain","ISLAMABAD":"Pakistan","PORT-AU-PRINCE":"Haiti","PRISTINA":"Kosovo",
+  "BRINDISI":"Italy","SAN SALVADOR":"El Salvador","BANJUL":"The Gambia","CARACAS":"Venezuela",
+  "KYIV":"Ukraine","BAGHDAD":"Iraq","ALGIERS":"Algeria","TEGUCIGALPA":"Honduras",
+  "BAMAKO":"Mali","KABUL":"Afghanistan","TASHKENT":"Uzbekistan","SARAJEVO":"Bosnia and Herzegovina",
+  "BELGRADE":"Serbia","BISHKEK":"Kyrgyzstan","DUSHANBE":"Tajikistan","ASHGABAT":"Turkmenistan",
+  "YEREVAN":"Armenia","TBILISI":"Georgia","SKOPJE":"North Macedonia","CHISINAU":"Moldova",
+  "BUCHAREST":"Romania","SOFIA":"Bulgaria","WARSAW":"Poland","COPENHAGEN":"Denmark",
+  "STOCKHOLM":"Sweden","OSLO":"Norway","HELSINKI":"Finland","ATHENS":"Greece",
+  "LISBON":"Portugal","DAMASCUS":"Syria","PORT LOUIS":"Mauritius"
 };
 
 function countryFromDescription(text: string): { country: string | null; location: string | null } {
@@ -90,8 +108,8 @@ function countryFromDescription(text: string): { country: string | null; locatio
 }
 
 function categoryFromText(text: string): string {
-  if (/\bintern(ship)?\b/i.test(text)) return "Internship";
-  if (/\bvolunteer(ing)?\b/i.test(text)) return "Volunteering";
+  if (/\binternships?\b|\binterns?\b/i.test(text)) return "Internship";
+  if (/\bvolunteers?\b|\bvolunteering\b/i.test(text)) return "Volunteering";
   return "Job";
 }
 function organizationFromText(text: string): string {
