@@ -114,3 +114,13 @@ VALUES
 ON CONFLICT (external_reference) DO NOTHING;
 
 SELECT public.scope_expire_opportunities();
+
+
+-- Broad, review-only opportunity feeds. Aggregator content is never auto-verified.
+INSERT INTO public.scope_autopost_sources(source_name,feed_url,allowed_host,country_scope,is_active,auto_publish,max_items,updated_at)
+SELECT 'Opportunity Desk (review-only)','https://opportunitydesk.org/feed/','opportunitydesk.org','International',true,false,40,now()
+WHERE NOT EXISTS (SELECT 1 FROM public.scope_autopost_sources WHERE feed_url='https://opportunitydesk.org/feed/');
+
+INSERT INTO public.scope_autopost_sources(source_name,feed_url,allowed_host,country_scope,is_active,auto_publish,max_items,updated_at)
+SELECT 'Opportunities For Africans (review-only)','https://www.opportunitiesforafricans.com/feed/','www.opportunitiesforafricans.com','Africa',true,false,40,now()
+WHERE NOT EXISTS (SELECT 1 FROM public.scope_autopost_sources WHERE feed_url='https://www.opportunitiesforafricans.com/feed/');
