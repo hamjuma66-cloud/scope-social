@@ -6016,8 +6016,8 @@ async function scopeUploadProfileMedia(){
  preview.innerHTML='<span class="post-template-content"></span>';preview.querySelector('.post-template-content').textContent=input?.value?.trim()||'Your written post preview will appear here.';
 }
 function scopeChoosePostTemplate(name){
- const allowed=['plain','sunset','ocean','lavender','forest','midnight'];
- if(!allowed.includes(name))name='plain';
+ const allowed=['mountain','violet','golden','snow','coast','sunset'];
+ if(!allowed.includes(name))name='mountain';
  $('postTemplate').value=name;
  document.querySelectorAll('[data-post-template]').forEach(b=>b.classList.toggle('active',b.dataset.postTemplate===name));
  scopeUpdatePostTemplatePreview();
