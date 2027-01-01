@@ -4,7 +4,7 @@ SET enabled = true, interval_hours = 6, updated_at = now()
 WHERE id = true;
 
 UPDATE public.scope_autopost_sources
-SET is_active = true, auto_publish = true, updated_at = now()
+SET is_active = true, auto_publish = true, max_items = 100, updated_at = now()
 WHERE source_name = 'United Nations Careers';
 
 SELECT cron.schedule(
