@@ -7251,7 +7251,7 @@ async function loadOpportunities() {
   }
   =await db.from('opportunities').select('*').order('created_at', {
     ascending:false
-  }).limit(100);if(error) {
+  }).limit(500);if(error) {
     notify(error.message,true);return
   }
   allOppsCache=data||[];renderOpportunities()
