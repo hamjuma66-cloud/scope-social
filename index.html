@@ -3755,7 +3755,12 @@ body.scope-app .scope-comment .comment-reaction-attachment{position:absolute!imp
 <button class="btn secondary small" onclick="searchExternalOpps('linkedin')">LinkedIn Jobs ↗
 </button> 
 <button class="btn secondary small" onclick="searchExternalOpps('google')">Web Search ↗
-</button> 
+</button>
+<button class="btn secondary small" onclick="searchExternalOpps('worldchances')">World Chances – Global ↗</button>
+<button class="btn secondary small" onclick="searchExternalOpps('pathabroad')">PathAbroad – International ↗</button>
+<button class="btn secondary small" onclick="searchExternalOpps('impact')">Opportunities for Impact ↗</button>
+<button class="btn secondary small" onclick="searchExternalOpps('unesco')">UNESCO Careers ↗</button>
+<button class="btn secondary small" onclick="searchExternalOpps('unv')">UN Volunteers ↗</button>
 </div> 
 </div>
 </div> 
@@ -7270,7 +7275,7 @@ function populateOpportunityCountries(){const select=$('oppCountryFilter');if(!s
 
  function searchExternalOpps(site) {
   const q=encodeURIComponent(($('oppSearch')?.value||'scholarships jobs opportunities').trim()); const urls= {
-    opportunitiesforafricans:`https://www.opportunitiesforafricans.com/?s=${q}`,linkedin:`https://www.linkedin.com/jobs/search/?keywords=${q}`,google:`https://www.google.com/search?q=${q}`
+    opportunitiesforafricans:`https://www.opportunitiesforafricans.com/?s=${q}`,linkedin:`https://www.linkedin.com/jobs/search/?keywords=${q}`,google:`https://www.google.com/search?q=${q}`,worldchances:'https://worldchances.org/en',pathabroad:'https://pathabroad.africa/opportunities/',impact:'https://opportunitiesforimpact.com/',unesco:'https://www.unesco.org/en/careers/other-opportunities',unv:'https://app.unv.org/'
   }; window.open(urls[site]||urls.google,'_blank','noopener');
 }
  async function saveOpportunity(id) {
@@ -8110,6 +8115,7 @@ window.scopeChatHoldFired=false;document.addEventListener("pointerdown",function
     catch(e){lastError=e;const status=$('scopeOpeningScreen')?.querySelector('.scope-opening-status');if(status)status.textContent=attempt<2?'Still opening SCOPE… reconnecting securely':'Connection delayed. SCOPE is keeping your session safe; check your connection and reload.';console.error('SCOPE session restore attempt '+(attempt+1)+':',e);if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1800))}
   }
   try{
+    if(restored&&!session){try{const refreshed=await scopeStartupWithTimeout(db.auth.refreshSession(),'Secure session refresh',12000);session=refreshed?.data?.session||null}catch(refreshError){console.warn('SCOPE secure session refresh:',refreshError)}}
     if(restored&&session?.user)await showDashboard(session.user);
     else if(restored){document.documentElement.classList.remove('scope-session-check');document.body.classList.remove('auth-pending','scope-app')}
     else if(lastError){const status=$('scopeOpeningScreen')?.querySelector('.scope-opening-status');if(status)status.textContent='Connection delayed. SCOPE is waiting to restore your session. Reload when connected.'}
