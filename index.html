@@ -7218,7 +7218,7 @@ async function orgQuickPost(orgName) {
       error
     }
     =await db.from('opportunities').insert( {
-      user_id:currentUser.id,title,organization,category:$('oppCategory').value,country,application_url:$('oppUrl').value.trim()||null,deadline:$('oppDeadline').value||null,description
+      created_by:currentUser.id,title,organization,category:$('oppCategory').value,country,application_url:$('oppUrl').value.trim()||null,deadline:$('oppDeadline').value||null,description
     });if(error)throw error;$('oppTitle').value='';$('oppOrg').value='';$('oppCountry').value='';$('oppDescription').value='';notify('Opportunity posted!');loadOpportunities()
   }
   catch(e) {
