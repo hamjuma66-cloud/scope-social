@@ -3743,13 +3743,23 @@ body.scope-app button,body.scope-app a{
 <p>More opportunities
 </p>
 </button>
+
+<button class="card" onclick="openOpportunityCategory('Mentorship')"><div class="symbol">🧭</div><h3>Mentorship Programmes</h3><p>Career, academic and peer mentorship</p></button>
+<button class="card" onclick="openOpportunityCategory('Community Service')"><div class="symbol">🤲</div><h3>Community Service</h3><p>Local action and community projects</p></button>
+<button class="card" onclick="openOpportunityCategory('Peer Education')"><div class="symbol">🗣️</div><h3>Peer Education</h3><p>Peer educators and awareness programmes</p></button>
+<button class="card" onclick="openOpportunityCategory('Mental Health')"><div class="symbol">💚</div><h3>Mental Health</h3><p>Wellbeing, psychosocial support and awareness</p></button>
+<button class="card" onclick="openOpportunityCategory('Community Health')"><div class="symbol">🩺</div><h3>Community Health</h3><p>Health outreach and health promotion</p></button>
+<button class="card" onclick="openOpportunityCategory('Advocacy & Outreach')"><div class="symbol">📢</div><h3>Advocacy & Outreach</h3><p>Campaigns, civic action and public awareness</p></button>
+<button class="card" onclick="openOpportunityCategory('Research')"><div class="symbol">🔬</div><h3>Research</h3><p>Research projects and field experience</p></button>
+<button class="card" onclick="openOpportunityCategory('Environment & Climate')"><div class="symbol">🌱</div><h3>Environment & Climate</h3><p>Conservation and climate action</p></button>
+<button class="card" onclick="openOpportunityCategory('Youth Programmes')"><div class="symbol">🌍</div><h3>Youth Programmes</h3><p>Youth development and leadership</p></button>
+<button class="card" onclick="openOpportunityCategory('Leadership & Civic Engagement')"><div class="symbol">🏛️</div><h3>Leadership & Civic Engagement</h3><p>Leadership, participation and public service</p></button>
 <button class="card" onclick="openOpportunityCreate()">
 <div class="symbol">＋
 </div>
 <h3>Add Opportunity
 </h3>
-<p>Share a verified opportunity
-</p>
+<p>Submit an opportunity for Founder review</p>
 </button>
 </div> 
 <div id="oppExplorePanel" class="hidden">
@@ -3793,7 +3803,7 @@ body.scope-app button,body.scope-app a{
 <option>Training
 </option>
 <option>Volunteering
-</option>
+</option><option>Mentorship</option><option>Community Service</option><option>Peer Education</option><option>Mental Health</option><option>Community Health</option><option>Advocacy & Outreach</option><option>Research</option><option>Environment & Climate</option><option>Youth Programmes</option><option>Leadership & Civic Engagement</option>
 </select>
 </div> 
 </div> 
@@ -3853,7 +3863,7 @@ body.scope-app button,body.scope-app a{
 <option>Training
 </option>
 <option>Volunteering
-</option>
+</option><option>Mentorship</option><option>Community Service</option><option>Peer Education</option><option>Mental Health</option><option>Community Health</option><option>Advocacy & Outreach</option><option>Research</option><option>Environment & Climate</option><option>Youth Programmes</option><option>Leadership & Civic Engagement</option>
 <option>Other
 </option>
 </select>
@@ -3864,9 +3874,8 @@ body.scope-app button,body.scope-app a{
 <input id="oppCountry">
 </div> 
 <div>
-<label>Application link (optional)
-</label>
-<input id="oppUrl" type="url" placeholder="https://">
+<label>Official source / application link *</label>
+<input id="oppUrl" type="url" placeholder="https://official-organisation.org/opportunity" required>
 </div> 
 <div>
 <label>Deadline (optional)
@@ -7279,30 +7288,30 @@ async function orgQuickPost(orgName) {
   }
 }
  /* OPPORTUNITIES */
- async function submitOpportunity() {
-  const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),country=$('oppCountry').value.trim(),description=$('oppDescription').value.trim();if(!title||!organization||!country||!description) {
-    notify('Complete all required fields.',true);return
-  }
-   const b=$('submitOppBtn');b.disabled=true; try {
-    const  {
-      error
-    }
-    =await db.from('opportunities').insert( {
-      created_by:currentUser.id,title,organization,category:$('oppCategory').value,country,application_url:$('oppUrl').value.trim()||null,deadline:$('oppDeadline').value||null,description
-    });if(error)throw error;$('oppTitle').value='';$('oppOrg').value='';$('oppCountry').value='';$('oppDescription').value='';notify('Opportunity posted!');loadOpportunities()
-  }
-  catch(e) {
-    notify(e.message,true)
-  }
-  finally {
-    b.disabled=false
-  }
+async function submitOpportunity() {
+  const title=$('oppTitle').value.trim(),organization=$('oppOrg').value.trim(),country=$('oppCountry').value.trim(),description=$('oppDescription').value.trim(),applicationUrl=$('oppUrl').value.trim();
+  if(!title||!organization||!country||!description||!applicationUrl){notify('Complete all required fields and add the official source/application link.',true);return}
+  let parsed;try{parsed=new URL(applicationUrl)}catch(_){notify('Enter a valid official HTTPS link.',true);return}
+  if(parsed.protocol!=='https:'){notify('The source/application link must use HTTPS.',true);return}
+  let deadline=null;const rawDeadline=$('oppDeadline').value;
+  if(rawDeadline){const endOfLocalDay=new Date(rawDeadline+'T23:59:59');if(Number.isNaN(endOfLocalDay.getTime())){notify('Enter a valid deadline.',true);return}deadline=endOfLocalDay.toISOString()}
+  const b=$('submitOppBtn');b.disabled=true;
+  try{
+    const {error}=await db.rpc('scope_submit_opportunity_for_review',{p_title:title,p_organization:organization,p_description:description,p_category:$('oppCategory').value,p_country:country,p_location:null,p_application_url:applicationUrl,p_deadline:deadline});
+    if(error)throw error;
+    ['oppTitle','oppOrg','oppCountry','oppDescription','oppUrl','oppDeadline'].forEach(id=>$(id).value='');
+    notify('Submitted to the SCOPE Owner Centre for review. It will appear publicly only after Founder verification.');
+    closeOpportunityCreate();await scopeLoadAutopostControl();
+  }catch(e){notify('Submission could not be queued: '+e.message,true)}
+  finally{b.disabled=false}
 }
- function openOpportunityCategory(category) {
-  $('oppCategoryLanding').classList.add('hidden');$('oppExplorePanel').classList.remove('hidden');$('oppCreatePanel').classList.add('hidden');$('opportunityList').classList.remove('hidden');$('oppCategoryHeading').textContent=`Explore ${category==='Job'?'Jobs':category==='Grant'?'Grants & Funding':category==='Government'?'Government Opportunities':category+'s'}`;$('oppFilterCat').value=category;$('oppSearch').value='';renderOpportunities();window.scrollTo( {
-    top:0,behavior:'smooth'
-  });
+
+function openOpportunityCategory(category) {
+  const labels={'Job':'Jobs','Grant':'Grants & Funding','Government':'Government Opportunities','Mentorship':'Mentorship Programmes','Community Service':'Community Service','Peer Education':'Peer Education','Mental Health':'Mental Health','Community Health':'Community Health','Advocacy & Outreach':'Advocacy & Outreach','Research':'Research Opportunities','Environment & Climate':'Environment & Climate','Youth Programmes':'Youth Programmes','Leadership & Civic Engagement':'Leadership & Civic Engagement'};
+  $('oppCategoryLanding').classList.add('hidden');$('oppExplorePanel').classList.remove('hidden');$('oppCreatePanel').classList.add('hidden');$('opportunityList').classList.remove('hidden');
+  $('oppCategoryHeading').textContent='Explore '+(labels[category]||category+' Opportunities');$('oppFilterCat').value=category;$('oppSearch').value='';renderOpportunities();window.scrollTo({top:0,behavior:'smooth'});
 }
+
 function backToOpportunityCategories() {
   $('oppExplorePanel').classList.add('hidden');$('oppCreatePanel').classList.add('hidden');$('oppCategoryLanding').classList.remove('hidden');$('opportunityList').classList.add('hidden');
 }
@@ -7327,9 +7336,15 @@ async function loadOpportunities() {
   allOppsCache=data||[];populateOpportunityCountries();renderOpportunities()
 }
 function populateOpportunityCountries(){const select=$('oppCountryFilter');if(!select)return;const prior=select.value;const countries=[...new Set((allOppsCache||[]).map(o=>String(o.country||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));select.innerHTML='<option value="">All countries & international</option><option value="__international__">International / Global / Remote</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');if([...select.options].some(o=>o.value===prior))select.value=prior;}
+function scopeOpportunityPastGrace(o){
+  const raw=o?.deadline||o?.application_deadline||'';
+  if(!raw)return false;
+  const due=Date.parse(raw);
+  return Number.isFinite(due)&&Date.now()>=due+12*60*60*1000;
+}
  function renderOpportunities() {
  const q=($('oppSearch')?.value||'').trim().toLowerCase(),cat=$('oppFilterCat')?.value||'',sort=$('oppSort')?.value||'newest',quick=$('oppQuickFilter')?.value||'',country=$('oppCountryFilter')?.value||'';
- let rows=allOppsCache.filter(o=>{if(o.is_expired)return false;const blob=[o.title,o.organization,o.country,o.region,o.city,o.description,o.category].map(v=>String(v||'')).join(' ').toLowerCase(),deadline=o.deadline||o.application_deadline||'',reach=String(o.country||'').toLowerCase()+' '+String(o.description||'').toLowerCase();return (!cat||o.category===cat)&&(!q||blob.includes(q))&&(!country||(country==='__international__'?/global|international|multiple countries|worldwide|remote|online/i.test(reach):String(o.country||'').toLowerCase().split(/[;,|]/).some(v=>v.trim()===country.toLowerCase())||String(o.country||'').toLowerCase()===country.toLowerCase()))&&(!quick||(quick==='paid'?/paid|stipend|salary|funded|grant|allowance|scholarship/i.test(blob):quick==='remote'?/remote|online|virtual|work from home/i.test(blob):!!deadline));});
+ let rows=allOppsCache.filter(o=>{if(o.is_expired||scopeOpportunityPastGrace(o))return false;const blob=[o.title,o.organization,o.country,o.region,o.city,o.description,o.category].map(v=>String(v||'')).join(' ').toLowerCase(),deadline=o.deadline||o.application_deadline||'',reach=String(o.country||'').toLowerCase()+' '+String(o.description||'').toLowerCase();return (!cat||o.category===cat)&&(!q||blob.includes(q))&&(!country||(country==='__international__'?/global|international|multiple countries|worldwide|remote|online/i.test(reach):String(o.country||'').toLowerCase().split(/[;,|]/).some(v=>v.trim()===country.toLowerCase())||String(o.country||'').toLowerCase()===country.toLowerCase()))&&(!quick||(quick==='paid'?/paid|stipend|salary|funded|grant|allowance|scholarship/i.test(blob):quick==='remote'?/remote|online|virtual|work from home/i.test(blob):!!deadline));});
  rows.sort((a,b)=>sort==='alphabetical'?String(a.title||'').localeCompare(String(b.title||'')):sort==='deadline'?String(a.deadline||a.application_deadline||'9999').localeCompare(String(b.deadline||b.application_deadline||'9999')):String(b.created_at||'').localeCompare(String(a.created_at||'')));
  $('opportunityList').innerHTML=rows.map(o=>{const deadline=o.deadline||o.application_deadline||'',posted=o.created_at?new Date(o.created_at).toLocaleDateString():'';return `<article class="card" style="margin-top:10px"><div class="split"><span class="badge">${esc(o.category||'Opportunity')}</span><span class="scope-mini">${esc(o.country||'')}</span></div><h3>${esc(o.title)}${o.is_verified?'<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;margin-left:7px;width:19px;height:19px;border-radius:50%;background:#16a34a;color:#fff;font-size:13px;font-weight:900;line-height:1;vertical-align:middle">✓</span>':''}</h3><div class="scope-mini">${esc(o.organization||'')}${posted?' · Posted '+posted:''}</div><p>${esc(String(o.description||'').slice(0,260))}${String(o.description||'').length>260?'…':''}</p><div class="actions"><button class="btn small" onclick="openOpportunityDetails('${o.id}')">View details</button>${o.application_url?`<a class="btn secondary small" href="${esc(scopeSafeUrl(o.application_url))}" target="_blank" rel="noopener">Apply ↗</a>`:''}<button class="btn secondary small" onclick="saveOpportunity('${o.id}')">☆ Save</button><button class="btn secondary small" onclick="shareOpportunity('${o.id}')">Share</button></div>${deadline?`<div class="scope-mini" style="margin-top:8px">⏳ Deadline: ${esc(deadline)}</div>`:''}</article>`}).join('')||'<div class="empty">No matching opportunities found. Try another category or search term.</div>';
  }
@@ -7350,12 +7365,13 @@ function populateOpportunityCountries(){const select=$('oppCountryFilter');if(!s
     user_id:currentUser.id,opportunity_id:id
   });if(error&&error.code!=='23505')notify(error.message,true);else notify('Saved!')
 }
- async function loadSaved() {
-  const  {
-    data
-  }
-  =await db.from('saved_opportunities').select('opportunities(*)').eq('user_id',currentUser.id);$('savedList').innerHTML=(data||[]).map(x=>x.opportunities).filter(Boolean).map(o=>`<article class="card" style="margin-top:10px"><h3>${esc(o.title)}</h3><p>${esc(o.organization)} · ${esc(o.country)}</p></article>`).join('')||'<div class="empty">No saved opportunities yet.</div>'
+async function loadSaved() {
+  const {data,error}=await db.from('saved_opportunities').select('opportunities(*)').eq('user_id',currentUser.id);
+  if(error){notify('Could not load saved opportunities: '+error.message,true);return}
+  const rows=(data||[]).map(x=>x.opportunities).filter(o=>o&&!o.is_expired&&!scopeOpportunityPastGrace(o));
+  $('savedList').innerHTML=rows.map(o=>'<article class="card" style="margin-top:10px"><h3>'+esc(o.title)+'</h3><p>'+esc(o.organization)+' · '+esc(o.country)+'</p></article>').join('')||'<div class="empty">No active saved opportunities yet.</div>'
 }
+
  /* ADS, PROJECTS, INVITATIONS */
  function openAdProposalForm() {
   $('adProposalFormCard').classList.remove('hidden');$('adProposalFormCard').scrollIntoView( {
@@ -7671,7 +7687,7 @@ async function scopeLoadAutopostControl() {
       db.from('scope_autopost_sources').select('source_name,is_active,auto_publish,last_checked_at,last_error').order('source_name'),
       db.from('opportunities').select('id', { count: 'exact', head: true }).not('external_reference', 'is', null),
       db.from('scope_autopost_discoveries').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      db.from('scope_autopost_discoveries').select('title,organization,category,country,location,deadline,application_url,source_name').eq('status', 'pending').order('deadline', { ascending: true }).limit(8),
+      db.from('scope_autopost_discoveries').select('id,title,organization,category,country,location,deadline,application_url,source_url,source_name,description').eq('status', 'pending').order('deadline', { ascending: true }).limit(30),
       db.from('scope_autopost_runs').select('status,fetched_count,parsed_count,queued_count,published_count,skipped_count,started_at,error_message').order('started_at', { ascending: false }).limit(5)
     ]);
     if (settings.error) throw settings.error;
@@ -7697,11 +7713,13 @@ async function scopeLoadAutopostControl() {
       '</div>'
     ).join('') || 'No approved sources configured.';
     $('scopeAutopostReviewQueue').innerHTML = (reviewQueue.data || []).map(item =>
-      '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(item.title) + '</b> · ' + esc(item.category) +
+      '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>' + esc(item.title) + '</b> · ' + esc(item.category) +
       '<div class="scope-mini">' + esc(item.organization) + ' · ' + esc(item.country || item.location || 'Location needs review') +
-      (item.deadline ? ' · Deadline ' + esc(new Date(item.deadline).toLocaleDateString()) : ' · Deadline not confirmed') +
-      '</div>' + (item.application_url ? '<a href="' + esc(scopeSafeUrl(item.application_url)) + '" target="_blank" rel="noopener">Open official listing ↗</a>' : '') +
-      '</div>'
+      (item.deadline ? ' · Deadline ' + esc(new Date(item.deadline).toLocaleDateString()) : ' · No fixed deadline listed') +
+      '</div><div class="actions">' +
+      (item.application_url ? '<a class="btn secondary small" href="' + esc(scopeSafeUrl(item.application_url)) + '" target="_blank" rel="noopener">Open application ↗</a>' : '') +
+      (item.source_url ? '<a class="btn secondary small" href="' + esc(scopeSafeUrl(item.source_url)) + '" target="_blank" rel="noopener">Open source ↗</a>' : '') +
+      '<button class="btn small" onclick="scopeReviewOpportunityDiscovery(\'' + item.id + '\')">Review & decide</button></div></div>'
     ).join('') || 'No listings awaiting Founder review.';
     $('scopeAutopostRuns').innerHTML = (runs.data || []).map(run =>
       '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>' + esc(run.status.toUpperCase()) +
@@ -7715,6 +7733,46 @@ async function scopeLoadAutopostControl() {
     if (status) status.textContent = 'Could not load automation status.';
     $('scopeAutopostStatusMessage').textContent = error.message || 'Autopost control data unavailable.';
   }
+}
+
+async function scopeReviewOpportunityDiscovery(id){
+  if(!scopeOwnerAccess)return notify('Founder access only.',true);
+  try{
+    const {data:item,error}=await db.from('scope_autopost_discoveries').select('*').eq('id',id).maybeSingle();
+    if(error)throw error;if(!item||item.status!=='pending')throw new Error('This review item is no longer pending.');
+    $('ownerReviewTitle').textContent='Review Opportunity';
+    $('ownerReviewBody').innerHTML='<div class="profile-detail"><strong>Title</strong>'+esc(item.title)+'</div>'+
+      '<div class="profile-detail" style="margin-top:8px"><strong>Organisation / source</strong>'+esc(item.organization)+' · '+esc(item.source_name||'')+'</div>'+
+      '<div class="profile-detail" style="margin-top:8px"><strong>Category</strong>'+esc(item.category||'')+'</div>'+
+      '<div class="profile-detail" style="margin-top:8px"><strong>Country / location</strong>'+esc(item.country||'Not confirmed')+' · '+esc(item.location||'')+'</div>'+
+      '<div class="profile-detail" style="margin-top:8px"><strong>Deadline</strong>'+(item.deadline?esc(new Date(item.deadline).toLocaleString()):'No fixed deadline listed')+'</div>'+
+      '<div class="profile-detail" style="margin-top:8px"><strong>Description</strong><div style="white-space:pre-wrap;margin-top:5px">'+esc(item.description||'No description provided.')+'</div></div>'+
+      '<div class="profile-detail" style="margin-top:8px"><strong>Verification note</strong>'+esc(item.review_note||'Check the official organisation and current availability.')+'</div>'+
+      '<div class="actions">'+(item.application_url?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(item.application_url))+'" target="_blank" rel="noopener">Open application ↗</a>':'')+
+      (item.source_url?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(item.source_url))+'" target="_blank" rel="noopener">Open source ↗</a>':'')+'</div>';
+    $('ownerReviewActions').innerHTML='<button class="btn green" onclick="scopePublishOpportunityDiscovery(\''+item.id+'\')">Publish & verify</button><button class="btn danger" onclick="scopeRejectOpportunityDiscovery(\''+item.id+'\')">Reject</button>';
+    $('ownerReviewModal').classList.add('open');
+  }catch(e){notify('Could not open opportunity review: '+e.message,true)}
+}
+async function scopePublishOpportunityDiscovery(id){
+  if(!scopeOwnerAccess)return notify('Founder access only.',true);
+  try{
+    const {error}=await db.rpc('scope_owner_publish_discovery',{p_discovery_id:id});
+    if(error)throw error;
+    $('ownerReviewModal').classList.remove('open');
+    notify('Opportunity published and verified. Its green tick is now active.');
+    await Promise.allSettled([loadOpportunities(),scopeLoadAutopostControl()]);
+  }catch(e){notify('Could not publish and verify this opportunity: '+e.message,true)}
+}
+async function scopeRejectOpportunityDiscovery(id){
+  if(!scopeOwnerAccess)return notify('Founder access only.',true);
+  try{
+    const {error}=await db.from('scope_autopost_discoveries').update({status:'rejected',review_note:'Rejected by SCOPE Founder after review.',updated_at:new Date().toISOString()}).eq('id',id).eq('status','pending');
+    if(error)throw error;
+    $('ownerReviewModal').classList.remove('open');
+    notify('Opportunity rejected and removed from the review queue.');
+    await scopeLoadAutopostControl();
+  }catch(e){notify('Could not reject this opportunity: '+e.message,true)}
 }
 
 async function scopeToggleAutopost() {
