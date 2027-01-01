@@ -2811,15 +2811,15 @@ body.scope-app button,body.scope-app a{
 <div class="post-template-picker" style="margin:8px 0">
  <label>🖼️ Written-post style (optional)</label>
  <div class="inline" style="gap:6px;flex-wrap:wrap">
-  <button type="button" class="btn secondary small active" data-post-template="plain" onclick="scopeChoosePostTemplate('plain')">Plain</button>
-  <button type="button" class="btn secondary small" data-post-template="sunset" onclick="scopeChoosePostTemplate('sunset')">🌅 Sunset</button>
-  <button type="button" class="btn secondary small" data-post-template="ocean" onclick="scopeChoosePostTemplate('ocean')">🌊 Ocean</button>
-  <button type="button" class="btn secondary small" data-post-template="lavender" onclick="scopeChoosePostTemplate('lavender')">💜 Lavender</button>
-  <button type="button" class="btn secondary small" data-post-template="forest" onclick="scopeChoosePostTemplate('forest')">🌿 Forest</button>
-  <button type="button" class="btn secondary small" data-post-template="midnight" onclick="scopeChoosePostTemplate('midnight')">🌙 Midnight</button>
- </div>
- <select id="postTemplate" class="hidden" aria-hidden="true"><option value="plain">Plain</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="lavender">Lavender</option><option value="forest">Forest</option><option value="midnight">Midnight</option></select>
- <div id="postTemplatePreview" class="post-template-preview post-template post-template-plain" aria-live="polite">Your written post preview will appear here.</div>
+<button type="button" class="btn secondary small active" data-post-template="mountain" onclick="scopeChoosePostTemplate('mountain')">🏔️ Green Mountains</button>
+<button type="button" class="btn secondary small" data-post-template="violet" onclick="scopeChoosePostTemplate('violet')">💜 Violet Dream</button>
+<button type="button" class="btn secondary small" data-post-template="golden" onclick="scopeChoosePostTemplate('golden')">🏛️ Golden City</button>
+<button type="button" class="btn secondary small" data-post-template="snow" onclick="scopeChoosePostTemplate('snow')">❄️ Snow Peaks</button>
+<button type="button" class="btn secondary small" data-post-template="coast" onclick="scopeChoosePostTemplate('coast')">🌊 Blue Coast</button>
+<button type="button" class="btn secondary small" data-post-template="sunset" onclick="scopeChoosePostTemplate('sunset')">🌄 Sunset Valley</button>
+</div>
+<select id="postTemplate" class="hidden" aria-hidden="true"><option value="mountain">Green Mountains</option><option value="violet">Violet Dream</option><option value="golden">Golden City</option><option value="snow">Snow Peaks</option><option value="coast">Blue Coast</option><option value="sunset">Sunset Valley</option></select>
+<div id="postTemplatePreview" class="post-template-preview post-template post-template-mountain" aria-live="polite">Your written post preview will appear here.</div>
 </div> 
 </div> 
 <div class="quick-tags"> 
@@ -5904,7 +5904,7 @@ function renderPostCardHtml(p,prefix='feed'){ const page=p.page_id?scopePagesByI
 "> ${isRepost?`<div class="repost-header">🔁 ${esc(memberDisplayName(prof))} reposted</div>`:''}${!isAuthor&&!followingIds.has(p.user_id)?'<div class="suggested-post-label">Suggested for you</div>':''} <div class="split"> <div class="byline" onclick="scopeOpenPostAuthor(${scopeJsArg(p.page_id||'')},${scopeJsArg(p.user_id)})">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div style="min-width:0"><b>${esc(memberDisplayName(prof))}</b> ${renderBadgeChipsHtml(p.user_id,2)}<div class="scope-mini">@${esc(prof.username||'member')} · ${new Date(p.created_at).toLocaleString()}</div></div></div> <div class="inline" style="gap:6px"> <span class="badge ${
   isCasual?'casual':''
 }
-">${isCasual?'Casual':'Professional'}</span> <div class="more-menu-wrap"> <button type="button" class="btn secondary small" title="Post options" aria-expanded="false" onclick="event.stopPropagation();scopeTogglePostMenu(this,${scopeJsArg(p.id)})" aria-label="Post options" data-scope-post-menu="${esc(p.id)}">⋮</button> <div id="pmenu-${domId}" class="dropdown-menu hidden"> ${isAuthor?`<button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openPostInsights(${scopeJsArg(p.id)})">📊 Private Insights</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeEditPost(${scopeJsArg(p.id)})">✏️ Edit</button>`:`<button title="Report this post" aria-label="Report this post" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openReportModal(${scopeJsArg(p.id)})">⚑ Report Post</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Not interested</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Remove from feed</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');toggleBlockUser(${scopeJsArg(p.user_id)})">Block this member</button>`} <button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeToggleSavedPost(${scopeJsArg(p.id)})">☆ Save / Unsave Post</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeSharePost(${scopeJsArg(p.id)})">↗ Share / Copy Link</button> ${canDelete?`<button style="color:var(--red)" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');deletePost(${scopeJsArg(p.id)})">🗑 Delete Post</button>`:''} </div> </div> </div> </div> ${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div><div class="post-text">${formatPostText(orig.content||'')}</div>${renderPostMedia(orig.video_url||orig.image_url,orig.video_url&&orig.image_url!==orig.video_url?orig.image_url:'')}</div>`:`${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId):''}${p.content?(!media&&!p.audio_url?`<div class="post-text post-template post-template-${['plain','sunset','ocean','lavender','forest','midnight'].includes(p.post_template)?p.post_template:'plain'}"><span class="post-template-content">${formatPostText(p.content||'')}</span></div>`:`<div class="post-text">${formatPostText(p.content||'')}</div>`):''}${renderPostMedia(media,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}`} <div class="scope-post-action-line">${renderReactionRow(p.id,domId)} <div class="post-actions"> <button class="btn secondary small" onclick="openPostComments(${scopeJsArg(domId)})">💬 Comment · ${comments.length}</button> <button class="btn secondary small" onclick="repostPost(${scopeJsArg(p.id)})">🔁 Repost</button>  </div></div> ${renderCommentsBoxHtml(p.id,domId)} </article>`; } function replyToComment(domId,handle,parentId){const input=$('scope-comment-'+domId);if(!input)return;window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};window.scopeCommentReplyParents[domId]=parentId||null;const hint=$('comment-reply-hint-'+domId);if(hint){hint.textContent='Replying to '+handle;hint.classList.remove('hidden')}input.value='@'+handle+' '+input.value;input.focus()} async function deleteComment(id){
+">${isCasual?'Casual':'Professional'}</span> <div class="more-menu-wrap"> <button type="button" class="btn secondary small" title="Post options" aria-expanded="false" onclick="event.stopPropagation();scopeTogglePostMenu(this,${scopeJsArg(p.id)})" aria-label="Post options" data-scope-post-menu="${esc(p.id)}">⋮</button> <div id="pmenu-${domId}" class="dropdown-menu hidden"> ${isAuthor?`<button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openPostInsights(${scopeJsArg(p.id)})">📊 Private Insights</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeEditPost(${scopeJsArg(p.id)})">✏️ Edit</button>`:`<button title="Report this post" aria-label="Report this post" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');openReportModal(${scopeJsArg(p.id)})">⚑ Report Post</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Not interested</button><button onclick="hidePostFromFeed(${scopeJsArg(p.id)})">Remove from feed</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');toggleBlockUser(${scopeJsArg(p.user_id)})">Block this member</button>`} <button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeToggleSavedPost(${scopeJsArg(p.id)})">☆ Save / Unsave Post</button><button onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');scopeSharePost(${scopeJsArg(p.id)})">↗ Share / Copy Link</button> ${canDelete?`<button style="color:var(--red)" onclick="$(${scopeJsArg('pmenu-'+domId)}).classList.add('hidden');deletePost(${scopeJsArg(p.id)})">🗑 Delete Post</button>`:''} </div> </div> </div> </div> ${isRepost&&orig?`<div class="repost-embed"><div class="scope-mini"><b>Original by ${esc(memberDisplayName(origProf))}</b></div><div class="post-text">${formatPostText(orig.content||'')}</div>${renderPostMedia(orig.video_url||orig.image_url,orig.video_url&&orig.image_url!==orig.video_url?orig.image_url:'')}</div>`:`${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'In-App Music',p.audio_artist||'',domId):''}${p.content?(!media&&!p.audio_url?`<div class="post-text post-template post-template-${['mountain','violet','golden','snow','coast','sunset'].includes(p.post_template)?p.post_template:'mountain'}"><span class="post-template-content">${formatPostText(p.content||'')}</span></div>`:`<div class="post-text">${formatPostText(p.content||'')}</div>`):''}${renderPostMedia(media,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}`} <div class="scope-post-action-line">${renderReactionRow(p.id,domId)} <div class="post-actions"> <button class="btn secondary small" onclick="openPostComments(${scopeJsArg(domId)})">💬 Comment · ${comments.length}</button> <button class="btn secondary small" onclick="repostPost(${scopeJsArg(p.id)})">🔁 Repost</button>  </div></div> ${renderCommentsBoxHtml(p.id,domId)} </article>`; } function replyToComment(domId,handle,parentId){const input=$('scope-comment-'+domId);if(!input)return;window.scopeCommentReplyParents=window.scopeCommentReplyParents||{};window.scopeCommentReplyParents[domId]=parentId||null;const hint=$('comment-reply-hint-'+domId);if(hint){hint.textContent='Replying to '+handle;hint.classList.remove('hidden')}input.value='@'+handle+' '+input.value;input.focus()} async function deleteComment(id){
  if(!currentUser||!id||!confirm('Delete this comment?'))return;
  try{
   let q=db.from('post_comments').delete().eq('id',id);
@@ -6037,7 +6037,7 @@ async function scopeUploadProfileMedia(){
   if(ownerFeedRanking==='newest')return new Date(p.created_at).getTime(); const rx=(window._reactions||[]).filter(r=>r.post_id===p.id).length,cm=(window._comments||[]).filter(c=>c.post_id===p.id).length,rp=scopeFeedCache.filter(x=>x.repost_of===p.id).length; const ageHours=Math.max(1,(Date.now()-new Date(p.created_at).getTime())/3600000),recency=24/Math.sqrt(ageHours); const badgeBoost=getAllBadgesForUser(p.user_id).length*(ownerFeedRanking==='badged'?20:4); const deterministicRand=Math.sin(feedShuffleSeed*999+String(p.id).charCodeAt(0))*6; return (rx*3)+(cm*4)+(rp*5)+recency+badgeBoost+deterministicRand;
 }
  function scopeUpdatePostTemplatePreview(){
- const name=$('postTemplate')?.value||'plain';
+ const name=$('postTemplate')?.value||'mountain';
  const input=$('postContent');
  const preview=$('postTemplatePreview');
  if(!preview)return;
@@ -6045,8 +6045,8 @@ async function scopeUploadProfileMedia(){
  preview.textContent=input?.value?.trim()||'Your written post preview will appear here.';
 }
 function scopeChoosePostTemplate(name){
- const allowed=['plain','sunset','ocean','lavender','forest','midnight'];
- if(!allowed.includes(name))name='plain';
+ const allowed=['mountain','violet','golden','snow','coast','sunset'];
+ if(!allowed.includes(name))name='mountain';
  $('postTemplate').value=name;
  document.querySelectorAll('[data-post-template]').forEach(b=>b.classList.toggle('active',b.dataset.postTemplate===name));
  scopeUpdatePostTemplatePreview();
@@ -6127,7 +6127,7 @@ async function createPost() {
   }
   if(audioFile){const path=`${currentUser.id}/audio/${crypto.randomUUID()}.${(audioFile.name.split('.').pop()||'mp3').toLowerCase()}`;const {error}=await scopeModeratedStorageUpload(path,audioFile,{contentType:audioFile.type});if(error)throw error;audio_url=db.storage.from('scope-media').getPublicUrl(path).data.publicUrl;audio_title=audioFile.name.replace(/\.[^.]+$/,'')}
   else if(onlineVal){const [u,t]=onlineVal.split('|');audio_url=u;audio_title=t;audio_artist='Apple Music preview'}
-  const payload={user_id:currentUser.id,content,image_url,video_url,category,audio_url,audio_title,audio_artist,post_template:$('postTemplate')?.value||'plain'};
+  const payload={user_id:currentUser.id,content,image_url,video_url,category,audio_url,audio_title,audio_artist,post_template:$('postTemplate')?.value||'mountain'};
   let inserted=await db.from('posts').insert(payload).select('id').single();
   if(inserted.error&&audio_url)throw new Error('Music/audio could not be saved. '+inserted.error.message);
   if(inserted.error)inserted=await db.from('posts').insert({user_id:currentUser.id,content,image_url,video_url,category,post_template:$('postTemplate')?.value||'mountain'}).select('id').single();
@@ -6135,7 +6135,7 @@ async function createPost() {
   const moderationText=content||audio_title||'New SCOPE media post';
   const moderation=await scopeModerateContent('post',inserted.data.id,moderationText,frames,audioData,mediaScanNeedsReview||Boolean(audioFile&&!audioData),'post');
   if(moderation.decision==='allow')notify(`Published as ${category==='professional'?'Professional':'Casual'} post!`);else notify('Your post is held privately for SCOPE safety review. '+(moderation.reason||''),true);
-  $('postContent').value='';$('postImage').value='';$('postAudioFile').value='';scopeClearPostMusic();window.scopeResetPostEffect?.();$('postCategory').value='';scopeChoosePostTemplate('plain');await loadFeed();
+  $('postContent').value='';$('postImage').value='';$('postAudioFile').value='';scopeClearPostMusic();window.scopeResetPostEffect?.();$('postCategory').value='';scopeChoosePostTemplate('mountain');await loadFeed();
  }catch(e){notify(e.message,true)}finally{b.disabled=false}
 }
 
@@ -7056,7 +7056,7 @@ async function renderCommunityDiscussions(cid) {
     const prof=memberMap.get(p.user_id)||{display_name:'Member'};
     const media=p.video_url||p.image_url||p.media_url||p.photo_url||p.file_url||p.attachment_url||p.document_url||p.file_path||p.attachment_path;
     const writtenOnly=!!p.content&&!media&&!p.audio_url;
-    const template=['plain','sunset','ocean','lavender','forest','midnight'].includes(p.post_template)?p.post_template:'plain';
+    const template=['mountain','violet','golden','snow','coast','sunset'].includes(p.post_template)?p.post_template:'mountain';
     const postBody=p.content?(writtenOnly?`<div class="post-text post-template post-template-${template}"><span class="post-template-content">${formatPostText(p.content||'')}</span></div>`:`<div class="post-text">${formatPostText(p.content||'')}</div>`):'';
     return `<article class="feed-card"><div class="split"><div class="byline" onclick="openScopeProfile('${p.user_id}')">${avatarHtml(memberImage(prof),memberDisplayName(prof),'scope-avatar',p.user_id)}<div><b>${esc(memberDisplayName(prof))}</b><div class="scope-mini">${new Date(p.created_at).toLocaleString()}</div></div></div><span class="badge ${p.visibility==='public'?'sponsored':''}">${p.visibility==='public'?'🌍 Public':'👥 Members Only'}</span></div>${postBody}${renderPostMedia(media,p.video_url&&p.image_url!==p.video_url?p.image_url:'')}${p.audio_url?renderAudioPlayer(p.audio_url,p.audio_title||'Audio','','cp-'+p.id):''}</article>`;
   }).join('')||'<div class="empty">No community posts yet.</div>'; bindMediaPlayback();
@@ -17492,4 +17492,28 @@ body.scope-app .scope-profile-page .feed-card .post-text.post-template-plain{
  body.scope-app .feed-card .post-text.post-template,
  body.scope-app .post-template-preview{width:min(100%,min(88vw,420px))!important}
 }
+</style>
+
+<style id="scope-scene-post-templates-v1">
+/* Scene artwork shared by composer preview and published written posts. */
+body.scope-app .post-template-preview.post-template,body.scope-app .feed-card .post-text.post-template{position:relative!important;isolation:isolate!important;overflow:hidden!important;border:0!important;border-radius:16px!important;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.5)!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+body.scope-app .post-template-preview.post-template::before,body.scope-app .feed-card .post-text.post-template::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 52%,rgba(0,0,0,.15))}
+body.scope-app .post-template-preview.post-template::after,body.scope-app .feed-card .post-text.post-template::after{content:"";position:absolute;left:-8%;right:-8%;bottom:-2%;height:58%;z-index:0;pointer-events:none;opacity:.95;clip-path:polygon(0 100%,0 78%,18% 22%,31% 62%,49% 5%,68% 65%,82% 28%,100% 78%,100% 100%);background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(0,0,0,.32))}
+body.scope-app .post-template-preview.post-template .post-template-content,body.scope-app .feed-card .post-template-content{position:relative;z-index:2}
+body.scope-app .post-template-mountain{background:radial-gradient(circle at 78% 19%,#fff6bd 0 5%,transparent 5.5%),linear-gradient(180deg,#83d6b0 0%,#3c9a76 48%,#174d3d 100%)!important}
+body.scope-app .post-template-mountain::after{background:linear-gradient(145deg,#8bcf8b,#174b37)!important}
+body.scope-app .post-template-violet{background:radial-gradient(circle at 78% 18%,#f7d5ff 0 5%,transparent 5.5%),linear-gradient(180deg,#b9a0ff 0%,#7544bb 52%,#321b60 100%)!important}
+body.scope-app .post-template-violet::after{background:linear-gradient(145deg,#d7b8ff,#39205f)!important}
+body.scope-app .post-template-golden{background:radial-gradient(circle at 78% 18%,#fff1b3 0 6%,transparent 6.5%),linear-gradient(180deg,#f7d98b 0%,#c78b37 52%,#70451d 100%)!important}
+body.scope-app .post-template-golden::after{clip-path:polygon(0 100%,0 58%,12% 58%,12% 32%,20% 32%,20% 55%,34% 55%,34% 18%,46% 18%,46% 58%,60% 58%,60% 38%,72% 38%,72% 60%,86% 60%,86% 28%,96% 28%,96% 100%);background:linear-gradient(145deg,#ffe6a0,#81501e)!important}
+body.scope-app .post-template-snow{background:radial-gradient(circle at 78% 18%,#fff 0 5%,transparent 5.5%),linear-gradient(180deg,#9bd5f2 0%,#d8edf5 55%,#6f9eb9 100%)!important;color:#17334a!important;text-shadow:0 1px 2px rgba(255,255,255,.8)!important}
+body.scope-app .post-template-snow::after{background:linear-gradient(145deg,#fff 0%,#d9e8f1 55%,#7896aa 100%)!important}
+body.scope-app .post-template-coast{background:radial-gradient(circle at 78% 18%,#fff0ae 0 5%,transparent 5.5%),linear-gradient(180deg,#7ed3e6 0%,#168da9 54%,#07516c 100%)!important}
+body.scope-app .post-template-coast::after{clip-path:polygon(0 100%,0 62%,15% 47%,28% 61%,42% 38%,58% 59%,74% 34%,88% 56%,100% 43%,100% 100%);background:linear-gradient(180deg,#b8e7d0,#07516c)!important}
+body.scope-app .post-template-sunset{background:radial-gradient(circle at 78% 20%,#fff0ad 0 7%,transparent 7.5%),linear-gradient(180deg,#f7a65f 0%,#c95d70 52%,#4c315f 100%)!important}
+body.scope-app .post-template-sunset::after{background:linear-gradient(145deg,#f6c17c,#4c315f)!important}
+body.scope-app .post-template-ocean{background:linear-gradient(180deg,#79d7ec,#087c9b 58%,#063b61)!important}
+body.scope-app .post-template-lavender{background:linear-gradient(180deg,#d5b8ff,#8757c9 58%,#3e286c)!important}
+body.scope-app .post-template-forest{background:linear-gradient(180deg,#9acb79,#35794c 58%,#153f30)!important}
+body.scope-app .post-template-midnight{background:radial-gradient(circle at 78% 18%,#fff 0 3%,transparent 3.5%),linear-gradient(180deg,#344a78,#17233e 60%,#080f20)!important}
 </style>
