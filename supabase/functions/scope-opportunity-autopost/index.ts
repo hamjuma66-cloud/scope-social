@@ -41,6 +41,11 @@ function itemLink(xml: string): string {
 }
 
 function deadlineDate(text: string): string | null {
+  const afdb = text.match(/(?:closing date|deadline)\s*:?\s*(\d{1,2})[-\s]([A-Za-z]{3,9})[-\s,]+(\d{4})/i);
+  if (afdb) {
+    const parsed = new Date(`${afdb[1]} ${afdb[2]} ${afdb[3]} 23:59:59 UTC`);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
   const numeric = text.match(/(?:deadline|closing date)\s*:?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
   if (numeric) {
     const month = Number(numeric[1]), day = Number(numeric[2]), year = Number(numeric[3]);
@@ -62,6 +67,7 @@ function deadlineDate(text: string): string | null {
 }
 const CITY_COUNTRY: Record<string, string> = {
   "NAIROBI": "Kenya", "GENEVA": "Switzerland", "BANGUI": "Central African Republic",
+  "ABIDJAN": "Côte d'Ivoire",
   "NEW YORK": "United States", "WASHINGTON": "United States", "BANGKOK": "Thailand",
   "BEIJING": "China", "ADDIS ABABA": "Ethiopia", "KAMPALA": "Uganda",
   "DAR ES SALAAM": "Tanzania", "LUSAKA": "Zambia", "ACCRA": "Ghana",
@@ -84,13 +90,13 @@ const CITY_COUNTRY: Record<string, string> = {
   "YEREVAN":"Armenia","TBILISI":"Georgia","SKOPJE":"North Macedonia","CHISINAU":"Moldova",
   "BUCHAREST":"Romania","SOFIA":"Bulgaria","WARSAW":"Poland","COPENHAGEN":"Denmark",
   "STOCKHOLM":"Sweden","OSLO":"Norway","HELSINKI":"Finland","ATHENS":"Greece",
-  "LISBON":"Portugal","DAMASCUS":"Syria","PORT LOUIS":"Mauritius"
+  "LISBON":"Portugal","DAMASCUS":"Syria","PORT LOUIS":"Mauritius","LUANDA":"Angola","PORTO-NOVO":"Benin","GABORONE":"Botswana","OUAGADOUGOU":"Burkina Faso","GITEGA":"Burundi","PRAIA":"Cabo Verde","YAOUNDE":"Cameroon","YAOUNDÉ":"Cameroon","N'DJAMENA":"Chad","MORONI":"Comoros","BRAZZAVILLE":"Republic of the Congo","KINSHASA":"Democratic Republic of the Congo","YAMOUSSOUKRO":"Côte d'Ivoire","DJIBOUTI":"Djibouti","MALABO":"Equatorial Guinea","ASMARA":"Eritrea","MBABANE":"Eswatini","LIBREVILLE":"Gabon","CONAKRY":"Guinea","BISSAU":"Guinea-Bissau","MASERU":"Lesotho","MONROVIA":"Liberia","TRIPOLI":"Libya","ANTANANARIVO":"Madagascar","LILONGWE":"Malawi","NOUAKCHOTT":"Mauritania","MAPUTO":"Mozambique","WINDHOEK":"Namibia","NIAMEY":"Niger","SAO TOME":"Sao Tome and Principe","SÃO TOMÉ":"São Tomé and Príncipe","FREETOWN":"Sierra Leone","HARARE":"Zimbabwe"
 };
 
 function countryFromDescription(text: string): { country: string | null; location: string | null } {
-  const match = text.match(/duty station\s*:?\s*(.*?)(?:\s+(?:staffing exercise|date posted|deadline)\s*:|$)/i);
+  const match = text.match(/(?:duty station|location|based in|place of assignment)\s*:?\s*(.*?)(?:\s+(?:staffing exercise|date posted|posted date|deadline|closing date)\s*:|$)/i);
   const station = (match?.[1] || "").trim();
-  const upper = station.toUpperCase();
+  const upper = text.toUpperCase();
   if (/home[- ]based|remote|multiple locations|various locations|worldwide/i.test(station)) {
     return { country: "International", location: station || "Remote" };
   }
@@ -98,23 +104,47 @@ function countryFromDescription(text: string): { country: string | null; locatio
     if (upper.includes(city)) return { country, location: station || city };
   }
   const countries = [
-    "Kenya","Uganda","Tanzania","Rwanda","Ethiopia","South Africa","Nigeria","Ghana",
-    "Switzerland","United States","United Kingdom","Thailand","China","France","Italy",
-    "Belgium","Austria","Philippines","Lebanon","Jordan","Somalia","Sudan","Senegal",
-    "Zambia","Egypt","Morocco","Mexico","Fiji","Chile","Peru","Colombia","Panama"
+    "Algeria","Angola","Benin","Botswana","Burkina Faso","Burundi","Cabo Verde","Cape Verde","Cameroon",
+    "Central African Republic","Chad","Comoros","Democratic Republic of the Congo","Republic of the Congo",
+    "Côte d'Ivoire","Ivory Coast","Djibouti","Egypt","Equatorial Guinea","Eritrea","Eswatini","Ethiopia",
+    "Gabon","The Gambia","Gambia","Ghana","Guinea","Guinea-Bissau","Kenya","Lesotho","Liberia","Libya",
+    "Madagascar","Malawi","Mali","Mauritania","Mauritius","Morocco","Mozambique","Namibia","Niger",
+    "Nigeria","Rwanda","Sao Tome and Principe","São Tomé and Príncipe","Senegal","Seychelles",
+    "Sierra Leone","Somalia","South Africa","South Sudan","Sudan","Tanzania","Togo","Tunisia","Uganda",
+    "Zambia","Zimbabwe","Switzerland","United States","United Kingdom","Thailand","China","France",
+    "Italy","Belgium","Austria","Philippines","Lebanon","Jordan","Mexico","Fiji","Chile","Peru",
+    "Colombia","Panama","Liberia","Central African Republic"
   ];
   const found = countries.find((country) => upper.includes(country.toUpperCase()));
   return { country: found || null, location: station || null };
 }
 
 function categoryFromText(text: string): string {
+  if (/\bscholarships?\b|\bbursar(?:y|ies)\b/i.test(text)) return "Scholarship";
+  if (/\bfellowships?\b/i.test(text)) return "Fellowship";
+  if (/\bgrants?\b|\bfunding\s+opportunit/i.test(text)) return "Grant";
+  if (/\bpeer[- ]?(?:to[- ]?)?(?:educat(?:or|ion)|learning|support)\b|\bpeer educators?\b/i.test(text)) return "Peer Education";
+  if (/\bmental health\b|\bpsychosocial\b|\bemotional wellbeing\b|\bwell[- ]being support\b/i.test(text)) return "Mental Health";
+  if (/\bmentor(?:ship|ing)?\b|\bcareer coach(?:ing)?\b|\bacademic coach(?:ing)?\b/i.test(text)) return "Mentorship";
+  if (/\bcommunity health\b|\bhealth promoter\b|\bhealth educator\b|\bpublic health outreach\b|\bhealth awareness\b/i.test(text)) return "Community Health";
+  if (/\bcommunity service\b|\bcommunity engagement\b|\bcommunity work\b|\bcommunity development\b|\bcommunity volunteer\b/i.test(text)) return "Community Service";
+  if (/\badvocacy\b|\boutreach campaign\b|\bawareness campaign\b|\bcivic action\b/i.test(text)) return "Advocacy & Outreach";
+  if (/\byouth (?:programme|program|development|leadership)\b|\byoung people programme\b/i.test(text)) return "Youth Programmes";
+  if (/\benvironment(?:al)?\b|\bclimate action\b|\bconservation\b|\btree planting\b/i.test(text)) return "Environment & Climate";
+  if (/\bleadership\b|\bcivic engagement\b|\bcommunity organising\b|\bcommunity organizing\b/i.test(text)) return "Leadership & Civic Engagement";
   if (/\binternships?\b|\binterns?\b/i.test(text)) return "Internship";
+  if (/\bresearch\b|\bpostdoctoral\b/i.test(text)) return "Research";
   if (/\bvolunteers?\b|\bvolunteering\b/i.test(text)) return "Volunteering";
+  if (/\btraining\b|\bshort course\b|\bcapacity building\b/i.test(text)) return "Training";
+  if (/\bconsultant\b|\bconsultancy\b/i.test(text)) return "Consultancy";
   return "Job";
 }
-function organizationFromText(text: string): string {
-  const match = text.match(/department\/office\s*:?\s*(.*?)(?:\s+(?:duty station|staffing exercise|posted date|date posted|deadline)\s*:|$)/i);
-  return match?.[1]?.trim() || "United Nations";
+function organizationFromText(text: string, sourceName: string): string {
+  if (/united nations/i.test(sourceName)) {
+    const match = text.match(/department\/office\s*:?\s*(.*?)(?:\s+(?:duty station|staffing exercise|posted date|date posted|deadline)\s*:|$)/i);
+    return match?.[1]?.trim() || "United Nations";
+  }
+  return sourceName;
 }
 async function rest(path: string, init: RequestInit = {}) {
   const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
@@ -165,9 +195,11 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Unauthorized" }, 401);
     }
 
+    const triggerBody = await request.json().catch(() => ({}));
+    const manualRun = triggerBody?.trigger === "founder-manual-run";
     const settingsRows = await rest("scope_autopost_settings?select=enabled,interval_hours&id=eq.true");
     const settings = settingsRows?.[0];
-    if (!settings?.enabled) return json({ ok: true, disabled: true, message: "Autopost is paused" });
+    if (!settings?.enabled && !manualRun) return json({ ok: true, disabled: true, message: "Autopost is paused" });
 
     const sources: Source[] = await rest(
       "scope_autopost_sources?select=id,source_name,feed_url,allowed_host,auto_publish,max_items&is_active=eq.true"
@@ -209,12 +241,16 @@ Deno.serve(async (request: Request) => {
           let application: URL;
           try { application = new URL(link); } catch { skippedCount++; continue; }
           const officialApplication = application.protocol === "https:" &&
-            (application.hostname === source.allowed_host || application.hostname.endsWith("." + source.allowed_host));
+            (application.hostname === source.allowed_host || application.hostname.endsWith("." + source.allowed_host) ||
+             (source.source_name === "UNDP Africa Careers" && application.hostname === "estm.fa.em2.oraclecloud.com" && application.pathname.includes("/requisitions/job/")));
           const deadline = deadlineDate(details);
-          const location = countryFromDescription(details);
+          const location = countryFromDescription(title + " " + details);
           const category = categoryFromText(title + " " + details);
-          const organization = organizationFromText(details);
-          const externalReference = "un-careers:" + guid;
+          const organization = organizationFromText(details, source.source_name);
+          const sourcePrefix = /united nations careers/i.test(source.source_name)
+            ? "un-careers"
+            : source.source_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          const externalReference = sourcePrefix + ":" + guid;
           const expired = deadline ? Date.parse(deadline) < Date.now() : false;
           parsedCount++;
 
@@ -326,6 +362,7 @@ Deno.serve(async (request: Request) => {
               source_url: source.feed_url,
               external_reference: externalReference,
               opportunity_type: category,
+              is_paid: /\b(paid|salary|stipend|remunerat|allowance)\b/i.test(title + " " + details),
               published_at: publishedDate
             };
             const posted = await rest("opportunities?on_conflict=external_reference", {
@@ -408,8 +445,9 @@ Deno.serve(async (request: Request) => {
     }
 
     const expiryCheckAt = new Date().toISOString();
+    const expiryThreshold = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
     const expiredOpportunities = await rest(
-      "opportunities?external_reference=not.is.null&deadline=lt." + encodeURIComponent(expiryCheckAt) + "&is_expired=eq.false",
+      "opportunities?deadline=lt." + encodeURIComponent(expiryThreshold) + "&is_expired=eq.false",
       {
         method: "PATCH",
         headers: { Prefer: "return=representation" },
@@ -418,7 +456,15 @@ Deno.serve(async (request: Request) => {
     );
     summary.expired = expiredOpportunities?.length || 0;
     await rest(
-      "scope_autopost_discoveries?status=eq.published&deadline=lt." + encodeURIComponent(expiryCheckAt),
+      "scope_autopost_discoveries?status=eq.published&deadline=lt." + encodeURIComponent(expiryThreshold),
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status: "expired", updated_at: expiryCheckAt })
+      }
+    );
+    await rest(
+      "scope_autopost_discoveries?status=eq.pending&deadline=lt." + encodeURIComponent(expiryCheckAt),
       {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
