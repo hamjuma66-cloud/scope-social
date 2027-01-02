@@ -268,12 +268,12 @@ Deno.serve(async (request: Request) => {
         } else {
           if (!response.ok) throw new Error("Source returned HTTP " + response.status);
           const xml = await response.text();
-          if (feedUrl.hostname === "www.afdb.org" && /<table[\\s>]/i.test(xml)) {
+          if (feedUrl.hostname === "www.afdb.org" && /<table[\s>]/i.test(xml)) {
             entries = parseAfdbVacancyHtml(xml);
             if (!entries.length) throw new Error("AfDB official listing contained no vacancy rows with valid detail links");
           } else {
-            const items = [...xml.matchAll(/<item\\b[\\s\\S]*?<\\/item>/gi)].map((m) => m[0]);
-            entries = items.length ? items : [...xml.matchAll(/<entry\\b[\\s\\S]*?<\\/entry>/gi)].map((m) => m[0]);
+            const items = [...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)].map((m) => m[0]);
+            entries = items.length ? items : [...xml.matchAll(/<entry\b[\s\S]*?<\/entry>/gi)].map((m) => m[0]);
           }
         }
         summary.fetched += entries.length;
