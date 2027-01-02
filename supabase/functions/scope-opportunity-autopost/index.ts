@@ -293,6 +293,7 @@ Deno.serve(async (request: Request) => {
             const existingOppId = existingOpp?.[0]?.id;
             const refreshedDescription = (details + "\n\nSource: " + source.source_name + "\nOriginal listing: " + link).slice(0, 12000);
             if (existingOppId) {
+              publishedCount++;
               await rest("opportunities?id=eq." + existingOppId, {
                 method: "PATCH", headers: { Prefer: "return=minimal" },
                 body: JSON.stringify({
