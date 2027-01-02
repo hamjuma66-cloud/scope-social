@@ -7799,6 +7799,18 @@ async function scopeLoadAutopostControl() {
   }
 }
 
+function scopeResetOpportunityReviewScroll(){
+  const modal=$('ownerReviewModal');
+  if(!modal)return;
+  const inner=modal.querySelector('.scope-modal-inner');
+  const reset=()=>{
+    modal.scrollTop=0;
+    if(inner)inner.scrollTop=0;
+    window.scrollTo(0,0);
+  };
+  reset();
+  requestAnimationFrame(()=>{reset();requestAnimationFrame(reset);});
+}
 async function scopeReviewOpportunityDiscovery(id){
   if(!scopeOwnerAccess)return notify('Founder access only.',true);
   try{
@@ -7817,6 +7829,7 @@ async function scopeReviewOpportunityDiscovery(id){
       (item.source_url?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(item.source_url))+'" target="_blank" rel="noopener">Open source ↗</a>':'')+'</div>';
     $('ownerReviewActions').innerHTML='<button class="btn secondary" onclick="scopeEditOpportunityDiscovery(\''+item.id+'\')">Edit details</button><button class="btn green" onclick="scopePublishOpportunityDiscovery(\''+item.id+'\')">Publish & verify</button><button class="btn danger" onclick="scopeRejectOpportunityDiscovery(\''+item.id+'\')">Reject</button>';
     $('ownerReviewModal').classList.add('open');
+    scopeResetOpportunityReviewScroll();
   }catch(e){notify('Could not open opportunity review: '+e.message,true)}
 }
 async function scopeEditOpportunityDiscovery(id){
@@ -7829,6 +7842,7 @@ async function scopeEditOpportunityDiscovery(id){
     $('ownerReviewBody').innerHTML=field('Opportunity title','title',item.title)+field('Organisation','organization',item.organization)+field('Category','category',item.category)+field('Country','country',item.country)+field('Location (optional)','location',item.location)+field('Deadline (optional)','deadline',item.deadline?String(item.deadline).slice(0,10):'','date')+field('Application URL (HTTPS)','application_url',item.application_url,'url')+field('Official source URL (HTTPS)','source_url',item.source_url,'url')+'<label class="scope-mini" style="display:block;margin:10px 0 4px">Description</label><textarea id="scopeOppEdit_description" rows="7" style="width:100%;box-sizing:border-box">'+esc(item.description||'')+'</textarea>';
     $('ownerReviewActions').innerHTML='<button class="btn secondary" onclick="scopeReviewOpportunityDiscovery(\''+item.id+'\')">Cancel</button><button class="btn green" onclick="scopeSaveOpportunityDiscovery(\''+item.id+'\')">Save changes</button>';
     $('ownerReviewModal').classList.add('open');
+    scopeResetOpportunityReviewScroll();
   }catch(e){notify('Could not edit opportunity: '+e.message,true)}
 }
 async function scopeSaveOpportunityDiscovery(id){
