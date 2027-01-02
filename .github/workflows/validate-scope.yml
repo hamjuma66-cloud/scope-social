@@ -240,7 +240,7 @@ jobs:
             await new Promise(resolve => server.close(resolve));
           }
           NODE
-      - name: Verify Living Worlds removal and smooth shortcut collapse
+      - name: Verify Living Worlds removal and stable fixed shortcuts
         timeout-minutes: 3
         run: |
           set -e
@@ -253,33 +253,17 @@ jobs:
           const browser=await chromium.launch({headless:true});
           try{
             const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><header class="scope-header" style="position:fixed;top:0;left:0;right:0;display:flex;flex-direction:column;padding:8px"><div class="brand-wrap" style="height:52px">SCOPE</div></header><nav class="scope-top-shortcuts" style="position:fixed;top:68px;left:0;right:0;height:52px;min-height:52px;padding:7px 0;border-top:1px solid #53657b">Reels · Live · Community · Profile · Market</nav><main style="position:fixed;top:120px;bottom:64px;left:0;right:0;overflow-y:auto"><div style="height:1800px">Scrollable feed</div></main><nav id="mobileDock" style="position:fixed;left:0;right:0;bottom:0;height:64px">Feed · People · Chats · Alerts · More</nav></body></html>');
+            await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="scope-app"><header class="scope-header" style="position:fixed;top:0;left:0;right:0;display:flex;flex-direction:column;padding:8px"><div class="brand-wrap" style="height:52px">SCOPE</div></header><nav class="scope-top-shortcuts" style="position:fixed;top:68px;left:0;right:0;height:52px;min-height:52px;padding:7px 0;border-top:1px solid #42658e">Reels · Live · Community · Profile · Market</nav><main style="position:fixed;top:120px;bottom:64px;left:0;right:0;overflow-y:auto"><div style="height:1800px">Scrollable feed</div></main><nav id="mobileDock" style="position:fixed;left:0;right:0;bottom:0;height:64px">Feed · People · Chats · Alerts · More</nav></body></html>');
             await page.addScriptTag({path:'dist/scope-final-quality-pass.js'});
             await page.waitForFunction(()=>document.querySelector('header.scope-header')?.dataset.scopeShortcutScrollBound==='1');
-            const initial=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,header:document.querySelector('header.scope-header').getBoundingClientRect().height}));
-            const partial=await page.evaluate(async()=>{
-              const main=document.querySelector('main');main.dispatchEvent(new Event('scroll'));
-              main.scrollTop=45;main.dispatchEvent(new Event('scroll'));
-              await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-              const nav=document.querySelector('.scope-top-shortcuts'),header=document.querySelector('header.scope-header');
-              return {progress:Number(header.style.getPropertyValue('--scope-shortcut-progress')),height:nav.getBoundingClientRect().height,headerHeight:header.getBoundingClientRect().height,hidden:header.classList.contains('scope-shortcuts-hidden')};
-            });
-            if(!(partial.progress>0&&partial.progress<1&&partial.height<initial.height&&partial.height>0&&!partial.hidden))throw new Error('Shortcut row did not collapse gradually: '+JSON.stringify({initial,partial}));
-            await page.waitForTimeout(700);
-            const stable1=await page.locator('header.scope-header').evaluate(el=>({height:el.getBoundingClientRect().height,progress:el.style.getPropertyValue('--scope-shortcut-progress')}));
-            await page.waitForTimeout(120);
-            const stable2=await page.locator('header.scope-header').evaluate(el=>({height:el.getBoundingClientRect().height,progress:el.style.getPropertyValue('--scope-shortcut-progress')}));
-            if(Math.abs(stable1.height-stable2.height)>0.5||stable1.progress!==stable2.progress)throw new Error('Shortcut row moved after scrolling stopped: '+JSON.stringify({stable1,stable2}));
-            await page.evaluate(async()=>{const main=document.querySelector('main');main.scrollTop=100;main.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
-            const moreHidden=await page.locator('header.scope-header').evaluate(el=>Number(el.style.getPropertyValue('--scope-shortcut-progress')));
-            if(!(moreHidden>partial.progress))throw new Error('Shortcut collapse did not progress with additional upward scrolling.');
-            await page.evaluate(async()=>{const main=document.querySelector('main');main.scrollTop=0;main.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
-            const revealPartial=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,progress:Number(document.querySelector('header.scope-header').style.getPropertyValue('--scope-shortcut-progress'))}));
-            if(!(revealPartial.progress<moreHidden&&revealPartial.progress>0))throw new Error('Shortcut row did not begin a gradual reveal: '+JSON.stringify({moreHidden,revealPartial}));
-            await page.waitForTimeout(700);
-            const restored=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,progress:Number(document.querySelector('header.scope-header').style.getPropertyValue('--scope-shortcut-progress'))}));
-            if(restored.progress!==0||Math.abs(restored.height-initial.height)>1)throw new Error('Shortcut row did not smoothly restore at the top: '+JSON.stringify({initial,revealPartial,restored}));
-            console.log('SCOPE_REMOVAL_AND_SMOOTH_NAV_TEST',JSON.stringify({livingWorldsScriptsRemoved:true,initial,partial,moreHidden,revealPartial,restored}));
+            const initial=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,header:document.querySelector('header.scope-header').getBoundingClientRect().height,top:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().top}));
+            await page.evaluate(async()=>{const main=document.querySelector('main');main.scrollTop=180;main.dispatchEvent(new Event('scroll'));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+            const afterScroll=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,header:document.querySelector('header.scope-header').getBoundingClientRect().height,top:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().top,progress:document.querySelector('header.scope-header').style.getPropertyValue('--scope-shortcut-progress'),hidden:document.querySelector('header.scope-header').classList.contains('scope-shortcuts-hidden')}));
+            await page.waitForTimeout(160);
+            const settled=await page.evaluate(()=>({height:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().height,top:document.querySelector('.scope-top-shortcuts').getBoundingClientRect().top}));
+            if(Math.abs(afterScroll.height-initial.height)>0.5||Math.abs(afterScroll.top-initial.top)>0.5||afterScroll.progress||afterScroll.hidden)throw new Error('Shortcut row changed during feed scrolling: '+JSON.stringify({initial,afterScroll}));
+            if(Math.abs(settled.height-initial.height)>0.5||Math.abs(settled.top-initial.top)>0.5)throw new Error('Shortcut row moved after scrolling stopped: '+JSON.stringify({initial,settled}));
+            console.log('SCOPE_STABLE_NAV_TEST',JSON.stringify({livingWorldsScriptsRemoved:true,initial,afterScroll,settled}));
           }finally{await browser.close()}
           NODE
       - name: Test mobile shortcut scrolling and focused comments layout
