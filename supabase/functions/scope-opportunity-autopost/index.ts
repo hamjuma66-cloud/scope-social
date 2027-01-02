@@ -161,6 +161,31 @@ async function rest(path: string, init: RequestInit = {}) {
   return body ? JSON.parse(body) : null;
 }
 
+function parseAfdbVacancyHtml(html: string): string[] {
+  const rows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((m) => m[1]);
+  const output: string[] = [];
+  for (const row of rows) {
+    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
+    if (cells.length < 5) continue;
+    const title = plainText(cells[0]);
+    const anchor = cells[0].match(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/i);
+    if (!title || !anchor) continue;
+    let link: URL;
+    try { link = new URL(decodeXml(anchor[1]), "https://www.afdb.org"); } catch { continue; }
+    if (link.protocol !== "https:" || link.hostname !== "www.afdb.org" ||
+        !/^\/en\/vacancy\//.test(link.pathname)) continue;
+    const location = plainText(cells[2]);
+    const posted = plainText(cells[3]);
+    const closing = plainText(cells[4]);
+    const details = "Location: " + location + "\nPublication date: " + posted +
+      "\nClosing date: " + closing + "\nOfficial African Development Bank vacancy listing.";
+    output.push("<item><title><![CDATA[" + title + "]]></title><link>" + link.toString() +
+      "</link><guid>" + link.toString() + "</guid><description><![CDATA[" + details +
+      "]]></description><pubDate>" + posted + "</pubDate></item>");
+  }
+  return output;
+}
+
 async function sha256(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -217,18 +242,35 @@ Deno.serve(async (request: Request) => {
         if (feedUrl.protocol !== "https:" || feedUrl.hostname !== source.allowed_host) {
           throw new Error("Feed URL does not match its approved HTTPS host");
         }
-        const response = await fetch(feedUrl, {
-          headers: {
-            accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
-            "user-agent": "Mozilla/5.0 (compatible; SCOPEOpportunityBot/1.0; +https://scope-social.hamjuma66.workers.dev)",
-            "cache-control": "no-cache"
-          },
+        const requestHeaders = {
+          accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html, */*",
+          "user-agent": "Mozilla/5.0 (compatible; SCOPEOpportunityBot/1.0; +https://scope-social.hamjuma66.workers.dev)",
+          "cache-control": "no-cache"
+        };
+        let response = await fetch(feedUrl, {
+          headers: requestHeaders,
           signal: AbortSignal.timeout(25000)
         });
-        if (!response.ok) throw new Error("Source returned HTTP " + response.status);
-        const xml = await response.text();
-        const items = [...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)].map((m) => m[0]);
-        const entries = items.length ? items : [...xml.matchAll(/<entry\b[\s\S]*?<\/entry>/gi)].map((m) => m[0]);
+        let entries: string[] = [];
+        if (!response.ok && /african development bank/i.test(source.source_name)) {
+          const listingUrl = new URL("https://www.afdb.org/en/vacancies");
+          if (listingUrl.protocol !== "https:" || listingUrl.hostname !== source.allowed_host) {
+            throw new Error("AfDB fallback listing does not match its approved host");
+          }
+          response = await fetch(listingUrl, {
+            headers: { ...requestHeaders, accept: "text/html,application/xhtml+xml,*/*" },
+            signal: AbortSignal.timeout(25000)
+          });
+          if (!response.ok) throw new Error("RSS and official vacancies listing both failed; latest HTTP " + response.status);
+          const html = await response.text();
+          entries = parseAfdbVacancyHtml(html);
+          if (!entries.length) throw new Error("AfDB listing loaded but no official vacancy rows with valid detail links were found");
+        } else {
+          if (!response.ok) throw new Error("Source returned HTTP " + response.status);
+          const xml = await response.text();
+          const items = [...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)].map((m) => m[0]);
+          entries = items.length ? items : [...xml.matchAll(/<entry\b[\s\S]*?<\/entry>/gi)].map((m) => m[0]);
+        }
         summary.fetched += entries.length;
         let parsedCount = 0, queuedCount = 0, publishedCount = 0, skippedCount = 0;
 
