@@ -17722,8 +17722,6 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
 html{--scope-header-bottom:104px;--scope-dock-height:76px}
 body.scope-app main{padding-top:12px!important;padding-bottom:calc(var(--scope-dock-height) + 14px + env(safe-area-inset-bottom))!important;scroll-padding-top:var(--scope-header-bottom)!important}
 body.scope-app main>.scope-view.active,body.scope-app #dashboard>.scope-view.active{scroll-margin-top:var(--scope-header-bottom)!important}
-body.scope-app .scope-view.active>.scope-page-return{position:sticky!important;top:calc(var(--scope-header-bottom) + 4px)!important;z-index:80!important;display:flex!important;justify-content:flex-end!important;min-height:36px!important;margin:0 0 8px!important;pointer-events:none!important}
-body.scope-app .scope-page-return button{pointer-events:auto!important;border:1px solid #c69b39!important;border-radius:9px!important;background:#fff!important;color:#243047!important;padding:7px 12px!important;font-weight:750!important;box-shadow:0 2px 8px #0002!important}
 body.scope-app .scope-modal:not(#imageLightbox):not(#statusViewModal):not(#callOverlay){top:var(--scope-header-bottom)!important;bottom:var(--scope-dock-height)!important;height:auto!important;min-height:0!important;z-index:280!important}
 body.scope-app .scope-modal:not(#imageLightbox):not(#statusViewModal):not(#callOverlay)>.scope-modal-inner{min-height:100%!important;height:auto!important;padding-top:12px!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
 body.scope-app #chatThreadView,body.scope-app #activeCommunityPanel{top:var(--scope-header-bottom)!important;bottom:var(--scope-dock-height)!important;inset-inline:0!important;height:auto!important;min-height:0!important;max-height:none!important}
@@ -17746,14 +17744,7 @@ function measure(){
  if(top>0)document.documentElement.style.setProperty('--scope-header-bottom',top+'px');
  if(db>0)document.documentElement.style.setProperty('--scope-dock-height',Math.ceil(db)+'px');
 }
-function addClose(section){
- if(!section||section.id==='feed'||section.querySelector(':scope > .scope-page-return'))return;
- var wrap=document.createElement('div');wrap.className='scope-page-return';
- var btn=document.createElement('button');btn.type='button';btn.textContent='← Close page';btn.setAttribute('aria-label','Close this page and return to Feed');
- btn.addEventListener('click',function(){if(typeof window.navigateScope==='function')window.navigateScope('feed');if(typeof window.switchFeedView==='function')window.switchFeedView('posts');});
- wrap.appendChild(btn);section.insertBefore(wrap,section.firstChild);
-}
-function sync(){measure();var active=document.querySelector('body.scope-app .scope-view.active');if(active)addClose(active);}
+function sync(){measure();}
 var old=window.navigateScope;
 if(typeof old==='function'&&!old.__scopeUniversalBoundaries){
  var wrapped=function(){var result=old.apply(this,arguments);requestAnimationFrame(sync);return result};
@@ -17764,7 +17755,7 @@ window.addEventListener('orientationchange',measure,{passive:true});
 window.addEventListener('scroll',measure,{passive:true});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',measure,{passive:true});
 var observer=new MutationObserver(function(){requestAnimationFrame(sync)});
-function start(){sync();observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});}
+function start(){sync();observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
