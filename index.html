@@ -7815,10 +7815,44 @@ async function scopeReviewOpportunityDiscovery(id){
       '<div class="profile-detail" style="margin-top:8px"><strong>Verification note</strong>'+esc(item.review_note||'Check the official organisation and current availability.')+'</div>'+
       '<div class="actions">'+(item.application_url?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(item.application_url))+'" target="_blank" rel="noopener">Open application ↗</a>':'')+
       (item.source_url?'<a class="btn secondary small" href="'+esc(scopeSafeUrl(item.source_url))+'" target="_blank" rel="noopener">Open source ↗</a>':'')+'</div>';
-    $('ownerReviewActions').innerHTML='<button class="btn green" onclick="scopePublishOpportunityDiscovery(\''+item.id+'\')">Publish & verify</button><button class="btn danger" onclick="scopeRejectOpportunityDiscovery(\''+item.id+'\')">Reject</button>';
+    $('ownerReviewActions').innerHTML='<button class="btn secondary" onclick="scopeEditOpportunityDiscovery(\''+item.id+'\')">Edit details</button><button class="btn green" onclick="scopePublishOpportunityDiscovery(\''+item.id+'\')">Publish & verify</button><button class="btn danger" onclick="scopeRejectOpportunityDiscovery(\''+item.id+'\')">Reject</button>';
     $('ownerReviewModal').classList.add('open');
   }catch(e){notify('Could not open opportunity review: '+e.message,true)}
 }
+async function scopeEditOpportunityDiscovery(id){
+  if(!scopeOwnerAccess)return notify('Founder access only.',true);
+  try{
+    const {data:item,error}=await db.from('scope_autopost_discoveries').select('*').eq('id',id).eq('status','pending').maybeSingle();
+    if(error)throw error;if(!item)throw new Error('This listing is no longer pending.');
+    const field=(label,name,value,type='text')=>'<label class="scope-mini" style="display:block;margin:10px 0 4px">'+label+'</label><input id="scopeOppEdit_'+name+'" type="'+type+'" value="'+esc(value||'')+'" style="width:100%;box-sizing:border-box">';
+    $('ownerReviewTitle').textContent='Edit Opportunity';
+    $('ownerReviewBody').innerHTML=field('Opportunity title','title',item.title)+field('Organisation','organization',item.organization)+field('Category','category',item.category)+field('Country','country',item.country)+field('Location (optional)','location',item.location)+field('Deadline (optional)','deadline',item.deadline?String(item.deadline).slice(0,10):'','date')+field('Application URL (HTTPS)','application_url',item.application_url,'url')+field('Official source URL (HTTPS)','source_url',item.source_url,'url')+'<label class="scope-mini" style="display:block;margin:10px 0 4px">Description</label><textarea id="scopeOppEdit_description" rows="7" style="width:100%;box-sizing:border-box">'+esc(item.description||'')+'</textarea>';
+    $('ownerReviewActions').innerHTML='<button class="btn secondary" onclick="scopeReviewOpportunityDiscovery(\''+item.id+'\')">Cancel</button><button class="btn green" onclick="scopeSaveOpportunityDiscovery(\''+item.id+'\')">Save changes</button>';
+    $('ownerReviewModal').classList.add('open');
+  }catch(e){notify('Could not edit opportunity: '+e.message,true)}
+}
+async function scopeSaveOpportunityDiscovery(id){
+  if(!scopeOwnerAccess)return notify('Founder access only.',true);
+  const value=name=>$('scopeOppEdit_'+name)?.value?.trim()||'';
+  const title=value('title'),organization=value('organization'),category=value('category'),country=value('country'),application_url=value('application_url'),source_url=value('source_url');
+  if(!title||!organization||!category||!country)return notify('Title, organisation, category and country are required.',true);
+  if(!/^https:\\/\\//i.test(application_url)||!/^https:\\/\\//i.test(source_url))return notify('Both application and official source links must start with https://.',true);
+  const rawDeadline=value('deadline');
+  const changes={title,organization,category,country,location:value('location')||null,application_url,source_url,description:value('description'),deadline:rawDeadline?new Date(rawDeadline+'T23:59:59').toISOString():null,updated_at:new Date().toISOString()};
+  try{
+    const {error}=await db.from('scope_autopost_discoveries').update(changes).eq('id',id).eq('status','pending').select('id').single();
+    if(error)throw error;
+    notify('Opportunity details saved. Review it again before publishing.');
+    await scopeReviewOpportunityDiscovery(id);
+    await scopeLoadAutopostControl();
+  }catch(e){notify('Could not save opportunity changes: '+e.message,true)}
+}
+window.scopeReviewOpportunityDiscovery=scopeReviewOpportunityDiscovery;
+window.scopeEditOpportunityDiscovery=scopeEditOpportunityDiscovery;
+window.scopeSaveOpportunityDiscovery=scopeSaveOpportunityDiscovery;
+window.scopePublishOpportunityDiscovery=scopePublishOpportunityDiscovery;
+window.scopeRejectOpportunityDiscovery=scopeRejectOpportunityDiscovery;
+
 async function scopePublishOpportunityDiscovery(id){
   if(!scopeOwnerAccess)return notify('Founder access only.',true);
   try{
