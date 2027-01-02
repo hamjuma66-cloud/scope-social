@@ -218,7 +218,11 @@ Deno.serve(async (request: Request) => {
           throw new Error("Feed URL does not match its approved HTTPS host");
         }
         const response = await fetch(feedUrl, {
-          headers: { accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" },
+          headers: {
+            accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+            "user-agent": "Mozilla/5.0 (compatible; SCOPEOpportunityBot/1.0; +https://scope-social.hamjuma66.workers.dev)",
+            "cache-control": "no-cache"
+          },
           signal: AbortSignal.timeout(25000)
         });
         if (!response.ok) throw new Error("Source returned HTTP " + response.status);
