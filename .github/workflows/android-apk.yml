@@ -2,20 +2,6 @@ name: Build SCOPE Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "public/scope-regression-fixes.js"
-      - "public/scope-feed-comments-focus.js"
-      - "public/scope-final-quality-pass.js"
-      - "public/scope-theater.js"
-      - "public/scope-messages-comments-polish.js"
-      - "public/scope-performance-observer.js"
-      - "public/scope-living-worlds.js"
-      - "public/scope-living-world-pages.js"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -246,9 +232,9 @@ jobs:
               registerPlugin(ScopeMediaPermissionsPlugin.class);
             registerPlugin(ScopeTextToSpeechPlugin.class);
               WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-              getWindow().setStatusBarColor(Color.parseColor("#091A2D"));
+              getWindow().setStatusBarColor(Color.parseColor("#102B4A"));
               getWindow().setNavigationBarColor(Color.TRANSPARENT);
-              getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#101B32")));
+              getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#102B4A")));
               super.onCreate(savedInstanceState);
 
               WindowInsetsControllerCompat bars =
