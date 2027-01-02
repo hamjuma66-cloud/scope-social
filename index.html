@@ -13848,7 +13848,7 @@ body.scope-app #scopeProfileContent .profile-hero h2 {
   dashboard.insertBefore(panel,dashboard.firstElementChild);$('scopeIdentityReviewRefresh').onclick=scopeLoadIdentityReviews;scopeLoadIdentityReviews();
  }
  const observer=new MutationObserver(mount);
- function init(){const dashboard=$('ownerDashboard');if(dashboard)observer.observe(dashboard,{attributes:true,attributeFilter:['class','style']});mount()}
+ function init(){const dashboard=$('ownerDashboard');if(dashboard)observer.observe(dashboard,{attributes:true,attributeFilter:['class']});mount()}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
