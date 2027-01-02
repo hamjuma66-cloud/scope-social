@@ -17720,7 +17720,7 @@ body.scope-app .feed-card .post-text.scope-read-collapsed{display:-webkit-box!im
 
 <style id="scope-universal-page-boundaries-v1-style">
 html{--scope-header-bottom:104px;--scope-dock-height:76px}
-body.scope-app main{padding-top:calc(var(--scope-header-bottom) + 12px)!important;padding-bottom:calc(var(--scope-dock-height) + 14px + env(safe-area-inset-bottom))!important;scroll-padding-top:var(--scope-header-bottom)!important}
+body.scope-app main{padding-top:12px!important;padding-bottom:calc(var(--scope-dock-height) + 14px + env(safe-area-inset-bottom))!important;scroll-padding-top:var(--scope-header-bottom)!important}
 body.scope-app main>.scope-view.active,body.scope-app #dashboard>.scope-view.active{scroll-margin-top:var(--scope-header-bottom)!important}
 body.scope-app .scope-view.active>.scope-page-return{position:sticky!important;top:calc(var(--scope-header-bottom) + 4px)!important;z-index:80!important;display:flex!important;justify-content:flex-end!important;min-height:36px!important;margin:0 0 8px!important;pointer-events:none!important}
 body.scope-app .scope-page-return button{pointer-events:auto!important;border:1px solid #c69b39!important;border-radius:9px!important;background:#fff!important;color:#243047!important;padding:7px 12px!important;font-weight:750!important;box-shadow:0 2px 8px #0002!important}
@@ -17738,10 +17738,11 @@ function measure(){
  var h=document.querySelector('header.scope-header');
  var n=document.querySelector('nav.scope-top-shortcuts');
  var d=document.getElementById('mobileDock');
- var hb=h?Math.max(0,h.getBoundingClientRect().bottom):0;
- var nb=n?Math.max(0,n.getBoundingClientRect().bottom):0;
+ var mobile=window.innerWidth<=850;
+ var hb=mobile&&h?Math.max(0,h.getBoundingClientRect().bottom):0;
+ var nb=mobile&&n?Math.max(0,n.getBoundingClientRect().bottom):0;
  var db=d&&getComputedStyle(d).display!=='none'?d.getBoundingClientRect().height:0;
- var top=Math.ceil(Math.max(hb,nb,0));
+ var top=mobile?Math.ceil(Math.max(hb,nb,0)):0;
  if(top>0)document.documentElement.style.setProperty('--scope-header-bottom',top+'px');
  if(db>0)document.documentElement.style.setProperty('--scope-dock-height',Math.ceil(db)+'px');
 }
