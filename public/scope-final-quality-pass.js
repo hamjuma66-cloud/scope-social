@@ -308,125 +308,48 @@
     if(!document.getElementById('scope-static-logo-bar-rule')){
       const fixedStyle=document.createElement('style');
       fixedStyle.id='scope-static-logo-bar-rule';
-      fixedStyle.textContent='body.scope-app header.scope-header{background:#091a2d!important;border-top:1px solid #fff!important;border-bottom:0!important;box-shadow:none!important}body.scope-app .scope-top-shortcuts{background:#091a2d!important;border:0!important;border-radius:0!important;box-shadow:none!important}@media(max-width:850px){body.scope-app header.scope-header{top:env(safe-area-inset-top,0px)!important;left:calc(50% - 50vw)!important;right:auto!important;width:100vw!important;max-width:100vw!important;height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;padding:0 12px!important;gap:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;overflow:visible!important;background:#091a2d!important;border:0!important;border-top:1px solid #fff!important;border-bottom:0!important;border-radius:0!important;box-sizing:border-box!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important;will-change:auto!important;z-index:1200!important;isolation:isolate!important}body.scope-app header.scope-header::before{content:""!important;display:block!important;position:fixed!important;top:0!important;left:calc(50% - 50vw)!important;width:100vw!important;height:calc(env(safe-area-inset-top,0px) + 40px)!important;z-index:0!important;pointer-events:none!important;background:#091a2d!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.scope-app header.scope-header::after{content:none!important;display:none!important}body.scope-app header.scope-header>.brand-wrap,body.scope-app header.scope-header>.top-actions{position:relative!important;z-index:2!important;align-self:center!important;padding:0!important;margin:0!important;gap:8px!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important}body.scope-app header.scope-header>.brand-wrap .brand-logo-img{width:24px!important;height:24px!important;flex:0 0 24px!important}body.scope-app header.scope-header>.brand-wrap .logo{font-size:18px!important;line-height:1!important}body.scope-app header.scope-header>.top-actions{display:none!important}body.scope-app .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;min-height:32px!important;height:32px!important;max-height:32px!important;grid-template-rows:28px!important;align-content:start!important;padding:2px 4px!important;margin:0!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;background:#091a2d!important;overflow:hidden!important}body.scope-app .scope-top-shortcuts button{min-width:0!important;min-height:28px!important;height:28px!important;padding:0 1px!important;white-space:nowrap!important;font-size:clamp(9px,2.4vw,11px)!important}html,body,body.scope-app{background:#091a2d!important}body.scope-app main{top:auto!important;padding-top:0!important;margin-top:0!important}}';
+      fixedStyle.textContent='body.scope-app header.scope-header{background:#091a2d!important;border-top:1px solid #42658e!important;border-bottom:0!important;box-shadow:none!important}body.scope-app .scope-top-shortcuts{background:#091a2d!important;border:0!important;border-radius:0!important;box-shadow:none!important}@media(max-width:850px){body.scope-app header.scope-header{top:env(safe-area-inset-top,0px)!important;left:calc(50% - 50vw)!important;right:auto!important;width:100vw!important;max-width:100vw!important;height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;padding:0 12px!important;gap:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;overflow:visible!important;background:#091a2d!important;border:0!important;border-top:1px solid #fff!important;border-bottom:0!important;border-radius:0!important;box-sizing:border-box!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important;will-change:auto!important;z-index:1200!important;isolation:isolate!important}body.scope-app header.scope-header::before{content:""!important;display:block!important;position:fixed!important;top:0!important;left:calc(50% - 50vw)!important;width:100vw!important;height:calc(env(safe-area-inset-top,0px) + 40px)!important;z-index:0!important;pointer-events:none!important;background:#091a2d!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.scope-app header.scope-header::after{content:none!important;display:none!important}body.scope-app header.scope-header>.brand-wrap,body.scope-app header.scope-header>.top-actions{position:relative!important;z-index:2!important;align-self:center!important;padding:0!important;margin:0!important;gap:8px!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important}body.scope-app header.scope-header>.brand-wrap .brand-logo-img{width:24px!important;height:24px!important;flex:0 0 24px!important}body.scope-app header.scope-header>.brand-wrap .logo{font-size:18px!important;line-height:1!important}body.scope-app header.scope-header>.top-actions{display:none!important}body.scope-app .scope-top-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;min-height:32px!important;height:32px!important;max-height:32px!important;grid-template-rows:28px!important;align-content:start!important;padding:2px 4px!important;margin:0!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;background:#091a2d!important;overflow:hidden!important}body.scope-app .scope-top-shortcuts button{min-width:0!important;min-height:28px!important;height:28px!important;padding:0 1px!important;white-space:nowrap!important;font-size:clamp(9px,2.4vw,11px)!important}html,body,body.scope-app{background:#091a2d!important}body.scope-app main{top:auto!important;padding-top:0!important;margin-top:0!important}}';
       document.head.appendChild(fixedStyle);
     }
-    const style=getComputedStyle(nav);
-    const metrics={
-      height:Math.max(0,nav.getBoundingClientRect().height),
-      paddingTop:parseFloat(style.paddingTop)||0,
-      paddingBottom:parseFloat(style.paddingBottom)||0,
-      borderTop:parseFloat(style.borderTopWidth)||0
-    };
-    const COLLAPSE_DISTANCE=150;
-    const positions=new WeakMap();
-    let progress=0,targetProgress=0,frame=0;
-    const forceShortcutContrast=()=>{
-      nav.querySelectorAll('button').forEach(button=>{
-        [button,...button.querySelectorAll('*')].forEach(node=>{
-          node.style.setProperty('color','#ffe29a','important');
-          node.style.setProperty('-webkit-text-fill-color','#ffe29a','important');
-          node.style.setProperty('background-clip','border-box','important');
-          node.style.setProperty('-webkit-background-clip','border-box','important');
-          node.style.setProperty('text-shadow','0 1px 2px #000','important');
-          node.style.setProperty('font-weight','800','important');
-        });
-      });
-    };
-    forceShortcutContrast();
-
+    /* Stable navigation: keep the full shortcut row visible and fixed.
+       No scroll-linked collapse, easing loop, or per-frame height mutation. */
+    const navStyle=getComputedStyle(nav);
+    const navHeight=Math.max(32,Math.ceil(nav.getBoundingClientRect().height||navStyle.height||40));
     nav.style.setProperty('box-sizing','border-box','important');
-    nav.style.setProperty('overflow','hidden','important');
     nav.style.setProperty('position','fixed','important');
     nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
     nav.style.setProperty('left','calc(50% - 50vw)','important');
     nav.style.setProperty('right','auto','important');
     nav.style.setProperty('width','100vw','important');
     nav.style.setProperty('max-width','100vw','important');
+    nav.style.setProperty('height',navHeight+'px','important');
+    nav.style.setProperty('min-height',navHeight+'px','important');
+    nav.style.setProperty('max-height',navHeight+'px','important');
     nav.style.setProperty('margin','0','important');
-    nav.style.setProperty('z-index','1199','important');
-    nav.style.setProperty('border-bottom','0','important');
+    nav.style.setProperty('padding','2px 4px','important');
+    nav.style.setProperty('overflow','hidden','important');
+    nav.style.setProperty('opacity','1','important');
+    nav.style.setProperty('transform','none','important');
+    nav.style.setProperty('translate','none','important');
+    nav.style.setProperty('animation','none','important');
     nav.style.setProperty('transition','none','important');
-    nav.style.setProperty('will-change','height,opacity,transform','important');
-
-    function applyProgress(){
-      forceShortcutContrast();
-      const eased=progress*progress*(3-2*progress);
-      const remaining=1-eased;
-      const height=metrics.height*remaining;
-      /* Collapse only the shortcut strip from its lower edge. Do not translate it:
-         that made the bottom gold rule race past the shortcut labels. The logo bar
-         and its separate gold cutoff rule remain fixed at all times. */
-      nav.style.setProperty('height',height.toFixed(3)+'px','important');
-      nav.style.setProperty('max-height',height.toFixed(3)+'px','important');
-      nav.style.setProperty('min-height','0px','important');
-      nav.style.setProperty('padding-top',(metrics.paddingTop*remaining).toFixed(3)+'px','important');
-      nav.style.setProperty('padding-bottom',(metrics.paddingBottom*remaining).toFixed(3)+'px','important');
-      nav.style.setProperty('border-top-width',(metrics.borderTop*remaining).toFixed(3)+'px','important');
-      nav.style.setProperty('border-bottom','0','important');
-      nav.style.setProperty('position','fixed','important');
-      nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
-      nav.style.setProperty('left','calc(50% - 50vw)','important');
-      nav.style.setProperty('right','auto','important');
-      nav.style.setProperty('width','100vw','important');
-      nav.style.setProperty('max-width','100vw','important');
-      nav.style.setProperty('margin','0','important');
-      nav.style.setProperty('z-index','1199','important');
-      nav.style.setProperty('opacity',remaining.toFixed(4),'important');
-      nav.style.setProperty('transform','none','important');
-      nav.style.setProperty('pointer-events',eased>=0.995?'none':'auto','important');
-      header.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
-      document.documentElement.style.setProperty('--scope-shortcut-progress',eased.toFixed(4));
-      header.classList.toggle('scope-shortcuts-hidden',eased>=0.995);
-    }
-    function queueFrame(){
-      if(frame)return;
-      const animate=function(){
-        frame=0;
-        const difference=targetProgress-progress;
-        if(Math.abs(difference)<0.001)progress=targetProgress;
-        else progress+=difference*0.2;
-        applyProgress();
-        syncViewportVars();
-        if($('scopeFocusedCommentsOverlay')?.classList.contains('open'))fixCommentsOverlay();
-        if(Math.abs(targetProgress-progress)>=0.001)frame=requestAnimationFrame(animate);
-      };
-      frame=requestAnimationFrame(animate);
-    }
-    const handleScroll=event=>{
-      const root=document.scrollingElement||document.documentElement;
-      const target=event.target===document||event.target===window?root:event.target;
-      if(!target||target===header||target===nav||header.contains(target))return;
-      const y=target===root?window.scrollY:target.scrollTop;
-      if(!Number.isFinite(y))return;
-      const previous=positions.get(target);
-      positions.set(target,y);
-      if(!Number.isFinite(previous))return;
-      const delta=y-previous;
-      if(Math.abs(delta)<1.5)return;
-      /* Follow scroll direction, not absolute page position: scrolling toward
-         older content collapses the shortcut strip; scrolling back toward newer
-         content reveals it immediately from ANY feed position. */
-      targetProgress=Math.max(0,Math.min(1,targetProgress+delta/COLLAPSE_DISTANCE));
-      queueFrame();
-    };
-    document.addEventListener('scroll',handleScroll,{capture:true,passive:true});
-    window.addEventListener('scroll',handleScroll,{passive:true});
+    nav.style.setProperty('will-change','auto','important');
+    nav.style.setProperty('pointer-events','auto','important');
+    nav.style.setProperty('z-index','1199','important');
     header.classList.remove('scope-shortcuts-hidden');
-    applyProgress();
     syncViewportVars();
-
-    window.addEventListener('resize',function(){
-      if(progress===0&&targetProgress===0){
-        const next=getComputedStyle(nav);
-        metrics.height=Math.max(0,nav.getBoundingClientRect().height);
-        metrics.paddingTop=parseFloat(next.paddingTop)||0;
-        metrics.paddingBottom=parseFloat(next.paddingBottom)||0;
-        metrics.borderTop=parseFloat(next.borderTopWidth)||0;
-        applyProgress();
+    if('ResizeObserver'in window){
+      let observer=window.__scopeStableNavigationObserver;
+      if(!observer){
+        observer=new ResizeObserver(()=>{
+          nav.style.setProperty('top',Math.ceil(header.getBoundingClientRect().bottom)+'px','important');
+          syncViewportVars();
+        });
+        window.__scopeStableNavigationObserver=observer;
       }
-      queueFrame();
-    },{passive:true});
+      observer.observe(header);
+      observer.observe(nav);
+    }
   }
   function watchNavigationHeader(){
     const bind=()=>{
