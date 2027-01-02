@@ -613,8 +613,10 @@ jobs:
               echo "Living Worlds is removed and progressive shortcut navigation is deployed."
               grep -Fq "scope-chat-bubble-compact-final-v1" /tmp/scope-live.html
               grep -Fq "padding:7px 10px 12px!important" /tmp/scope-live.html
-              grep -Fq "scope-unread-counts-runtime-v1" /tmp/scope-live.html
-              grep -Fq "scope-profile-post-spacing-runtime-v1" /tmp/scope-live.html
+              # Validate the shipped implementations, not obsolete marker labels.
+              grep -Fq "async function scopeRefreshUnreadCounts()" /tmp/scope-live.html
+              curl -fsSL --compressed --connect-timeout 5 --max-time 15 "$BASE_URL/scope-profile-theater-boundaries.js?scopecheck=${GITHUB_SHA}" -o /tmp/scope-profile.js
+              grep -Fq "body.scope-app #scopeProfileContent article.feed-card" /tmp/scope-profile.js
               grep -Fq "View more posts" /tmp/scope-live.html
               grep -Fq "No more posts." /tmp/scope-live.html
               grep -Fq "scrollsMain" /tmp/scope-live.html
