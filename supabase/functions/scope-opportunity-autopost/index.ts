@@ -252,7 +252,7 @@ Deno.serve(async (request: Request) => {
           signal: AbortSignal.timeout(25000)
         });
         let entries: string[] = [];
-        if (!response.ok && /african development bank/i.test(source.source_name)) {
+        if (!response.ok && feedUrl.hostname === "www.afdb.org") {
           const listingUrl = new URL("https://www.afdb.org/en/vacancies");
           if (listingUrl.protocol !== "https:" || listingUrl.hostname !== source.allowed_host) {
             throw new Error("AfDB fallback listing does not match its approved host");
@@ -261,7 +261,7 @@ Deno.serve(async (request: Request) => {
             headers: { ...requestHeaders, accept: "text/html,application/xhtml+xml,*/*" },
             signal: AbortSignal.timeout(25000)
           });
-          if (!response.ok) throw new Error("RSS and official vacancies listing both failed; latest HTTP " + response.status);
+          if (!response.ok) throw new Error("AfDB RSS returned HTTP 403 and official vacancies listing returned HTTP " + response.status);
           const html = await response.text();
           entries = parseAfdbVacancyHtml(html);
           if (!entries.length) throw new Error("AfDB listing loaded but no official vacancy rows with valid detail links were found");
