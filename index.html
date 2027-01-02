@@ -5960,9 +5960,39 @@ async function loadInsightsPage(){ if(!currentUser)return; const myPosts=scopeFe
   else{const {error}=await db.from('scope_saved_posts').insert({user_id:currentUser.id,post_id:postId});if(error)throw error;notify('Post saved to your collection.')}
  }catch(e){notify('Could not save post: '+e.message,true)}
 }
+function scopeShowExternalShareOptions(data){
+ document.getElementById('scopeExternalShareSheet')?.remove();
+ const overlay=document.createElement('div');overlay.id='scopeExternalShareSheet';overlay.setAttribute('role','presentation');
+ overlay.style.cssText='position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.68);display:flex;align-items:flex-end;justify-content:center;padding:14px;box-sizing:border-box';
+ const panel=document.createElement('section');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','scopeExternalShareTitle');
+ panel.style.cssText='width:min(520px,100%);max-height:78dvh;overflow:auto;background:#fff;color:#172033;border:1px solid #d3ad4d;border-radius:18px;padding:16px;box-sizing:border-box;box-shadow:0 18px 55px rgba(0,0,0,.4)';
+ const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px';
+ const title=document.createElement('h3');title.id='scopeExternalShareTitle';title.textContent='Share outside SCOPE';title.style.cssText='margin:0;font-size:18px;color:#172033';
+ const close=document.createElement('button');close.type='button';close.textContent='✕';close.setAttribute('aria-label','Close share options');close.style.cssText='border:0;border-radius:9px;background:#f0f1f4;color:#172033;padding:8px 12px;font-size:18px';
+ head.append(title,close);panel.appendChild(head);
+ const hint=document.createElement('p');hint.textContent='Choose an app to share this SCOPE link.';hint.style.cssText='margin:0 0 12px;color:#566176;font-size:13px';panel.appendChild(hint);
+ const message=[data.text||'Discover this on SCOPE',data.url].filter(Boolean).join('\n');
+ const options=[
+  ['WhatsApp','https://wa.me/?text='+encodeURIComponent(message),'#168b50'],
+  ['Telegram','https://t.me/share/url?url='+encodeURIComponent(data.url)+'&text='+encodeURIComponent(data.text||''),'#168bd1'],
+  ['Facebook','https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(data.url),'#2764b5'],
+  ['X','https://twitter.com/intent/tweet?text='+encodeURIComponent(data.text||'Discover this on SCOPE')+'&url='+encodeURIComponent(data.url),'#222'],
+  ['Email','mailto:?subject='+encodeURIComponent(data.title||'SCOPE')+'&body='+encodeURIComponent(message),'#9b7130']
+ ];
+ const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px';
+ options.forEach(([label,href,color])=>{const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;a.setAttribute('aria-label','Share via '+label);a.style.cssText='display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #d8dce4;border-radius:11px;background:#f7f8fa;color:'+color+';font-weight:800;text-decoration:none';grid.appendChild(a)});
+ panel.appendChild(grid);
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Copy SCOPE link';copy.style.cssText='width:100%;margin-top:10px;min-height:44px;border:0;border-radius:11px;background:#d6ad45;color:#172033;font-weight:800';
+ copy.addEventListener('click',async()=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(data.url);else throw new Error('Clipboard unavailable');notify('SCOPE link copied.');overlay.remove()}catch(_){copyTextFallback(data.url,'SCOPE link copied.');overlay.remove()}});
+ panel.appendChild(copy);overlay.appendChild(panel);document.body.appendChild(overlay);
+ const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey)};
+ const onKey=e=>{if(e.key==='Escape')dismiss()};
+ close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss()});document.addEventListener('keydown',onKey);
+}
 async function scopeSharePost(postId){
- const p=scopeFeedCache.find(x=>x.id===postId),url=location.origin+location.pathname+'#post='+encodeURIComponent(postId),shareData={title:'SCOPE post',text:String(p?.content||'Discover this post on SCOPE').slice(0,180),url};
- try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(url);notify('Post link copied.')}}catch(e){if(e.name!=='AbortError')copyTextFallback(url,'Post link copied.')}
+ const p=scopeFeedCache.find(x=>x.id===postId),url=location.origin+location.pathname+'#post='+encodeURIComponent(postId),isReel=!!(p?.video_url||p?.post_type==='reel'),shareData={title:isReel?'SCOPE Reel':'SCOPE post',text:String(p?.content||(isReel?'Discover this Reel on SCOPE':'Discover this post on SCOPE')).slice(0,180),url};
+ if(navigator.share){try{await navigator.share(shareData);return}catch(e){if(e.name==='AbortError')return}}
+ scopeShowExternalShareOptions(shareData);
 }
 function scopeTogglePostMenuLegacy(button,postId){const wrap=button?.closest('.more-menu-wrap'),menu=wrap?.querySelector('.dropdown-menu');document.querySelectorAll('.feed-card .dropdown-menu').forEach(el=>{if(el!==menu){el.classList.add('hidden');el.style.position='';el.style.left='';el.style.right='';el.style.top='';}});if(!menu){notify('Post menu could not be found. Refresh the feed and try again.',true);return}const opening=menu.classList.contains('hidden');menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));if(opening){menu.style.position='fixed';menu.style.width='min(220px, calc(100vw - 24px))';menu.style.minWidth='0';menu.style.maxWidth='calc(100vw - 24px)';menu.style.right='auto';menu.style.left='12px';menu.style.top='12px';const r=button.getBoundingClientRect(),w=menu.getBoundingClientRect().width,h=menu.getBoundingClientRect().height;menu.style.left=Math.max(12,Math.min(r.right-w,window.innerWidth-w-12))+'px';menu.style.top=Math.max(12,Math.min(r.bottom+6,window.innerHeight-h-12))+'px';}}
 function openPostComments(domId){document.querySelectorAll(".feed-card .dropdown-menu").forEach(el=>el.classList.add("hidden"));const panel=document.getElementById("scope-comments-"+domId);if(!panel){notify("Comments panel could not be found. Refresh the feed and try again.",true);return}panel.classList.remove("hidden");panel.style.display="block";panel.scrollIntoView({behavior:"smooth",block:"nearest"});const input=document.getElementById("scope-comment-"+domId);if(input)setTimeout(()=>input.focus({preventScroll:true}),180)}
