@@ -576,7 +576,7 @@ let thPictureTouchStart=null;
         else{audio.pause();if(button)button.textContent='▶ Play'}
         return;
       }
-      const player=x.key==='movies'?'<video id="scopeThMedia" controls playsinline preload="metadata" poster="'+thEscape(x.thumb)+'" src="'+thEscape(x.media)+'"></video>':'<audio id="scopeThMedia" controls preload="metadata" src="'+thEscape(x.media)+'"></audio>';
+      const player=x.key==='movies'?'<video id="scopeThMedia" controls playsinline preload="none" poster="'+thEscape(x.thumb)+'" src="'+thEscape(x.media)+'"></video>':'<audio id="scopeThMedia" controls preload="none" src="'+thEscape(x.media)+'"></audio>';
       return thViewer(x.title,'<div class="scope-th-player">'+player+'<p>'+thEscape(x.description)+'</p><small>Viewing rights: '+thEscape(x.rightsLabel||'Rights not verified')+' · '+thEscape(x.rights)+'</small></div>');
     }
   }
