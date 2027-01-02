@@ -7836,7 +7836,7 @@ async function scopeSaveOpportunityDiscovery(id){
   const value=name=>$('scopeOppEdit_'+name)?.value?.trim()||'';
   const title=value('title'),organization=value('organization'),category=value('category'),country=value('country'),application_url=value('application_url'),source_url=value('source_url');
   if(!title||!organization||!category||!country)return notify('Title, organisation, category and country are required.',true);
-  if(!/^https:\\/\\//i.test(application_url)||!/^https:\\/\\//i.test(source_url))return notify('Both application and official source links must start with https://.',true);
+  if(!application_url.startsWith('https://')||!source_url.startsWith('https://'))return notify('Both application and official source links must start with https://.',true);
   const rawDeadline=value('deadline');
   const changes={title,organization,category,country,location:value('location')||null,application_url,source_url,description:value('description'),deadline:rawDeadline?new Date(rawDeadline+'T23:59:59').toISOString():null,updated_at:new Date().toISOString()};
   try{
